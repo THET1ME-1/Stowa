@@ -469,3 +469,18 @@ class SyncShadows extends Table {
   @override
   Set<Column> get primaryKey => {file};
 }
+
+/// Ключи публичных ссылок «По ссылке»: share_id, путь в хранилище, зашифрованный ключ.
+class ShareLinks extends Table {
+  TextColumn get shareId => text()();
+
+  /// Путь заметки или папки в хранилище.
+  TextColumn get path => text()();
+
+  /// Ключ ссылки (32 байта), зашифрованный ключом хранилища (VaultKey.sealChunk).
+  BlobColumn get shareKeyEnc => blob()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {shareId};
+}

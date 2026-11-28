@@ -86,6 +86,7 @@ String _vaultEnqueue(String target) => 'INSERT INTO vault_queue (target) VALUES 
     RuleHits,
     SyncEntries,
     SyncShadows,
+    ShareLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -122,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Версия схемы. Её же сверяют вкладка и боковая панель браузера: разные сборки к одной
   /// базе не подключаются.
-  static const schema = 22;
+  static const schema = 23;
 
   @override
   int get schemaVersion => schema;
@@ -203,6 +204,8 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(syncEntries);
         await migrator.createTable(syncShadows);
       }
+      // ссылки «По ссылке» (28.11.2026)
+      if (from < 23) await migrator.createTable(shareLinks);
       // 7: хранилище файлами — очередь записи, карта файлов; всё уже накопленное ждёт выгрузки
       if (from < 7) {
         // до очереди: файлы хранилища сразу пишутся с целым текстом
