@@ -181,14 +181,21 @@ Future<ShareBundle> pack_folder(
   return ShareBundle(bundle: encrypted_bundle, blobs: blobs);
 }
 
+// по байтам, а не по пути: в браузере файл лежит в OPFS, compressWithFile там не работает
 Future<Uint8List> _compress_photo(String path, int max_side) async {
-  final result = await FlutterImageCompress.compressWithFile(
-    path,
-    minWidth: max_side,
-    minHeight: max_side,
-    quality: 85,
-  );
-  return result ?? await File(path).readAsBytes();
+  final original = await File(path).readAsBytes();
+  try {
+    final result = await FlutterImageCompress.compressWithList(
+      original,
+      minWidth: max_side,
+      minHeight: max_side,
+      quality: 85,
+      format: CompressFormat.jpeg,
+    );
+    return result.isEmpty ? original : result;
+  } catch (_) {
+    return original;
+  }
 }
 
 String _color_hex(String color) {

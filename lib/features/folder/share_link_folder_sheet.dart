@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/undo_snack.dart';
 import '../../core/widgets/desk_mode.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
@@ -25,7 +26,7 @@ Future<void> showShareLinkFolderSheet(BuildContext context, WidgetRef ref, {requ
 
   final service = ref.read(shareServiceProvider).value;
   if (service == null) {
-    messenger.showSnackBar(SnackBar(content: Text(l.shareLinkNeedSync)));
+    showNote(messenger, l.shareLinkNeedSync);
     return;
   }
 
@@ -124,7 +125,7 @@ class _ShareLinkFolderSheetState extends ConsumerState<_ShareLinkFolderSheet> {
     if (_url == null) return;
     await Clipboard.setData(ClipboardData(text: _url!));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).shareLinkCopied)));
+      showNote(ScaffoldMessenger.of(context), L.of(context).shareLinkCopied);
       Navigator.pop(context);
     }
   }
@@ -133,7 +134,7 @@ class _ShareLinkFolderSheetState extends ConsumerState<_ShareLinkFolderSheet> {
     if (_share_id == null) return;
     await widget.service.delete(_share_id!);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L.of(context).shareLinkRemoved)));
+      showNote(ScaffoldMessenger.of(context), L.of(context).shareLinkRemoved);
       Navigator.pop(context);
     }
   }

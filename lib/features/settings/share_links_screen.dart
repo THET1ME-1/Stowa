@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/undo_snack.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/sync/share_api.dart';
@@ -89,7 +90,7 @@ class _ShareLinksScreenState extends ConsumerState<ShareLinksScreen> {
                     onCopy: () async {
                       if (_rows![i].url != null) {
                         await Clipboard.setData(ClipboardData(text: _rows![i].url!));
-                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.shareLinkCopied)));
+                        if (mounted) showNote(ScaffoldMessenger.of(context), l.shareLinkCopied);
                       }
                     },
                     onDelete: () => _delete(_rows![i].info.id),
