@@ -75,6 +75,8 @@ import '../services/billing/subscription.dart';
 import '../services/billing/subscription_service.dart';
 import '../services/sync/cloud_history.dart';
 import '../services/sync/key_lock.dart';
+import '../services/sync/share_service.dart';
+import '../services/sync/sync_crypto.dart' show VaultKey;
 import '../services/sync/sync_service.dart';
 import '../services/vault/vault_sync.dart';
 import '../services/vault/vault_writer.dart';
@@ -866,6 +868,20 @@ final syncServiceProvider = Provider((ref) {
   );
   ref.onDispose(service.dispose);
   return service;
+});
+
+/// Ссылки «По ссылке»: null — не вошли или нет подписки.
+final shareServiceProvider = FutureProvider<ShareService?>((ref) async {
+  await ref.watch(syncSignedInProvider.future);
+  final sync = ref.watch(syncServiceProvider);
+  final account = await sync.account();
+  if (account == null) return null;
+  return ShareService(
+    db: ref.watch(databaseProvider),
+    client: ref.watch(syncHttpProvider) ?? http.Client(),
+    token: account.token,
+    vault_key: VaultKey(account.key),
+  );
 });
 
 /// Файлы, вставленные из буфера (Ctrl+V). Тесты подменяют своим потоком.

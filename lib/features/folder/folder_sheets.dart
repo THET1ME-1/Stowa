@@ -9,7 +9,7 @@ import '../../domain/models.dart' show ItemKind;
 import '../../l10n/app_localizations.dart';
 import '../item/item_screen.dart' show openItem;
 
-enum FolderAction { graph, newCanvas, newBase, nest, move, edit, hide, unhide, delete }
+enum FolderAction { graph, newCanvas, newBase, nest, move, edit, shareLink, hide, unhide, delete }
 
 /// Спросить имя и завести папку, с [parentId] — внутри той. Отказался — null.
 Future<FolderCard?> askNewFolder(BuildContext context, WidgetRef ref, {String? parentId}) async {
@@ -53,6 +53,7 @@ Future<FolderAction?> showFolderMenu(BuildContext context, {bool canNest = true,
           (FolderAction.edit, l.folderEdit, 'edit'),
           (FolderAction.move, l.folderMoveTo, 'drive_file_move'),
           (FolderAction.graph, l.graphTitle, 'hub'),
+          (FolderAction.shareLink, l.shareByLink, 'link'),
           hidden ? (FolderAction.unhide, l.folderUnhide, 'visibility') : (FolderAction.hide, l.folderHide, 'visibility_off'),
         ])
           SheetOption(title: title, icon: icon, onTap: () => Navigator.pop(sheet, action)),

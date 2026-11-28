@@ -5386,4 +5386,48 @@ class LRo extends L {
   @override
   String get importScreenHintBrowser =>
       'Dezarhivează exportul pe computer și alege dosarul lui, iar pentru marcaje — fișierul .html.';
+
+  @override
+  String get shareByLink => 'Share by link';
+
+  @override
+  String get shareLinkCreating => 'Creating link…';
+
+  @override
+  String get shareLinkReady => 'Link ready';
+
+  @override
+  String get shareLinkCopied => 'Link copied';
+
+  @override
+  String get shareLinkRemove => 'Remove link';
+
+  @override
+  String get shareLinkRemoved => 'Link removed';
+
+  @override
+  String shareLinkViews(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count views',
+      one: '1 view',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkLimit => 'You can create up to 10 links';
+
+  @override
+  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+
+  @override
+  String get shareLinks => 'Shared links';
+
+  @override
+  String get shareLinksEmpty => 'No active links';
+
+  @override
+  String get shareLinkCopyUrl => 'Copy link';
 }

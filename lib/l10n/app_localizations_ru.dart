@@ -5420,4 +5420,50 @@ class LRu extends L {
   @override
   String get importScreenHintBrowser =>
       'Распакуй выгрузку на компьютер и выбери её папку, а для закладок — файл .html.';
+
+  @override
+  String get shareByLink => 'По ссылке';
+
+  @override
+  String get shareLinkCreating => 'Создаю ссылку…';
+
+  @override
+  String get shareLinkReady => 'Ссылка готова';
+
+  @override
+  String get shareLinkCopied => 'Ссылка скопирована';
+
+  @override
+  String get shareLinkRemove => 'Снять ссылку';
+
+  @override
+  String get shareLinkRemoved => 'Ссылка снята';
+
+  @override
+  String shareLinkViews(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count просмотров',
+      many: '$count просмотров',
+      few: '$count просмотра',
+      one: '1 просмотр',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkLimit => 'Можно создать до 10 ссылок';
+
+  @override
+  String get shareLinkNeedSync => 'Для ссылок нужна подписка Stowa Sync';
+
+  @override
+  String get shareLinks => 'Ссылки';
+
+  @override
+  String get shareLinksEmpty => 'Нет активных ссылок';
+
+  @override
+  String get shareLinkCopyUrl => 'Скопировать ссылку';
 }

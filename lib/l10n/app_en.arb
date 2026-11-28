@@ -6539,5 +6539,53 @@
   "importScreenHintBrowser": "Unzip the export on your computer and pick its folder; for bookmarks, pick the .html file.",
   "@importScreenHintBrowser": {
     "description": "Подсказка под источниками на экране «Перенос» на сайте"
+  },
+  "shareByLink": "Share by link",
+  "@shareByLink": {
+    "description": "Пункт меню: поделиться заметкой или папкой по ссылке"
+  },
+  "shareLinkCreating": "Creating link…",
+  "@shareLinkCreating": {
+    "description": "Индикатор при создании ссылки"
+  },
+  "shareLinkReady": "Link ready",
+  "@shareLinkReady": {
+    "description": "Заголовок листа с готовой ссылкой"
+  },
+  "shareLinkCopied": "Link copied",
+  "@shareLinkCopied": {
+    "description": "Плашка после копирования"
+  },
+  "shareLinkRemove": "Remove link",
+  "@shareLinkRemove": {
+    "description": "Кнопка удаления ссылки"
+  },
+  "shareLinkRemoved": "Link removed",
+  "@shareLinkRemoved": {
+    "description": "Плашка после удаления"
+  },
+  "shareLinkViews": "{count,plural, =1{1 view} other{{count} views}}",
+  "@shareLinkViews": {
+    "description": "Счётчик просмотров"
+  },
+  "shareLinkLimit": "You can create up to 10 links",
+  "@shareLinkLimit": {
+    "description": "Ошибка при превышении лимита"
+  },
+  "shareLinkNeedSync": "Share links require Stowa Sync subscription",
+  "@shareLinkNeedSync": {
+    "description": "Ошибка: нет подписки"
+  },
+  "shareLinks": "Shared links",
+  "@shareLinks": {
+    "description": "Заголовок экрана управления ссылками"
+  },
+  "shareLinksEmpty": "No active links",
+  "@shareLinksEmpty": {
+    "description": "Пустой список ссылок"
+  },
+  "shareLinkCopyUrl": "Copy link",
+  "@shareLinkCopyUrl": {
+    "description": "Кнопка копирования URL"
   }
 }

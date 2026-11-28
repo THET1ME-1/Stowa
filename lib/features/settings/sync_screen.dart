@@ -15,6 +15,7 @@ import '../subscription/subscribe_card.dart';
 import 'own_password_sheet.dart';
 import 'sync_log_screen.dart';
 import 'settings_blocks.dart';
+import 'share_links_screen.dart';
 import 'sync_progress_card.dart';
 
 Route<void> syncRoute() => settingsPageRoute(const SyncScreen());
@@ -203,6 +204,20 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                     title: l.syncLogTitle,
                     value: l.syncLogValue,
                     onTap: () => Navigator.of(context).push(syncLogRoute()),
+                  ),
+                ],
+              ),
+            ],
+            if (!locked) ...[
+              const SizedBox(height: 16),
+              SettingsGroup(
+                tint: settingsTint('teal'),
+                children: [
+                  SettingsRow(
+                    key: const ValueKey('sync-share-links'),
+                    icon: 'link',
+                    title: l.shareLinks,
+                    onTap: () => Navigator.of(context).push(shareLinksRoute()),
                   ),
                 ],
               ),

@@ -9100,6 +9100,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Unzip the export on your computer and pick its folder; for bookmarks, pick the .html file.'**
   String get importScreenHintBrowser;
+
+  /// Пункт меню: поделиться заметкой или папкой по ссылке
+  ///
+  /// In en, this message translates to:
+  /// **'Share by link'**
+  String get shareByLink;
+
+  /// Индикатор при создании ссылки
+  ///
+  /// In en, this message translates to:
+  /// **'Creating link…'**
+  String get shareLinkCreating;
+
+  /// Заголовок листа с готовой ссылкой
+  ///
+  /// In en, this message translates to:
+  /// **'Link ready'**
+  String get shareLinkReady;
+
+  /// Плашка после копирования
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get shareLinkCopied;
+
+  /// Кнопка удаления ссылки
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get shareLinkRemove;
+
+  /// Плашка после удаления
+  ///
+  /// In en, this message translates to:
+  /// **'Link removed'**
+  String get shareLinkRemoved;
+
+  /// Счётчик просмотров
+  ///
+  /// In en, this message translates to:
+  /// **'{count,plural, =1{1 view} other{{count} views}}'**
+  String shareLinkViews(num count);
+
+  /// Ошибка при превышении лимита
+  ///
+  /// In en, this message translates to:
+  /// **'You can create up to 10 links'**
+  String get shareLinkLimit;
+
+  /// Ошибка: нет подписки
+  ///
+  /// In en, this message translates to:
+  /// **'Share links require Stowa Sync subscription'**
+  String get shareLinkNeedSync;
+
+  /// Заголовок экрана управления ссылками
+  ///
+  /// In en, this message translates to:
+  /// **'Shared links'**
+  String get shareLinks;
+
+  /// Пустой список ссылок
+  ///
+  /// In en, this message translates to:
+  /// **'No active links'**
+  String get shareLinksEmpty;
+
+  /// Кнопка копирования URL
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareLinkCopyUrl;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -42,6 +42,7 @@ import 'canvas_view.dart';
 import 'folder_look_screen.dart';
 import 'folder_cards.dart';
 import 'folder_sheets.dart';
+import 'share_link_folder_sheet.dart';
 import 'folder_view.dart';
 
 String folderRouteName(String? folderId) => 'folder/${folderId ?? ''}';
@@ -243,6 +244,8 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
         await _moveFolder(folder);
       case FolderAction.edit:
         await editFolderLook(context, repository, folder);
+      case FolderAction.shareLink:
+        await showShareLinkFolderSheet(context, ref, folder_id: folder.id);
       case FolderAction.delete:
         final l = L.of(context);
         final messenger = ScaffoldMessenger.of(context);

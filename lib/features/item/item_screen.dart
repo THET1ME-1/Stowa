@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'share_link_sheet.dart';
 import '../base/base_file_screen.dart';
 import '../canvas/canvas_file_screen.dart';
 import '../drawing/drawing_screen.dart';
@@ -119,7 +120,7 @@ const _wikiMax = 232.0;
 /// а пустая строка в конце сохраняться не должна.
 final _trailingSpace = RegExp(r'\s+$');
 
-enum _MenuAction { pin, notice, copy, date, place, property, history, delete }
+enum _MenuAction { pin, notice, copy, shareLink, date, place, property, history, delete }
 
 /// Вещь целиком, по образцу поста Togetherly: шапка с пилюлей папки, заголовок,
 /// теги и напоминание отдельными блоками, текст своей карточкой, внизу плавающая
@@ -829,6 +830,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           icon: item.noticeAt == null ? 'notifications_active' : 'notifications_off',
         ),
         SheetChoice(value: _MenuAction.copy, title: l.itemCopy, icon: 'content_copy'),
+        SheetChoice(value: _MenuAction.shareLink, title: l.shareByLink, icon: 'link'),
         SheetChoice(value: _MenuAction.date, title: l.itemDateChange, icon: 'calendar_today'),
         SheetChoice(value: _MenuAction.place, title: item.latitude == null ? l.itemPlaceAdd : l.itemPlaceTitle, icon: 'location_on'),
         SheetChoice(value: _MenuAction.property, title: l.propertyAdd, icon: 'list_alt'),
@@ -844,6 +846,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await toggleNoticed(context, ref, id: _id, noticed: item.noticeAt != null, overDock: false);
       case _MenuAction.copy:
         await _copy(item);
+      case _MenuAction.shareLink:
+        await showShareLinkSheet(context, ref, item_id: _id);
       case _MenuAction.date:
         await _changeDate(item);
       case _MenuAction.place:

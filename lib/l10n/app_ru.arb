@@ -1498,5 +1498,17 @@
   "crashSettingHintBrowser": "Разработчик получает ошибку и название браузера, без заметок и имён файлов.",
   "importReading": "Читаю выгрузку: {done} из {total}",
   "importReadFailed": "Не вышло прочитать выгрузку: в браузере не хватает места.",
-  "importScreenHintBrowser": "Распакуй выгрузку на компьютер и выбери её папку, а для закладок — файл .html."
+  "importScreenHintBrowser": "Распакуй выгрузку на компьютер и выбери её папку, а для закладок — файл .html.",
+  "shareByLink": "По ссылке",
+  "shareLinkCreating": "Создаю ссылку…",
+  "shareLinkReady": "Ссылка готова",
+  "shareLinkCopied": "Ссылка скопирована",
+  "shareLinkRemove": "Снять ссылку",
+  "shareLinkRemoved": "Ссылка снята",
+  "shareLinkViews": "{count,plural, =1{1 просмотр} few{{count} просмотра} many{{count} просмотров} other{{count} просмотров}}",
+  "shareLinkLimit": "Можно создать до 10 ссылок",
+  "shareLinkNeedSync": "Для ссылок нужна подписка Stowa Sync",
+  "shareLinks": "Ссылки",
+  "shareLinksEmpty": "Нет активных ссылок",
+  "shareLinkCopyUrl": "Скопировать ссылку"
 }
