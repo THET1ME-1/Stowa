@@ -5408,46 +5408,126 @@ class LUk extends L {
       'Розпакуй вивантаження на комп\'ютер і вибери його папку, а для закладок — файл .html.';
 
   @override
-  String get shareByLink => 'Share by link';
+  String get shareByLink => 'За посиланням';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Нотатку побачить кожен, у кого є посилання, а правки з\'являться там самі.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Папку побачить кожен, у кого є посилання, а нові нотатки з\'являться в ній самі.';
 
   @override
-  String get shareLinkCopied => 'Link copied';
+  String get shareLinkCreating => 'Створюю посилання…';
 
   @override
-  String get shareLinkRemove => 'Remove link';
+  String get shareLinkCopy => 'Скопіювати';
 
   @override
-  String get shareLinkRemoved => 'Link removed';
+  String get shareLinkSend => 'Надіслати';
 
   @override
-  String shareLinkViews(num count) {
+  String get shareLinkCopied => 'Посилання скопійовано';
+
+  @override
+  String get shareLinkRemove => 'Зняти посилання';
+
+  @override
+  String get shareLinkRemoved => 'Посилання знято';
+
+  @override
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: 'Відкрили $count рази',
+      many: 'Відкрили $count разів',
+      few: 'Відкрили $count рази',
+      one: 'Відкрили 1 раз',
+      zero: 'Ще не відкривали',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count файли не ввійшли: вони більші за 8 МБ або посилання переросло 30 МБ',
+      many:
+          '$count файлів не ввійшли: вони більші за 8 МБ або посилання переросло 30 МБ',
+      few:
+          '$count файли не ввійшли: вони більші за 8 МБ або посилання переросло 30 МБ',
+      one: '1 файл не ввійшов: він більший за 8 МБ або посилання переросло 30 МБ',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Посилання працюють через Stowa Sync: увійдіть у нього на цьому пристрої.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Відкрити Stowa Sync';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'Ділитися можна зі сховища, яке синхронізує Stowa Sync.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Ділитися за посиланням можна з підпискою Stowa Sync.';
+
+  @override
+  String get shareLinkHidden => 'Прихованим за посиланням не діляться.';
+
+  @override
+  String get shareLinkDocument =>
+      'Полотно, базу й малюнок за посиланням поки не відкрити.';
+
+  @override
+  String get shareLinkGone => 'Цього вже немає у сховищі.';
+
+  @override
+  String get shareLinkOffline =>
+      'Немає зв\'язку з сервером, перевірте інтернет.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Забагато для одного посилання: до 2 МБ тексту й 30 МБ файлів.';
+
+  @override
+  String get shareLinkLimit =>
+      'Посилань уже 10: зніміть зайве в Stowa Sync → «Посилання».';
+
+  @override
+  String get shareLinkFailed => 'Сервер не впорався, спробуйте ще раз.';
+
+  @override
+  String get shareLinkRetry => 'Повторити';
+
+  @override
+  String get shareLinkQr => 'QR-код посилання';
+
+  @override
+  String get shareLinks => 'Посилання';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count з $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Тут посилання з усіх ваших пристроїв, а зняте одразу перестає відкриватися.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Посилань поки немає: їх створюють у меню нотатки чи папки.';
+
+  @override
+  String get shareLinkAbsent => 'Немає на цьому пристрої';
 }

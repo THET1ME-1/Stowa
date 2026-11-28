@@ -11,7 +11,8 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'share_link_sheet.dart';
+import '../share/share_link_sheet.dart';
+import '../../services/sync/share_service.dart' show NoteTarget;
 import '../base/base_file_screen.dart';
 import '../canvas/canvas_file_screen.dart';
 import '../drawing/drawing_screen.dart';
@@ -847,7 +848,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       case _MenuAction.copy:
         await _copy(item);
       case _MenuAction.shareLink:
-        await showShareLinkSheet(context, ref, item_id: _id);
+        await showShareLinkSheet(context, NoteTarget(_id), title: shownTitle(item.title));
       case _MenuAction.date:
         await _changeDate(item);
       case _MenuAction.place:

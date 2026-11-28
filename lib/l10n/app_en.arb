@@ -6542,50 +6542,136 @@
   },
   "shareByLink": "Share by link",
   "@shareByLink": {
-    "description": "Пункт меню: поделиться заметкой или папкой по ссылке"
+    "description": "Пункт меню заметки и папки: поделиться по ссылке"
   },
-  "shareLinkCreating": "Creating link…",
+  "shareLinkNoteHint": "Anyone with the link can see the note, and your edits show up there on their own.",
+  "@shareLinkNoteHint": {
+    "description": "Пояснение в листе ссылки на заметку, одно предложение"
+  },
+  "shareLinkFolderHint": "Anyone with the link can see the folder, and new notes show up there on their own.",
+  "@shareLinkFolderHint": {
+    "description": "Пояснение в листе ссылки на папку, одно предложение"
+  },
+  "shareLinkCreating": "Creating the link…",
   "@shareLinkCreating": {
-    "description": "Индикатор при создании ссылки"
+    "description": "Пока создаётся ссылка"
   },
-  "shareLinkReady": "Link ready",
-  "@shareLinkReady": {
-    "description": "Заголовок листа с готовой ссылкой"
+  "shareLinkCopy": "Copy",
+  "@shareLinkCopy": {
+    "description": "Кнопка: скопировать ссылку"
+  },
+  "shareLinkSend": "Send",
+  "@shareLinkSend": {
+    "description": "Кнопка: отправить ссылку через системное «Поделиться»"
   },
   "shareLinkCopied": "Link copied",
   "@shareLinkCopied": {
-    "description": "Плашка после копирования"
+    "description": "Плашка после копирования ссылки"
   },
   "shareLinkRemove": "Remove link",
   "@shareLinkRemove": {
-    "description": "Кнопка удаления ссылки"
+    "description": "Кнопка: снять ссылку, она перестанет открываться"
   },
   "shareLinkRemoved": "Link removed",
   "@shareLinkRemoved": {
-    "description": "Плашка после удаления"
+    "description": "Плашка после снятия ссылки"
   },
-  "shareLinkViews": "{count,plural, =1{1 view} other{{count} views}}",
+  "shareLinkViews": "{count,plural, =0{Not opened yet} =1{Opened once} other{Opened {count} times}}",
   "@shareLinkViews": {
-    "description": "Счётчик просмотров"
+    "description": "Сколько раз открыли ссылку",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "shareLinkLimit": "You can create up to 10 links",
+  "shareLinkSkipped": "{count,plural, =1{1 file was left out: it is over 8 MB or the link went past 30 MB} other{{count} files were left out: they are over 8 MB or the link went past 30 MB}}",
+  "@shareLinkSkipped": {
+    "description": "Часть файлов не вошла в ссылку",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLinkSignIn": "Links work through Stowa Sync: sign in to it on this device.",
+  "@shareLinkSignIn": {
+    "description": "Нельзя поделиться: не вошли в Stowa Sync"
+  },
+  "shareLinkOpenSync": "Open Stowa Sync",
+  "@shareLinkOpenSync": {
+    "description": "Кнопка: открыть экран Stowa Sync"
+  },
+  "shareLinkOtherVault": "You can share from the vault that Stowa Sync keeps in sync.",
+  "@shareLinkOtherVault": {
+    "description": "Нельзя поделиться: открыто хранилище, которое не синхронизируется"
+  },
+  "shareLinkNeedSubscription": "Sharing by link comes with a Stowa Sync subscription.",
+  "@shareLinkNeedSubscription": {
+    "description": "Нельзя создать ссылку: нет подписки"
+  },
+  "shareLinkHidden": "Hidden notes can't be shared by link.",
+  "@shareLinkHidden": {
+    "description": "Нельзя поделиться скрытым"
+  },
+  "shareLinkDocument": "Canvases, bases and drawings can't be opened by link yet.",
+  "@shareLinkDocument": {
+    "description": "Нельзя поделиться холстом, базой или рисунком"
+  },
+  "shareLinkGone": "This is no longer in the vault.",
+  "@shareLinkGone": {
+    "description": "Заметки или папки уже нет"
+  },
+  "shareLinkOffline": "Can't reach the server, check your internet.",
+  "@shareLinkOffline": {
+    "description": "Нет связи с сервером"
+  },
+  "shareLinkTooLarge": "Too much for one link: up to 2 MB of text and 30 MB of files.",
+  "@shareLinkTooLarge": {
+    "description": "Ссылка не помещается в ограничения"
+  },
+  "shareLinkLimit": "You already have 10 links: remove one in Stowa Sync → Links.",
   "@shareLinkLimit": {
-    "description": "Ошибка при превышении лимита"
+    "description": "Уже 10 ссылок"
   },
-  "shareLinkNeedSync": "Share links require Stowa Sync subscription",
-  "@shareLinkNeedSync": {
-    "description": "Ошибка: нет подписки"
+  "shareLinkFailed": "The server failed, try again.",
+  "@shareLinkFailed": {
+    "description": "Сервер ответил ошибкой"
   },
-  "shareLinks": "Shared links",
+  "shareLinkRetry": "Try again",
+  "@shareLinkRetry": {
+    "description": "Кнопка: попробовать ещё раз"
+  },
+  "shareLinkQr": "Link QR code",
+  "@shareLinkQr": {
+    "description": "Подпись QR-кода ссылки для экранного диктора"
+  },
+  "shareLinks": "Links",
   "@shareLinks": {
-    "description": "Заголовок экрана управления ссылками"
+    "description": "Строка в Stowa Sync и заголовок экрана всех ссылок"
   },
-  "shareLinksEmpty": "No active links",
+  "shareLinksValue": "{count} of {max}",
+  "@shareLinksValue": {
+    "description": "Подпись строки «Ссылки»: сколько открыто из лимита",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLinksHint": "Links from all your devices are here, and a removed one stops opening right away.",
+  "@shareLinksHint": {
+    "description": "Пояснение на экране всех ссылок"
+  },
+  "shareLinksEmpty": "No links yet: make one from a note or folder menu.",
   "@shareLinksEmpty": {
-    "description": "Пустой список ссылок"
+    "description": "На экране ссылок пусто"
   },
-  "shareLinkCopyUrl": "Copy link",
-  "@shareLinkCopyUrl": {
-    "description": "Кнопка копирования URL"
+  "shareLinkAbsent": "Not on this device",
+  "@shareLinkAbsent": {
+    "description": "Подпись ссылки, чьей заметки или папки нет на этом устройстве"
   }
 }

@@ -9101,77 +9101,179 @@ abstract class L {
   /// **'Unzip the export on your computer and pick its folder; for bookmarks, pick the .html file.'**
   String get importScreenHintBrowser;
 
-  /// Пункт меню: поделиться заметкой или папкой по ссылке
+  /// Пункт меню заметки и папки: поделиться по ссылке
   ///
   /// In en, this message translates to:
   /// **'Share by link'**
   String get shareByLink;
 
-  /// Индикатор при создании ссылки
+  /// Пояснение в листе ссылки на заметку, одно предложение
   ///
   /// In en, this message translates to:
-  /// **'Creating link…'**
+  /// **'Anyone with the link can see the note, and your edits show up there on their own.'**
+  String get shareLinkNoteHint;
+
+  /// Пояснение в листе ссылки на папку, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can see the folder, and new notes show up there on their own.'**
+  String get shareLinkFolderHint;
+
+  /// Пока создаётся ссылка
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the link…'**
   String get shareLinkCreating;
 
-  /// Заголовок листа с готовой ссылкой
+  /// Кнопка: скопировать ссылку
   ///
   /// In en, this message translates to:
-  /// **'Link ready'**
-  String get shareLinkReady;
+  /// **'Copy'**
+  String get shareLinkCopy;
 
-  /// Плашка после копирования
+  /// Кнопка: отправить ссылку через системное «Поделиться»
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get shareLinkSend;
+
+  /// Плашка после копирования ссылки
   ///
   /// In en, this message translates to:
   /// **'Link copied'**
   String get shareLinkCopied;
 
-  /// Кнопка удаления ссылки
+  /// Кнопка: снять ссылку, она перестанет открываться
   ///
   /// In en, this message translates to:
   /// **'Remove link'**
   String get shareLinkRemove;
 
-  /// Плашка после удаления
+  /// Плашка после снятия ссылки
   ///
   /// In en, this message translates to:
   /// **'Link removed'**
   String get shareLinkRemoved;
 
-  /// Счётчик просмотров
+  /// Сколько раз открыли ссылку
   ///
   /// In en, this message translates to:
-  /// **'{count,plural, =1{1 view} other{{count} views}}'**
-  String shareLinkViews(num count);
+  /// **'{count,plural, =0{Not opened yet} =1{Opened once} other{Opened {count} times}}'**
+  String shareLinkViews(int count);
 
-  /// Ошибка при превышении лимита
+  /// Часть файлов не вошла в ссылку
   ///
   /// In en, this message translates to:
-  /// **'You can create up to 10 links'**
+  /// **'{count,plural, =1{1 file was left out: it is over 8 MB or the link went past 30 MB} other{{count} files were left out: they are over 8 MB or the link went past 30 MB}}'**
+  String shareLinkSkipped(int count);
+
+  /// Нельзя поделиться: не вошли в Stowa Sync
+  ///
+  /// In en, this message translates to:
+  /// **'Links work through Stowa Sync: sign in to it on this device.'**
+  String get shareLinkSignIn;
+
+  /// Кнопка: открыть экран Stowa Sync
+  ///
+  /// In en, this message translates to:
+  /// **'Open Stowa Sync'**
+  String get shareLinkOpenSync;
+
+  /// Нельзя поделиться: открыто хранилище, которое не синхронизируется
+  ///
+  /// In en, this message translates to:
+  /// **'You can share from the vault that Stowa Sync keeps in sync.'**
+  String get shareLinkOtherVault;
+
+  /// Нельзя создать ссылку: нет подписки
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing by link comes with a Stowa Sync subscription.'**
+  String get shareLinkNeedSubscription;
+
+  /// Нельзя поделиться скрытым
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden notes can\'t be shared by link.'**
+  String get shareLinkHidden;
+
+  /// Нельзя поделиться холстом, базой или рисунком
+  ///
+  /// In en, this message translates to:
+  /// **'Canvases, bases and drawings can\'t be opened by link yet.'**
+  String get shareLinkDocument;
+
+  /// Заметки или папки уже нет
+  ///
+  /// In en, this message translates to:
+  /// **'This is no longer in the vault.'**
+  String get shareLinkGone;
+
+  /// Нет связи с сервером
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server, check your internet.'**
+  String get shareLinkOffline;
+
+  /// Ссылка не помещается в ограничения
+  ///
+  /// In en, this message translates to:
+  /// **'Too much for one link: up to 2 MB of text and 30 MB of files.'**
+  String get shareLinkTooLarge;
+
+  /// Уже 10 ссылок
+  ///
+  /// In en, this message translates to:
+  /// **'You already have 10 links: remove one in Stowa Sync → Links.'**
   String get shareLinkLimit;
 
-  /// Ошибка: нет подписки
+  /// Сервер ответил ошибкой
   ///
   /// In en, this message translates to:
-  /// **'Share links require Stowa Sync subscription'**
-  String get shareLinkNeedSync;
+  /// **'The server failed, try again.'**
+  String get shareLinkFailed;
 
-  /// Заголовок экрана управления ссылками
+  /// Кнопка: попробовать ещё раз
   ///
   /// In en, this message translates to:
-  /// **'Shared links'**
+  /// **'Try again'**
+  String get shareLinkRetry;
+
+  /// Подпись QR-кода ссылки для экранного диктора
+  ///
+  /// In en, this message translates to:
+  /// **'Link QR code'**
+  String get shareLinkQr;
+
+  /// Строка в Stowa Sync и заголовок экрана всех ссылок
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
   String get shareLinks;
 
-  /// Пустой список ссылок
+  /// Подпись строки «Ссылки»: сколько открыто из лимита
   ///
   /// In en, this message translates to:
-  /// **'No active links'**
+  /// **'{count} of {max}'**
+  String shareLinksValue(int count, int max);
+
+  /// Пояснение на экране всех ссылок
+  ///
+  /// In en, this message translates to:
+  /// **'Links from all your devices are here, and a removed one stops opening right away.'**
+  String get shareLinksHint;
+
+  /// На экране ссылок пусто
+  ///
+  /// In en, this message translates to:
+  /// **'No links yet: make one from a note or folder menu.'**
   String get shareLinksEmpty;
 
-  /// Кнопка копирования URL
+  /// Подпись ссылки, чьей заметки или папки нет на этом устройстве
   ///
   /// In en, this message translates to:
-  /// **'Copy link'**
-  String get shareLinkCopyUrl;
+  /// **'Not on this device'**
+  String get shareLinkAbsent;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

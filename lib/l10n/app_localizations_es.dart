@@ -5357,46 +5357,120 @@ class LEs extends L {
       'Descomprime la exportación en el ordenador y elige su carpeta; para marcadores, el archivo .html.';
 
   @override
-  String get shareByLink => 'Share by link';
+  String get shareByLink => 'Compartir enlace';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Cualquiera con el enlace verá la nota, y tus cambios aparecerán solos.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Cualquiera con el enlace verá la carpeta, y las notas nuevas aparecerán solas.';
 
   @override
-  String get shareLinkCopied => 'Link copied';
+  String get shareLinkCreating => 'Creando el enlace…';
 
   @override
-  String get shareLinkRemove => 'Remove link';
+  String get shareLinkCopy => 'Copiar';
 
   @override
-  String get shareLinkRemoved => 'Link removed';
+  String get shareLinkSend => 'Enviar';
 
   @override
-  String shareLinkViews(num count) {
+  String get shareLinkCopied => 'Enlace copiado';
+
+  @override
+  String get shareLinkRemove => 'Quitar enlace';
+
+  @override
+  String get shareLinkRemoved => 'Enlace quitado';
+
+  @override
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: 'Abierto $count veces',
+      one: 'Abierto 1 vez',
+      zero: 'Aún sin abrir',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count archivos quedaron fuera: pesan más de 8 MB o el enlace superó los 30 MB',
+      one: '1 archivo quedó fuera: pesa más de 8 MB o el enlace superó los 30 MB',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Los enlaces funcionan con Stowa Sync: inicia sesión en este dispositivo.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Abrir Stowa Sync';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'Puedes compartir desde la bóveda que sincroniza Stowa Sync.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Compartir por enlace viene con la suscripción a Stowa Sync.';
+
+  @override
+  String get shareLinkHidden => 'Lo oculto no se comparte por enlace.';
+
+  @override
+  String get shareLinkDocument =>
+      'Los lienzos, bases y dibujos aún no se abren por enlace.';
+
+  @override
+  String get shareLinkGone => 'Esto ya no está en la bóveda.';
+
+  @override
+  String get shareLinkOffline =>
+      'Sin conexión con el servidor, revisa internet.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Demasiado para un enlace: hasta 2 MB de texto y 30 MB de archivos.';
+
+  @override
+  String get shareLinkLimit =>
+      'Ya tienes 10 enlaces: quita uno en Stowa Sync → Enlaces.';
+
+  @override
+  String get shareLinkFailed => 'El servidor falló, inténtalo de nuevo.';
+
+  @override
+  String get shareLinkRetry => 'Reintentar';
+
+  @override
+  String get shareLinkQr => 'Código QR del enlace';
+
+  @override
+  String get shareLinks => 'Enlaces';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count de $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Aquí están los enlaces de todos tus dispositivos, y uno quitado deja de abrirse al momento.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Aún no hay enlaces: crea uno desde el menú de una nota o carpeta.';
+
+  @override
+  String get shareLinkAbsent => 'No está en este dispositivo';
 }

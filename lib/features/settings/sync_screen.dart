@@ -15,7 +15,7 @@ import '../subscription/subscribe_card.dart';
 import 'own_password_sheet.dart';
 import 'sync_log_screen.dart';
 import 'settings_blocks.dart';
-import 'share_links_screen.dart';
+import '../share/share_links_screen.dart';
 import 'sync_progress_card.dart';
 
 Route<void> syncRoute() => settingsPageRoute(const SyncScreen());

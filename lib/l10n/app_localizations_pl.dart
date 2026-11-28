@@ -5418,46 +5418,127 @@ class LPl extends L {
       'Rozpakuj eksport na komputerze i wybierz jego folder, a dla zakładek plik .html.';
 
   @override
-  String get shareByLink => 'Share by link';
+  String get shareByLink => 'Przez link';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Notatkę zobaczy każdy, kto ma link, a zmiany pojawią się tam same.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Folder zobaczy każdy, kto ma link, a nowe notatki pojawią się w nim same.';
 
   @override
-  String get shareLinkCopied => 'Link copied';
+  String get shareLinkCreating => 'Tworzę link…';
 
   @override
-  String get shareLinkRemove => 'Remove link';
+  String get shareLinkCopy => 'Kopiuj';
 
   @override
-  String get shareLinkRemoved => 'Link removed';
+  String get shareLinkSend => 'Wyślij';
 
   @override
-  String shareLinkViews(num count) {
+  String get shareLinkCopied => 'Link skopiowany';
+
+  @override
+  String get shareLinkRemove => 'Usuń link';
+
+  @override
+  String get shareLinkRemoved => 'Link usunięty';
+
+  @override
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: 'Otwarto $count razy',
+      many: 'Otwarto $count razy',
+      few: 'Otwarto $count razy',
+      one: 'Otwarto 1 raz',
+      zero: 'Jeszcze nie otwierano',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count pliku się nie zmieściło: mają ponad 8 MB albo link przekroczył 30 MB',
+      many:
+          '$count plików się nie zmieściło: mają ponad 8 MB albo link przekroczył 30 MB',
+      few:
+          '$count pliki się nie zmieściły: mają ponad 8 MB albo link przekroczył 30 MB',
+      one: '1 plik się nie zmieścił: ma ponad 8 MB albo link przekroczył 30 MB',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Linki działają przez Stowa Sync: zaloguj się do niego na tym urządzeniu.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Otwórz Stowa Sync';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'Udostępniać można z sejfu, który synchronizuje Stowa Sync.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Udostępnianie przez link jest w subskrypcji Stowa Sync.';
+
+  @override
+  String get shareLinkHidden =>
+      'Ukrytych notatek nie udostępnia się przez link.';
+
+  @override
+  String get shareLinkDocument =>
+      'Płótna, bazy i rysunku nie da się jeszcze otworzyć przez link.';
+
+  @override
+  String get shareLinkGone => 'Tego już nie ma w sejfie.';
+
+  @override
+  String get shareLinkOffline =>
+      'Brak połączenia z serwerem, sprawdź internet.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Za dużo na jeden link: do 2 MB tekstu i 30 MB plików.';
+
+  @override
+  String get shareLinkLimit =>
+      'Masz już 10 linków: usuń zbędny w Stowa Sync → Linki.';
+
+  @override
+  String get shareLinkFailed => 'Serwer zawiódł, spróbuj jeszcze raz.';
+
+  @override
+  String get shareLinkRetry => 'Ponów';
+
+  @override
+  String get shareLinkQr => 'Kod QR linku';
+
+  @override
+  String get shareLinks => 'Linki';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count z $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Tu są linki ze wszystkich twoich urządzeń, a usunięty od razu przestaje działać.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Nie ma jeszcze linków: utwórz go w menu notatki lub folderu.';
+
+  @override
+  String get shareLinkAbsent => 'Nie ma na tym urządzeniu';
 }

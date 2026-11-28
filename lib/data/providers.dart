@@ -249,7 +249,7 @@ final folderSuggestionProvider = StreamProvider<FolderSuggestion?>((ref) {
   final suggestions = ref.watch(folderSuggestionsProvider);
   return db
       .customSelect(
-        'SELECT (SELECT count(*) FROM items WHERE folder_id IS NULL AND deleted_at IS NULL) AS loose, '
+        'SELECT (SELECT count(*) FROM items WHERE folder_id IS NULL AND deleted_at IS NULL) AS loose,'
         "(SELECT count(*) FROM facts WHERE kind = 'screenshot') AS shots, (SELECT max(updated_at) FROM items) AS edited",
         readsFrom: {db.items, db.facts},
       )
@@ -870,18 +870,25 @@ final syncServiceProvider = Provider((ref) {
   return service;
 });
 
-/// Ссылки «По ссылке»: null — не вошли или нет подписки.
-final shareServiceProvider = FutureProvider<ShareService?>((ref) async {
-  await ref.watch(syncSignedInProvider.future);
+/// «По ссылке»: служба есть у вошедшего в Stowa Sync этого хранилища — и без подписки,
+/// чтобы снять прежние ссылки; создавать и обновлять можно только с подпиской.
+final shareAccessProvider = FutureProvider<ShareAccess>((ref) async {
+  if (!await ref.watch(syncSignedInProvider.future)) return const ShareAccess.denied(ShareDenied.signedOut);
   final sync = ref.watch(syncServiceProvider);
   final account = await sync.account();
-  if (account == null) return null;
-  return ShareService(
+  if (account == null) return const ShareAccess.denied(ShareDenied.signedOut);
+  if (!sync.syncsOpenVault(account)) return const ShareAccess.denied(ShareDenied.otherVault);
+  final subscription = await ref.watch(subscriptionProvider.future);
+  final root = ref.watch(filesRootProvider).path;
+  final service = ShareService(
     db: ref.watch(databaseProvider),
+    items: ref.watch(itemsRepositoryProvider),
     client: ref.watch(syncHttpProvider) ?? http.Client(),
     token: account.token,
-    vault_key: VaultKey(account.key),
+    vaultKey: VaultKey(account.key),
+    root: () => root,
   );
+  return ShareAccess(service, canCreate: subscription.activeNow);
 });
 
 /// Файлы, вставленные из буфера (Ctrl+V). Тесты подменяют своим потоком.

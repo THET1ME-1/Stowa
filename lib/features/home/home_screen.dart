@@ -62,6 +62,8 @@ import '../../services/reminder_actions.dart' show handleReminderAction;
 import '../../services/reminder_service.dart' show NotificationTap, notificationOpen, reminderItemId;
 import '../../services/background.dart' show scheduleIPhoneProcessing;
 import '../../services/link_preview_service.dart' show onWifi;
+import '../../services/sync/share_service.dart' show ShareAccess;
+import '../../services/sync/sync_service.dart' show SyncStatus;
 import '../../services/return_service.dart' show ReturnService;
 import '../places/place_always_card.dart';
 import 'return_pills.dart';
@@ -112,6 +114,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       if (next.value == null || previous?.value == next.value) return;
       ref.read(reminderServiceProvider).refresh(ref.read(clockProvider)()).ignore();
     });
+    // «По ссылке»: проход синхронизации что-то привёз или увёз — ссылки догоняют правки заметок
+    ref.listenManual(shareAccessProvider, (previous, next) => _shareAccess = next.value, fireImmediately: true);
+    _syncStatus = ref.read(syncServiceProvider).status..addListener(_refreshShares);
     // человек переложил вещь сам (и при запуске): похожее из «Без папки» ложится следом
     ref.listenManual(manualMovesProvider, (previous, next) {
       if (next.value == null || previous?.value == next.value) return;
@@ -215,6 +220,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _syncStatus?.removeListener(_refreshShares);
     _watch?.stop().ignore();
     _placeTimer?.cancel();
     _shared?.cancel().ignore();
@@ -225,6 +231,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 
   PanelBridge? _panel;
+
+  ShareAccess? _shareAccess;
+  ValueNotifier<SyncStatus>? _syncStatus;
+  DateTime? _sharesAt;
+
+  // первый удачный проход после запуска — всегда, дальше — только когда файлы ходили
+  void _refreshShares() {
+    final status = _syncStatus!.value;
+    final access = _shareAccess;
+    if (status.running || status.error != null || status.lastAt == null || status.lastAt == _sharesAt) return;
+    if (access == null || !access.canCreate) return;
+    final first = _sharesAt == null;
+    _sharesAt = status.lastAt;
+    if (!first && status.sent == 0 && status.received == 0) return;
+    access.service!.refresh().catchError((Object _) {}).ignore();
+  }
 
   /// Ответы боковой панели браузера: запись тем же сервисом, что строка, поиск тем же
   /// поиском. Под «Кодом на вход» панель только записывает: папку и найденное не видит.

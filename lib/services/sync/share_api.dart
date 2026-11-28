@@ -1,4 +1,4 @@
-/// HTTP-клиент ссылок «По ссылке». Пакет и blob-ы — сырые байты, без multipart.
+/// Ответы сервера для «По ссылке»: пакет и meta — JSON с base64, файлы — сырые байты.
 library;
 
 import 'dart:convert';
@@ -8,20 +8,42 @@ import 'package:http/http.dart' as http;
 
 import 'sync_http.dart';
 
+/// Сколько ссылок держит аккаунт; столько же проверяет сервер (stowa-sync, `max_shares`).
+const shareLimit = 10;
+
+/// Ссылка, как её знает сервер: meta — путь и ключ под ключом хранилища.
 class ShareInfo {
-  const ShareInfo({required this.id, required this.created_at, required this.views, required this.size});
+  const ShareInfo({required this.id, required this.createdAt, required this.updatedAt, required this.views, required this.size, required this.meta, required this.blobs});
 
   final String id;
-  final DateTime created_at;
+  final DateTime createdAt;
+  final DateTime updatedAt;
   final int views;
   final int size;
+  final Uint8List meta;
+  final Set<String> blobs;
 
   factory ShareInfo.fromJson(Map<String, Object?> json) => ShareInfo(
     id: json['id'] as String,
-    created_at: DateTime.parse(json['created_at'] as String),
+    createdAt: DateTime.parse(json['created_at'] as String),
+    updatedAt: DateTime.parse(json['updated_at'] as String),
     views: json['views'] as int,
     size: json['size'] as int,
+    meta: base64.decode(json['meta'] as String),
+    blobs: {for (final hash in json['blobs'] as List) hash as String},
   );
+}
+
+/// Почему сервер не принял: у каждой причины своя строка на экране.
+enum ShareFailure { noSubscription, limit, tooLarge, signedOut, offline, server }
+
+class ShareError implements Exception {
+  const ShareError(this.failure);
+
+  final ShareFailure failure;
+
+  @override
+  String toString() => 'ShareError(${failure.name})';
 }
 
 class ShareApi {
@@ -31,60 +53,62 @@ class ShareApi {
   final String _token;
   final String base;
 
-  static const _timeout = Duration(seconds: 60);
+  static const _timeout = Duration(seconds: 90);
 
   Map<String, String> get _auth => {'authorization': 'Bearer $_token'};
 
-  /// Создать ссылку. Возвращает share_id.
-  Future<String> create(Uint8List bundle) async {
-    final response = await _client.post(
-      Uri.parse('$base/v1/shares'),
-      headers: {..._auth, 'content-type': 'application/octet-stream'},
-      body: bundle,
-    ).timeout(_timeout);
-    if (response.statusCode == 402) throw const SyncHttpError(402);
-    if (response.statusCode == 409) throw const SyncHttpError(409, 'limit');
-    if (response.statusCode != 201) throw SyncHttpError(response.statusCode, response.body);
+  Future<http.Response> _send(Future<http.Response> request) async {
+    try {
+      return await request.timeout(_timeout);
+    } catch (_) {
+      throw const ShareError(ShareFailure.offline);
+    }
+  }
+
+  Never _fail(http.Response response) => throw ShareError(switch (response.statusCode) {
+    401 => ShareFailure.signedOut,
+    402 => ShareFailure.noSubscription,
+    409 => ShareFailure.limit,
+    413 => ShareFailure.tooLarge,
+    _ => ShareFailure.server,
+  });
+
+  String _body(Uint8List bundle, Uint8List meta, [List<String>? keep]) => jsonEncode({'bundle': base64.encode(bundle), 'meta': base64.encode(meta), 'keep': ?keep});
+
+  /// Завести ссылку; отдаёт её номер.
+  Future<String> create(Uint8List bundle, Uint8List meta) async {
+    final response = await _send(_client.post(Uri.parse('$base/v1/shares'), headers: {..._auth, 'content-type': 'application/json'}, body: _body(bundle, meta)));
+    if (response.statusCode != 201) _fail(response);
     return (jsonDecode(response.body) as Map)['id'] as String;
   }
 
-  /// Загрузить blob.
-  Future<void> put_blob(String share_id, String hash, Uint8List data) async {
-    final response = await _client.put(
-      Uri.parse('$base/v1/shares/$share_id/blob/$hash'),
-      headers: {..._auth, 'content-type': 'application/octet-stream'},
-      body: data,
-    ).timeout(_timeout);
-    if (response.statusCode != 204) throw SyncHttpError(response.statusCode, response.body);
+  /// Файл ссылки; имя — sha256 зашифрованных байтов.
+  Future<void> putBlob(String id, String hash, Uint8List data) async {
+    final response = await _send(_client.put(Uri.parse('$base/v1/shares/$id/blob/$hash'), headers: {..._auth, 'content-type': 'application/octet-stream'}, body: data));
+    if (response.statusCode != 204) _fail(response);
   }
 
-  /// Обновить пакет (при правке заметки).
-  Future<void> update(String share_id, Uint8List bundle) async {
-    final response = await _client.patch(
-      Uri.parse('$base/v1/shares/$share_id'),
-      headers: {..._auth, 'content-type': 'application/octet-stream'},
-      body: bundle,
-    ).timeout(_timeout);
-    if (response.statusCode != 204) throw SyncHttpError(response.statusCode, response.body);
+  /// Новый пакет; файлы не из [keep] сервер стирает. Отдаёт файлы из [keep], которых у него нет.
+  Future<List<String>> update(String id, Uint8List bundle, Uint8List meta, List<String> keep) async {
+    final response = await _send(_client.patch(Uri.parse('$base/v1/shares/$id'), headers: {..._auth, 'content-type': 'application/json'}, body: _body(bundle, meta, keep)));
+    if (response.statusCode == 204) return const [];
+    if (response.statusCode == 409) {
+      final json = jsonDecode(response.body) as Map;
+      if (json['error'] == 'missing_blobs') return [for (final hash in json['missing'] as List) hash as String];
+    }
+    _fail(response);
   }
 
-  /// Список своих ссылок.
   Future<List<ShareInfo>> list() async {
-    final response = await _client.get(
-      Uri.parse('$base/v1/shares'),
-      headers: _auth,
-    ).timeout(_timeout);
-    if (response.statusCode != 200) throw SyncHttpError(response.statusCode, response.body);
+    final response = await _send(_client.get(Uri.parse('$base/v1/shares'), headers: _auth));
+    if (response.statusCode != 200) _fail(response);
     final json = jsonDecode(response.body) as Map;
-    return [for (final s in json['shares'] as List) ShareInfo.fromJson(s as Map<String, Object?>)];
+    return [for (final share in json['shares'] as List) ShareInfo.fromJson(share as Map<String, Object?>)];
   }
 
-  /// Снять ссылку.
-  Future<void> delete(String share_id) async {
-    final response = await _client.delete(
-      Uri.parse('$base/v1/shares/$share_id'),
-      headers: _auth,
-    ).timeout(_timeout);
-    if (response.statusCode != 204) throw SyncHttpError(response.statusCode, response.body);
+  /// Снять ссылку; уже снятая — тоже успех.
+  Future<void> delete(String id) async {
+    final response = await _send(_client.delete(Uri.parse('$base/v1/shares/$id'), headers: _auth));
+    if (response.statusCode != 204 && response.statusCode != 404) _fail(response);
   }
 }

@@ -5378,46 +5378,119 @@ class LDe extends L {
       'Entpacke den Export auf dem Computer und wähle seinen Ordner, für Lesezeichen die .html-Datei.';
 
   @override
-  String get shareByLink => 'Share by link';
+  String get shareByLink => 'Per Link teilen';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Jeder mit dem Link sieht die Notiz, und deine Änderungen erscheinen dort von selbst.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Jeder mit dem Link sieht den Ordner, und neue Notizen erscheinen dort von selbst.';
 
   @override
-  String get shareLinkCopied => 'Link copied';
+  String get shareLinkCreating => 'Link wird erstellt…';
 
   @override
-  String get shareLinkRemove => 'Remove link';
+  String get shareLinkCopy => 'Kopieren';
 
   @override
-  String get shareLinkRemoved => 'Link removed';
+  String get shareLinkSend => 'Senden';
 
   @override
-  String shareLinkViews(num count) {
+  String get shareLinkCopied => 'Link kopiert';
+
+  @override
+  String get shareLinkRemove => 'Link entfernen';
+
+  @override
+  String get shareLinkRemoved => 'Link entfernt';
+
+  @override
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: '$count-mal geöffnet',
+      one: 'Einmal geöffnet',
+      zero: 'Noch nicht geöffnet',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Dateien fehlen: sie sind größer als 8 MB oder der Link wäre über 30 MB',
+      one: '1 Datei fehlt: sie ist größer als 8 MB oder der Link wäre über 30 MB',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Links laufen über Stowa Sync: melde dich auf diesem Gerät dort an.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Stowa Sync öffnen';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'Teilen geht aus dem Tresor, den Stowa Sync synchronisiert.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Teilen per Link gehört zum Stowa-Sync-Abo.';
+
+  @override
+  String get shareLinkHidden => 'Verborgenes lässt sich nicht per Link teilen.';
+
+  @override
+  String get shareLinkDocument =>
+      'Leinwände, Datenbanken und Zeichnungen lassen sich noch nicht per Link öffnen.';
+
+  @override
+  String get shareLinkGone => 'Das ist nicht mehr im Tresor.';
+
+  @override
+  String get shareLinkOffline => 'Server nicht erreichbar, prüfe das Internet.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Zu viel für einen Link: bis 2 MB Text und 30 MB Dateien.';
+
+  @override
+  String get shareLinkLimit =>
+      'Du hast schon 10 Links: entferne einen unter Stowa Sync → Links.';
+
+  @override
+  String get shareLinkFailed => 'Der Server hat versagt, versuch es noch mal.';
+
+  @override
+  String get shareLinkRetry => 'Erneut versuchen';
+
+  @override
+  String get shareLinkQr => 'QR-Code des Links';
+
+  @override
+  String get shareLinks => 'Links';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count von $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Hier sind die Links von all deinen Geräten, ein entfernter öffnet sich sofort nicht mehr.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Noch keine Links: erstelle einen im Menü einer Notiz oder eines Ordners.';
+
+  @override
+  String get shareLinkAbsent => 'Nicht auf diesem Gerät';
 }

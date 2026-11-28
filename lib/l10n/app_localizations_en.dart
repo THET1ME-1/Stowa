@@ -5340,10 +5340,21 @@ class LEn extends L {
   String get shareByLink => 'Share by link';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Anyone with the link can see the note, and your edits show up there on their own.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Anyone with the link can see the folder, and new notes show up there on their own.';
+
+  @override
+  String get shareLinkCreating => 'Creating the link…';
+
+  @override
+  String get shareLinkCopy => 'Copy';
+
+  @override
+  String get shareLinkSend => 'Send';
 
   @override
   String get shareLinkCopied => 'Link copied';
@@ -5355,28 +5366,91 @@ class LEn extends L {
   String get shareLinkRemoved => 'Link removed';
 
   @override
-  String shareLinkViews(num count) {
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: 'Opened $count times',
+      one: 'Opened once',
+      zero: 'Not opened yet',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count files were left out: they are over 8 MB or the link went past 30 MB',
+      one: '1 file was left out: it is over 8 MB or the link went past 30 MB',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Links work through Stowa Sync: sign in to it on this device.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Open Stowa Sync';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'You can share from the vault that Stowa Sync keeps in sync.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Sharing by link comes with a Stowa Sync subscription.';
+
+  @override
+  String get shareLinkHidden => 'Hidden notes can\'t be shared by link.';
+
+  @override
+  String get shareLinkDocument =>
+      'Canvases, bases and drawings can\'t be opened by link yet.';
+
+  @override
+  String get shareLinkGone => 'This is no longer in the vault.';
+
+  @override
+  String get shareLinkOffline =>
+      'Can\'t reach the server, check your internet.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Too much for one link: up to 2 MB of text and 30 MB of files.';
+
+  @override
+  String get shareLinkLimit =>
+      'You already have 10 links: remove one in Stowa Sync → Links.';
+
+  @override
+  String get shareLinkFailed => 'The server failed, try again.';
+
+  @override
+  String get shareLinkRetry => 'Try again';
+
+  @override
+  String get shareLinkQr => 'Link QR code';
+
+  @override
+  String get shareLinks => 'Links';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Links from all your devices are here, and a removed one stops opening right away.';
+
+  @override
+  String get shareLinksEmpty =>
+      'No links yet: make one from a note or folder menu.';
+
+  @override
+  String get shareLinkAbsent => 'Not on this device';
 }

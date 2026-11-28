@@ -5388,46 +5388,120 @@ class LRo extends L {
       'Dezarhivează exportul pe computer și alege dosarul lui, iar pentru marcaje — fișierul .html.';
 
   @override
-  String get shareByLink => 'Share by link';
+  String get shareByLink => 'Prin link';
 
   @override
-  String get shareLinkCreating => 'Creating link…';
+  String get shareLinkNoteHint =>
+      'Oricine are linkul vede notița, iar modificările apar acolo singure.';
 
   @override
-  String get shareLinkReady => 'Link ready';
+  String get shareLinkFolderHint =>
+      'Oricine are linkul vede dosarul, iar notițele noi apar acolo singure.';
 
   @override
-  String get shareLinkCopied => 'Link copied';
+  String get shareLinkCreating => 'Creez linkul…';
 
   @override
-  String get shareLinkRemove => 'Remove link';
+  String get shareLinkCopy => 'Copiază';
 
   @override
-  String get shareLinkRemoved => 'Link removed';
+  String get shareLinkSend => 'Trimite';
 
   @override
-  String shareLinkViews(num count) {
+  String get shareLinkCopied => 'Link copiat';
+
+  @override
+  String get shareLinkRemove => 'Elimină linkul';
+
+  @override
+  String get shareLinkRemoved => 'Link eliminat';
+
+  @override
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count views',
-      one: '1 view',
+      other: 'Deschis de $count de ori',
+      few: 'Deschis de $count ori',
+      one: 'Deschis o dată',
+      zero: 'Încă nu a fost deschis',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'You can create up to 10 links';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fișiere au rămas pe dinafară: au peste 8 MB sau linkul a trecut de 30 MB',
+      one: '1 fișier a rămas pe dinafară: are peste 8 MB sau linkul a trecut de 30 MB',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Share links require Stowa Sync subscription';
+  String get shareLinkSignIn =>
+      'Linkurile merg prin Stowa Sync: conectează-te la el pe acest dispozitiv.';
 
   @override
-  String get shareLinks => 'Shared links';
+  String get shareLinkOpenSync => 'Deschide Stowa Sync';
 
   @override
-  String get shareLinksEmpty => 'No active links';
+  String get shareLinkOtherVault =>
+      'Poți partaja din seiful pe care îl sincronizează Stowa Sync.';
 
   @override
-  String get shareLinkCopyUrl => 'Copy link';
+  String get shareLinkNeedSubscription =>
+      'Partajarea prin link vine cu abonamentul Stowa Sync.';
+
+  @override
+  String get shareLinkHidden => 'Ce e ascuns nu se partajează prin link.';
+
+  @override
+  String get shareLinkDocument =>
+      'Pânzele, bazele și desenele nu se deschid încă prin link.';
+
+  @override
+  String get shareLinkGone => 'Asta nu mai e în seif.';
+
+  @override
+  String get shareLinkOffline => 'Serverul nu răspunde, verifică internetul.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Prea mult pentru un link: până la 2 MB de text și 30 MB de fișiere.';
+
+  @override
+  String get shareLinkLimit =>
+      'Ai deja 10 linkuri: elimină unul în Stowa Sync → Linkuri.';
+
+  @override
+  String get shareLinkFailed => 'Serverul a dat greș, încearcă din nou.';
+
+  @override
+  String get shareLinkRetry => 'Reîncearcă';
+
+  @override
+  String get shareLinkQr => 'Codul QR al linkului';
+
+  @override
+  String get shareLinks => 'Linkuri';
+
+  @override
+  String shareLinksValue(int count, int max) {
+    return '$count din $max';
+  }
+
+  @override
+  String get shareLinksHint =>
+      'Aici sunt linkurile de pe toate dispozitivele, iar unul eliminat nu se mai deschide imediat.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Încă nu ai linkuri: fă unul din meniul unei notițe sau al unui dosar.';
+
+  @override
+  String get shareLinkAbsent => 'Nu e pe acest dispozitiv';
 }

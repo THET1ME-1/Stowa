@@ -5425,10 +5425,21 @@ class LRu extends L {
   String get shareByLink => 'По ссылке';
 
   @override
+  String get shareLinkNoteHint =>
+      'Заметку увидит любой, у кого есть ссылка, а правки появятся по ней сами.';
+
+  @override
+  String get shareLinkFolderHint =>
+      'Папку увидит любой, у кого есть ссылка, а новые заметки появятся в ней сами.';
+
+  @override
   String get shareLinkCreating => 'Создаю ссылку…';
 
   @override
-  String get shareLinkReady => 'Ссылка готова';
+  String get shareLinkCopy => 'Скопировать';
+
+  @override
+  String get shareLinkSend => 'Отправить';
 
   @override
   String get shareLinkCopied => 'Ссылка скопирована';
@@ -5440,30 +5451,95 @@ class LRu extends L {
   String get shareLinkRemoved => 'Ссылка снята';
 
   @override
-  String shareLinkViews(num count) {
+  String shareLinkViews(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count просмотров',
-      many: '$count просмотров',
-      few: '$count просмотра',
-      one: '1 просмотр',
+      other: 'Открыли $count раза',
+      many: 'Открыли $count раз',
+      few: 'Открыли $count раза',
+      one: 'Открыли 1 раз',
+      zero: 'Ещё не открывали',
     );
     return '$_temp0';
   }
 
   @override
-  String get shareLinkLimit => 'Можно создать до 10 ссылок';
+  String shareLinkSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count файла не вошли: они больше 8 МБ или ссылка переросла 30 МБ',
+      many:
+          '$count файлов не вошли: они больше 8 МБ или ссылка переросла 30 МБ',
+      few: '$count файла не вошли: они больше 8 МБ или ссылка переросла 30 МБ',
+      one: '1 файл не вошёл: он больше 8 МБ или ссылка переросла 30 МБ',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get shareLinkNeedSync => 'Для ссылок нужна подписка Stowa Sync';
+  String get shareLinkSignIn =>
+      'Ссылки работают через Stowa Sync: войдите в него на этом устройстве.';
+
+  @override
+  String get shareLinkOpenSync => 'Открыть Stowa Sync';
+
+  @override
+  String get shareLinkOtherVault =>
+      'Делиться можно из хранилища, которое синхронизирует Stowa Sync.';
+
+  @override
+  String get shareLinkNeedSubscription =>
+      'Делиться по ссылке можно с подпиской Stowa Sync.';
+
+  @override
+  String get shareLinkHidden => 'Скрытым по ссылке не делятся.';
+
+  @override
+  String get shareLinkDocument =>
+      'Холст, базу и рисунок по ссылке пока не открыть.';
+
+  @override
+  String get shareLinkGone => 'Этого уже нет в хранилище.';
+
+  @override
+  String get shareLinkOffline => 'Нет связи с сервером, проверьте интернет.';
+
+  @override
+  String get shareLinkTooLarge =>
+      'Для одной ссылки слишком много: до 2 МБ текста и 30 МБ файлов.';
+
+  @override
+  String get shareLinkLimit =>
+      'Ссылок уже 10: снимите ненужную в Stowa Sync → «Ссылки».';
+
+  @override
+  String get shareLinkFailed => 'Сервер не справился, попробуйте ещё раз.';
+
+  @override
+  String get shareLinkRetry => 'Повторить';
+
+  @override
+  String get shareLinkQr => 'QR-код ссылки';
 
   @override
   String get shareLinks => 'Ссылки';
 
   @override
-  String get shareLinksEmpty => 'Нет активных ссылок';
+  String shareLinksValue(int count, int max) {
+    return '$count из $max';
+  }
 
   @override
-  String get shareLinkCopyUrl => 'Скопировать ссылку';
+  String get shareLinksHint =>
+      'Здесь ссылки со всех ваших устройств, снятая перестаёт открываться сразу.';
+
+  @override
+  String get shareLinksEmpty =>
+      'Ссылок пока нет: их создают в меню заметки или папки.';
+
+  @override
+  String get shareLinkAbsent => 'Нет на этом устройстве';
 }

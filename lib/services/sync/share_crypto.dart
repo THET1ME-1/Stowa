@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as hash;
 import 'package:cryptography/cryptography.dart';
 
 final _aes = AesGcm.with256bits();
@@ -36,9 +37,18 @@ class ShareKey {
   Future<String> open(String sealed) async =>
       utf8.decode(await _openBytes(base64.decode(sealed)));
 
-  /// Зашифровать байты (blob).
+  /// Зашифровать байты (пакет).
   Future<Uint8List> sealBytes(List<int> plain) async =>
       Uint8List.fromList(await _sealBytes(plain));
+
+  /// Файл ссылки шифруется одинаково при каждом повторе: nonce — из ключа и содержимого.
+  /// Обновлённая ссылка узнаёт уже загруженные файлы по хешу и не шлёт их второй раз.
+  /// Один nonce бывает только у одинакового содержимого, поэтому повтор безопасен.
+  Future<Uint8List> sealBlob(List<int> plain) async {
+    final nonce = hash.Hmac(hash.sha256, bytes).convert([...utf8.encode('share-nonce:'), ...hash.sha256.convert(plain).bytes]).bytes.sublist(0, _aes.nonceLength);
+    final box = await _aes.encrypt(plain, secretKey: _secret, nonce: nonce);
+    return Uint8List.fromList(box.concatenation());
+  }
 
   /// Расшифровать байты (blob).
   Future<Uint8List> openBytes(List<int> box) async =>
