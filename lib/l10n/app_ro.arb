@@ -1247,5 +1247,10 @@
   "shareLinksValue": "{count} din {max}",
   "shareLinksHint": "Aici sunt linkurile de pe toate dispozitivele, iar unul eliminat nu se mai deschide imediat.",
   "shareLinksEmpty": "Încă nu ai linkuri: fă unul din meniul unei notițe sau al unui dosar.",
-  "shareLinkAbsent": "Nu e pe acest dispozitiv"
+  "shareLinkAbsent": "Nu e pe acest dispozitiv",
+  "shareLinkDays": "{count,plural, =1{1 zi} few{{count} zile} other{{count} de zile}}",
+  "shareLinkTerm": "Linkul va funcționa",
+  "shareLinkCreate": "Creează linkul",
+  "shareLinkUntil": "până pe {date}",
+  "shareLinkExtend": "Prelungește cu"
 }

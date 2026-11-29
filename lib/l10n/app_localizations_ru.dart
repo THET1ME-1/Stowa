@@ -5542,4 +5542,31 @@ class LRu extends L {
 
   @override
   String get shareLinkAbsent => 'Нет на этом устройстве';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня',
+      many: '$count дней',
+      few: '$count дня',
+      one: '1 день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'Ссылка будет открываться';
+
+  @override
+  String get shareLinkCreate => 'Создать ссылку';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'до $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Продлить на';
 }

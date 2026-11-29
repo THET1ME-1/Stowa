@@ -5504,4 +5504,30 @@ class LRo extends L {
 
   @override
   String get shareLinkAbsent => 'Nu e pe acest dispozitiv';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de zile',
+      few: '$count zile',
+      one: '1 zi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'Linkul va funcționa';
+
+  @override
+  String get shareLinkCreate => 'Creează linkul';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'până pe $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Prelungește cu';
 }

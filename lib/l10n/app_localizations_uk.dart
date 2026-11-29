@@ -5530,4 +5530,31 @@ class LUk extends L {
 
   @override
   String get shareLinkAbsent => 'Немає на цьому пристрої';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня',
+      many: '$count днів',
+      few: '$count дні',
+      one: '1 день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'Посилання відкриватиметься';
+
+  @override
+  String get shareLinkCreate => 'Створити посилання';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'до $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Продовжити на';
 }

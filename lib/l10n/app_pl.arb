@@ -1247,5 +1247,10 @@
   "shareLinksValue": "{count} z {max}",
   "shareLinksHint": "Tu są linki ze wszystkich twoich urządzeń, a usunięty od razu przestaje działać.",
   "shareLinksEmpty": "Nie ma jeszcze linków: utwórz go w menu notatki lub folderu.",
-  "shareLinkAbsent": "Nie ma na tym urządzeniu"
+  "shareLinkAbsent": "Nie ma na tym urządzeniu",
+  "shareLinkDays": "{count,plural, =1{1 dzień} few{{count} dni} many{{count} dni} other{{count} dnia}}",
+  "shareLinkTerm": "Link będzie działać przez",
+  "shareLinkCreate": "Utwórz link",
+  "shareLinkUntil": "do {date}",
+  "shareLinkExtend": "Przedłuż o"
 }

@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -42,7 +43,7 @@ void removeShareLink(ScaffoldMessengerState messenger, L l, ShareService service
   });
 }
 
-enum _Stage { waiting, creating, ready, denied, subscription, blocked, failed }
+enum _Stage { waiting, choose, creating, ready, denied, subscription, blocked, failed }
 
 class ShareLinkSheet extends ConsumerStatefulWidget {
   const ShareLinkSheet({super.key, required this.target, required this.title});
@@ -59,6 +60,12 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
   ShareAccess? _access;
   ShareLink? _link;
   int _skipped = 0;
+
+  /// Срок новой ссылки; при продлении — какой срок сейчас ставится или только что поставлен.
+  var _days = shareDefaultDays;
+  int? _extending;
+  int? _extended;
+  Timer? _extendedTimer;
   ShareBlock? _block;
   ShareFailure? _failure;
   var _copied = false;
@@ -81,7 +88,30 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
   @override
   void dispose() {
     _copiedTimer?.cancel();
+    _extendedTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _extend(int days) async {
+    if (_extending != null) return;
+    setState(() => _extending = days);
+    try {
+      final link = await _access!.service!.extend(_link!, days);
+      if (!mounted) return;
+      _extendedTimer?.cancel();
+      setState(() {
+        _link = link;
+        _extending = null;
+        _extended = days;
+      });
+      _extendedTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _extended = null);
+      });
+    } on ShareError catch (error) {
+      if (!mounted) return;
+      setState(() => _extending = null);
+      _fail(error.failure);
+    }
   }
 
   void _fail(ShareFailure failure) {
@@ -111,7 +141,7 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
       } else if (!access.canCreate) {
         setState(() => _stage = _Stage.subscription);
       } else {
-        await _create(service);
+        setState(() => _stage = _Stage.choose);
       }
     } on ShareError catch (error) {
       _fail(error.failure);
@@ -121,7 +151,7 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
   Future<void> _create(ShareService service) async {
     setState(() => _stage = _Stage.creating);
     try {
-      final created = await service.create(widget.target);
+      final created = await service.create(widget.target, days: _days);
       if (!mounted) return;
       setState(() {
         _stage = _Stage.ready;
@@ -196,6 +226,18 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
           const SizedBox(height: 18),
           ...switch (_stage) {
             _Stage.waiting || _Stage.creating => [_Progress(_stage == _Stage.creating ? l.shareLinkCreating : null)],
+            _Stage.choose => [
+              Text(l.shareLinkTerm, style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant)),
+              const SizedBox(height: 10),
+              _TermPills(selected: _days, onTap: (days) => setState(() => _days = days)),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('share-link-create'),
+                onPressed: () => _create(_access!.service!),
+                icon: Icon(symbolIcon('link'), size: 20),
+                label: Text(l.shareLinkCreate),
+              ),
+            ],
             _Stage.ready => _ready(l, text),
             _Stage.denied => _say(
               _access?.denied == ShareDenied.otherVault ? l.shareLinkOtherVault : l.shareLinkSignIn,
@@ -273,7 +315,15 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
         ),
       ),
       const SizedBox(height: 10),
-      Text(l.shareLinkViews(link.info.views), textAlign: TextAlign.center, style: text.bodySmall!.copyWith(color: Tokens.muted)),
+      Text(
+        '${l.shareLinkViews(link.info.views)} · ${l.shareLinkUntil(shareLinkDate(context, link.info.expiresAt))}',
+        textAlign: TextAlign.center,
+        style: text.bodySmall!.copyWith(color: Tokens.muted),
+      ),
+      const SizedBox(height: 12),
+      Text(l.shareLinkExtend, style: text.bodySmall!.copyWith(color: Tokens.onSurfaceVariant)),
+      const SizedBox(height: 6),
+      _TermPills(selected: _extended, busy: _extending, onTap: _extend),
       if (_skipped > 0) ...[
         const SizedBox(height: 8),
         Text(l.shareLinkSkipped(_skipped), textAlign: TextAlign.center, style: text.bodySmall!.copyWith(color: Tokens.onSurfaceVariant, height: 1.4)),
@@ -311,6 +361,58 @@ class _ShareLinkSheetState extends ConsumerState<ShareLinkSheet> {
         label: Text(l.shareLinkRemove),
       ),
     ];
+  }
+}
+
+/// День конца срока: «6 декабря», в другом году — с годом.
+String shareLinkDate(BuildContext context, DateTime at) {
+  final locale = Localizations.localeOf(context).toString();
+  return (at.year == DateTime.now().year ? DateFormat.MMMMd(locale) : DateFormat.yMMMMd(locale)).format(at);
+}
+
+/// Три срока поровну на всю ширину; [selected] залит, на [busy] крутится ожидание.
+class _TermPills extends StatelessWidget {
+  const _TermPills({required this.selected, required this.onTap, this.busy});
+
+  final int? selected;
+  final int? busy;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        for (final (index, days) in shareDays.indexed) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Material(
+              key: ValueKey('share-link-days-$days'),
+              color: days == selected ? Tokens.accent : Tokens.containerHigh,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: busy == null ? () => onTap(days) : null,
+                child: SizedBox(
+                  height: 44,
+                  child: Center(
+                    child: days == busy
+                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
+                        : Text(
+                            l.shareLinkDays(days),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelLarge!.copyWith(color: days == selected ? Tokens.onAccent : Tokens.onSurface, fontWeight: FontWeight.w600),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 }
 

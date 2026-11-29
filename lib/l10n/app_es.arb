@@ -1247,5 +1247,10 @@
   "shareLinksValue": "{count} de {max}",
   "shareLinksHint": "Aquí están los enlaces de todos tus dispositivos, y uno quitado deja de abrirse al momento.",
   "shareLinksEmpty": "Aún no hay enlaces: crea uno desde el menú de una nota o carpeta.",
-  "shareLinkAbsent": "No está en este dispositivo"
+  "shareLinkAbsent": "No está en este dispositivo",
+  "shareLinkDays": "{count,plural, =1{1 día} other{{count} días}}",
+  "shareLinkTerm": "El enlace funcionará",
+  "shareLinkCreate": "Crear enlace",
+  "shareLinkUntil": "hasta el {date}",
+  "shareLinkExtend": "Extender"
 }

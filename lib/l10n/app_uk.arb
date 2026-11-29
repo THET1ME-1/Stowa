@@ -1247,5 +1247,10 @@
   "shareLinksValue": "{count} з {max}",
   "shareLinksHint": "Тут посилання з усіх ваших пристроїв, а зняте одразу перестає відкриватися.",
   "shareLinksEmpty": "Посилань поки немає: їх створюють у меню нотатки чи папки.",
-  "shareLinkAbsent": "Немає на цьому пристрої"
+  "shareLinkAbsent": "Немає на цьому пристрої",
+  "shareLinkDays": "{count,plural, =1{1 день} few{{count} дні} many{{count} днів} other{{count} дня}}",
+  "shareLinkTerm": "Посилання відкриватиметься",
+  "shareLinkCreate": "Створити посилання",
+  "shareLinkUntil": "до {date}",
+  "shareLinkExtend": "Продовжити на"
 }

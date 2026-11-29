@@ -5473,4 +5473,29 @@ class LEs extends L {
 
   @override
   String get shareLinkAbsent => 'No está en este dispositivo';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'El enlace funcionará';
+
+  @override
+  String get shareLinkCreate => 'Crear enlace';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'hasta el $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Extender';
 }

@@ -5493,4 +5493,29 @@ class LDe extends L {
 
   @override
   String get shareLinkAbsent => 'Nicht auf diesem Gerät';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: '1 Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'Der Link funktioniert';
+
+  @override
+  String get shareLinkCreate => 'Link erstellen';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'bis $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Verlängern um';
 }

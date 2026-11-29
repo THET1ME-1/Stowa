@@ -6673,5 +6673,35 @@
   "shareLinkAbsent": "Not on this device",
   "@shareLinkAbsent": {
     "description": "Подпись ссылки, чьей заметки или папки нет на этом устройстве"
+  },
+  "shareLinkDays": "{count,plural, =1{1 day} other{{count} days}}",
+  "@shareLinkDays": {
+    "description": "Срок ссылки на пилюле: 1, 7 или 30 дней",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareLinkTerm": "The link will work for",
+  "@shareLinkTerm": {
+    "description": "Подпись над выбором срока новой ссылки"
+  },
+  "shareLinkCreate": "Create link",
+  "@shareLinkCreate": {
+    "description": "Кнопка: создать ссылку"
+  },
+  "shareLinkUntil": "until {date}",
+  "@shareLinkUntil": {
+    "description": "До какого дня открывается ссылка",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareLinkExtend": "Extend by",
+  "@shareLinkExtend": {
+    "description": "Подпись перед пилюлями продления срока"
   }
 }

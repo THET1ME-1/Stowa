@@ -5541,4 +5541,31 @@ class LPl extends L {
 
   @override
   String get shareLinkAbsent => 'Nie ma na tym urządzeniu';
+
+  @override
+  String shareLinkDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dnia',
+      many: '$count dni',
+      few: '$count dni',
+      one: '1 dzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareLinkTerm => 'Link będzie działać przez';
+
+  @override
+  String get shareLinkCreate => 'Utwórz link';
+
+  @override
+  String shareLinkUntil(String date) {
+    return 'do $date';
+  }
+
+  @override
+  String get shareLinkExtend => 'Przedłuż o';
 }

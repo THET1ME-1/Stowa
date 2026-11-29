@@ -1527,5 +1527,10 @@
   "shareLinksValue": "{count} из {max}",
   "shareLinksHint": "Здесь ссылки со всех ваших устройств, снятая перестаёт открываться сразу.",
   "shareLinksEmpty": "Ссылок пока нет: их создают в меню заметки или папки.",
-  "shareLinkAbsent": "Нет на этом устройстве"
+  "shareLinkAbsent": "Нет на этом устройстве",
+  "shareLinkDays": "{count,plural, =1{1 день} few{{count} дня} many{{count} дней} other{{count} дня}}",
+  "shareLinkTerm": "Ссылка будет открываться",
+  "shareLinkCreate": "Создать ссылку",
+  "shareLinkUntil": "до {date}",
+  "shareLinkExtend": "Продлить на"
 }

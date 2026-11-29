@@ -9274,6 +9274,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not on this device'**
   String get shareLinkAbsent;
+
+  /// Срок ссылки на пилюле: 1, 7 или 30 дней
+  ///
+  /// In en, this message translates to:
+  /// **'{count,plural, =1{1 day} other{{count} days}}'**
+  String shareLinkDays(int count);
+
+  /// Подпись над выбором срока новой ссылки
+  ///
+  /// In en, this message translates to:
+  /// **'The link will work for'**
+  String get shareLinkTerm;
+
+  /// Кнопка: создать ссылку
+  ///
+  /// In en, this message translates to:
+  /// **'Create link'**
+  String get shareLinkCreate;
+
+  /// До какого дня открывается ссылка
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String shareLinkUntil(String date);
+
+  /// Подпись перед пилюлями продления срока
+  ///
+  /// In en, this message translates to:
+  /// **'Extend by'**
+  String get shareLinkExtend;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -146,7 +146,7 @@ class _ShareLinksScreenState extends ConsumerState<ShareLinksScreen> {
                         key: ValueKey('share-link-${row.link.id}'),
                         icon: row.link.target is FolderTarget ? 'folder' : 'description',
                         title: row.title ?? l.shareLinkAbsent,
-                        value: l.shareLinkViews(row.link.info.views),
+                        value: '${l.shareLinkViews(row.link.info.views)} · ${l.shareLinkUntil(shareLinkDate(context, row.link.info.expiresAt))}',
                         onTap: () => _open(row),
                       ),
                   ],

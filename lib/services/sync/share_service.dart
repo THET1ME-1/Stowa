@@ -135,21 +135,25 @@ class ShareService {
     return null;
   }
 
-  /// Новая ссылка. Сорвалось посреди загрузки файлов — недоделанная ссылка снимается.
-  Future<ShareCreated> create(ShareTarget target) async {
+  /// Новая ссылка на [days] дней. Сорвалось посреди загрузки файлов — недоделанная снимается.
+  Future<ShareCreated> create(ShareTarget target, {required int days}) async {
     final key = ShareKey.generate();
     final content = await _content(target);
     final packed = await _pack(content, key, const {});
-    final id = await _api.create(packed.bundle, await _meta(target, key, _stamp(content)));
+    final (id, expiresAt) = await _api.create(packed.bundle, await _meta(target, key, _stamp(content)), days);
     try {
       await _upload(id, packed.upload);
     } catch (_) {
       await _api.delete(id).catchError((_) {});
       rethrow;
     }
-    final info = ShareInfo(id: id, createdAt: DateTime.now(), updatedAt: DateTime.now(), views: 0, size: 0, meta: Uint8List(0), blobs: packed.keep.toSet());
+    final info = ShareInfo(id: id, createdAt: DateTime.now(), updatedAt: DateTime.now(), expiresAt: expiresAt, views: 0, size: 0, meta: Uint8List(0), blobs: packed.keep.toSet());
     return ShareCreated(ShareLink(info: info, target: target, key: key, stamp: _stamp(content)), packed.skipped);
   }
+
+  /// Продлить на [days] дней от сегодня; та же ссылка с новым сроком.
+  Future<ShareLink> extend(ShareLink link, int days) async =>
+      ShareLink(info: link.info.withExpiry(await _api.term(link.id, days)), target: link.target, key: link.key, stamp: link.stamp);
 
   Future<void> remove(String id) => _api.delete(id);
 

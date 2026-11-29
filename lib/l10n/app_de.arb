@@ -1247,5 +1247,10 @@
   "shareLinksValue": "{count} von {max}",
   "shareLinksHint": "Hier sind die Links von all deinen Geräten, ein entfernter öffnet sich sofort nicht mehr.",
   "shareLinksEmpty": "Noch keine Links: erstelle einen im Menü einer Notiz oder eines Ordners.",
-  "shareLinkAbsent": "Nicht auf diesem Gerät"
+  "shareLinkAbsent": "Nicht auf diesem Gerät",
+  "shareLinkDays": "{count,plural, =1{1 Tag} other{{count} Tage}}",
+  "shareLinkTerm": "Der Link funktioniert",
+  "shareLinkCreate": "Link erstellen",
+  "shareLinkUntil": "bis {date}",
+  "shareLinkExtend": "Verlängern um"
 }
