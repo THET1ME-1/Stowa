@@ -648,6 +648,10 @@ void main() {
     await tester.tap(find.byTooltip('Ещё'));
     await tester.pumpAndSettle();
     expect(find.text('Скопировать текст'), findsOneWidget);
+    expect(find.text('По ссылке'), findsOneWidget);
+    // меню длиннее экрана 800×600 и листается: «Удалить» — последним
+    await tester.ensureVisible(find.text('Удалить'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
     expect((await saved()).deletedAt, isNotNull);
