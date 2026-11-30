@@ -5589,4 +5589,12 @@ class LRo extends L {
   String backupSavedTo(String name) {
     return 'Copia a fost salvată: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Codul a fost acceptat, dar telefonul nu a salvat autentificarea în spațiul securizat. Încearcă din nou cu un cod nou.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou.';
 }

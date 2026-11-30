@@ -46,6 +46,17 @@ Future<String> phoneName() async {
 }
 
 /// Чем кончился ввод кода с почты.
+/// Код принят, но вход не сохранить: защищённое хранилище устройства недоступно (на Linux —
+/// нет связки ключей системы или она заперта).
+class KeyStoreUnavailable implements Exception {
+  const KeyStoreUnavailable(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'KeyStoreUnavailable($cause)';
+}
+
 enum SignInStep {
   signedIn,
   wrongCode,
@@ -252,9 +263,15 @@ class SyncService {
 
   Future<void> _finishSignIn(SignedIn signed, List<int> key) async {
     final account = SyncAccount(email: signed.email, token: signed.token, key: key, vaultDb: _vaultDb);
+    // вход лежит в защищённом хранилище устройства; на Linux это связка ключей системы, и её
+    // может не быть или она заперта — это не «нет связи с сервером», человеку надо сказать правду
+    try {
+      await _store.write(account.toJson());
+    } on Object catch (error) {
+      throw KeyStoreUnavailable(error);
+    }
     // прежняя память о синхронизации — от другого аккаунта или до выхода: первый проход только объединяет
     await DbSyncState(_db).clear();
-    await _store.write(account.toJson());
     _account = account;
     _loaded = true;
     status.value = SyncStatus(email: account.email, inactive: !signed.active);

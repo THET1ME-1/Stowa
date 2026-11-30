@@ -5626,4 +5626,12 @@ class LPl extends L {
   String backupSavedTo(String name) {
     return 'Kopia zapisana: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Kod przyjęty, ale telefon nie zapisał logowania w bezpiecznym magazynie. Spróbuj ponownie z nowym kodem.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod.';
 }

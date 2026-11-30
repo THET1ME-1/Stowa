@@ -6777,5 +6777,13 @@
         "type": "String"
       }
     }
+  },
+  "syncKeyStoreFailed": "Code accepted, but the phone wouldn't save the sign-in to secure storage. Try again with a new code.",
+  "@syncKeyStoreFailed": {
+    "description": "Вход: код верный, но защищённое хранилище устройства не приняло запись"
+  },
+  "syncKeyStoreFailedComputer": "Code accepted, but the sign-in wasn't saved: the system keyring is missing or locked. Unlock it and request a new code.",
+  "@syncKeyStoreFailedComputer": {
+    "description": "Вход на компьютере (Linux): нет связки ключей Secret Service или она заперта"
   }
 }

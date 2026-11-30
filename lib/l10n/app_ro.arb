@@ -1268,5 +1268,7 @@
   "feedbackTooManyComputer": "Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări.",
   "voiceNeedsTools": "Pentru mesaje vocale, instalează {tools}",
   "placesNoFixComputer": "Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului.",
-  "backupSavedTo": "Copia a fost salvată: {name}"
+  "backupSavedTo": "Copia a fost salvată: {name}",
+  "syncKeyStoreFailed": "Codul a fost acceptat, dar telefonul nu a salvat autentificarea în spațiul securizat. Încearcă din nou cu un cod nou.",
+  "syncKeyStoreFailedComputer": "Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou."
 }

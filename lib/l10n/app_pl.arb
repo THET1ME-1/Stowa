@@ -1268,5 +1268,7 @@
   "feedbackTooManyComputer": "Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień.",
   "voiceNeedsTools": "Do nagrań głosowych zainstaluj {tools}",
   "placesNoFixComputer": "Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu.",
-  "backupSavedTo": "Kopia zapisana: {name}"
+  "backupSavedTo": "Kopia zapisana: {name}",
+  "syncKeyStoreFailed": "Kod przyjęty, ale telefon nie zapisał logowania w bezpiecznym magazynie. Spróbuj ponownie z nowym kodem.",
+  "syncKeyStoreFailedComputer": "Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod."
 }

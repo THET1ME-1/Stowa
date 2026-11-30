@@ -5557,4 +5557,12 @@ class LEs extends L {
   String backupSavedTo(String name) {
     return 'Copia guardada: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Código aceptado, pero el teléfono no guardó el inicio de sesión en el almacén seguro. Prueba de nuevo con un código nuevo.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo.';
 }

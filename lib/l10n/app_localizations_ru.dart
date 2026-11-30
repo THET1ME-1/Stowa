@@ -5627,4 +5627,12 @@ class LRu extends L {
   String backupSavedTo(String name) {
     return 'Копия сохранена: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Код принят, но телефон не дал сохранить вход в защищённое хранилище. Попробуй ещё раз с новым кодом.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Код принят, но вход не сохранился: связка ключей системы недоступна или заперта. Открой её и запроси новый код.';
 }

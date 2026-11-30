@@ -121,6 +121,13 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
         _needsPassword = step == SignInStep.needsPassword;
       });
       if (step == SignInStep.signedIn) widget.onSignedIn();
+    } on KeyStoreUnavailable {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = ref.read(onComputerProvider) ? l.syncKeyStoreFailedComputer : l.syncKeyStoreFailed;
+        });
+      }
     } on Object {
       if (mounted) {
         setState(() {
@@ -149,7 +156,18 @@ class _EmailCodeFormState extends ConsumerState<EmailCodeForm> {
       _error = null;
     });
     // Argon2 считается секунду-другую: кнопка крутит ожидание
-    final ok = await _service.unlock(_password.text);
+    final bool ok;
+    try {
+      ok = await _service.unlock(_password.text);
+    } on KeyStoreUnavailable {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = ref.read(onComputerProvider) ? l.syncKeyStoreFailedComputer : l.syncKeyStoreFailed;
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;

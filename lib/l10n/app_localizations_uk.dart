@@ -5615,4 +5615,12 @@ class LUk extends L {
   String backupSavedTo(String name) {
     return 'Копію збережено: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Код прийнято, але телефон не дав зберегти вхід у захищене сховище. Спробуй ще раз із новим кодом.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Код прийнято, але вхід не збережено: зв’язка ключів системи недоступна або заблокована. Відкрий її й запитай новий код.';
 }

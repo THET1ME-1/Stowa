@@ -5577,4 +5577,12 @@ class LDe extends L {
   String backupSavedTo(String name) {
     return 'Sicherung gespeichert: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Code angenommen, aber das Handy konnte die Anmeldung nicht im sicheren Speicher ablegen. Versuch es mit einem neuen Code.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Code angenommen, aber die Anmeldung wurde nicht gespeichert: Der Schlüsselbund des Systems fehlt oder ist gesperrt. Entsperre ihn und fordere einen neuen Code an.';
 }

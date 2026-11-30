@@ -1268,5 +1268,7 @@
   "feedbackTooManyComputer": "Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes.",
   "voiceNeedsTools": "Para grabar notas de voz, instala {tools}",
   "placesNoFixComputer": "No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema.",
-  "backupSavedTo": "Copia guardada: {name}"
+  "backupSavedTo": "Copia guardada: {name}",
+  "syncKeyStoreFailed": "Código aceptado, pero el teléfono no guardó el inicio de sesión en el almacén seguro. Prueba de nuevo con un código nuevo.",
+  "syncKeyStoreFailedComputer": "Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo."
 }

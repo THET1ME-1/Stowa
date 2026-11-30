@@ -5536,4 +5536,12 @@ class LEn extends L {
   String backupSavedTo(String name) {
     return 'Backup saved: $name';
   }
+
+  @override
+  String get syncKeyStoreFailed =>
+      'Code accepted, but the phone wouldn\'t save the sign-in to secure storage. Try again with a new code.';
+
+  @override
+  String get syncKeyStoreFailedComputer =>
+      'Code accepted, but the sign-in wasn\'t saved: the system keyring is missing or locked. Unlock it and request a new code.';
 }

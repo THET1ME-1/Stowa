@@ -9400,6 +9400,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Backup saved: {name}'**
   String backupSavedTo(String name);
+
+  /// Вход: код верный, но защищённое хранилище устройства не приняло запись
+  ///
+  /// In en, this message translates to:
+  /// **'Code accepted, but the phone wouldn\'t save the sign-in to secure storage. Try again with a new code.'**
+  String get syncKeyStoreFailed;
+
+  /// Вход на компьютере (Linux): нет связки ключей Secret Service или она заперта
+  ///
+  /// In en, this message translates to:
+  /// **'Code accepted, but the sign-in wasn\'t saved: the system keyring is missing or locked. Unlock it and request a new code.'**
+  String get syncKeyStoreFailedComputer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
