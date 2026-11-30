@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -80,6 +81,29 @@ void main() {
     await settle();
     expect(changes, 2);
     expect(watch.watched, isNot(contains(p.join(root.path, 'Рецепты', 'Борщ'))));
+  });
+
+  // Linux: экземпляров inotify на пользователя 128, у кого открыто много программ — их нет.
+  // Ошибку dart:io бросает обработчик onListen мимо подписки, прямо в зону
+  test('inotify кончился: слежка не роняет приложение и переходит на обход папки', () async {
+    final polled = VaultWatch(db, root: root, onChange: () async => changes++, settle: const Duration(milliseconds: 50), poll: const Duration(milliseconds: 100));
+    final errors = <Object>[];
+    await runZonedGuarded(
+      () => IOOverrides.runZoned(
+        () async {
+          polled.start();
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          File(p.join(root.path, 'Рецепты', 'Борщ.md')).writeAsStringSync('свёкла');
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+        },
+        fsWatch: (path, events, recursive) => StreamController<FileSystemEvent>(onListen: () => throw const OSError('Слишком много открытых файлов', 24)).stream,
+      ),
+      (error, stack) => errors.add(error),
+    );
+    expect(polled.polling, isTrue);
+    await polled.stop();
+    expect(errors, isEmpty, reason: 'ошибка слежки не должна уходить в отчёт о падении');
+    expect(changes, 1);
   });
 
   // на iPhone слежки за папкой нет: приложение живёт на сверке при открытии и возврате

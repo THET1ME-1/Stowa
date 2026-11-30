@@ -11,10 +11,15 @@ import 'vault_layout.dart';
 /// рекурсивной нет): корень и каждая папка на любой глубине отдельно, кроме каталогов
 /// вложений (рядом лежит одноимённая заметка) — их тысячи, а заметок в них нет.
 class VaultWatch {
-  VaultWatch(this._db, {required Directory? root, required Future<void> Function() onChange, Duration settle = const Duration(milliseconds: 500)})
-    : _root = root, // ignore: prefer_initializing_formals
-      _onChange = onChange, // ignore: prefer_initializing_formals
-      _settle = settle; // ignore: prefer_initializing_formals
+  VaultWatch(
+    this._db, {
+    required Directory? root,
+    required Future<void> Function() onChange,
+    Duration settle = const Duration(milliseconds: 500),
+    this.poll = const Duration(seconds: 20),
+  }) : _root = root, // ignore: prefer_initializing_formals
+       _onChange = onChange, // ignore: prefer_initializing_formals
+       _settle = settle; // ignore: prefer_initializing_formals
 
   final AppDatabase _db;
   final Directory? _root;
@@ -23,9 +28,18 @@ class VaultWatch {
   /// Сколько ждать тишины после событий: редактор пишет файл в несколько приёмов.
   final Duration _settle;
 
+  /// Как часто обходить папку, если система следить не дала (на Linux кончились
+  /// экземпляры inotify — их 128 на пользователя на все программы разом).
+  final Duration poll;
+
   final _subscriptions = <String, StreamSubscription<FileSystemEvent>>{};
   final _touched = <String>{};
   Timer? _timer;
+  Timer? _poll;
+  String? _lastPrint;
+
+  /// Слежка не удалась, и правки снаружи ловит обход папки раз в [poll].
+  bool get polling => _poll != null;
 
   void start() {
     final root = _root;
@@ -50,6 +64,9 @@ class VaultWatch {
   Future<void> stop() async {
     _timer?.cancel();
     _timer = null;
+    _poll?.cancel();
+    _poll = null;
+    _lastPrint = null;
     _touched.clear();
     for (final subscription in _subscriptions.values) {
       await subscription.cancel();
@@ -58,8 +75,49 @@ class VaultWatch {
   }
 
   void _watch(Directory folder) {
-    if (_subscriptions.containsKey(folder.path)) return;
-    _subscriptions[folder.path] = folder.watch().listen(_heard, onError: (_) {});
+    if (_subscriptions.containsKey(folder.path) || _poll != null) return;
+    // система может отказать в слежке (inotify на исходе): dart:io бросает это из onListen
+    // мимо подписки, прямо в зону, — без своей зоны ошибка уходила бы падением приложения
+    runZonedGuarded(() {
+      _subscriptions[folder.path] = folder.watch().listen(_heard, onError: (_) => _fallBack());
+    }, (error, stack) => _fallBack());
+  }
+
+  /// Следить не вышло: слежка снимается, папку обходит таймер. Обход сравнивает отпечаток
+  /// заметок (путь, время, размер) и зовёт сверку, только когда он поменялся.
+  void _fallBack() {
+    if (_poll != null || _root == null) return;
+    for (final subscription in _subscriptions.values) {
+      subscription.cancel().ignore();
+    }
+    _subscriptions.clear();
+    _poll = Timer.periodic(poll, (_) => _pollOnce().ignore());
+    _pollOnce().ignore();
+  }
+
+  Future<void> _pollOnce() async {
+    final print = await _fingerprint();
+    final before = _lastPrint;
+    _lastPrint = print;
+    if (before != null && before != print) await _onChange();
+  }
+
+  Future<String> _fingerprint() async {
+    final root = _root!;
+    final parts = <String>[];
+    await for (final entity in root.list(recursive: true, followLinks: false).handleError((Object _) {})) {
+      if (entity is! File || !entity.path.endsWith('.md')) continue;
+      final relative = p.relative(entity.path, from: root.path).split(p.separator).join('/');
+      if (isServicePath(relative) || relative.split('/').any((part) => part.startsWith('.'))) continue;
+      try {
+        final stat = await entity.stat();
+        parts.add('$relative|${stat.modified.millisecondsSinceEpoch}|${stat.size}');
+      } on FileSystemException {
+        // файл убрали посреди обхода — следующий обход увидит
+      }
+    }
+    parts.sort();
+    return parts.join('\n');
   }
 
   void _heard(FileSystemEvent event) {

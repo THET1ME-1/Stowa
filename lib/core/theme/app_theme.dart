@@ -136,7 +136,13 @@ ThemeData buildAppTheme([StowaPalette? palette]) {
     chipTheme: ChipThemeData(
       backgroundColor: scheme.surfaceContainerHigh,
       selectedColor: scheme.primary,
-      labelStyle: text.labelLarge!.copyWith(fontSize: 14),
+      // выбранный залит основным цветом: подпись и галочка — цветом поверх него. Без этого
+      // подпись оставалась светлой на светлом («₽» на экране подписки почти не виден)
+      labelStyle: text.labelLarge!.copyWith(
+        fontSize: 14,
+        color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface),
+      ),
+      checkmarkColor: scheme.onPrimary,
       side: BorderSide.none,
       shape: pill,
       elevation: 0,

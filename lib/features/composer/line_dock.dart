@@ -1714,10 +1714,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             ],
             if (voice != null)
               // кнопка своей ширины у правого края, остальное — записи. Flexible рядом с Expanded
-              // делил ряд пополам, и на широкой строке кнопка висела посередине. В узкой полке
-              // «Под рукой» подпись сжимается: записи остаётся крестик, точка и время
+              // делил ряд пополам: на широкой строке кнопка висела посередине, а на телефоне 320
+              // подпись резалась («Закину…»). Записи хватает 112 точек — крестик 48, точка 18 и
+              // время 46; волна получает то, что останется. Потолок кнопки не меньше половины ряда
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: math.max(0, constraints.maxWidth - 44 - 150)),
+                constraints: BoxConstraints(maxWidth: math.max(0, math.max((constraints.maxWidth - 44) / 2, constraints.maxWidth - 44 - 112))),
                 child: SendButton(label: label, icon: icon, tooltip: label, busy: _sending, onTap: _act),
               )
             else

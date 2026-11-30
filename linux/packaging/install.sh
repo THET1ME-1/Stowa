@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
-# Поставить Stowa из этого архива для себя, без sudo: программа — в ~/.local/share/stowa,
+# Поставить Stowa из этого архива для себя, без sudo: программа — в ~/.local/opt/stowa,
 # ярлык в меню приложений и значки — в ~/.local/share, команда stowa — в ~/.local/bin.
 #   ./install.sh           поставить или обновить
 #   ./install.sh --remove  убрать программу и ярлык; заметки и настройки остаются
+#
+# Не в ~/.local/share/stowa: папку с именем программы там Flutter считает папкой данных
+# приложения, и база с настройками легли бы внутрь программы — обновление стёрло бы их.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-target="$data/stowa"
+target="$HOME/.local/opt/stowa"
 bin="$HOME/.local/bin"
+
+# страховка: в папке программы не бывает базы и настроек; есть — это чужие данные, не трогаем
+if [ -e "$target/shared_preferences.json" ] || ls "$target"/*.sqlite >/dev/null 2>&1; then
+  echo "В $target лежат данные Stowa, установка их не тронет. Перенеси их и запусти снова." >&2
+  exit 1
+fi
 
 if [ "${1:-}" = "--remove" ]; then
   rm -rf "$target" "$data/applications/app.stowa.desktop" "$bin/stowa"
