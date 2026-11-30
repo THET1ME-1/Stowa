@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/browser_info.dart' show browserDeviceName;

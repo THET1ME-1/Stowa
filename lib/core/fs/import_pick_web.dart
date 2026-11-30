@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:js_interop';
 
-import 'package:path/path.dart' as p;
+import 'paths.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:web/web.dart' as web;
 

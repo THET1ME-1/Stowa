@@ -76,6 +76,23 @@ void main() {
     expect((await items()).map((one) => one.title), unorderedEquals(['1984', 'Дюна']));
   });
 
+  test('один нечитаемый файл не мешает остальным, а прочитается, когда сможет', () async {
+    // 30.11.2026: на одном файле сверка падала целиком, и в базу не ложилось ничего
+    put('Хорошая.md', 'Читается\n');
+    put('Работа/Встреча: итоги.md', 'Двоеточие в имени\n');
+    put('Битая.md', 'Не читается\n');
+    Process.runSync('chmod', ['000', file('Битая.md').path]);
+    addTearDown(() => Process.runSync('chmod', ['644', file('Битая.md').path]));
+
+    await reader().reconcile();
+    expect((await items()).map((one) => one.title), unorderedEquals(['Хорошая', 'Встреча: итоги']));
+
+    // файл ушёл из базы не насовсем: стал читаться — следующая сверка его берёт
+    Process.runSync('chmod', ['644', file('Битая.md').path]);
+    await reader().reconcile();
+    expect((await items()).map((one) => one.title), unorderedEquals(['Хорошая', 'Встреча: итоги', 'Битая']));
+  });
+
   test('пока файлы копии пишутся, сверка стоит и начинается только после них', () async {
     // восстановление из копии пишет тысячи файлов: сверке незачем разбирать хранилище,
     // собранное наполовину

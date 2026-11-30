@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 
 import '../data/db/database.dart';
 import '../domain/link_preview.dart';

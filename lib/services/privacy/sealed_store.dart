@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../vault/vault_layout.dart' show serviceFolder;

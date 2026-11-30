@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mime/mime.dart' show extensionFromMime;
-import 'package:path/path.dart' as p;
+import '../fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../platform.dart' show isAndroid;

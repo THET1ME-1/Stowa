@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import '../../core/widgets/file_count_badge.dart';
 import '../../core/widgets/file_picture.dart';

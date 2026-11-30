@@ -4,7 +4,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 
 import '../data/settings_repository.dart' show VaultMode;
 

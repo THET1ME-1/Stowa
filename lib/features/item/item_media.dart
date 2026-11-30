@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import '../../core/format/duration_format.dart';
 import '../../core/fs/web_files.dart' show browserShows, openInBrowser;

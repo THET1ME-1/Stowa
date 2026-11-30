@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import '../../core/platform.dart';
 import '../../domain/contacts.dart';

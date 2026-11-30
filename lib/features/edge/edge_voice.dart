@@ -6,7 +6,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';

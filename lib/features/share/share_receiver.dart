@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../core/platform.dart';

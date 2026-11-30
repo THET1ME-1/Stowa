@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:record/record.dart';
 
 import '../../services/capture_service.dart';

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/icons/icon_registry.dart';

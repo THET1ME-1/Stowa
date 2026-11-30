@@ -4,8 +4,9 @@ import 'dart:io';
 import 'dart:math' show min;
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show ErrorDescription, FlutterError, FlutterErrorDetails;
 import 'package:mime/mime.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/user_first.dart';
@@ -35,6 +36,9 @@ class VaultScan {
   int changed = 0;
   int removed = 0;
   int conflicts = 0;
+
+  /// Файлы, которые не прочитались: их возьмёт следующая сверка.
+  int skipped = 0;
 }
 
 /// Тег вещи, которую надо разобрать руками: две версии одной заметки.
@@ -205,12 +209,27 @@ class VaultReader {
       final file = File(_absolute(relative));
       final before = byPath[relative];
 
-      final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
-      // холст, база и рисунок Excalidraw — файлом целиком, без шапки Stowa
-      final document = isDocumentPath(relative) || isExcalidrawText(text);
-      final note = document
-          ? readVaultDocument(text, fileName: p.posix.basename(relative), fileModified: stat.modified)
-          : readVaultNote(text, fileName: p.posix.basename(relative), fileModified: stat.modified);
+      // файл, который не читается (нет доступа, сломалось имя), пропускается до следующего
+      // прохода: в карте файлов он остаётся как был. Раньше на одном таком файле падала вся
+      // сверка, и в базу не ложилась ни одна заметка (30.11.2026)
+      final String text;
+      final bool document;
+      final VaultNote note;
+      final List<String> attachments;
+      try {
+        text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+        // холст, база и рисунок Excalidraw — файлом целиком, без шапки Stowa
+        document = isDocumentPath(relative) || isExcalidrawText(text);
+        note = document
+            ? readVaultDocument(text, fileName: p.posix.basename(relative), fileModified: stat.modified)
+            : readVaultNote(text, fileName: p.posix.basename(relative), fileModified: stat.modified);
+        attachments = document ? const [] : await _attachments(relative, note);
+      } on Object catch (error, stack) {
+        // в отчёт об ошибке: сверку зовут через ignore(), и иначе ошибку не увидит никто
+        FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: 'vault reader', context: ErrorDescription('while reading a vault file')));
+        scan.skipped++;
+        continue;
+      }
       // у холста и базы id в файле нет: своя заметка — та, чей это путь в карте файлов
       var id = document ? before?.itemId ?? note.id : note.id;
       var newId = id.isEmpty;
@@ -233,7 +252,7 @@ class VaultReader {
           // файл правили снаружи, а в приложении есть незаписанная правка: обе версии остаются
           clash: !newId && before != null && exists && pending.contains('item:$id'),
           conflict: newId && relative.contains('.sync-conflict-'),
-          attachments: document ? const [] : await _attachments(relative, note),
+          attachments: attachments,
         ),
       );
     }

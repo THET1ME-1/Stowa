@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../../core/clipboard/paste_router.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:photo_manager/photo_manager.dart';
 
 import '../../core/format/reminder_format.dart';

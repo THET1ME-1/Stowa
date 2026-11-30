@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 
 import 'vault/vault_layout.dart';
 

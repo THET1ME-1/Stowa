@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 
 import '../data/db/database.dart';
 import '../domain/telegram_export.dart';

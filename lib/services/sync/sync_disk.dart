@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import 'sync_crypto.dart' show sha256Hex;
 import 'sync_ports.dart';

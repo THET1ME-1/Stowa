@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format/duration_format.dart';

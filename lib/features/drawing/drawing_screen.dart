@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/app_theme.dart' show bodyFont;

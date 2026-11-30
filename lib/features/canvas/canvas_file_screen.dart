@@ -44,7 +44,7 @@ import 'package:mime/mime.dart' show extensionFromMime, lookupMimeType;
 import '../composer/line_dock.dart';
 import '../workspace/workspace_shell.dart' show CaptureTarget, WorkspaceController, WorkspaceScope, WsTabScope;
 
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 
 /// Мир холста: узлы Obsidian лежат вокруг нуля, в мире — со сдвигом на его середину.
 const _world = 40000.0;

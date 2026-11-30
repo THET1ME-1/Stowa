@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../data/db/database.dart';

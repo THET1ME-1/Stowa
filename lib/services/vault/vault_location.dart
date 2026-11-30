@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/platform.dart';

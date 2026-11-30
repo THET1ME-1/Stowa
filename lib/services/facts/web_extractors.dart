@@ -3,7 +3,7 @@ import 'dart:io' show File;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
+import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/platform.dart';

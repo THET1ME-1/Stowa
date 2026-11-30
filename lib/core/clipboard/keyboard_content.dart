@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
-import 'package:path/path.dart' as p;
+import '../fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'paste_router.dart';

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
+import '../core/fs/paths.dart' as p;
 
 import '../data/db/database.dart';
 import '../data/db/raw_open.dart' if (dart.library.js_interop) '../data/db/raw_open_web.dart';

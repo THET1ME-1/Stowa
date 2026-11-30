@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
+import '../fs/paths.dart' as p;
 
 import '../../domain/models.dart';
 import '../icons/icon_registry.dart';
