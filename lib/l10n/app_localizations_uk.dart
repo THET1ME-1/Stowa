@@ -5578,4 +5578,27 @@ class LUk extends L {
 
   @override
   String get appsRowHint => 'Комп’ютер і телефон';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Не знаєш, що вибрати, — тисни «Створити»: це звичайна тека в «Документах».';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Нова папка на комп’ютері: нотатки залишаться, навіть якщо видалити застосунок.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'У службовій теці застосунку: Obsidian та інші програми її не побачать.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'Розробник отримує помилку й назву системи, без нотаток і назв файлів.';
+
+  @override
+  String get feedbackAttachComputer => 'Додати версію і систему комп’ютера';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'На сьогодні звернень із цього комп’ютера вже багато. Напишіть завтра або на пошту в налаштуваннях.';
 }

@@ -5499,4 +5499,27 @@ class LEn extends L {
 
   @override
   String get appsRowHint => 'Computer and phone';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Not sure what to pick? Click “Create”: it\'s a regular folder in Documents.';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'A new folder on your computer: your notes stay even if you uninstall the app.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'In the app\'s own hidden folder: Obsidian and other apps won\'t see it.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'The developer gets the error and your system name, never your notes or file names.';
+
+  @override
+  String get feedbackAttachComputer => 'Attach app version and computer system';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'Too many messages from this computer today. Try tomorrow or use the email in Settings.';
 }

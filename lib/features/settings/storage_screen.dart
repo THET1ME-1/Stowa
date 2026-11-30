@@ -53,8 +53,9 @@ String openVaultTitle(WidgetRef ref, L l) {
 String openVaultSubtitle(WidgetRef ref, L l) {
   final root = ref.watch(vaultRootProvider);
   final count = ref.watch(notesCountProvider).value;
+  final home = ref.watch(homeFolderProvider);
   return [
-    if (ref.watch(vaultHomeProvider) == null && !_insideApp(ref) && vaultParent(root!.path).isNotEmpty) vaultParent(root.path),
+    if (ref.watch(vaultHomeProvider) == null && !_insideApp(ref) && vaultParent(root!.path, home: home).isNotEmpty) vaultParent(root.path, home: home),
     if (count != null) l.itemsCount(count),
   ].join(' · ');
 }
@@ -136,15 +137,15 @@ Future<void> _pickFromAll(BuildContext context, WidgetRef ref, List<KnownVault> 
     title: l.vaultsSection,
     options: [
       for (final one in others)
-        SheetChoice(value: one, title: vaultLabel(l, one, inBrowser: ref.read(storedInBrowserProvider)), subtitle: _otherSubtitle(l, one), icon: one.mode == VaultMode.app ? 'smartphone' : 'folder'),
+        SheetChoice(value: one, title: vaultLabel(l, one, inBrowser: ref.read(storedInBrowserProvider)), subtitle: _otherSubtitle(l, one, home: ref.read(homeFolderProvider)), icon: one.mode == VaultMode.app ? 'smartphone' : 'folder'),
     ],
   );
   if (picked != null && context.mounted) await switchVault(context, ref, picked);
 }
 
-String _otherSubtitle(L l, KnownVault vault) => [
+String _otherSubtitle(L l, KnownVault vault, {String? home}) => [
   // у хранилищ браузера папка служебная (`/vaults`), показывать её незачем
-  if (vault.mode != VaultMode.app && !p.isWithin(browserMoreVaults, vault.path) && vaultParent(vault.path).isNotEmpty) vaultParent(vault.path),
+  if (vault.mode != VaultMode.app && !p.isWithin(browserMoreVaults, vault.path) && vaultParent(vault.path, home: home).isNotEmpty) vaultParent(vault.path, home: home),
   if (vault.notes case final notes?) l.itemsCount(notes),
 ].join(' · ');
 
@@ -276,7 +277,7 @@ class _OtherVaultState extends ConsumerState<_OtherVault> {
           key: ValueKey('vault-${vault.db}'),
           icon: gone ? 'folder_off' : (vault.mode == VaultMode.app ? 'smartphone' : 'folder'),
           title: vaultLabel(l, vault, inBrowser: ref.watch(storedInBrowserProvider)),
-          subtitle: gone ? l.vaultFolderGone : _otherSubtitle(l, vault),
+          subtitle: gone ? l.vaultFolderGone : _otherSubtitle(l, vault, home: ref.watch(homeFolderProvider)),
           gone: gone,
           onTap: gone ? () => showNote(ScaffoldMessenger.of(context), l.vaultFolderGone) : () => switchVault(context, ref, vault),
           onMore: _more,

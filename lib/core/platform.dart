@@ -16,6 +16,11 @@ bool get isIOS => !kIsWeb && Platform.isIOS;
 /// Код идёт в `flutter test`: там нет настоящих таймеров ожидания и фонового счёта.
 bool get inFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
+/// Приложение для компьютера: Linux, Windows, macOS. Под `flutter test` — нет: тесты идут
+/// на Linux, но изображают телефон, и ветки компьютера (таймеры главной, свои уведомления)
+/// в них не включаются. Экранам признак отдаёт `onComputerProvider`, тесты его подменяют.
+bool get isDesktop => !kIsWeb && !inFlutterTest && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+
 /// Тяжёлый счёт в стороне от главного потока: раскладка графа, текст документа, QR.
 /// В браузере изолятов нет, и `Isolate.run` там бросает ошибку («Граф не построился»),
 /// поэтому там счёт идёт на месте, после передышки. **Вместо `Isolate.run` звать это.**

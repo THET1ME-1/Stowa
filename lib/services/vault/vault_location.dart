@@ -78,7 +78,8 @@ class VaultLocation {
   /// Хранилище внутри приложения: без разрешений, удаляется вместе с приложением.
   Directory get appVault => Directory(p.join(appSupport.path, 'vault'));
 
-  /// Подсказка в окне выбора папки — только подсказка: выбирает человек.
+  /// Подсказка в окне выбора папки — только подсказка: выбирает человек. Это «Документы»
+  /// Android; на компьютере `main` ставит свои (`suggestedVaultFolderProvider`).
   static const suggestedFolder = '/storage/emulated/0/Documents';
 
   /// Корень этого запуска. Новая установка без данных сразу получает хранилище внутри
@@ -119,4 +120,4 @@ class VaultLocation {
 }
 
 /// Выбор папки системным окном, с подсказкой «Документы».
-Future<String?> pickVaultFolder() => FilePicker.getDirectoryPath(initialDirectory: VaultLocation.suggestedFolder);
+Future<String?> pickVaultFolder({String initial = VaultLocation.suggestedFolder}) => FilePicker.getDirectoryPath(initialDirectory: initial);

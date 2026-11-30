@@ -397,7 +397,7 @@ class _CreateSheet extends ConsumerStatefulWidget {
 
 class _CreateSheetState extends ConsumerState<_CreateSheet> {
   final _name = TextEditingController(text: 'Stowa');
-  String _parent = VaultLocation.suggestedFolder;
+  late String _parent = ref.read(suggestedVaultFolderProvider);
 
   @override
   void dispose() {
@@ -437,7 +437,7 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
                   children: [
                     Text(l.vaultPlace, style: text.bodySmall!.copyWith(color: Tokens.muted)),
                     const SizedBox(height: 2),
-                    Text(shortVaultPath(_parent), style: text.bodyLarge),
+                    Text(shortVaultPath(ref, _parent), style: text.bodyLarge),
                   ],
                 ),
               ),
@@ -454,5 +454,5 @@ class _CreateSheetState extends ConsumerState<_CreateSheet> {
   }
 }
 
-/// Путь для глаз: без «/storage/emulated/0/».
-String shortVaultPath(String path) => path.replaceFirst(RegExp(r'^/storage/emulated/0/?'), '');
+/// Путь для глаз: без «/storage/emulated/0/» на телефоне, от домашней папки на компьютере.
+String shortVaultPath(WidgetRef ref, String path) => deviceRelative(path, home: ref.read(homeFolderProvider));

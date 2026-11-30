@@ -1259,5 +1259,11 @@
   "appsSoon": "În curând",
   "appsDownload": "Descarcă",
   "appsPage": "Pagina de descărcare",
-  "appsRowHint": "Computer și telefon"
+  "appsRowHint": "Computer și telefon",
+  "vaultSetupHintComputer": "Nu știi ce să alegi? Apasă „Creează”: e un dosar obișnuit în Documente.",
+  "vaultCreateHintComputer": "Un dosar nou pe computer: notițele rămân chiar dacă ștergi aplicația.",
+  "vaultInAppHintComputer": "În dosarul ascuns al aplicației: Obsidian și alte programe nu-l văd.",
+  "crashSettingHintComputer": "Dezvoltatorul primește eroarea și numele sistemului, fără notițe și nume de fișiere.",
+  "feedbackAttachComputer": "Atașează versiunea și sistemul computerului",
+  "feedbackTooManyComputer": "Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări."
 }

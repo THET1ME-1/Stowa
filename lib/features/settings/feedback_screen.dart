@@ -171,7 +171,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   String? _errorText(L l) => switch (_error) {
-    FeedbackResult.tooMany => l.feedbackTooMany,
+    FeedbackResult.tooMany => ref.read(onComputerProvider) ? l.feedbackTooManyComputer : l.feedbackTooMany,
     FeedbackResult.badEmail => l.feedbackBadEmail,
     FeedbackResult.failed => l.feedbackFailed,
     _ => null,
@@ -250,8 +250,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
           children: [
             SettingsSwitchRow(
               key: const ValueKey('feedback-attach'),
-              icon: 'smartphone',
-              title: l.feedbackAttach,
+              icon: ref.watch(onComputerProvider) ? 'computer' : 'smartphone',
+              title: ref.watch(onComputerProvider) ? l.feedbackAttachComputer : l.feedbackAttach,
               subtitle: _device,
               value: _attach,
               onChanged: (on) => setState(() => _attach = on),

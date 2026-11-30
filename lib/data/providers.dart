@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/icons/icon_registry.dart';
 import '../core/fs/web_files.dart' show watchAutofill;
-import '../core/platform.dart' show aside, isAndroid, isIOS, isWeb;
+import '../core/platform.dart' show aside, isAndroid, isDesktop, isIOS, isWeb;
 import '../l10n/app_language.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 
@@ -128,8 +128,19 @@ final scratchRootProvider = Provider<Directory>((ref) => ref.watch(appSupportPro
 /// Разрешение «Доступ ко всем файлам».
 final vaultChannelProvider = Provider<VaultChannel>((ref) => const VaultChannel());
 
+/// Домашняя папка компьютера: от неё пути показываются коротко («Documents/Stowa»).
+/// На телефоне и в браузере — null.
+final homeFolderProvider = Provider<String?>((ref) => isDesktop ? Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] : null);
+
+/// Где по умолчанию создать хранилище: «Документы». На компьютере их место знает система
+/// (`XDG_DOCUMENTS_DIR`), его ставит `main`.
+final suggestedVaultFolderProvider = Provider<String>((ref) => VaultLocation.suggestedFolder);
+
 /// Выбор папки системным окном; в тестах — готовая папка.
-final vaultPickerProvider = Provider<Future<String?> Function()>((ref) => pickVaultFolder);
+final vaultPickerProvider = Provider<Future<String?> Function()>((ref) {
+  final start = ref.watch(suggestedVaultFolderProvider);
+  return () => pickVaultFolder(initial: start);
+});
 
 /// Выбор файла закладок `.html` системным окном; в тестах — готовый файл.
 final bookmarksPickerProvider = Provider<Future<String?> Function()>(
@@ -999,6 +1010,10 @@ final pinnedItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryPro
 /// Заметки лежат только в браузере (личная папка сайта). На телефоне и компьютере они в
 /// папке человека, и напоминать о копии там незачем. Тесты подменяют.
 final storedInBrowserProvider = Provider((ref) => isWeb);
+
+/// Приложение для компьютера (Linux, Windows, macOS): подписи без «телефона», окна вместо
+/// касаний. Тесты изображают телефон и подменяют, когда проверяют компьютер.
+final onComputerProvider = Provider((ref) => isDesktop);
 
 /// Хранилищ может быть несколько, и между ними переключаются: Android, компьютер и браузер.
 /// На iPhone место одно — папка приложения в «Файлах».

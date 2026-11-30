@@ -5519,4 +5519,28 @@ class LEs extends L {
 
   @override
   String get appsRowHint => 'Ordenador y móvil';
+
+  @override
+  String get vaultSetupHintComputer =>
+      '¿No sabes qué elegir? Pulsa «Crear»: es una carpeta normal en Documentos.';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Una carpeta nueva en el ordenador: tus notas se quedan aunque borres la app.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'En la carpeta oculta de la app: Obsidian y otros programas no la verán.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'El desarrollador recibe el error y el nombre del sistema, sin notas ni nombres de archivos.';
+
+  @override
+  String get feedbackAttachComputer =>
+      'Adjuntar versión y sistema del ordenador';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes.';
 }

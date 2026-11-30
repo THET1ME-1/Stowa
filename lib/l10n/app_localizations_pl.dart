@@ -5589,4 +5589,27 @@ class LPl extends L {
 
   @override
   String get appsRowHint => 'Komputer i telefon';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Nie wiesz, co wybrać? Kliknij „Utwórz”: to zwykły folder w Dokumentach.';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Nowy folder na komputerze: notatki zostaną, nawet gdy usuniesz aplikację.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'W ukrytym folderze aplikacji: Obsidian i inne programy go nie zobaczą.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'Twórca dostaje błąd i nazwę systemu, bez notatek i nazw plików.';
+
+  @override
+  String get feedbackAttachComputer => 'Dołącz wersję i system komputera';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień.';
 }

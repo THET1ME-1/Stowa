@@ -39,6 +39,7 @@ import 'services/crash_reporter.dart';
 import 'services/privacy/privacy_service.dart';
 import 'services/reminder_actions.dart';
 import 'services/reminder_service.dart';
+import 'services/desktop_notifications.dart';
 import 'services/web_notifications.dart' if (dart.library.js_interop) 'services/web_notifications_web.dart';
 import 'services/vault/vault_layout.dart' show attachmentsDefaultFor;
 import 'services/vault/vault_location.dart';
@@ -68,6 +69,13 @@ Future<void> main() async {
     final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
     final notifications = browserNotificationPort(doneLabel: l.reminderDoneAction, snoozeLabel: l.reminderSnoozeAction, removeLabel: l.noticeRemove);
     await _run(const StowaApp(), notifications, 'web');
+    return;
+  }
+  // компьютер: будильники держит само приложение, кнопки уведомлений выполняет главная
+  if (isDesktop) {
+    final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
+    final notifications = DesktopNotificationPort(openLabel: l.actionOpen, doneLabel: l.reminderDoneAction, snoozeLabel: l.reminderSnoozeAction, removeLabel: l.noticeRemove);
+    await _run(const StowaApp(), notifications, 'desktop');
     return;
   }
   final notifications = reminderPort(
@@ -210,6 +218,8 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
   Tokens.use(paletteFor(appearance, brightnessFor(appearance, PlatformDispatcher.instance.platformBrightness, DateTime.now())));
   final timeZone = await FlutterTimezone.getLocalTimezone().then((zone) => zone.identifier, onError: (_) => DateTime.now().timeZoneName);
   final home = await vaultHome();
+  // компьютер: новое хранилище — в «Документах» человека, их место знает система
+  final documents = isDesktop ? (await getApplicationDocumentsDirectory()).path : null;
 
   // открытое хранилище: своя база, место файлов и замок; другое хранилище — новая сессия
   Future<VaultSession> open(AppDatabase? prepared) async {
@@ -243,11 +253,16 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
           vaultMissingProvider.overrideWithValue(!session.place.reachable),
           appSupportProvider.overrideWithValue(appSupport),
           vaultHomeProvider.overrideWithValue(home),
+          if (documents != null) suggestedVaultFolderProvider.overrideWithValue(documents),
           startLockProvider.overrideWithValue(session.lock),
           cacheRootProvider.overrideWithValue(cache),
           notificationPortProvider.overrideWithValue(notifications ?? const SilentNotificationPort()),
-          // кнопки уведомлений, которые выполняет само приложение: в браузере фонового процесса нет
-          if (notifications != null) notificationTapsProvider.overrideWithValue(browserNotificationTaps(notifications)),
+          // кнопки уведомлений, которые выполняет само приложение: в браузере и на компьютере
+          // фонового процесса нет
+          if (notifications is DesktopNotificationPort)
+            notificationTapsProvider.overrideWithValue(notifications.taps)
+          else if (notifications != null)
+            notificationTapsProvider.overrideWithValue(browserNotificationTaps(notifications)),
           settingsRepositoryProvider.overrideWithValue(settings),
           hintsRepositoryProvider.overrideWithValue(hints),
           preferencesProvider.overrideWithValue(prefs),
@@ -258,7 +273,8 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
     ),
   );
   if (notifications != null) unawaited(notifications.start());
-  if (!isWeb) unawaited(scheduleBackgroundWork().catchError((_) {}));
+  // фоновых задач по расписанию у браузера и компьютера нет: их работу делает главная, пока открыта
+  if (!isWeb && !isDesktop) unawaited(scheduleBackgroundWork().catchError((_) {}));
   // накопленное с прошлого раза, в том числе падение, после которого приложение открыли заново
   unawaited(crashes.send());
   // таблицы времени ~100 языков собираются при первом разборе: пусть не на первой набранной букве

@@ -188,8 +188,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       // касания и кнопки уведомлений браузера: выполняет эта вкладка, фонового процесса там нет
       _taps = ref.read(notificationTapsProvider).listen((tap) => _onNotificationTap(tap).ignore());
       // вечерний возврат и смахнутые закреплённые — как фоновая задача телефона раз в 15 минут,
-      // пока сайт открыт. iPhone тоже: его фон по расписанию не обещан
-      if (isWeb || isIOS) {
+      // пока сайт открыт. iPhone тоже: его фон по расписанию не обещан; у компьютера фона нет вовсе
+      if (isWeb || isIOS || isDesktop) {
         _browserTick().ignore();
         _browserTimer = Timer.periodic(const Duration(minutes: 15), (_) => _browserTick().ignore());
       }
@@ -452,7 +452,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       return;
     }
     // вернулся: вечер мог наступить, пока приложение было свёрнуто
-    if (state == AppLifecycleState.resumed && isIOS) _browserTick().ignore();
+    if (state == AppLifecycleState.resumed && (isIOS || isDesktop)) _browserTick().ignore();
     // «ближайшее» считается от момента подписки, после паузы его надо пересчитать
     if (state != AppLifecycleState.resumed) return;
     ref.read(captureServiceProvider).files.drain().ignore();

@@ -5590,4 +5590,27 @@ class LRu extends L {
 
   @override
   String get appsRowHint => 'Компьютер и телефон';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Не знаешь, что выбрать, — жми «Создать»: это обычная папка в «Документах».';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Новая папка на компьютере: заметки останутся, даже если удалить приложение.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'В служебной папке приложения: Obsidian и другие программы её не увидят.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'Разработчик получает ошибку и название системы, без заметок и имён файлов.';
+
+  @override
+  String get feedbackAttachComputer => 'Приложить версию и систему компьютера';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'На сегодня обращений с этого компьютера уже много. Напишите завтра или на почту в настройках.';
 }

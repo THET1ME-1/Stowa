@@ -5539,4 +5539,28 @@ class LDe extends L {
 
   @override
   String get appsRowHint => 'Computer und Handy';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Unsicher? Klick auf „Erstellen“: Das ist ein normaler Ordner in Dokumente.';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Ein neuer Ordner auf dem Computer: Die Notizen bleiben, auch wenn du die App löschst.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'Im versteckten Ordner der App: Obsidian und andere Programme sehen ihn nicht.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'Der Entwickler erhält den Fehler und den Systemnamen, aber keine Notizen oder Dateinamen.';
+
+  @override
+  String get feedbackAttachComputer =>
+      'App-Version und Computersystem anhängen';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'Heute schon zu viele Nachrichten von diesem Computer. Versuch es morgen oder per E-Mail aus den Einstellungen.';
 }

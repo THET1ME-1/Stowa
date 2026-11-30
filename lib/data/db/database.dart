@@ -90,7 +90,8 @@ String _vaultEnqueue(String target) => 'INSERT INTO vault_queue (target) VALUES 
 )
 class AppDatabase extends _$AppDatabase {
   // одна база на процесс: кнопки уведомлений пишут из фонового Dart, и ленты приложения это видят
-  // на iPhone «Документы» видны в «Файлах» и заняты хранилищем: база лежит в скрытой папке приложения.
+  // на iPhone «Документы» видны в «Файлах» и заняты хранилищем, на компьютере это «Документы»
+  // человека: там база лежит в папке данных приложения (Linux — ~/.local/share/app.stowa).
   // На Android место прежнее: там живые установки
   // у каждого хранилища своя база: [name] — `vault_db` из настроек, у первого хранилища `stowa`
   AppDatabase([QueryExecutor? executor, String name = 'stowa'])
@@ -98,7 +99,7 @@ class AppDatabase extends _$AppDatabase {
         executor ??
             driftDatabase(
               name: name,
-              native: DriftNativeOptions(shareAcrossIsolates: true, databaseDirectory: !kIsWeb && Platform.isIOS ? getApplicationSupportDirectory : null),
+              native: DriftNativeOptions(shareAcrossIsolates: true, databaseDirectory: !kIsWeb && !Platform.isAndroid ? getApplicationSupportDirectory : null),
               // в браузере — SQLite на WebAssembly в личной папке сайта (OPFS); файлы
               // выпуска drift лежат в web/, их версия — в web/README.md
               web: DriftWebOptions(

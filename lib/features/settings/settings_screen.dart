@@ -225,7 +225,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            SettingsHint(inBrowser ? l.crashSettingHintBrowser : l.crashSettingHint),
+            SettingsHint(inBrowser ? l.crashSettingHintBrowser : (ref.watch(onComputerProvider) ? l.crashSettingHintComputer : l.crashSettingHint)),
             const PrivacySettings(),
             SettingsSection(l.settingsArticles),
             SettingsGroup(

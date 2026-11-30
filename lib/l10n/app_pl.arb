@@ -1259,5 +1259,11 @@
   "appsSoon": "Wkrótce",
   "appsDownload": "Pobierz",
   "appsPage": "Strona pobierania",
-  "appsRowHint": "Komputer i telefon"
+  "appsRowHint": "Komputer i telefon",
+  "vaultSetupHintComputer": "Nie wiesz, co wybrać? Kliknij „Utwórz”: to zwykły folder w Dokumentach.",
+  "vaultCreateHintComputer": "Nowy folder na komputerze: notatki zostaną, nawet gdy usuniesz aplikację.",
+  "vaultInAppHintComputer": "W ukrytym folderze aplikacji: Obsidian i inne programy go nie zobaczą.",
+  "crashSettingHintComputer": "Twórca dostaje błąd i nazwę systemu, bez notatek i nazw plików.",
+  "feedbackAttachComputer": "Dołącz wersję i system komputera",
+  "feedbackTooManyComputer": "Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień."
 }

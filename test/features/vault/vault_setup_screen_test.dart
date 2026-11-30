@@ -44,6 +44,14 @@ void main() {
     expect(find.byType(HomeScreen), findsNothing);
   });
 
+  testWidgets('на компьютере — без «телефона»: «Документы» и папка на компьютере', (tester) async {
+    world.onComputer = true;
+    await open(tester);
+    expect(find.text('Не знаешь, что выбрать, — жми «Создать»: это обычная папка в «Документах».'), findsOneWidget);
+    expect(find.text('Новая папка на компьютере: заметки останутся, даже если удалить приложение.'), findsOneWidget);
+    expect(find.textContaining('телефон'), findsNothing);
+  });
+
   testWidgets('внутри приложения — только после предупреждения, потом главная', (tester) async {
     await open(tester);
     await tester.tap(find.text('Выбрать'));

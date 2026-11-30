@@ -9346,6 +9346,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Computer and phone'**
   String get appsRowHint;
+
+  /// Первый запуск на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure what to pick? Click “Create”: it\'s a regular folder in Documents.'**
+  String get vaultSetupHintComputer;
+
+  /// Создать хранилище на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'A new folder on your computer: your notes stay even if you uninstall the app.'**
+  String get vaultCreateHintComputer;
+
+  /// Хранить внутри приложения на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'In the app\'s own hidden folder: Obsidian and other apps won\'t see it.'**
+  String get vaultInAppHintComputer;
+
+  /// Отчёты об ошибках на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'The developer gets the error and your system name, never your notes or file names.'**
+  String get crashSettingHintComputer;
+
+  /// Сообщить о проблеме на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'Attach app version and computer system'**
+  String get feedbackAttachComputer;
+
+  /// Лимит обращений на компьютере
+  ///
+  /// In en, this message translates to:
+  /// **'Too many messages from this computer today. Try tomorrow or use the email in Settings.'**
+  String get feedbackTooManyComputer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

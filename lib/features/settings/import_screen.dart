@@ -38,7 +38,8 @@ class ImportScreen extends ConsumerWidget {
                 SettingsRow(icon: 'psychology', title: l.importMymind, onTap: () => importNotes(context, ref, ImportSource.mymind)),
               ],
             ),
-            SettingsHint(ref.watch(storedInBrowserProvider) ? l.importScreenHintBrowser : l.importScreenHint),
+            // распаковать на компьютер — одинаково для сайта и приложения для компьютера
+            SettingsHint(ref.watch(storedInBrowserProvider) || ref.watch(onComputerProvider) ? l.importScreenHintBrowser : l.importScreenHint),
           ],
         ),
       ),

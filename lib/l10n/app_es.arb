@@ -1259,5 +1259,11 @@
   "appsSoon": "Pronto",
   "appsDownload": "Descargar",
   "appsPage": "Página de descarga",
-  "appsRowHint": "Ordenador y móvil"
+  "appsRowHint": "Ordenador y móvil",
+  "vaultSetupHintComputer": "¿No sabes qué elegir? Pulsa «Crear»: es una carpeta normal en Documentos.",
+  "vaultCreateHintComputer": "Una carpeta nueva en el ordenador: tus notas se quedan aunque borres la app.",
+  "vaultInAppHintComputer": "En la carpeta oculta de la app: Obsidian y otros programas no la verán.",
+  "crashSettingHintComputer": "El desarrollador recibe el error y el nombre del sistema, sin notas ni nombres de archivos.",
+  "feedbackAttachComputer": "Adjuntar versión y sistema del ordenador",
+  "feedbackTooManyComputer": "Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes."
 }

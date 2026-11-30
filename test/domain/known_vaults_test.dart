@@ -86,4 +86,14 @@ void main() {
     expect(vaultParent('/storage/emulated/0/Documents/Notes/Work/Stowa'), '…/Notes/Work');
     expect(vaultParent('/storage/1A2B-3C4D/Stowa'), 'storage/1A2B-3C4D');
   });
+
+  test('компьютер: путь от домашней папки', () {
+    const home = '/home/anna';
+    expect(vaultParent('/home/anna/Documents/Stowa', home: home), 'Documents');
+    expect(vaultParent('/home/anna/Stowa', home: home), '');
+    expect(vaultParent('/home/anna/Notes/Work/Deep/Stowa', home: home), '…/Work/Deep');
+    expect(vaultParent('/mnt/data/Stowa', home: home), 'mnt/data');
+    expect(deviceRelative('/home/anna/Documents/Stowa', home: home), 'Documents/Stowa');
+    expect(deviceRelative('/home/annabel/Stowa', home: home), '/home/annabel/Stowa');
+  });
 }

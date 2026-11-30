@@ -6731,5 +6731,29 @@
   "appsRowHint": "Computer and phone",
   "@appsRowHint": {
     "description": "Подпись строки «Приложения Stowa» в настройках"
+  },
+  "vaultSetupHintComputer": "Not sure what to pick? Click “Create”: it's a regular folder in Documents.",
+  "@vaultSetupHintComputer": {
+    "description": "Первый запуск на компьютере"
+  },
+  "vaultCreateHintComputer": "A new folder on your computer: your notes stay even if you uninstall the app.",
+  "@vaultCreateHintComputer": {
+    "description": "Создать хранилище на компьютере"
+  },
+  "vaultInAppHintComputer": "In the app's own hidden folder: Obsidian and other apps won't see it.",
+  "@vaultInAppHintComputer": {
+    "description": "Хранить внутри приложения на компьютере"
+  },
+  "crashSettingHintComputer": "The developer gets the error and your system name, never your notes or file names.",
+  "@crashSettingHintComputer": {
+    "description": "Отчёты об ошибках на компьютере"
+  },
+  "feedbackAttachComputer": "Attach app version and computer system",
+  "@feedbackAttachComputer": {
+    "description": "Сообщить о проблеме на компьютере"
+  },
+  "feedbackTooManyComputer": "Too many messages from this computer today. Try tomorrow or use the email in Settings.",
+  "@feedbackTooManyComputer": {
+    "description": "Лимит обращений на компьютере"
   }
 }

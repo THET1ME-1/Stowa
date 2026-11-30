@@ -80,6 +80,9 @@ class TestWorld {
   /// Заметки лежат в браузере (`storedInBrowserProvider`): там прячется то, что без телефона не работает.
   var inBrowser = false;
 
+  /// Приложение для компьютера (`onComputerProvider`): подписи без «телефона».
+  var onComputer = false;
+
   /// Выгрузка, которую «выбрали» окном браузера для переноса; null — выбор отменили.
   BrowserImport? browserImport;
 
@@ -159,6 +162,7 @@ class TestWorld {
 
   List<Override> get overrides => [
         storedInBrowserProvider.overrideWithValue(inBrowser),
+        onComputerProvider.overrideWithValue(onComputer),
         notificationPortProvider.overrideWithValue(notifications),
         placeGrantedProvider.overrideWith((ref) async => placeGranted),
         askPlaceProvider.overrideWithValue(() async {

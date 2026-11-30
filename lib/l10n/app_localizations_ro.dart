@@ -5551,4 +5551,28 @@ class LRo extends L {
 
   @override
   String get appsRowHint => 'Computer și telefon';
+
+  @override
+  String get vaultSetupHintComputer =>
+      'Nu știi ce să alegi? Apasă „Creează”: e un dosar obișnuit în Documente.';
+
+  @override
+  String get vaultCreateHintComputer =>
+      'Un dosar nou pe computer: notițele rămân chiar dacă ștergi aplicația.';
+
+  @override
+  String get vaultInAppHintComputer =>
+      'În dosarul ascuns al aplicației: Obsidian și alte programe nu-l văd.';
+
+  @override
+  String get crashSettingHintComputer =>
+      'Dezvoltatorul primește eroarea și numele sistemului, fără notițe și nume de fișiere.';
+
+  @override
+  String get feedbackAttachComputer =>
+      'Atașează versiunea și sistemul computerului';
+
+  @override
+  String get feedbackTooManyComputer =>
+      'Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări.';
 }

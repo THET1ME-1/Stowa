@@ -18,6 +18,7 @@ class VaultSetupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
+    final computer = ref.watch(onComputerProvider);
     Future<void> act(Future<bool> Function(BuildContext context, WidgetRef ref) action) async {
       if (await action(context, ref)) onDone();
     }
@@ -25,19 +26,40 @@ class VaultSetupScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Tokens.background,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Space.screen, 48, Space.screen, 24),
-          children: [
-            Text(l.vaultSetupTitle, style: text.headlineMedium),
-            const SizedBox(height: 12),
-            Text(l.vaultSetupHint, style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.45)),
-            const SizedBox(height: 28),
-            VaultChoice(title: l.vaultCreate, hint: l.vaultCreateHint, button: l.vaultCreateButton, primary: true, first: true, onTap: () => act(createVault)),
-            const SizedBox(height: 2),
-            VaultChoice(title: l.vaultOpen, hint: l.vaultOpenHint, button: l.vaultOpenButton, onTap: () => act(openVaultFolder)),
-            const SizedBox(height: 2),
-            VaultChoice(title: l.vaultInApp, hint: l.vaultInAppHint, button: l.vaultInAppButton, last: true, onTap: () => act(keepInsideApp)),
-          ],
+        // на мониторе — колонкой посередине: строки во всю ширину окна отрывали кнопку от подписи.
+        // Верх тот же, что на телефоне
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(Space.screen, 48, Space.screen, 24),
+              children: [
+                Text(l.vaultSetupTitle, style: text.headlineMedium),
+                const SizedBox(height: 12),
+                Text(computer ? l.vaultSetupHintComputer : l.vaultSetupHint, style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.45)),
+                const SizedBox(height: 28),
+                VaultChoice(
+                  title: l.vaultCreate,
+                  hint: computer ? l.vaultCreateHintComputer : l.vaultCreateHint,
+                  button: l.vaultCreateButton,
+                  primary: true,
+                  first: true,
+                  onTap: () => act(createVault),
+                ),
+                const SizedBox(height: 2),
+                VaultChoice(title: l.vaultOpen, hint: l.vaultOpenHint, button: l.vaultOpenButton, onTap: () => act(openVaultFolder)),
+                const SizedBox(height: 2),
+                VaultChoice(
+                  title: l.vaultInApp,
+                  hint: computer ? l.vaultInAppHintComputer : l.vaultInAppHint,
+                  button: l.vaultInAppButton,
+                  last: true,
+                  onTap: () => act(keepInsideApp),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -123,7 +145,7 @@ class VaultMissingScreen extends ConsumerWidget {
           children: [
             Text(l.vaultMissingTitle, style: text.headlineMedium),
             const SizedBox(height: 12),
-            Text(l.vaultMissingHint(shortVaultPath(path)), style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.45)),
+            Text(l.vaultMissingHint(shortVaultPath(ref, path)), style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.45)),
             const SizedBox(height: 28),
             if (settings.vaultMode == VaultMode.device)
               Padding(

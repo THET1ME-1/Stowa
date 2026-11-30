@@ -140,10 +140,19 @@ List<KnownVault> forgetVault(List<KnownVault> stored, {required String db}) => [
 /// Имя хранилища для глаз — имя его папки.
 String vaultTitle(String path) => p.basename(_same(path));
 
-/// Где лежит папка, коротко: «Documents» для «/storage/emulated/0/Documents/Stowa»; в корне
-/// памяти — пусто; глубже двух папок — «…/Notes/Work».
-String vaultParent(String path) {
-  final parent = p.dirname(_same(path)).replaceFirst(RegExp(r'^/storage/emulated/0/?'), '');
+/// Путь для глаз от корня памяти: без «/storage/emulated/0/» на телефоне, от домашней папки
+/// [home] на компьютере («/home/anna/Documents» → «Documents»). Вне них — как есть.
+String deviceRelative(String path, {String? home}) {
+  final phone = path.replaceFirst(RegExp(r'^/storage/emulated/0/?'), '');
+  if (phone != path || home == null) return phone;
+  if (_same(path) == _same(home)) return '';
+  return p.isWithin(home, path) ? p.relative(path, from: home) : path;
+}
+
+/// Где лежит папка, коротко: «Documents» для «/storage/emulated/0/Documents/Stowa» и для
+/// «/home/anna/Documents/Stowa» с [home]; в корне памяти — пусто; глубже двух папок — «…/Notes/Work».
+String vaultParent(String path, {String? home}) {
+  final parent = deviceRelative(p.dirname(_same(path)), home: home);
   if (parent == '.' || parent == '/' || parent.isEmpty) return '';
   final parts = parent.split('/').where((part) => part.isNotEmpty).toList();
   return parts.length > 2 ? '…/${parts.sublist(parts.length - 2).join('/')}' : parts.join('/');

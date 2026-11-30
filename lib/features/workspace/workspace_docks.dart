@@ -9,6 +9,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stowa_mark.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/folders_repository.dart';
+import '../../domain/known_vaults.dart' show deviceRelative;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/return_service.dart' show returnText;
@@ -343,7 +344,8 @@ class _VaultCardState extends ConsumerState<_VaultCard> {
           if (one.db != list.current) one,
     ];
     final name = current == null ? l.appName : vaultLabel(l, current, inBrowser: inBrowser);
-    final where = signedIn ? l.wsSynced : (inBrowser ? l.wsInBrowser : root?.path ?? '');
+    // папка на компьютере — от домашней: «Documents/Stowa», а не весь путь от корня диска
+    final where = signedIn ? l.wsSynced : (inBrowser ? l.wsInBrowser : deviceRelative(root?.path ?? '', home: ref.watch(homeFolderProvider)));
     final count = ref.watch(notesCountProvider).value;
     final ws = WorkspaceScope.of(context);
     // список — ровно по шапке: та же ширина и тот же левый край (хозяин 22.11: «почему
