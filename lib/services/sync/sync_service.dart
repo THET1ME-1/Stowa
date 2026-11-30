@@ -9,6 +9,8 @@ import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/browser_info.dart' show browserDeviceName;
+import '../../core/desktop_info.dart' show computerName;
+import '../../core/platform.dart' show isDesktop;
 import '../../data/db/database.dart';
 import '../../data/settings_repository.dart' show KeyStore;
 import '../../domain/vault_note.dart';
@@ -23,8 +25,8 @@ import 'sync_engine.dart';
 import 'sync_http.dart';
 import 'sync_progress.dart';
 
-/// Имя телефона: «Xiaomi 14», «iPhone 15», у сайта — «Chrome, Linux». Не узнали — пусто,
-/// письмо обойдётся без него.
+/// Имя телефона: «Xiaomi 14», «iPhone 15», у сайта — «Chrome, Linux», у компьютера —
+/// «Ubuntu, alex-laptop». Не узнали — пусто, письмо обойдётся без него.
 Future<String> phoneName() async {
   // в браузере Platform из dart:io бросает на любом вопросе
   if (kIsWeb) return browserDeviceName();
@@ -36,6 +38,7 @@ Future<String> phoneName() async {
       return android.model.toLowerCase().startsWith(android.manufacturer.toLowerCase()) ? android.model : '$brand${android.model}';
     }
     if (Platform.isIOS) return (await info.iosInfo).name;
+    if (isDesktop) return await computerName();
   } on Object {
     // нет плагина (тесты) или телефон не ответил
   }

@@ -1265,5 +1265,7 @@
   "vaultInAppHintComputer": "En la carpeta oculta de la app: Obsidian y otros programas no la verán.",
   "crashSettingHintComputer": "El desarrollador recibe el error y el nombre del sistema, sin notas ni nombres de archivos.",
   "feedbackAttachComputer": "Adjuntar versión y sistema del ordenador",
-  "feedbackTooManyComputer": "Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes."
+  "feedbackTooManyComputer": "Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes.",
+  "voiceNeedsTools": "Para grabar notas de voz, instala {tools}",
+  "placesNoFixComputer": "No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema."
 }

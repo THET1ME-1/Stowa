@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../audio/voice_playback.dart';
+import '../platform.dart' show isDesktop;
+import '../system_tools.dart';
 import '../format/duration_format.dart';
 import '../icons/icon_registry.dart';
 import '../theme/tokens.dart';
 import 'pressable.dart';
+import 'undo_snack.dart' show showNote;
 
 /// Скорости по кругу на кнопке плеера.
 const voiceSpeeds = [1.0, 1.5, 2.0];
@@ -34,7 +37,7 @@ class VoicePlayer extends StatefulWidget {
 }
 
 class _VoicePlayerState extends State<VoicePlayer> {
-  AudioPlayer? _player;
+  VoicePlayback? _player;
   Duration? _length;
   Duration _position = Duration.zero;
   bool _playing = false;
@@ -51,29 +54,28 @@ class _VoicePlayerState extends State<VoicePlayer> {
   }
 
   /// Плеер поднимается при первом касании: пока не слушали, файл не трогаем.
-  Future<AudioPlayer> _ready() async {
+  Future<VoicePlayback> _ready() async {
     final existing = _player;
     if (existing != null) return existing;
-    final player = _player = AudioPlayer();
+    final player = _player = VoicePlayback();
     _subscriptions
       ..add(
-        player.playerStateStream.listen((state) {
-          if (!mounted) return;
-          final ended = state.processingState == ProcessingState.completed;
-          setState(() => _playing = state.playing && !ended);
-          if (ended) {
-            player.pause();
-            player.seek(Duration.zero);
-          }
+        player.playing.listen((playing) {
+          if (mounted) setState(() => _playing = playing);
         }),
       )
       ..add(
-        player.positionStream.listen((position) {
+        player.position.listen((position) {
           if (mounted) setState(() => _position = position);
         }),
       );
-    final length = await player.setFilePath(widget.path);
+    final length = await player.open(widget.path);
     if (mounted) setState(() => _length = length);
+    // на компьютере без ffmpeg и pacat записи не сыграть: сказать, чего не хватает
+    if (length == null && isDesktop && mounted) {
+      final missing = [for (final tool in const ['ffmpeg', 'ffprobe', 'pacat']) if (systemTool(tool) == null) tool];
+      if (missing.isNotEmpty) showNote(ScaffoldMessenger.of(context), L.of(context).voiceNeedsTools(missing.join(', ')));
+    }
     return player;
   }
 

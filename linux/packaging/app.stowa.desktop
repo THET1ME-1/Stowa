@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Stowa
+GenericName=Notes
+GenericName[ru]=Заметки
+GenericName[uk]=Нотатки
+GenericName[ro]=Notițe
+GenericName[pl]=Notatki
+GenericName[de]=Notizen
+GenericName[es]=Notas
+Comment=Notes that sort themselves
+Comment[ru]=Заметки, которые раскладывают себя сами
+Comment[uk]=Нотатки, які розкладають себе самі
+Comment[ro]=Notițe care se sortează singure
+Comment[pl]=Notatki, które same się porządkują
+Comment[de]=Notizen, die sich selbst ordnen
+Comment[es]=Notas que se ordenan solas
+Exec=stowa
+Icon=app.stowa
+Terminal=false
+StartupNotify=true
+StartupWMClass=app.stowa
+Categories=Office;
+Keywords=notes;markdown;obsidian;reminders;заметки;

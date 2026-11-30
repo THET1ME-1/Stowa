@@ -21,6 +21,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/place_search.dart';
 import '../map/map_tiles.dart';
 import '../settings/settings_blocks.dart';
+import 'no_fix_text.dart';
 import 'place_kinds.dart';
 
 /// Экран места вырастает из нажатой строки: новое — [place] null, иначе правка.
@@ -199,7 +200,7 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
     if (!mounted) return;
     setState(() => _locating = false);
     if (fix == null) {
-      showNote(messenger, l.placesNoFix);
+      showNote(messenger, placesNoFixText(l));
       return;
     }
     final point = LatLng(fix.latitude, fix.longitude);

@@ -5613,4 +5613,13 @@ class LRu extends L {
   @override
   String get feedbackTooManyComputer =>
       'На сегодня обращений с этого компьютера уже много. Напишите завтра или на почту в настройках.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Для голосовых поставь программы $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Не вышло узнать, где ты. Проверь, что в настройках системы включены службы местоположения.';
 }

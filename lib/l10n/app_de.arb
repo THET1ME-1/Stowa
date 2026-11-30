@@ -1265,5 +1265,7 @@
   "vaultInAppHintComputer": "Im versteckten Ordner der App: Obsidian und andere Programme sehen ihn nicht.",
   "crashSettingHintComputer": "Der Entwickler erhält den Fehler und den Systemnamen, aber keine Notizen oder Dateinamen.",
   "feedbackAttachComputer": "App-Version und Computersystem anhängen",
-  "feedbackTooManyComputer": "Heute schon zu viele Nachrichten von diesem Computer. Versuch es morgen oder per E-Mail aus den Einstellungen."
+  "feedbackTooManyComputer": "Heute schon zu viele Nachrichten von diesem Computer. Versuch es morgen oder per E-Mail aus den Einstellungen.",
+  "voiceNeedsTools": "Für Sprachnotizen installiere {tools}",
+  "placesNoFixComputer": "Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind."
 }

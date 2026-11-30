@@ -1150,9 +1150,15 @@ final notificationPortProvider = Provider<NotificationPort>((ref) => const Silen
 /// Касания и кнопки уведомлений, которые выполняет само приложение (браузер). На телефоне
 /// кнопки выполняет фоновый процесс, а касание открывает экран из `main`, — здесь пусто.
 final notificationTapsProvider = Provider<Stream<NotificationTap>>((ref) => const Stream.empty());
+/// Компьютер: когда Stowa была жива в прошлый раз (ставит `main`). Напоминания, чей срок
+/// пришёл после этого, показываются при запуске. Телефону и сайту не нужно: там будильники
+/// держит система или сервер.
+final missedRemindersSinceProvider = Provider<DateTime?>((ref) => null);
+
 final reminderServiceProvider = Provider(
   (ref) => ReminderService(
     ref.watch(notificationPortProvider),
+    missedSince: ref.watch(missedRemindersSinceProvider),
     // предупреждение о стирании копии — из сохранённого снимка подписки, в любом окне
     extra: (now) async {
       final subscription = ref.read(subscriptionServiceProvider);

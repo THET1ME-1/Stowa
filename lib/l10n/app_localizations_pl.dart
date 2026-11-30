@@ -5612,4 +5612,13 @@ class LPl extends L {
   @override
   String get feedbackTooManyComputer =>
       'Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Do nagrań głosowych zainstaluj $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu.';
 }

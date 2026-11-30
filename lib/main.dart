@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'app_session.dart';
 import 'core/browser_info.dart' show browserAbout;
+import 'core/desktop_info.dart' show desktopAbout, writeDesktopAbout;
 import 'core/fs/web_files.dart';
 import 'core/motion/unfold/unfold_touch.dart';
 import 'core/platform.dart';
@@ -40,6 +41,7 @@ import 'services/privacy/privacy_service.dart';
 import 'services/reminder_actions.dart';
 import 'services/reminder_service.dart';
 import 'services/desktop_notifications.dart';
+import 'services/geoclue_location.dart';
 import 'services/web_notifications.dart' if (dart.library.js_interop) 'services/web_notifications_web.dart';
 import 'services/vault/vault_layout.dart' show attachmentsDefaultFor;
 import 'services/vault/vault_location.dart';
@@ -73,9 +75,21 @@ Future<void> main() async {
   }
   // компьютер: будильники держит само приложение, кнопки уведомлений выполняет главная
   if (isDesktop) {
+    // место — системной службой GeoClue: Linux-части у geolocator нет
+    GeoClueGeolocator.register();
     final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
-    final notifications = DesktopNotificationPort(openLabel: l.actionOpen, doneLabel: l.reminderDoneAction, snoozeLabel: l.reminderSnoozeAction, removeLabel: l.noticeRemove);
-    await _run(const StowaApp(), notifications, 'desktop');
+    // когда Stowa была жива в прошлый раз: напоминания после этого пришлись на закрытое
+    // приложение и покажутся при запуске. Читается до того, как порт начнёт отмечаться заново
+    final prefs = await SharedPreferences.getInstance();
+    final aliveBefore = DateTime.tryParse(prefs.getString(_desktopAliveKey) ?? '');
+    final notifications = DesktopNotificationPort(
+      openLabel: l.actionOpen,
+      doneLabel: l.reminderDoneAction,
+      snoozeLabel: l.reminderSnoozeAction,
+      removeLabel: l.noticeRemove,
+      onAlive: (now) => prefs.setString(_desktopAliveKey, now.toIso8601String()).ignore(),
+    );
+    await _run(const StowaApp(), notifications, 'desktop', missedRemindersSince: aliveBefore);
     return;
   }
   final notifications = reminderPort(
@@ -192,7 +206,7 @@ Future<void> _runPanel(PanelClient client, AppDatabase db, Future<void> Function
 
 /// [window] — какое окно запущено: с ним ошибка уходит в отчёт. [notifications] нет
 /// в браузере: там напоминания молчат.
-Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String window) async {
+Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String window, {DateTime? missedRemindersSince}) async {
   // запоминает, по чему нажали: из этого места вырастет следующий экран
   UnfoldTouch.install();
   // сюда выбор файлов, камера и «Поделиться» кладут свои копии: их можно переносить, а не копировать
@@ -205,8 +219,15 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
   final appSupport = isWeb ? webAppDirectory : await getApplicationSupportDirectory();
   // ошибки ловятся как можно раньше: база и хранилище ниже тоже могут упасть
   final crashes = crashReporterFor(appSupport, settings, window);
-  // файла о телефоне у сайта нет: версию и браузер он узнаёт сам
+  // файла о телефоне у сайта нет: версию и браузер он узнаёт сам. Компьютер пишет его сам,
+  // как Kotlin на Android: из него берут подпись отчёты и экран «Сообщить о проблеме»
   if (isWeb) unawaited(browserAbout().then(crashes.useAbout));
+  if (isDesktop) {
+    unawaited(desktopAbout().then((about) {
+      crashes.useAbout(about);
+      return writeDesktopAbout(appSupport, about);
+    }).catchError((Object _) {}));
+  }
   if (!kDebugMode) {
     crashes.attach();
     AppLifecycleListener(onResume: crashes.send);
@@ -254,6 +275,7 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
           appSupportProvider.overrideWithValue(appSupport),
           vaultHomeProvider.overrideWithValue(home),
           if (documents != null) suggestedVaultFolderProvider.overrideWithValue(documents),
+          if (missedRemindersSince != null) missedRemindersSinceProvider.overrideWithValue(missedRemindersSince),
           startLockProvider.overrideWithValue(session.lock),
           cacheRootProvider.overrideWithValue(cache),
           notificationPortProvider.overrideWithValue(notifications ?? const SilentNotificationPort()),
@@ -284,3 +306,6 @@ Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String 
 }
 
 const _crashProbe = bool.fromEnvironment('CRASH_PROBE');
+
+/// Когда Stowa на компьютере была жива последний раз (отмечает порт уведомлений).
+const _desktopAliveKey = 'desktop_alive_at';

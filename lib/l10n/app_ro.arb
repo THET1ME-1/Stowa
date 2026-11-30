@@ -1265,5 +1265,7 @@
   "vaultInAppHintComputer": "În dosarul ascuns al aplicației: Obsidian și alte programe nu-l văd.",
   "crashSettingHintComputer": "Dezvoltatorul primește eroarea și numele sistemului, fără notițe și nume de fișiere.",
   "feedbackAttachComputer": "Atașează versiunea și sistemul computerului",
-  "feedbackTooManyComputer": "Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări."
+  "feedbackTooManyComputer": "Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări.",
+  "voiceNeedsTools": "Pentru mesaje vocale, instalează {tools}",
+  "placesNoFixComputer": "Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului."
 }

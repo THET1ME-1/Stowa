@@ -5601,4 +5601,13 @@ class LUk extends L {
   @override
   String get feedbackTooManyComputer =>
       'На сьогодні звернень із цього комп’ютера вже багато. Напишіть завтра або на пошту в налаштуваннях.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Для голосових встанови програми $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Не вдалося дізнатися, де ти. Перевір, що в налаштуваннях системи увімкнено служби геолокації.';
 }

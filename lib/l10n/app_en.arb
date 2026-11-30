@@ -6755,5 +6755,18 @@
   "feedbackTooManyComputer": "Too many messages from this computer today. Try tomorrow or use the email in Settings.",
   "@feedbackTooManyComputer": {
     "description": "Лимит обращений на компьютере"
+  },
+  "voiceNeedsTools": "To record voice notes, install {tools}",
+  "@voiceNeedsTools": {
+    "description": "Компьютер на Linux без программ записи звука; {tools} — «ffmpeg» или «parecord, ffmpeg»",
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "placesNoFixComputer": "Couldn't find where you are. Check that location services are on in your system settings.",
+  "@placesNoFixComputer": {
+    "description": "Компьютер: место не узнали (GeoClue выключен или не ответил)"
   }
 }

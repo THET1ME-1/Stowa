@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import '../../core/fs/paths.dart' as p;
 import 'package:record/record.dart';
 
+import '../../core/platform.dart' show isDesktop;
+import '../../core/system_tools.dart';
 import '../../services/capture_service.dart';
 
 const waveBars = 34;
@@ -22,6 +24,10 @@ class VoiceSession extends ChangeNotifier {
   Timer? _tick;
 
   Duration get elapsed => _startedAt == null ? Duration.zero : DateTime.now().difference(_startedAt!);
+
+  /// Чего не хватает компьютеру для записи: на Linux звук пишет `parecord`, а в `.m4a`
+  /// его жмёт `ffmpeg` — программы системы. На телефоне и в браузере — пусто.
+  static List<String> missingTools() => isDesktop ? [for (final tool in const ['parecord', 'ffmpeg']) if (systemTool(tool) == null) tool] : const [];
 
   /// Начать запись. Нет доступа к микрофону — false.
   /// [checked] — право уже проверено снаружи: плагин без Activity его не видит и отвечает «нет».

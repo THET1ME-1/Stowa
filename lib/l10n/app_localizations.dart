@@ -9382,6 +9382,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Too many messages from this computer today. Try tomorrow or use the email in Settings.'**
   String get feedbackTooManyComputer;
+
+  /// Компьютер на Linux без программ записи звука; {tools} — «ffmpeg» или «parecord, ffmpeg»
+  ///
+  /// In en, this message translates to:
+  /// **'To record voice notes, install {tools}'**
+  String voiceNeedsTools(String tools);
+
+  /// Компьютер: место не узнали (GeoClue выключен или не ответил)
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find where you are. Check that location services are on in your system settings.'**
+  String get placesNoFixComputer;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

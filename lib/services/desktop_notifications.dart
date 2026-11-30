@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -10,8 +11,12 @@ import 'reminder_service.dart';
 /// напоминание приходит в срок. Кнопки «Готово», «Через час» и «Убрать» фонового процесса
 /// здесь не будят: нажатие приходит в это же приложение ([taps]), выполняет его главная.
 class DesktopNotificationPort implements StartingNotificationPort {
-  DesktopNotificationPort({required this.openLabel, required this.doneLabel, required this.snoozeLabel, required this.removeLabel, DateTime Function()? clock})
+  DesktopNotificationPort({required this.openLabel, required this.doneLabel, required this.snoozeLabel, required this.removeLabel, this.onAlive, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
+
+  /// Раз в полминуты: «Stowa ещё жива». По последней отметке следующий запуск узнаёт,
+  /// какие напоминания пришлись на время, пока приложение было закрыто.
+  final void Function(DateTime now)? onAlive;
 
   /// Подпись действия по щелчку на самом уведомлении: часть систем её показывает.
   final String openLabel;
@@ -63,7 +68,7 @@ class DesktopNotificationPort implements StartingNotificationPort {
 
   Future<void> _start() async {
     await _plugin.initialize(
-      settings: InitializationSettings(linux: LinuxInitializationSettings(defaultActionName: openLabel)),
+      settings: InitializationSettings(linux: LinuxInitializationSettings(defaultActionName: openLabel, defaultIcon: _icon())),
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
         if (payload == null || payload.isEmpty) return;
@@ -77,9 +82,22 @@ class DesktopNotificationPort implements StartingNotificationPort {
     _rearm = Timer.periodic(_recheck, (_) => _fireDue());
   }
 
+  /// Знак Stowa у уведомления: файл `data/app.stowa.png` рядом с программой (его кладёт
+  /// сборка), без него — значок темы, если Stowa установлена в систему.
+  static LinuxNotificationIcon _icon() {
+    try {
+      final beside = File('${File('/proc/self/exe').resolveSymbolicLinksSync().replaceFirst(RegExp(r'/[^/]+$'), '')}/data/app.stowa.png');
+      if (beside.existsSync()) return FilePathLinuxIcon(beside.path);
+    } on FileSystemException {
+      // /proc нет — не Linux
+    }
+    return ThemeLinuxIcon('app.stowa');
+  }
+
   /// Показать всё, чей срок прошёл, и поставить таймер на ближайшее.
   void _fireDue() {
     final now = _clock();
+    onAlive?.call(now);
     for (final (plan, quiet) in [(_reminders, false), (_quiet, true)]) {
       for (final notice in plan.values.where((one) => !one.at.isAfter(now)).toList()) {
         plan.remove(notice.id);

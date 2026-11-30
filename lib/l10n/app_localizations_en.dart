@@ -5522,4 +5522,13 @@ class LEn extends L {
   @override
   String get feedbackTooManyComputer =>
       'Too many messages from this computer today. Try tomorrow or use the email in Settings.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'To record voice notes, install $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Couldn\'t find where you are. Check that location services are on in your system settings.';
 }

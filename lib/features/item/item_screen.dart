@@ -83,6 +83,7 @@ import 'link_sheet.dart';
 import 'related_block.dart';
 import '../workspace/workspace_model.dart' show WsTab;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
+import '../places/no_fix_text.dart';
 
 /// Страница вырастает из нажатой карточки и складывается в неё (переход темы);
 /// открытая уведомлением или ссылкой — въезжает справа.
@@ -595,7 +596,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (chosen.kind == PlaceReminderKind.point) {
       final fix = await ref.read(currentPlaceProvider)();
       if (fix == null) {
-        showNote(messenger, l.placesNoFix);
+        showNote(messenger, placesNoFixText(l));
         return;
       }
       await _items.setPlaceReminder(_id, PlaceReminder(PlaceReminderKind.point, latitude: fix.latitude, longitude: fix.longitude, name: fix.name));

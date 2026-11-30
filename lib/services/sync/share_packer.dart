@@ -7,13 +7,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 import '../../core/theme/folder_palette.dart';
 import '../../data/db/database.dart';
 import '../../domain/item_title.dart';
 import '../../domain/models.dart';
 import '../../domain/note_links.dart';
+import '../image_shrink.dart';
 import '../vault/vault_layout.dart';
 import 'share_crypto.dart';
 import 'sync_crypto.dart';
@@ -198,14 +198,8 @@ class SharePacker {
   Future<PackedBlob?> _picture(String path, String mime, int side) => _blob(path, '$side', (original) async {
     if (!_resizedImages.contains(mime)) return original.length > _maxFile ? null : (original, false);
     try {
-      final resized = await FlutterImageCompress.compressWithList(
-        original,
-        minWidth: side,
-        minHeight: side,
-        quality: 84,
-        format: mime == 'image/png' ? CompressFormat.png : CompressFormat.jpeg,
-      );
-      if (resized.isNotEmpty) return (resized, true);
+      final resized = await shrinkImage(original, minWidth: side, minHeight: side, quality: 84, png: mime == 'image/png');
+      if (resized != null && resized.isNotEmpty) return (resized, true);
     } catch (_) {
       // плагин не умеет этот вид (HEIC в браузере) или его нет вовсе (тесты)
     }

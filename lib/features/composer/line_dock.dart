@@ -905,6 +905,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       _handOff(LaunchAction.voice);
       return false;
     }
+    // компьютер без программ записи: сказать, каких, а не «нет доступа к микрофону»
+    final missing = VoiceSession.missingTools();
+    if (missing.isNotEmpty) {
+      showNote(messenger, l.voiceNeedsTools(missing.join(', ')));
+      return false;
+    }
     await elsewhere?.recording(true);
     final session = VoiceSession(_voiceFolder);
     var started = false;

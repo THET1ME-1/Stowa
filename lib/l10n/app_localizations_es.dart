@@ -5543,4 +5543,13 @@ class LEs extends L {
   @override
   String get feedbackTooManyComputer =>
       'Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Para grabar notas de voz, instala $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema.';
 }

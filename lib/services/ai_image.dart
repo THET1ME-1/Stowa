@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'image_shrink.dart';
 
 /// Длинная сторона картинки, которая уходит модели.
 const aiImageSide = 1024;
@@ -13,12 +13,13 @@ const aiImageSide = 1024;
   return ((width * scale).round(), (height * scale).round());
 }
 
-/// JPEG качества 80 в base64. Сжимает система, поэтому даже снимок на 12 Мп
-/// готов за доли секунды. Не вышло — null, вещь уйдёт модели без пикселей.
+/// JPEG качества 80 в base64. На телефоне сжимает система, поэтому даже снимок на 12 Мп
+/// готов за доли секунды; на компьютере — Dart в отдельном потоке (`image_shrink.dart`).
+/// Не вышло — null, вещь уйдёт модели без пикселей.
 Future<String?> imageForAi(String path, {int? width, int? height}) async {
   final (targetWidth, targetHeight) = aiImageSize(width, height);
   try {
-    final bytes = await FlutterImageCompress.compressWithFile(path, minWidth: targetWidth, minHeight: targetHeight, quality: 80);
+    final bytes = await shrinkImageFile(path, minWidth: targetWidth, minHeight: targetHeight, quality: 80);
     return bytes == null ? null : base64Encode(bytes);
   } catch (_) {
     return null;

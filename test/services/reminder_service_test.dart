@@ -15,9 +15,14 @@ class _FakePort implements NotificationPort {
     scheduled.clear();
   }
 
+  /// Все будильники по порядку, со временем: пересчёт снимает поставленные, а показанные
+  /// сразу (пропущенные на компьютере) остаются здесь.
+  final history = <(String, DateTime)>[];
+
   @override
   Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {
     scheduled[id] = (title: title, body: body, at: at, payload: payload);
+    history.add((payload, at));
   }
 
   @override
@@ -53,6 +58,24 @@ void main() {
     expect(one.title, 'Зубной');
     expect(one.body, 'взять снимок');
     expect(one.payload, 'tooth');
+  });
+
+  test('компьютер: срок пришёл, пока Stowa была закрыта, — напоминание сразу при запуске и один раз', () async {
+    // Stowa закрыли в 9:00, открыли в 12:00
+    service = ReminderService(port, missedSince: DateTime(2026, 11, 3, 9));
+    final reminders = [
+      (id: 'before', title: 'Ещё до закрытия', body: '', at: DateTime(2026, 11, 3, 8)),
+      (id: 'missed', title: 'Пока было закрыто', body: '', at: DateTime(2026, 11, 3, 10, 30)),
+      (id: 'later', title: 'Вечером', body: '', at: DateTime(2026, 11, 3, 19)),
+    ];
+    await service.sync(reminders, now);
+    expect(port.history, contains(('missed', now)));
+    expect(port.history.map((one) => one.$1), isNot(contains('before')));
+    expect(port.scheduled.values.single.payload, 'later');
+    // следующий пересчёт того же запуска пропущенное не повторяет
+    port.history.clear();
+    await service.sync([...reminders, (id: 'new', title: 'Новое', body: '', at: DateTime(2026, 11, 3, 20))], now.add(const Duration(minutes: 5)));
+    expect(port.history.map((one) => one.$1), isNot(contains('missed')));
   });
 
   test('пересчёт при открытии разрешение не спрашивает: окно — только по действию человека', () async {

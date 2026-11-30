@@ -144,10 +144,15 @@ const notificationOpen = 'open';
 /// Держит будильники системы в согласии с базой. Любая правка напоминаний —
 /// сохранение, «Готово», удаление, «Отменить» — ведёт к одному пересчёту.
 class ReminderService {
-  ReminderService(this._port, {this.extra});
+  ReminderService(this._port, {this.extra, this.missedSince});
 
   final NotificationPort _port;
   String? _last;
+
+  /// Компьютер: когда Stowa была жива в прошлый раз. Будильники там держит само приложение,
+  /// и напоминание, чей срок пришёл, пока оно было закрыто, иначе пропало бы молча. Первый
+  /// пересчёт после запуска показывает такие сразу; дальше — null.
+  DateTime? missedSince;
 
   /// Будильник не из заметок: «копия в облаке скоро сотрётся». Берётся из сохранённого снимка
   /// подписки на каждом пересчёте — пересчёт снимает все будильники разом, в любом окне
@@ -164,6 +169,12 @@ class ReminderService {
 
   Future<void> sync(List<Reminder> reminders, DateTime now) async {
     _reminders = reminders;
+    if (missedSince case final since?) {
+      missedSince = null;
+      for (final one in reminders.where((one) => one.at.isAfter(since) && !one.at.isAfter(now))) {
+        await _port.schedule(id: notificationId(one.id), title: one.title, body: one.body, at: now, payload: one.id);
+      }
+    }
     final own = await extra?.call(now).catchError((Object _) => null);
     final coming = [...reminders, ?own].where((one) => one.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at));
     final planned = coming.take(_limit).toList();

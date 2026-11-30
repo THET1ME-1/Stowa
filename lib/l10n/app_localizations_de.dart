@@ -5563,4 +5563,13 @@ class LDe extends L {
   @override
   String get feedbackTooManyComputer =>
       'Heute schon zu viele Nachrichten von diesem Computer. Versuch es morgen oder per E-Mail aus den Einstellungen.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Für Sprachnotizen installiere $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind.';
 }

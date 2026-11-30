@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../core/icons/icon_registry.dart';
-import '../../core/platform.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -18,6 +17,7 @@ import '../map/map_screen.dart';
 import '../map/map_tiles.dart';
 import '../places/place_edit_screen.dart' show MapRoundButton, PlacePin;
 import '../places/place_kinds.dart';
+import '../places/no_fix_text.dart';
 
 /// Точка и как её назвать: «Strada Pușkin 52, Chișinău», «Дом».
 typedef NotePoint = ({double latitude, double longitude, String? name});
@@ -47,7 +47,7 @@ Future<void> editNotePlace(BuildContext context, WidgetRef ref, Item item) async
     case _Action.here:
       final fix = await ref.read(currentPlaceProvider)();
       if (fix == null) {
-        showNote(messenger, isWeb ? l.placesNoFixBrowser : l.placesNoFix, overDock: true);
+        showNote(messenger, placesNoFixText(l), overDock: true);
         return;
       }
       await items.setLocation(item.id, (latitude: fix.latitude, longitude: fix.longitude, name: fix.name));
@@ -253,7 +253,7 @@ class _NotePlaceMapState extends ConsumerState<_NotePlaceMap> {
     if (!mounted) return;
     setState(() => _locating = false);
     if (fix == null) {
-      showNote(messenger, isWeb ? l.placesNoFixBrowser : l.placesNoFix);
+      showNote(messenger, placesNoFixText(l));
       return;
     }
     _map.move(LatLng(fix.latitude, fix.longitude), 17);

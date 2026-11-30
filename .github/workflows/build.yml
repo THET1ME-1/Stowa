@@ -1,8 +1,15 @@
-name: Сборка APK
+name: Сборка APK и Linux
 
-# вручную — APK для проверки на телефоне; тег v* — ещё и релиз на GitHub
+# вручную — APK для проверки на телефоне и архив для Linux; тег v* — ещё и релиз на GitHub
+# с обоими
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Что собрать
+        type: choice
+        options: [all, apk, linux]
+        default: all
   push:
     tags: ['v*']
 
@@ -11,6 +18,8 @@ permissions:
 
 jobs:
   apk:
+    # тег собирает всё; вручную — что выбрали
+    if: github.event_name == 'push' || inputs.platform != 'linux'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,8 +55,48 @@ jobs:
         with:
           name: Stowa-${{ env.VERSION }}
           path: dist/*.apk
-      - name: Релиз по тегу
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  # Linux: собирается на старой Ubuntu — программа привязана к glibc системы сборки и идёт
+  # на ней и на всех новее (Ubuntu 22.04+, Debian 12+, Fedora 36+)
+  linux:
+    if: github.event_name == 'push' || inputs.platform != 'apk'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Библиотеки для сборки
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter gen-l10n
+      - run: tool/linux/package.sh
+      - name: Версия
+        run: |
+          echo "VERSION=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stowa-${{ env.VERSION }}-linux-x64
+          path: dist/*.tar.gz
+
+  # релиз по тегу — один на оба задания: APK и архив Linux
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [apk, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Релиз
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --title "Stowa $VERSION" --generate-notes
+        run: |
+          version=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/*.tar.gz --title "Stowa $version" --generate-notes

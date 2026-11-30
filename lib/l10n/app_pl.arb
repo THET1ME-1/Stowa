@@ -1265,5 +1265,7 @@
   "vaultInAppHintComputer": "W ukrytym folderze aplikacji: Obsidian i inne programy go nie zobaczą.",
   "crashSettingHintComputer": "Twórca dostaje błąd i nazwę systemu, bez notatek i nazw plików.",
   "feedbackAttachComputer": "Dołącz wersję i system komputera",
-  "feedbackTooManyComputer": "Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień."
+  "feedbackTooManyComputer": "Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień.",
+  "voiceNeedsTools": "Do nagrań głosowych zainstaluj {tools}",
+  "placesNoFixComputer": "Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu."
 }

@@ -5575,4 +5575,13 @@ class LRo extends L {
   @override
   String get feedbackTooManyComputer =>
       'Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări.';
+
+  @override
+  String voiceNeedsTools(String tools) {
+    return 'Pentru mesaje vocale, instalează $tools';
+  }
+
+  @override
+  String get placesNoFixComputer =>
+      'Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului.';
 }

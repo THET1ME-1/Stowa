@@ -45,12 +45,13 @@ def glyph_svg(color, background=None, size=SIZE, glyph_scale=1.0):
     )
 
 
-def png(svg, size, path):
+def png(svg, size, path, transparent=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     data = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
     image = Image.open(io.BytesIO(data))
-    # значок iPhone «как в любой теме» без прозрачности: App Store её не принимает
-    if svg.count('<rect') and image.mode == 'RGBA':
+    # значок iPhone «как в любой теме» без прозрачности: App Store её не принимает.
+    # У значка Linux углы вокруг плитки прозрачные — [transparent]
+    if svg.count('<rect') and image.mode == 'RGBA' and not transparent:
         image = image.convert('RGB')
     image.save(path, optimize=True)
 
@@ -134,5 +135,24 @@ png(glyph_svg(INK, GRAPHITE), 512, web / 'icons/Icon-512.png')
 # маскируемые: лаунчер может обрезать до круга — знак в безопасной середине
 png(glyph_svg(INK, GRAPHITE, glyph_scale=0.86), 192, web / 'icons/Icon-maskable-192.png')
 png(glyph_svg(INK, GRAPHITE, glyph_scale=0.86), 512, web / 'icons/Icon-maskable-512.png')
+
+# Linux: система значок не обрезает, форму он несёт сам — белый скруглённый квадрат с полями
+# (как значки GNOME на сетке 128) и чёрная S, как у приложения на телефоне. SVG — для темы
+# значков (hicolor/scalable), PNG — окну сборки без установки и уведомлениям
+def linux_svg(size=SIZE):
+    inset = SIZE * 8 / 128
+    side = SIZE - 2 * inset
+    radius = side * 0.22
+    glyph = glyph_svg(BLACK, size=size, glyph_scale=0.8)
+    tile = f'<rect x="{inset:g}" y="{inset:g}" width="{side:g}" height="{side:g}" rx="{radius:g}" fill="{WHITE}"/>'
+    return glyph.replace('<g ', tile + '<g ', 1)
+
+
+linux = ROOT / 'linux/packaging/icons'
+linux_vector = re.sub(r' width="\d+" height="\d+"', '', linux_svg(), count=1)
+(linux / 'hicolor/scalable/apps').mkdir(parents=True, exist_ok=True)
+(linux / 'hicolor/scalable/apps/app.stowa.svg').write_text(linux_vector + '\n')
+for size in (48, 64, 128, 256, 512):
+    png(linux_svg(), size, linux / f'hicolor/{size}x{size}/apps/app.stowa.png', transparent=True)
 
 print('значки собраны')
