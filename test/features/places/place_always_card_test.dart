@@ -38,6 +38,13 @@ void main() {
     expect(find.text('Нужно место «всегда»'), findsNothing);
   });
 
+  testWidgets('компьютер и сайт: напоминание по месту звенит на телефоне — просить место «всегда» нечего', (tester) async {
+    world.placeAlarmsHere = false;
+    await remind(PlaceReminderKind.home);
+    await open(tester);
+    expect(find.text('Нужно место «всегда»'), findsNothing);
+  });
+
   testWidgets('место «всегда» уже разрешено — карточки нет', (tester) async {
     world.placeChannel.background = true;
     await remind(PlaceReminderKind.home);

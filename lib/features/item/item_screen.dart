@@ -31,7 +31,7 @@ import '../../core/widgets/undo_snack.dart';
 import '../../core/widgets/voice_player.dart';
 import '../../data/db/database.dart';
 import '../../core/clipboard/paste_router.dart';
-import '../../core/platform.dart' show isWeb;
+import '../../core/platform.dart' show isDesktop, isWeb;
 import '../../data/providers.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../domain/place_cue.dart' show KnownPlace, parsePlaceCue;
@@ -1070,7 +1070,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                   else
                     _DockButton(icon: 'drive_file_move', tooltip: l.itemMove, onTap: () => _move(item, folders)),
                   // в браузере поделиться нечем: на компьютере он открывал бы почтовую программу
-                  if (!isWeb) _DockButton(icon: 'share', tooltip: l.itemShare, onTap: () => _share(item, full.attachments, filesRoot)),
+                  // «Поделиться» файлами нет ни у браузера, ни у Linux: там заметку не отправить
+                  if (!isWeb && !isDesktop) _DockButton(icon: 'share', tooltip: l.itemShare, onTap: () => _share(item, full.attachments, filesRoot)),
                 ],
                 accentIcon: videoLink || videoFile != null ? 'play_arrow' : (linkLike ? 'open_in_new' : 'add'),
                 accentLabel: videoLink || videoFile != null ? l.itemWatch : (linkLike ? l.itemOpenLink : l.itemAppend),
@@ -1117,7 +1118,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                           _DeskAction(icon: 'edit_note', tooltip: l.itemAppend, onTap: () => _startEditing(item, append: true))
                         else
                           _DeskAction(icon: 'drive_file_move', tooltip: l.itemMove, onTap: () => _move(item, folders)),
-                        if (!isWeb) _DeskAction(icon: 'share', tooltip: l.itemShare, onTap: () => _share(item, full.attachments, filesRoot)),
+                        if (!isWeb && !isDesktop) _DeskAction(icon: 'share', tooltip: l.itemShare, onTap: () => _share(item, full.attachments, filesRoot)),
                         _DeskAction(icon: 'edit', tooltip: l.itemEdit, onTap: () => _startEditing(item)),
                       ],
                       _DeskAction(icon: 'more_vert', tooltip: l.itemMore, onTap: () => _menu(item)),

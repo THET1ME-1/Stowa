@@ -10,7 +10,9 @@ import '../../core/platform.dart' show isDesktop;
 import '../../core/system_tools.dart';
 import '../../services/capture_service.dart';
 
-const waveBars = 34;
+/// Сколько последних замеров громкости помнит запись. Строка показывает столько, сколько
+/// влезает, свежие справа: на телефоне ~15, в строке монитора — до полосы во всю ширину.
+const waveBars = 160;
 
 /// Одна запись голосового: время, уровни для волны, файл в конце.
 class VoiceSession extends ChangeNotifier {

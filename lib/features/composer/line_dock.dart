@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -1712,8 +1713,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
               ),
             ],
             if (voice != null)
-              // в узкой полке «Под рукой» подпись сжимается, а не ряд вылезает за край
-              Flexible(child: SendButton(label: label, icon: icon, tooltip: label, busy: _sending, onTap: _act))
+              // кнопка своей ширины у правого края, остальное — записи. Flexible рядом с Expanded
+              // делил ряд пополам, и на широкой строке кнопка висела посередине. В узкой полке
+              // «Под рукой» подпись сжимается: записи остаётся крестик, точка и время
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: math.max(0, constraints.maxWidth - 44 - 150)),
+                child: SendButton(label: label, icon: icon, tooltip: label, busy: _sending, onTap: _act),
+              )
             else
               // на узком экране сжимается подпись кнопки, а не ряд
               Expanded(

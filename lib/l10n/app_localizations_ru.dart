@@ -5622,4 +5622,9 @@ class LRu extends L {
   @override
   String get placesNoFixComputer =>
       'Не вышло узнать, где ты. Проверь, что в настройках системы включены службы местоположения.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Копия сохранена: $name';
+  }
 }

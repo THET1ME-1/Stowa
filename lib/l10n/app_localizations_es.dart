@@ -5552,4 +5552,9 @@ class LEs extends L {
   @override
   String get placesNoFixComputer =>
       'No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Copia guardada: $name';
+  }
 }

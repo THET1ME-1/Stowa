@@ -70,7 +70,8 @@ Future<List<PickedFile>> pickCameraVideo() async {
 
 /// Любые файлы: документы, текст, архивы, всё, что даст система.
 Future<List<PickedFile>> pickAnyFiles() async {
-  final files = await FilePicker.pickFiles();
+  // окно выбора на компьютере подписано «Stowa», а не названием плагина
+  final files = await FilePicker.pickFiles(dialogTitle: 'Stowa');
   return Future.wait([
     for (final file in files)
       if (file.path case final path? when !isWeb) pickedFrom(path) else pickedFromXFile(file.xFile),

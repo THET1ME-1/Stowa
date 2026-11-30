@@ -128,7 +128,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
         }
       case _SaveTarget.file:
         try {
-          await FilePicker.saveFile(fileName: name, bytes: await File(path).readAsBytes(), mimeType: mime);
+          await FilePicker.saveFile(dialogTitle: 'Stowa', fileName: name, bytes: await File(path).readAsBytes(), mimeType: mime);
         } catch (_) {
           _tell(l.photoFileFailed);
         }

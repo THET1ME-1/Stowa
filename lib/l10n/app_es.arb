@@ -1267,5 +1267,6 @@
   "feedbackAttachComputer": "Adjuntar versión y sistema del ordenador",
   "feedbackTooManyComputer": "Demasiados mensajes desde este ordenador hoy. Prueba mañana o escribe al correo de Ajustes.",
   "voiceNeedsTools": "Para grabar notas de voz, instala {tools}",
-  "placesNoFixComputer": "No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema."
+  "placesNoFixComputer": "No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema.",
+  "backupSavedTo": "Copia guardada: {name}"
 }

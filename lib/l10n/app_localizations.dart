@@ -9394,6 +9394,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn\'t find where you are. Check that location services are on in your system settings.'**
   String get placesNoFixComputer;
+
+  /// Компьютер: копия хранилища сохранена файлом; {name} — имя файла
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved: {name}'**
+  String backupSavedTo(String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

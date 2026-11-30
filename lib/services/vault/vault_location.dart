@@ -120,4 +120,4 @@ class VaultLocation {
 }
 
 /// Выбор папки системным окном, с подсказкой «Документы».
-Future<String?> pickVaultFolder({String initial = VaultLocation.suggestedFolder}) => FilePicker.getDirectoryPath(initialDirectory: initial);
+Future<String?> pickVaultFolder({String initial = VaultLocation.suggestedFolder}) => FilePicker.getDirectoryPath(dialogTitle: 'Stowa', initialDirectory: initial);

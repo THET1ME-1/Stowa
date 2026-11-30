@@ -6768,5 +6768,14 @@
   "placesNoFixComputer": "Couldn't find where you are. Check that location services are on in your system settings.",
   "@placesNoFixComputer": {
     "description": "Компьютер: место не узнали (GeoClue выключен или не ответил)"
+  },
+  "backupSavedTo": "Backup saved: {name}",
+  "@backupSavedTo": {
+    "description": "Компьютер: копия хранилища сохранена файлом; {name} — имя файла",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -83,6 +83,9 @@ class TestWorld {
   /// Приложение для компьютера (`onComputerProvider`): подписи без «телефона».
   var onComputer = false;
 
+  /// Свои геозоны у устройства: у телефона есть, у сайта и компьютера — нет.
+  var placeAlarmsHere = true;
+
   /// Выгрузка, которую «выбрали» окном браузера для переноса; null — выбор отменили.
   BrowserImport? browserImport;
 
@@ -212,6 +215,8 @@ class TestWorld {
         whereAmIProvider.overrideWithValue(() async => null),
         // Android нет: место «всегда», Wi-Fi и тревоги — из полей мира
         placeChannelProvider.overrideWithValue(placeChannel),
+        // тесты изображают телефон: геозоны есть
+        placeAlarmsHereProvider.overrideWithValue(placeAlarmsHere),
         currentPlaceProvider.overrideWithValue(() async => currentPlace),
         placeLookupProvider.overrideWithValue(placeLookup),
         // ссылки на приложения в тестах из поля, без сети

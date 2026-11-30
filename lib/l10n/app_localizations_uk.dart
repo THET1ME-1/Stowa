@@ -5610,4 +5610,9 @@ class LUk extends L {
   @override
   String get placesNoFixComputer =>
       'Не вдалося дізнатися, де ти. Перевір, що в налаштуваннях системи увімкнено служби геолокації.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Копію збережено: $name';
+  }
 }

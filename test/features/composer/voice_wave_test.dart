@@ -25,8 +25,11 @@ void main() {
     expect(tester.getSize(bars.last).height, 30);
   });
 
-  testWidgets('волна записи: в широкой строке видны все палочки', (tester) async {
-    await pumpWave(tester, 400);
+  testWidgets('волна записи: в широкой строке монитора видны все палочки', (tester) async {
+    tester.view.physicalSize = const Size(1200, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpWave(tester, 1000);
     expect(tester.takeException(), isNull);
     expect(find.byType(AnimatedContainer), findsNWidgets(waveBars));
   });

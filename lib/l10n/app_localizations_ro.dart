@@ -5584,4 +5584,9 @@ class LRo extends L {
   @override
   String get placesNoFixComputer =>
       'Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Copia a fost salvată: $name';
+  }
 }

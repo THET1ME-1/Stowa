@@ -1267,5 +1267,6 @@
   "feedbackAttachComputer": "Dołącz wersję i system komputera",
   "feedbackTooManyComputer": "Za dużo zgłoszeń z tego komputera na dziś. Spróbuj jutro lub napisz na e-mail z Ustawień.",
   "voiceNeedsTools": "Do nagrań głosowych zainstaluj {tools}",
-  "placesNoFixComputer": "Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu."
+  "placesNoFixComputer": "Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu.",
+  "backupSavedTo": "Kopia zapisana: {name}"
 }

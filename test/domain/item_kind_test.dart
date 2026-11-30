@@ -59,6 +59,16 @@ void main() {
     expect(firstUrl('почта me@site.ru'), isNull);
   });
 
+  test('имя файла в конце пути — не домен: «/home/anna/Documents/real.pdf» и «C:\\docs\\a.md»', () {
+    // путь копирует проводник рядом с самим файлом; строка не должна предлагать его ссылкой
+    expect(firstUrl('/home/anna/Documents/real.pdf'), isNull);
+    expect(firstUrl(r'C:\docs\notes.md'), isNull);
+    expect(firstUrl('файл ~/Загрузки/report.docx'), isNull);
+    // а голый домен в тексте и адрес с путём — по-прежнему ссылки
+    expect(firstUrl('сайт mobila.md')!.host, 'mobila.md');
+    expect(firstUrl('https://site.ru/docs/real.pdf')!.path, '/docs/real.pdf');
+  });
+
   test('часть почты до «@» доменом не считается', () {
     expect(urlMatches('ivan.master@mail.md'), isEmpty);
     expect(firstUrl('пиши ivan.master@mail.md'), isNull);

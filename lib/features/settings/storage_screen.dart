@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -434,6 +435,28 @@ Future<void> saveBackup(BuildContext context, WidgetRef ref) async {
       return;
     }
     final zip = await ref.read(backupServiceProvider).export(await getTemporaryDirectory());
+    // компьютер: «Поделиться» файлами на Linux нет — копия ложится, куда укажут в окне
+    // «Сохранить как» системы (портал: её язык и её кнопки). Плагин сам пишет переданные байты,
+    // а копия хранилища — сотни мегабайт: ему отдаётся пустой файл, архив ложится поверх файлом
+    if (isDesktop) {
+      final now = ref.read(clockProvider)();
+      final place = await FilePicker.saveFile(
+        dialogTitle: 'Stowa',
+        fileName: 'Stowa-${now.toIso8601String().substring(0, 10)}.zip',
+        bytes: Uint8List(0),
+        mimeType: 'application/zip',
+        initialDirectory: ref.read(suggestedVaultFolderProvider),
+      );
+      if (place == null) {
+        await zip.delete().catchError((Object _) => zip);
+        return;
+      }
+      await zip.copy(place.toFilePath());
+      await zip.delete().catchError((Object _) => zip);
+      await ref.read(settingsRepositoryProvider).copySaved(now);
+      showNote(messenger, l.backupSavedTo(p.basename(place.toFilePath())));
+      return;
+    }
     await SharePlus.instance.share(
       ShareParams(files: [XFile(zip.path, mimeType: 'application/zip')], sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size),
     );
@@ -446,7 +469,7 @@ Future<void> saveBackup(BuildContext context, WidgetRef ref) async {
 Future<void> _restoreBackup(BuildContext context, WidgetRef ref) async {
   final l = L.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['zip']).catchError((_) => <PlatformFile>[]);
+  final picked = await FilePicker.pickFiles(dialogTitle: 'Stowa', type: FileType.custom, allowedExtensions: ['zip']).catchError((_) => <PlatformFile>[]);
   final chosen = picked.firstOrNull;
   if (chosen == null || !context.mounted) return;
   // в браузере у выбранного файла нет пути на диске: архив читается в память

@@ -1267,5 +1267,6 @@
   "feedbackAttachComputer": "Atașează versiunea și sistemul computerului",
   "feedbackTooManyComputer": "Prea multe mesaje de pe acest computer azi. Încearcă mâine sau scrie la e-mailul din Setări.",
   "voiceNeedsTools": "Pentru mesaje vocale, instalează {tools}",
-  "placesNoFixComputer": "Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului."
+  "placesNoFixComputer": "Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului.",
+  "backupSavedTo": "Copia a fost salvată: {name}"
 }

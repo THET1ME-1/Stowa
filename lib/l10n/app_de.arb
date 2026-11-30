@@ -1267,5 +1267,6 @@
   "feedbackAttachComputer": "App-Version und Computersystem anhängen",
   "feedbackTooManyComputer": "Heute schon zu viele Nachrichten von diesem Computer. Versuch es morgen oder per E-Mail aus den Einstellungen.",
   "voiceNeedsTools": "Für Sprachnotizen installiere {tools}",
-  "placesNoFixComputer": "Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind."
+  "placesNoFixComputer": "Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind.",
+  "backupSavedTo": "Sicherung gespeichert: {name}"
 }

@@ -5572,4 +5572,9 @@ class LDe extends L {
   @override
   String get placesNoFixComputer =>
       'Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Sicherung gespeichert: $name';
+  }
 }

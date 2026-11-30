@@ -145,7 +145,7 @@ final vaultPickerProvider = Provider<Future<String?> Function()>((ref) {
 /// Выбор файла закладок `.html` системным окном; в тестах — готовый файл.
 final bookmarksPickerProvider = Provider<Future<String?> Function()>(
   (ref) => () async {
-    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['html', 'htm']).catchError((_) => <PlatformFile>[]);
+    final picked = await FilePicker.pickFiles(dialogTitle: 'Stowa', type: FileType.custom, allowedExtensions: ['html', 'htm']).catchError((_) => <PlatformFile>[]);
     return picked.firstOrNull?.path;
   },
 );
@@ -551,9 +551,15 @@ final askPlaceProvider = Provider<Future<bool> Function()>(
   },
 );
 
+/// Срабатывают ли напоминания по месту на этом устройстве: геозоны есть у телефона. Сайт и
+/// компьютер их ставят, а звенят они на телефоне после синхронизации. Тесты подменяют.
+final placeAlarmsHereProvider = Provider<bool>((ref) => isAndroid || isIOS);
+
 /// Есть напоминание по месту, а места «всегда» нет: оно молча не сработает. Карточка на главной.
 /// Разрешение меняют в системных настройках — главная пересчитывает при возврате в приложение.
+/// Где геозон нет (сайт, компьютер), просить нечего.
 final placeNeedsAlwaysProvider = StreamProvider.autoDispose<bool>((ref) {
+  if (!ref.watch(placeAlarmsHereProvider)) return Stream.value(false);
   final db = ref.watch(databaseProvider);
   final channel = ref.watch(placeChannelProvider);
   final waiting = db.customSelect('SELECT count(*) AS n FROM items WHERE remind_place IS NOT NULL AND deleted_at IS NULL', readsFrom: {db.items}).watchSingle();

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dbus/dbus.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Место на компьютере с Linux: системная служба GeoClue по D-Bus (Wi-Fi рядом, IP, GPS,
 /// если он есть). Ставится вместо отсутствующей Linux-части `geolocator` при запуске, и все
@@ -22,13 +23,23 @@ class GeoClueGeolocator extends GeolocatorPlatform {
   /// Ставит эту реализацию вместо Linux-части, которой у `geolocator` нет.
   static void register() => GeolocatorPlatform.instance = GeoClueGeolocator();
 
-  /// Разрешения у приложения вне песочницы GeoClue не спрашивает: доступ решает человек
-  /// выключателем «Службы местоположения» системы ([isLocationServiceEnabled]).
+  /// У приложения вне песочницы GeoClue разрешения не спрашивает — отдаёт место всякому, если
+  /// в системе включены службы местоположения. Тогда Stowa молча ставила бы место каждой
+  /// заметке. Поэтому разрешение, как на телефоне, даёт сам человек первым действием с местом
+  /// («Я сейчас здесь», выключатель «Запоминать, где сохранено»), и оно запоминается.
+  static const _allowedKey = 'geoclue_allowed';
+
+  // тот же экземпляр настроек, что у всего приложения: на Linux они лежат одним файлом, и
+  // второй способ записи затирал бы ключи первого своим кэшем
   @override
-  Future<LocationPermission> checkPermission() async => LocationPermission.whileInUse;
+  Future<LocationPermission> checkPermission() async =>
+      ((await SharedPreferences.getInstance()).getBool(_allowedKey) ?? false) ? LocationPermission.whileInUse : LocationPermission.denied;
 
   @override
-  Future<LocationPermission> requestPermission() async => LocationPermission.whileInUse;
+  Future<LocationPermission> requestPermission() async {
+    await (await SharedPreferences.getInstance()).setBool(_allowedKey, true);
+    return LocationPermission.whileInUse;
+  }
 
   /// Служба есть и место в системе не выключено. В GNOME выключатель — ключ
   /// `org.gnome.system.location enabled`: при выключенном GeoClue отказывает всем.

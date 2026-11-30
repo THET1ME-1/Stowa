@@ -106,7 +106,7 @@ class _PdfPanelState extends State<PdfPanel> {
           if (isWeb) {
             openInBrowser(bytes, name: name, mime: widget.mime, view: false);
           } else {
-            await FilePicker.saveFile(fileName: name, bytes: bytes, mimeType: widget.mime);
+            await FilePicker.saveFile(dialogTitle: 'Stowa', fileName: name, bytes: bytes, mimeType: widget.mime);
           }
         } catch (_) {
           showNote(messenger, l.photoFileFailed, overDock: true);

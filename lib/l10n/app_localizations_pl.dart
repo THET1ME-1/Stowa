@@ -5621,4 +5621,9 @@ class LPl extends L {
   @override
   String get placesNoFixComputer =>
       'Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu.';
+
+  @override
+  String backupSavedTo(String name) {
+    return 'Kopia zapisana: $name';
+  }
 }
