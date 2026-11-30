@@ -5478,4 +5478,25 @@ class LEn extends L {
 
   @override
   String get shareLinkExtend => 'Extend by';
+
+  @override
+  String get appsTitle => 'Stowa apps';
+
+  @override
+  String get appsDesktop => 'For your computer';
+
+  @override
+  String get appsPhone => 'For your phone';
+
+  @override
+  String get appsSoon => 'Soon';
+
+  @override
+  String get appsDownload => 'Download';
+
+  @override
+  String get appsPage => 'Download page';
+
+  @override
+  String get appsRowHint => 'Computer and phone';
 }

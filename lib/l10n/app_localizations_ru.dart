@@ -5569,4 +5569,25 @@ class LRu extends L {
 
   @override
   String get shareLinkExtend => 'Продлить на';
+
+  @override
+  String get appsTitle => 'Приложения Stowa';
+
+  @override
+  String get appsDesktop => 'На компьютер';
+
+  @override
+  String get appsPhone => 'На телефон';
+
+  @override
+  String get appsSoon => 'Скоро';
+
+  @override
+  String get appsDownload => 'Скачать';
+
+  @override
+  String get appsPage => 'Страница загрузки';
+
+  @override
+  String get appsRowHint => 'Компьютер и телефон';
 }

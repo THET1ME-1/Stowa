@@ -1252,5 +1252,12 @@
   "shareLinkTerm": "Der Link funktioniert",
   "shareLinkCreate": "Link erstellen",
   "shareLinkUntil": "bis {date}",
-  "shareLinkExtend": "Verlängern um"
+  "shareLinkExtend": "Verlängern um",
+  "appsTitle": "Stowa-Apps",
+  "appsDesktop": "Für den Computer",
+  "appsPhone": "Für das Handy",
+  "appsSoon": "Bald",
+  "appsDownload": "Laden",
+  "appsPage": "Download-Seite",
+  "appsRowHint": "Computer und Handy"
 }

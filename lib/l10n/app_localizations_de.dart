@@ -5518,4 +5518,25 @@ class LDe extends L {
 
   @override
   String get shareLinkExtend => 'Verlängern um';
+
+  @override
+  String get appsTitle => 'Stowa-Apps';
+
+  @override
+  String get appsDesktop => 'Für den Computer';
+
+  @override
+  String get appsPhone => 'Für das Handy';
+
+  @override
+  String get appsSoon => 'Bald';
+
+  @override
+  String get appsDownload => 'Laden';
+
+  @override
+  String get appsPage => 'Download-Seite';
+
+  @override
+  String get appsRowHint => 'Computer und Handy';
 }

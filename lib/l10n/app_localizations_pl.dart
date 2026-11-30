@@ -5568,4 +5568,25 @@ class LPl extends L {
 
   @override
   String get shareLinkExtend => 'Przedłuż o';
+
+  @override
+  String get appsTitle => 'Aplikacje Stowa';
+
+  @override
+  String get appsDesktop => 'Na komputer';
+
+  @override
+  String get appsPhone => 'Na telefon';
+
+  @override
+  String get appsSoon => 'Wkrótce';
+
+  @override
+  String get appsDownload => 'Pobierz';
+
+  @override
+  String get appsPage => 'Strona pobierania';
+
+  @override
+  String get appsRowHint => 'Komputer i telefon';
 }

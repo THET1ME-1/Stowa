@@ -128,6 +128,7 @@ class SheetOption extends StatelessWidget {
     this.icon,
     this.mark,
     this.leading,
+    this.trailing,
     this.subtitle,
     this.badges = const [],
     this.selected = false,
@@ -142,6 +143,9 @@ class SheetOption extends StatelessWidget {
 
   /// Свой круг вместо значка: значок папки, тега.
   final Widget? leading;
+
+  /// Справа от подписи: пилюля «Скоро», кнопка.
+  final Widget? trailing;
   final String? subtitle;
   final List<String> badges;
   final bool selected;
@@ -155,6 +159,7 @@ class SheetOption extends StatelessWidget {
     icon: icon,
     mark: mark,
     leading: leading,
+    trailing: trailing,
     subtitle: subtitle,
     badges: badges,
     selected: selected,
@@ -215,6 +220,10 @@ class SheetOption extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing case final trailing?) ...[
+                const SizedBox(width: 10),
+                trailing,
+              ],
               if (selected) ...[
                 const SizedBox(width: 8),
                 Icon(symbolIcon('check'), key: const ValueKey('sheet-check'), size: 22, color: Tokens.onSurface),

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Скачать Stowa</title>
+  <meta name="description" content="Stowa для Windows, macOS, Linux, Android и iPhone.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <!-- Страница https://stowa.work/download. Ссылки на сборки — в /downloads.json, тот же файл
+       читает окно «Приложения Stowa» в приложении: вышла сборка — правим только его.
+       Пути от корня сайта: Caddy отдаёт эту страницу по /download без косой черты. -->
+  <link rel="preload" href="/download/fonts/Symbols.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: Unbounded; src: url('/download/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+    @font-face { font-family: Onest; src: url('/download/fonts/Onest.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+    /* девять значков Material Symbols Rounded, вырезаны из шрифта приложения */
+    @font-face { font-family: Symbols; src: url('/download/fonts/Symbols.woff2') format('woff2'); font-display: block; }
+
+    /* графит приложения: lib/core/theme/palette.dart */
+    :root {
+      --bg: #141517; --low: #1A1B1E; --card: #1F2023; --row: #26272B; --circle: #333438;
+      --ink: #F2F2F0; --ink-2: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --on-accent: #141517;
+    }
+    :root[data-theme="light"] {
+      --bg: #F6F6F4; --low: #F0F0EE; --card: #EAEAE7; --row: #E4E4E1; --circle: #D3D3CF;
+      --ink: #1B1C1E; --ink-2: #46474C; --muted: #5F6066; --accent: #1B1C1E; --on-accent: #F6F6F4;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { font-family: Onest, system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .icon { font-family: Symbols; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+
+    .page { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+    .brand svg { width: 26px; height: 26px; }
+
+    .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 100px; border: 0;
+            font: 600 15px/1 Onest, system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .2s ease, background-color .2s ease; }
+    .pill:active { transform: scale(.97); }
+    .pill.accent { background: var(--accent); color: var(--on-accent); }
+    .pill.quiet { background: var(--row); color: var(--ink); }
+    .pill .icon { font-size: 20px; }
+    .pill.small { height: 34px; padding: 0 14px; font-size: 14px; }
+    .pill.soon { background: var(--circle); color: var(--muted); cursor: default; }
+    .pill.soon:active { transform: none; }
+
+    /* первый экран: знак дышит, как заставка сайта, рядом — заголовок */
+    .hero { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 32px; padding: 40px 0 36px; }
+    h1 { font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: clamp(38px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 18px; text-wrap: balance; }
+    .lead { font-size: clamp(17px, 2.1vw, 20px); line-height: 1.45; color: var(--ink-2); margin: 0; max-width: 34em; text-wrap: pretty; }
+    .mark { width: clamp(120px, 18vw, 200px); height: auto; color: var(--ink); overflow: visible; }
+    .mark .top { transform-origin: 649px 458px; animation: breathe 5.2s ease-in-out infinite; }
+    .mark .bot { transform-origin: 620px 770px; animation: breathe 5.2s ease-in-out infinite; animation-delay: -2.6s; }
+    @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.94); opacity: .6; } }
+    @media (prefers-reduced-motion: reduce) { .mark .top, .mark .bot { animation: none; } }
+
+    /* карточка своего устройства */
+    .mine { display: flex; align-items: center; gap: 18px; background: var(--card); border-radius: 28px; padding: 20px 20px 20px 22px; margin-bottom: 28px; }
+    .mine[hidden] { display: none; }
+    .mine .circle { width: 64px; height: 64px; }
+    .mine .circle .icon { font-size: 32px; }
+    .mine .what { flex: 1; min-width: 0; }
+    .mine .label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .mine .name { font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+
+    .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .group { background: var(--card); border-radius: 28px; padding: 20px 12px 12px; }
+    .group h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 10px 12px; }
+    /* строки блоками со щелью 4, как листы приложения: у первой скруглён верх, у последней низ */
+    .rows { display: flex; flex-direction: column; gap: 4px; }
+    .row { display: flex; align-items: center; gap: 14px; background: var(--row); border-radius: 8px; padding: 12px 12px 12px 16px; min-height: 64px; text-decoration: none; }
+    .row:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+    .row:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+    .row .name { flex: 1; font-size: 16px; font-weight: 600; }
+    .circle { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--circle); display: grid; place-items: center; color: var(--ink); }
+    a.row { transition: background-color .2s ease; }
+    a.row:hover { background: var(--circle); }
+    a.row:hover .circle { background: var(--row); }
+
+    footer { margin-top: 36px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 760px) {
+      .groups { grid-template-columns: 1fr; }
+      .hero { grid-template-columns: 1fr; gap: 0; padding: 20px 0 28px; }
+      .mark { display: none; }
+      header .pill { height: 38px; padding: 0 14px; font-size: 14px; }
+      .mine { flex-wrap: wrap; gap: 14px 16px; padding: 18px; }
+      .mine .circle { width: 52px; height: 52px; }
+      .mine .circle .icon { font-size: 26px; }
+      .mine .name { font-size: 20px; }
+      /* кнопка своей строкой во всю ширину карточки: рядом с названием ей тесно */
+      #mine-action { flex-basis: 100%; display: flex; }
+      .mine .pill { flex: 1; }
+    }
+    /* самые узкие телефоны: у знака в шапке остаётся только S, кнопке хватает места */
+    @media (max-width: 400px) {
+      .brand .word { display: none; }
+    }
+  </style>
+  <script>
+    // тема та же, что выбрана в «Оформлении» приложения на этом сайте; первый заход — как в системе
+    (function () {
+      var choice = null;
+      try { choice = JSON.parse(localStorage.getItem('flutter.appearance_choice')); } catch (error) {}
+      var light = choice === 'light' || ((!choice || choice === 'system' || choice === 'daytime') && matchMedia('(prefers-color-scheme: light)').matches);
+      if (light) document.documentElement.setAttribute('data-theme', 'light');
+    })();
+  </script>
+</head>
+<body>
+  <!-- знак из design/logo/master/S_logo_master.svg: фигура и её копия, повёрнутая на 180°.
+       Своим скрытым svg: внутри спрятанного на телефоне знака ссылки на фигуру не рисовались бы -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <path id="half-shape" d="M921,716 L913,694 L904,678 L897,668 L879,648 L866,637 L850,626 L823,612 L794,602 L790,602 L776,598 L764,597 L763,596 L739,595 L738,594 L721,594 L720,593 L721,591 L726,589 L728,587 L735,584 L760,569 L771,564 L773,562 L782,558 L784,556 L793,552 L808,543 L806,543 L801,546 L783,552 L780,554 L778,554 L775,556 L748,566 L736,572 L729,574 L708,584 L706,584 L558,654 L556,654 L533,665 L531,665 L491,683 L484,685 L465,694 L458,696 L439,705 L427,709 L413,716 L406,718 L371,735 L360,743 L344,759 L337,768 L327,787 L323,798 L321,810 L320,811 L320,816 L319,817 L319,841 L320,842 L320,848 L327,871 L336,888 L347,903 L363,918 L376,927 L395,936 L412,941 L424,942 L425,943 L729,943 L730,942 L740,942 L741,941 L746,941 L752,939 L757,939 L793,928 L815,918 L817,916 L834,907 L848,897 L867,881 L883,864 L893,851 L904,834 L913,816 L921,794 L921,790 L923,785 L924,774 L925,773 L925,766 L926,765 L926,744 L925,743 L925,735 L924,734 L924,729 L923,728Z"/>
+    </defs>
+  </svg>
+  <div class="page">
+    <header>
+      <a class="brand" href="/">
+        <svg viewBox="300 270 656 688" aria-hidden="true"><use href="#half-shape" fill="currentColor"/><use href="#half-shape" fill="currentColor" transform="rotate(180 634.5 614.0)"/></svg>
+        <span class="word">Stowa</span>
+      </a>
+      <a class="pill accent" href="/" data-text="open"><span class="icon" aria-hidden="true">&#xF8CE;</span><span>Открыть в браузере</span></a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1 data-text="title">Скачать Stowa</h1>
+          <p class="lead" id="lead">Приложения для компьютера и телефона скоро выйдут. А пока Stowa работает прямо в браузере.</p>
+        </div>
+        <!-- знак дышит, как заставка сайта, только медленнее -->
+        <svg class="mark" viewBox="300 270 656 688" aria-hidden="true">
+          <g fill="currentColor">
+            <g class="bot"><use href="#half-shape"/></g>
+            <g class="top"><use href="#half-shape" transform="rotate(180 634.5 614.0)"/></g>
+          </g>
+        </svg>
+      </section>
+
+      <!-- своё устройство показывается, когда систему удалось узнать -->
+      <section class="mine" id="mine" hidden>
+        <div class="circle"><span class="icon" id="mine-icon" aria-hidden="true"></span></div>
+        <div class="what">
+          <div class="label" data-text="mine">Для этого устройства</div>
+          <div class="name" id="mine-name"></div>
+        </div>
+        <span id="mine-action"></span>
+      </section>
+
+      <section class="groups">
+        <div class="group">
+          <h2 data-text="desktop">На компьютер</h2>
+          <div class="rows" id="desktop"></div>
+        </div>
+        <div class="group">
+          <h2 data-text="phone">На телефон</h2>
+          <div class="rows" id="phone"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a href="/">stowa.work</a>
+      <a href="mailto:support@stowa.work">support@stowa.work</a>
+      <a href="https://thet1me-1.github.io/Stowa/privacy.html" id="privacy" data-text="privacy">Политика конфиденциальности</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // значки — коды Material Symbols Rounded, как в lib/core/icons/icon_registry.dart
+      var platforms = [
+        { id: 'windows', title: 'Windows', icon: '', desktop: true },
+        { id: 'macos', title: 'macOS', icon: '', desktop: true },
+        { id: 'linux', title: 'Linux', icon: '', desktop: true },
+        { id: 'android', title: 'Android', icon: '', desktop: false },
+        { id: 'iphone', title: 'iPhone', icon: '', desktop: false }
+      ];
+
+      // семь языков приложения; чужой язык — английский
+      var texts = {
+        ru: { title: 'Скачать Stowa', soonLead: 'Приложения для компьютера и телефона скоро выйдут. А пока Stowa работает прямо в браузере.', lead: 'Выберите свою систему. Stowa работает и прямо в браузере.', open: 'Открыть в браузере', mine: 'Для этого устройства', desktop: 'На компьютер', phone: 'На телефон', soon: 'Скоро', download: 'Скачать', privacy: 'Политика конфиденциальности' },
+        en: { title: 'Get Stowa', soonLead: 'Apps for your computer and phone are coming soon. Until then, Stowa works right in your browser.', lead: 'Pick your system. Stowa also works right in your browser.', open: 'Open in browser', mine: 'For this device', desktop: 'For your computer', phone: 'For your phone', soon: 'Soon', download: 'Download', privacy: 'Privacy policy' },
+        uk: { title: 'Завантажити Stowa', soonLead: 'Застосунки для комп’ютера й телефона скоро вийдуть. А поки Stowa працює просто в браузері.', lead: 'Оберіть свою систему. Stowa працює і просто в браузері.', open: 'Відкрити в браузері', mine: 'Для цього пристрою', desktop: 'На комп’ютер', phone: 'На телефон', soon: 'Незабаром', download: 'Завантажити', privacy: 'Політика конфіденційності' },
+        ro: { title: 'Descarcă Stowa', soonLead: 'Aplicațiile pentru computer și telefon apar în curând. Până atunci, Stowa merge direct în browser.', lead: 'Alege-ți sistemul. Stowa merge și direct în browser.', open: 'Deschide în browser', mine: 'Pentru acest dispozitiv', desktop: 'Pentru computer', phone: 'Pentru telefon', soon: 'În curând', download: 'Descarcă', privacy: 'Politica de confidențialitate' },
+        pl: { title: 'Pobierz Stowa', soonLead: 'Aplikacje na komputer i telefon pojawią się wkrótce. Na razie Stowa działa prosto w przeglądarce.', lead: 'Wybierz swój system. Stowa działa też prosto w przeglądarce.', open: 'Otwórz w przeglądarce', mine: 'Na to urządzenie', desktop: 'Na komputer', phone: 'Na telefon', soon: 'Wkrótce', download: 'Pobierz', privacy: 'Polityka prywatności' },
+        de: { title: 'Stowa laden', soonLead: 'Apps für Computer und Handy kommen bald. Bis dahin läuft Stowa direkt im Browser.', lead: 'Wähle dein System. Stowa läuft auch direkt im Browser.', open: 'Im Browser öffnen', mine: 'Für dieses Gerät', desktop: 'Für den Computer', phone: 'Für das Handy', soon: 'Bald', download: 'Laden', privacy: 'Datenschutz' },
+        es: { title: 'Descarga Stowa', soonLead: 'Las apps para ordenador y móvil llegan pronto. Mientras tanto, Stowa funciona directamente en el navegador.', lead: 'Elige tu sistema. Stowa también funciona directamente en el navegador.', open: 'Abrir en el navegador', mine: 'Para este dispositivo', desktop: 'Para el ordenador', phone: 'Para el móvil', soon: 'Pronto', download: 'Descargar', privacy: 'Política de privacidad' }
+      };
+      var languages = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+      var language = 'en';
+      for (var i = 0; i < languages.length; i++) {
+        var code = String(languages[i]).slice(0, 2).toLowerCase();
+        if (texts[code]) { language = code; break; }
+      }
+      var t = texts[language];
+      document.documentElement.lang = language;
+      document.title = t.title;
+      document.querySelectorAll('[data-text]').forEach(function (node) {
+        var target = node.querySelector('span:last-child') || node;
+        target.textContent = t[node.getAttribute('data-text')];
+      });
+      if (language === 'ru') document.getElementById('privacy').href = 'https://thet1me-1.github.io/Stowa/ru/privacy.html';
+
+      // своя система — по браузеру; iPad с macOS-строкой узнаётся по касаниям
+      function guessPlatform() {
+        var agent = navigator.userAgent || '';
+        var hint = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+        if (/iPhone|iPad|iPod/i.test(agent) || (/Mac/i.test(hint) && navigator.maxTouchPoints > 1)) return 'iphone';
+        if (/Android/i.test(agent)) return 'android';
+        if (/Win/i.test(hint) || /Windows/i.test(agent)) return 'windows';
+        if (/Mac/i.test(hint) || /Macintosh/i.test(agent)) return 'macos';
+        if (/Linux|X11|CrOS/i.test(hint + agent)) return 'linux';
+        return null;
+      }
+
+      // «Скачать» залитая со стрелкой или серая «Скоро». [tag] — 'a' сама ссылка, 'span' — внутри
+      // строки-ссылки (ссылка в ссылке браузер разорвал бы)
+      function pill(link, small, tag) {
+        var node = document.createElement(link ? tag : 'span');
+        node.className = 'pill ' + (link ? 'accent' : 'soon') + (small ? ' small' : '');
+        if (link && tag === 'a') { node.href = link; node.rel = 'noopener'; }
+        if (link) node.innerHTML = '<span class="icon" aria-hidden="true"></span>';
+        node.appendChild(document.createTextNode(link ? t.download : t.soon));
+        return node;
+      }
+
+      function row(platform, link) {
+        var node = document.createElement(link ? 'a' : 'div');
+        node.className = 'row';
+        if (link) { node.href = link; node.rel = 'noopener'; }
+        node.innerHTML = '<div class="circle"><span class="icon" aria-hidden="true"></span></div><span class="name"></span>';
+        node.querySelector('.icon').textContent = platform.icon;
+        node.querySelector('.name').textContent = platform.title;
+        node.appendChild(pill(link, true, 'span'));
+        return node;
+      }
+
+      // ссылка годится только https: файл правят руками
+      function linkOf(links, id) {
+        var value = links && typeof links[id] === 'string' ? links[id].trim() : '';
+        return /^https:\/\/[^\s/]+/.test(value) ? value : null;
+      }
+
+      function render(links) {
+        var desktop = document.getElementById('desktop');
+        var phone = document.getElementById('phone');
+        desktop.textContent = '';
+        phone.textContent = '';
+        var any = false;
+        platforms.forEach(function (platform) {
+          var link = linkOf(links, platform.id);
+          if (link) any = true;
+          (platform.desktop ? desktop : phone).appendChild(row(platform, link));
+        });
+        document.getElementById('lead').textContent = any ? t.lead : t.soonLead;
+
+        var mineId = guessPlatform();
+        var mine = platforms.filter(function (one) { return one.id === mineId; })[0];
+        var card = document.getElementById('mine');
+        if (!mine) { card.hidden = true; return; }
+        document.getElementById('mine-icon').textContent = mine.icon;
+        // неразрывные пробелы: «Stowa · iPhone» не рвётся по строкам
+        document.getElementById('mine-name').textContent = 'Stowa · ' + mine.title;
+        var slot = document.getElementById('mine-action');
+        slot.textContent = '';
+        slot.appendChild(pill(linkOf(links, mine.id), false, 'a'));
+        card.hidden = false;
+      }
+
+      render(null);
+      fetch('/downloads.json', { cache: 'no-cache' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(render)
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

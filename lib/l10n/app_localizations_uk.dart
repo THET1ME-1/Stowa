@@ -5557,4 +5557,25 @@ class LUk extends L {
 
   @override
   String get shareLinkExtend => 'Продовжити на';
+
+  @override
+  String get appsTitle => 'Застосунки Stowa';
+
+  @override
+  String get appsDesktop => 'На комп’ютер';
+
+  @override
+  String get appsPhone => 'На телефон';
+
+  @override
+  String get appsSoon => 'Незабаром';
+
+  @override
+  String get appsDownload => 'Завантажити';
+
+  @override
+  String get appsPage => 'Сторінка завантаження';
+
+  @override
+  String get appsRowHint => 'Комп’ютер і телефон';
 }

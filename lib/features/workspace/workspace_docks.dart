@@ -12,6 +12,7 @@ import '../../data/repositories/folders_repository.dart';
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/return_service.dart' show returnText;
+import '../settings/apps_sheet.dart';
 import '../vault/vault_actions.dart' show addVault, switchVault, vaultLabel;
 import 'workspace_model.dart';
 import 'workspace_shell.dart';
@@ -33,8 +34,14 @@ class LeftDock extends StatelessWidget {
         _VaultCard(),
         _FindButton(label: l.wsFind, onTap: onFind),
         const Expanded(child: _PanelList(left: true)),
+        // «Приложения Stowa»: где скачать на компьютер и телефон, строкой над нижними кнопками
+        // (в их строке четвёртой кнопке на узком доке места нет)
         Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+          child: _NavRow(key: const ValueKey('ws-apps'), icon: 'download', label: l.appsTitle, selected: false, onTap: () => showAppsSheet(context)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
           child: Row(
             children: [
               const _AddPanel(left: true),
@@ -670,7 +677,7 @@ class _MiniIcon extends StatelessWidget {
 
 /// Строка дока: значок, имя, число справа; выбранная — на тоне выше.
 class _NavRow extends StatelessWidget {
-  const _NavRow({required this.icon, required this.label, required this.selected, required this.onTap, this.count, this.filledIcon = false, this.iconColor});
+  const _NavRow({super.key, required this.icon, required this.label, required this.selected, required this.onTap, this.count, this.filledIcon = false, this.iconColor});
 
   final String icon;
   final String label;

@@ -43,6 +43,8 @@ import 'package:stowa/services/share_intake.dart';
 import 'package:stowa/services/telegram_service.dart';
 import 'package:stowa/services/vault/vault_location.dart';
 import 'package:stowa/l10n/app_localizations.dart';
+import 'package:stowa/domain/app_downloads.dart';
+import 'package:stowa/features/settings/apps_sheet.dart' show appDownloadsProvider;
 
 /// База в памяти, своя папка файлов и замёрзшие часы — для виджет-тестов.
 class TestWorld {
@@ -208,6 +210,8 @@ class TestWorld {
         placeChannelProvider.overrideWithValue(placeChannel),
         currentPlaceProvider.overrideWithValue(() async => currentPlace),
         placeLookupProvider.overrideWithValue(placeLookup),
+        // ссылки на приложения в тестах из поля, без сети
+        appDownloadsProvider.overrideWith((ref) async => appDownloads),
         // бота Telegram в тестах нет
         telegramPullProvider.overrideWithValue(() async => 0),
         telegramStateProvider.overrideWith((ref) => Stream.value(const TelegramState())),
@@ -389,6 +393,9 @@ class TestWorld {
 
   /// Поддельный поставщик ИИ.
   http.Client? aiHttp;
+
+  /// Что отвечает `downloads.json` окну «Приложения Stowa».
+  AppDownloads appDownloads = AppDownloads.soon;
 
   /// [locale] null — язык из настроек, как в приложении.
   Widget app({Locale? locale = const Locale('ru')}) => ProviderScope(overrides: overrides, child: StowaApp(locale: locale));

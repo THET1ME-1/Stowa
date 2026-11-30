@@ -6703,5 +6703,33 @@
   "shareLinkExtend": "Extend by",
   "@shareLinkExtend": {
     "description": "Подпись перед пилюлями продления срока"
+  },
+  "appsTitle": "Stowa apps",
+  "@appsTitle": {
+    "description": "Окно и кнопка: где скачать Stowa на компьютер и телефон"
+  },
+  "appsDesktop": "For your computer",
+  "@appsDesktop": {
+    "description": "Заголовок группы Windows, macOS, Linux"
+  },
+  "appsPhone": "For your phone",
+  "@appsPhone": {
+    "description": "Заголовок группы Android, iPhone"
+  },
+  "appsSoon": "Soon",
+  "@appsSoon": {
+    "description": "Приложение ещё не вышло"
+  },
+  "appsDownload": "Download",
+  "@appsDownload": {
+    "description": "Кнопка скачивания приложения"
+  },
+  "appsPage": "Download page",
+  "@appsPage": {
+    "description": "Ссылка на stowa.work/download"
+  },
+  "appsRowHint": "Computer and phone",
+  "@appsRowHint": {
+    "description": "Подпись строки «Приложения Stowa» в настройках"
   }
 }

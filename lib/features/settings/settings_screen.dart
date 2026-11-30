@@ -32,6 +32,7 @@ import '../tags/tags_screen.dart';
 import 'ai_log_screen.dart';
 import 'appearance_screen.dart';
 import 'edge_screen.dart';
+import 'apps_sheet.dart';
 import 'feedback_screen.dart';
 import 'returns_screen.dart';
 import 'settings_blocks.dart';
@@ -317,6 +318,13 @@ class SettingsScreen extends ConsumerWidget {
                   title: l.supportRow,
                   value: supportEmail,
                   onTap: () => launchUrl(Uri.parse('mailto:$supportEmail?subject=Stowa'), mode: LaunchMode.externalApplication).catchError((_) => false),
+                ),
+                SettingsRow(
+                  key: const ValueKey('settings-apps'),
+                  icon: 'devices',
+                  title: l.appsTitle,
+                  value: l.appsRowHint,
+                  onTap: () => showAppsSheet(context),
                 ),
                 SettingsRow(
                   key: const ValueKey('settings-privacy'),

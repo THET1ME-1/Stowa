@@ -9304,6 +9304,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Extend by'**
   String get shareLinkExtend;
+
+  /// Окно и кнопка: где скачать Stowa на компьютер и телефон
+  ///
+  /// In en, this message translates to:
+  /// **'Stowa apps'**
+  String get appsTitle;
+
+  /// Заголовок группы Windows, macOS, Linux
+  ///
+  /// In en, this message translates to:
+  /// **'For your computer'**
+  String get appsDesktop;
+
+  /// Заголовок группы Android, iPhone
+  ///
+  /// In en, this message translates to:
+  /// **'For your phone'**
+  String get appsPhone;
+
+  /// Приложение ещё не вышло
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get appsSoon;
+
+  /// Кнопка скачивания приложения
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get appsDownload;
+
+  /// Ссылка на stowa.work/download
+  ///
+  /// In en, this message translates to:
+  /// **'Download page'**
+  String get appsPage;
+
+  /// Подпись строки «Приложения Stowa» в настройках
+  ///
+  /// In en, this message translates to:
+  /// **'Computer and phone'**
+  String get appsRowHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

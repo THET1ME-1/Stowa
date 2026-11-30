@@ -1252,5 +1252,12 @@
   "shareLinkTerm": "El enlace funcionará",
   "shareLinkCreate": "Crear enlace",
   "shareLinkUntil": "hasta el {date}",
-  "shareLinkExtend": "Extender"
+  "shareLinkExtend": "Extender",
+  "appsTitle": "Apps de Stowa",
+  "appsDesktop": "Para el ordenador",
+  "appsPhone": "Para el móvil",
+  "appsSoon": "Pronto",
+  "appsDownload": "Descargar",
+  "appsPage": "Página de descarga",
+  "appsRowHint": "Ordenador y móvil"
 }

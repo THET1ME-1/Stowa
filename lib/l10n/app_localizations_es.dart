@@ -5498,4 +5498,25 @@ class LEs extends L {
 
   @override
   String get shareLinkExtend => 'Extender';
+
+  @override
+  String get appsTitle => 'Apps de Stowa';
+
+  @override
+  String get appsDesktop => 'Para el ordenador';
+
+  @override
+  String get appsPhone => 'Para el móvil';
+
+  @override
+  String get appsSoon => 'Pronto';
+
+  @override
+  String get appsDownload => 'Descargar';
+
+  @override
+  String get appsPage => 'Página de descarga';
+
+  @override
+  String get appsRowHint => 'Ordenador y móvil';
 }

@@ -1252,5 +1252,12 @@
   "shareLinkTerm": "Link będzie działać przez",
   "shareLinkCreate": "Utwórz link",
   "shareLinkUntil": "do {date}",
-  "shareLinkExtend": "Przedłuż o"
+  "shareLinkExtend": "Przedłuż o",
+  "appsTitle": "Aplikacje Stowa",
+  "appsDesktop": "Na komputer",
+  "appsPhone": "Na telefon",
+  "appsSoon": "Wkrótce",
+  "appsDownload": "Pobierz",
+  "appsPage": "Strona pobierania",
+  "appsRowHint": "Komputer i telefon"
 }

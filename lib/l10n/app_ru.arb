@@ -1532,5 +1532,12 @@
   "shareLinkTerm": "Ссылка будет открываться",
   "shareLinkCreate": "Создать ссылку",
   "shareLinkUntil": "до {date}",
-  "shareLinkExtend": "Продлить на"
+  "shareLinkExtend": "Продлить на",
+  "appsTitle": "Приложения Stowa",
+  "appsDesktop": "На компьютер",
+  "appsPhone": "На телефон",
+  "appsSoon": "Скоро",
+  "appsDownload": "Скачать",
+  "appsPage": "Страница загрузки",
+  "appsRowHint": "Компьютер и телефон"
 }

@@ -1252,5 +1252,12 @@
   "shareLinkTerm": "Linkul va funcționa",
   "shareLinkCreate": "Creează linkul",
   "shareLinkUntil": "până pe {date}",
-  "shareLinkExtend": "Prelungește cu"
+  "shareLinkExtend": "Prelungește cu",
+  "appsTitle": "Aplicațiile Stowa",
+  "appsDesktop": "Pentru computer",
+  "appsPhone": "Pentru telefon",
+  "appsSoon": "În curând",
+  "appsDownload": "Descarcă",
+  "appsPage": "Pagina de descărcare",
+  "appsRowHint": "Computer și telefon"
 }

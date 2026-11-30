@@ -5530,4 +5530,25 @@ class LRo extends L {
 
   @override
   String get shareLinkExtend => 'Prelungește cu';
+
+  @override
+  String get appsTitle => 'Aplicațiile Stowa';
+
+  @override
+  String get appsDesktop => 'Pentru computer';
+
+  @override
+  String get appsPhone => 'Pentru telefon';
+
+  @override
+  String get appsSoon => 'În curând';
+
+  @override
+  String get appsDownload => 'Descarcă';
+
+  @override
+  String get appsPage => 'Pagina de descărcare';
+
+  @override
+  String get appsRowHint => 'Computer și telefon';
 }
