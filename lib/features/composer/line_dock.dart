@@ -1715,10 +1715,10 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             if (voice != null)
               // кнопка своей ширины у правого края, остальное — записи. Flexible рядом с Expanded
               // делил ряд пополам: на широкой строке кнопка висела посередине, а на телефоне 320
-              // подпись резалась («Закину…»). Записи хватает 112 точек — крестик 48, точка 18 и
-              // время 46; волна получает то, что останется. Потолок кнопки не меньше половины ряда
+              // подпись резалась («Закину…»). Кнопке — всё, кроме наименьшей ширины записи
+              // (крестик, точка, время; волна берёт остаток), и не меньше половины ряда, как было
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: math.max(0, math.max((constraints.maxWidth - 44) / 2, constraints.maxWidth - 44 - 112))),
+                constraints: BoxConstraints(maxWidth: math.max(0, math.max((constraints.maxWidth - 44) / 2, constraints.maxWidth - 44 - _Recording.minWidth))),
                 child: SendButton(label: label, icon: icon, tooltip: label, busy: _sending, onTap: _act),
               )
             else
@@ -2163,6 +2163,15 @@ class _Recording extends StatelessWidget {
   final String cancelTooltip;
   final VoidCallback onCancel;
 
+  // крестик, точка с отступом и время; волна берёт, что останется
+  static const _cancelWidth = 48.0;
+  static const _dotWidth = 10.0;
+  static const _dotGap = 10.0;
+  static const _timeWidth = 46.0;
+
+  /// Меньше этого строке записи нельзя: без волны, но с крестиком и временем.
+  static const minWidth = _cancelWidth + _dotWidth + _dotGap + _timeWidth;
+
   @override
   Widget build(BuildContext context) {
     final seconds = session.elapsed.inSeconds;
@@ -2172,12 +2181,13 @@ class _Recording extends StatelessWidget {
         IconButton(
           tooltip: cancelTooltip,
           onPressed: onCancel,
+          style: IconButton.styleFrom(fixedSize: const Size.square(_cancelWidth)),
           icon: Icon(symbolIcon('close'), color: Tokens.onSurfaceVariant),
         ),
         const _Blink(),
-        const SizedBox(width: 10),
+        const SizedBox(width: _dotGap),
         SizedBox(
-          width: 46,
+          width: _timeWidth,
           child: Text(
             time,
             style: Theme.of(context).textTheme.titleSmall!.copyWith(fontFamily: 'Unbounded', fontWeight: FontWeight.w600, fontSize: 15),
@@ -2210,8 +2220,8 @@ class _BlinkState extends State<_Blink> with SingleTickerProviderStateMixin {
     return FadeTransition(
       opacity: Tween(begin: 1.0, end: 0.2).animate(_controller),
       child: Container(
-        width: 10,
-        height: 10,
+        width: _Recording._dotWidth,
+        height: _Recording._dotWidth,
         decoration: BoxDecoration(color: Tokens.accent, shape: BoxShape.circle),
       ),
     );
