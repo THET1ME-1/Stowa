@@ -40,11 +40,11 @@ FULL_RU = """\
 • Каталог деревом — все папки и заметки одним экраном
 • Темы: графит, 10 цветов, свой оттенок, AMOLED-чёрный
 • Скрытые папки под отпечатком
-• Синхронизация между устройствами с шифрованием
+• Синхронизация между устройствами с шифрованием и историей версий — подписка Stowa Sync
 
-ИИ работает по вашему ключу OpenRouter. Нет ключа — разбирайте вручную, правилами тегов или просто не разбирайте. Приложение работает без сети и без аккаунта.
+ИИ работает по вашему ключу: OpenRouter, OpenAI, Anthropic, Gemini и ещё десяток поставщиков. Нет ключа — раскладывайте вручную или правилами тегов. Приложение работает без сети и без аккаунта.
 
-Данные на телефоне. Своего сервера у Stowa нет, аккаунт необязателен. Хранилище можно открыть в Obsidian — файлы лежат обычным Markdown."""
+Заметки лежат на телефоне обычными файлами Markdown, хранилище открывается в Obsidian. Аккаунт по почте нужен только для Stowa Sync, всё остальное — без входа."""
 
 FULL_EN = """\
 Drop it and go. Stowa saves a note in a split second: text, link, photo, voice memo. Then it sorts everything into folders, adds tags and pulls reminders from the text.
@@ -63,11 +63,11 @@ What it does:
 • Tree catalog — all folders and notes on one screen
 • Themes: graphite, 10 colors, custom shade, AMOLED black
 • Hidden folders behind fingerprint
-• Cross-device sync with encryption
+• Cross-device sync with encryption and version history — Stowa Sync subscription
 
-AI runs on your own OpenRouter key. No key — sort manually, with tag rules, or just don't sort. The app works offline and without an account.
+AI runs on your own key: OpenRouter, OpenAI, Anthropic, Gemini and a dozen more providers. No key — sort by hand or with tag rules. The app works offline and without an account.
 
-Data stays on your phone. No proprietary server, no mandatory account. You can open the vault in Obsidian — files are plain Markdown."""
+Notes live on your phone as plain Markdown files, and the vault opens in Obsidian. An email account is needed only for Stowa Sync; everything else works without signing in."""
 
 
 def upload_image(edit_id: str, lang: str, image_type: str, path: pathlib.Path):
