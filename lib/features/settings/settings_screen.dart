@@ -369,9 +369,9 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Страница политики на GitHub Pages (`site/`): русская для русского языка, иначе английская.
+/// Страница политики на stowa.work (`web/legal/`): русская для русского языка, иначе английская.
 Uri privacyPolicyUrl(Locale locale) =>
-    Uri.parse('https://thet1me-1.github.io/Stowa/${locale.languageCode == 'ru' ? 'ru/' : ''}privacy.html');
+    Uri.parse('https://stowa.work/${locale.languageCode == 'ru' ? 'ru/' : ''}privacy');
 
 /// «nvidia/nemotron-3.5-super-vl:free» → «nemotron-3.5-super-vl»: поставщик и пометка цены и так видны в списке.
 String _modelLabel(String id) => id.split('/').last.replaceFirst(RegExp(r':free$'), '');

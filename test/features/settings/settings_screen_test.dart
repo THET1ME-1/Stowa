@@ -14,6 +14,8 @@ import 'package:stowa/data/settings_repository.dart';
 import 'package:stowa/domain/return_plan.dart';
 import 'package:stowa/l10n/app_language.dart';
 import 'package:stowa/features/settings/settings_screen.dart' show privacyPolicyUrl;
+import 'package:stowa/features/subscription/paywall_screen.dart' show termsUrl;
+import 'package:stowa/services/billing/store_channel.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -515,8 +517,14 @@ void main() {
   });
 
   test('политика конфиденциальности: русская для русского языка, английская для остальных', () {
-    expect(privacyPolicyUrl(const Locale('ru')).toString(), 'https://thet1me-1.github.io/Stowa/ru/privacy.html');
-    expect(privacyPolicyUrl(const Locale('uk')).toString(), 'https://thet1me-1.github.io/Stowa/privacy.html');
-    expect(privacyPolicyUrl(const Locale('en')).toString(), 'https://thet1me-1.github.io/Stowa/privacy.html');
+    expect(privacyPolicyUrl(const Locale('ru')).toString(), 'https://stowa.work/ru/privacy');
+    expect(privacyPolicyUrl(const Locale('uk')).toString(), 'https://stowa.work/privacy');
+    expect(privacyPolicyUrl(const Locale('en')).toString(), 'https://stowa.work/privacy');
+  });
+
+  test('условия подписки: свои на stowa.work, в сборке App Store — соглашение Apple', () {
+    expect(termsUrl(const Locale('ru'), StoreChannel.play).toString(), 'https://stowa.work/ru/terms');
+    expect(termsUrl(const Locale('de'), StoreChannel.direct).toString(), 'https://stowa.work/terms');
+    expect(termsUrl(const Locale('ru'), StoreChannel.appstore).host, 'www.apple.com');
   });
 }

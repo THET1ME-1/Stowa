@@ -27,7 +27,7 @@ Route<void> subscriptionRoute() => paywallRoute();
 /// Условия подписки: в сборке App Store — стандартное соглашение Apple, иначе — свои.
 Uri termsUrl(Locale locale, StoreChannel channel) => channel == StoreChannel.appstore
     ? Uri.parse('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')
-    : Uri.parse('https://thet1me-1.github.io/Stowa/${locale.languageCode == 'ru' ? 'ru/' : ''}terms.html');
+    : Uri.parse('https://stowa.work/${locale.languageCode == 'ru' ? 'ru/' : ''}terms');
 
 /// Что даёт подписка. [soon] — ещё не вышло: экран не продаёт несделанное как готовое.
 typedef _Feature = ({String icon, String tint, String Function(L) title, String Function(L) hint, bool soon});

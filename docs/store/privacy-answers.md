@@ -1,13 +1,14 @@
 # Ответы магазинам о данных
 
-Шпаргалка для анкет Google Play и App Store. Источник правды — политика `site/privacy.html` и `site/ru/privacy.html`. Поменялось, что приложение отправляет, — правим политику, потом эту страницу.
+Шпаргалка для анкет Google Play и App Store. Источник правды — политика `web/legal/privacy.html` и `web/legal/ru/privacy.html`. Поменялось, что приложение отправляет, — правим политику, потом эту страницу.
 
 Пометка «сверить» значит: ответ взят из правил магазина, какими я их знаю, а не прочитан сегодня на их сайте. Перед подачей открыть текущие правила.
 
 ## Адреса
 
-- Политика: https://thet1me-1.github.io/Stowa/privacy.html (русская — `/ru/privacy.html`)
-- Поддержка: https://thet1me-1.github.io/Stowa/ (русская — `/ru/`)
+- Политика: https://stowa.work/privacy (русская — `/ru/privacy`), условия — `/terms`, `/ru/terms`
+- Поддержка: https://stowa.work/support (русская — `/ru/support`)
+- С 01.12.2026 стоят в Play (политика, сайт разработчика), в App Store Connect (политика en/ru, поддержка, маркетинг — `/download`) и в приложении (`privacyPolicyUrl`, `termsUrl`). Прежние адреса на github.io перекидывают сюда.
 - Почта: support@stowa.work (до 17.11.2026 — stgroup.dev@gmail.com)
 
 ## Что приложение отправляет на самом деле

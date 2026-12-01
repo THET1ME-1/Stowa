@@ -172,7 +172,7 @@
     <footer>
       <a href="/">stowa.work</a>
       <a href="mailto:support@stowa.work">support@stowa.work</a>
-      <a href="https://thet1me-1.github.io/Stowa/privacy.html" id="privacy" data-text="privacy">Политика конфиденциальности</a>
+      <a href="/privacy" id="privacy" data-text="privacy">Политика конфиденциальности</a>
     </footer>
   </div>
 
@@ -210,7 +210,7 @@
         var target = node.querySelector('span:last-child') || node;
         target.textContent = t[node.getAttribute('data-text')];
       });
-      if (language === 'ru') document.getElementById('privacy').href = 'https://thet1me-1.github.io/Stowa/ru/privacy.html';
+      if (language === 'ru') document.getElementById('privacy').href = '/ru/privacy';
 
       // своя система — по браузеру; iPad с macOS-строкой узнаётся по касаниям
       function guessPlatform() {
