@@ -8,7 +8,7 @@ on:
       platform:
         description: Что собрать
         type: choice
-        options: [all, apk, linux]
+        options: [all, apk, linux, aab]
         default: all
   push:
     tags: ['v*']
@@ -19,7 +19,7 @@ permissions:
 jobs:
   apk:
     # тег собирает всё; вручную — что выбрали
-    if: github.event_name == 'push' || inputs.platform != 'linux'
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'apk'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,10 +56,50 @@ jobs:
           name: Stowa-${{ env.VERSION }}
           path: dist/*.apk
 
+  # Google Play: пакет AAB с кассой Google (STOWA_STORE=play — в сборке нет ни слова про
+  # оплату снаружи). Только вручную и только по слову владельца; в релиз GitHub не идёт.
+  # Подпись тем же ключом, что APK: в Play он ключ загрузки, приложение подписывает Google.
+  aab:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'aab'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter gen-l10n
+      - name: Касса Google в этой сборке
+        run: flutter test test/features/subscription --dart-define=STOWA_STORE=play
+      - name: Ключ подписи из секретов
+        env:
+          KEYSTORE: ${{ secrets.STOWA_KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.STOWA_KEY_PROPERTIES }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > android/stowa-release.jks
+          printf '%s\n' "$PROPERTIES" > android/key.properties
+      - run: flutter build appbundle --release --no-tree-shake-icons --dart-define=STOWA_STORE=play
+      - name: Имя Stowa-версия-play.aab
+        run: |
+          version=$(grep '^version:' pubspec.yaml | sed 's/version: //')
+          mkdir dist
+          cp build/app/outputs/bundle/release/app-release.aab "dist/Stowa-${version/+/-}-play.aab"
+          echo "VERSION=${version%%+*}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stowa-${{ env.VERSION }}-play
+          path: dist/*.aab
+
   # Linux: собирается на старой Ubuntu — программа привязана к glibc системы сборки и идёт
   # на ней и на всех новее (Ubuntu 22.04+, Debian 12+, Fedora 36+)
   linux:
-    if: github.event_name == 'push' || inputs.platform != 'apk'
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'linux'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
