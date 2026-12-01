@@ -35,8 +35,11 @@
          Android глушит запись процесса, у которого видно только окно поверх -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- точные будильники напоминаний. USE_EXACT_ALARM Google Play оставляет будильникам и
+         календарям, поэтому SCHEDULE_EXACT_ALARM: на Android 14+ его включает сам человек по
+         карточке на главной или плашке после постановки напоминания (ExactAlarms). Без него —
+         неточный будильник, система сдвигает на несколько минут -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <application
         android:label="Stowa"
         android:name=".StowaApplication"

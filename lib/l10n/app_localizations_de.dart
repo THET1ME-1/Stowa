@@ -5585,4 +5585,15 @@ class LDe extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Code angenommen, aber die Anmeldung wurde nicht gespeichert: Der Schlüsselbund des Systems fehlt oder ist gesperrt. Entsperre ihn und fordere einen neuen Code an.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Damit Erinnerungen minutengenau kommen, erlaube Stowa Wecker zu stellen';
+
+  @override
+  String get exactCardTitle => 'Erinnerungen können sich verspäten';
+
+  @override
+  String get exactCardBody =>
+      'Ohne Erlaubnis für Wecker verschiebt das Handy eine Erinnerung um ein paar Minuten.';
 }

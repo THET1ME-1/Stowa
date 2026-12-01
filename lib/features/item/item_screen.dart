@@ -515,7 +515,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
     if (time == null) return;
     await _items.setReminder(_id, DateTime(day.year, day.month, day.day, time.hour, time.minute));
-    await askNotifications(ref);
+    if (!mounted) return;
+    await askTimeReminder(ref, ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
 
   /// Дата заметки: «сейчас» или свой день и время. Будущего у записанного нет.

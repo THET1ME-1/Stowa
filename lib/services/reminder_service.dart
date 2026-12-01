@@ -163,7 +163,10 @@ class ReminderService {
 
   /// Пересчитать с прошлым списком напоминаний: поменялось только [extra]. Списка ещё не было —
   /// ничего не трогаем: снять будильники, не зная напоминаний, значит потерять их.
-  Future<void> refresh(DateTime now) async {
+  /// [again] — поставить заново, даже если список тот же: человек разрешил или запретил точные
+  /// будильники, и уже стоящие надо переставить другим способом.
+  Future<void> refresh(DateTime now, {bool again = false}) async {
+    if (again) _last = null;
     if (_reminders case final reminders?) await sync(reminders, now);
   }
 
@@ -225,7 +228,6 @@ class LocalNotificationPort implements StartingNotificationPort {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
-  bool _exact = false;
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
@@ -259,9 +261,17 @@ class LocalNotificationPort implements StartingNotificationPort {
     final launch = await _plugin.getNotificationAppLaunchDetails();
     final payload = launch?.notificationResponse?.payload;
     if (launch?.didNotificationLaunchApp == true && payload != null) onOpen?.call(payload);
-    // точные будильники только узнаём: спрашивать нечего, USE_EXACT_ALARM выдан с установкой
-    _exact = await _android?.canScheduleExactNotifications() ?? false;
     _ready = true;
+  }
+
+  /// Точные будильники (`SCHEDULE_EXACT_ALARM`): человек включает их в настройках телефона по
+  /// просьбе `askTimeReminder`, поэтому ответ не запоминаем.
+  Future<bool> _exactNow() async {
+    try {
+      return await _android?.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -269,7 +279,6 @@ class LocalNotificationPort implements StartingNotificationPort {
     await start();
     await _android?.requestNotificationsPermission();
     await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, sound: true);
-    _exact = await _android?.canScheduleExactNotifications() ?? false;
   }
 
   @override
@@ -408,8 +417,9 @@ class LocalNotificationPort implements StartingNotificationPort {
         ),
         iOS: const DarwinNotificationDetails(categoryIdentifier: reminderCategory, interruptionLevel: InterruptionLevel.active),
       ),
-      // без разрешения на точные будильники система может сдвинуть на несколько минут
-      androidScheduleMode: _exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      // без разрешения на точные будильники система может сдвинуть на несколько минут; его
+      // включают и выключают в настройках телефона, поэтому спрашиваем перед каждой постановкой
+      androidScheduleMode: await _exactNow() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       payload: payload,
     );
   }

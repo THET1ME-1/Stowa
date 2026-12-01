@@ -5634,4 +5634,15 @@ class LPl extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Aby przypomnienie przyszło co do minuty, pozwól Stowa ustawiać alarmy';
+
+  @override
+  String get exactCardTitle => 'Przypomnienia mogą się spóźniać';
+
+  @override
+  String get exactCardBody =>
+      'Bez zgody na alarmy telefon przesuwa przypomnienie o kilka minut.';
 }

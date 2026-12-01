@@ -1270,5 +1270,8 @@
   "placesNoFixComputer": "No se pudo saber dónde estás. Comprueba que los servicios de ubicación estén activados en los ajustes del sistema.",
   "backupSavedTo": "Copia guardada: {name}",
   "syncKeyStoreFailed": "Código aceptado, pero el teléfono no guardó el inicio de sesión en el almacén seguro. Prueba de nuevo con un código nuevo.",
-  "syncKeyStoreFailedComputer": "Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo."
+  "syncKeyStoreFailedComputer": "Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo.",
+  "reminderNeedsExact": "Para que el recordatorio llegue al minuto, permite a Stowa poner alarmas",
+  "exactCardTitle": "Los recordatorios pueden llegar tarde",
+  "exactCardBody": "Sin permiso para alarmas, el teléfono retrasa el recordatorio unos minutos."
 }

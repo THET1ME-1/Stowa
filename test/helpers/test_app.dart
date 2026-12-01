@@ -40,6 +40,7 @@ import 'package:stowa/services/place_service.dart';
 import 'package:stowa/services/place_search.dart';
 import 'package:stowa/services/reminder_service.dart';
 import 'package:stowa/services/share_intake.dart';
+import 'package:stowa/services/exact_alarms.dart';
 import 'package:stowa/services/telegram_service.dart';
 import 'package:stowa/services/vault/vault_location.dart';
 import 'package:stowa/l10n/app_localizations.dart';
@@ -134,6 +135,9 @@ class TestWorld {
   /// Android для мест: что разрешено и какие тревоги поставлены.
   final placeChannel = FakePlaceChannel();
 
+  /// Точные будильники: по умолчанию разрешены, плашка не выскакивает в чужих тестах.
+  final exactAlarms = FakeExactAlarms();
+
   /// Где телефон «сейчас» для «Я сейчас дома».
   PlaceFix? currentPlace;
 
@@ -215,6 +219,7 @@ class TestWorld {
         whereAmIProvider.overrideWithValue(() async => null),
         // Android нет: место «всегда», Wi-Fi и тревоги — из полей мира
         placeChannelProvider.overrideWithValue(placeChannel),
+        exactAlarmsProvider.overrideWithValue(exactAlarms),
         // тесты изображают телефон: геозоны есть
         placeAlarmsHereProvider.overrideWithValue(placeAlarmsHere),
         currentPlaceProvider.overrideWithValue(() async => currentPlace),
@@ -481,6 +486,17 @@ class FakePlaceLookup implements PlaceLookup {
 
   @override
   Future<String?> nameAt(double latitude, double longitude) async => pointName;
+}
+
+class FakeExactAlarms implements ExactAlarms {
+  bool granted = true;
+  int asked = 0;
+
+  @override
+  Future<bool> allowed() async => granted;
+
+  @override
+  Future<void> ask() async => asked++;
 }
 
 class FakePlaceChannel implements PlaceChannel {

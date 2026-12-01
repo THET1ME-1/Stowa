@@ -1270,5 +1270,8 @@
   "placesNoFixComputer": "Nie udało się ustalić, gdzie jesteś. Sprawdź, czy usługi lokalizacji są włączone w ustawieniach systemu.",
   "backupSavedTo": "Kopia zapisana: {name}",
   "syncKeyStoreFailed": "Kod przyjęty, ale telefon nie zapisał logowania w bezpiecznym magazynie. Spróbuj ponownie z nowym kodem.",
-  "syncKeyStoreFailedComputer": "Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod."
+  "syncKeyStoreFailedComputer": "Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod.",
+  "reminderNeedsExact": "Aby przypomnienie przyszło co do minuty, pozwól Stowa ustawiać alarmy",
+  "exactCardTitle": "Przypomnienia mogą się spóźniać",
+  "exactCardBody": "Bez zgody na alarmy telefon przesuwa przypomnienie o kilka minut."
 }

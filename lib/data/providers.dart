@@ -50,6 +50,7 @@ import '../services/place_search.dart';
 import '../services/place_service.dart';
 import '../services/privacy/privacy_service.dart';
 import '../services/notice_service.dart';
+import '../services/exact_alarms.dart';
 import '../services/reminder_service.dart';
 import '../services/telegram_service.dart';
 import '../services/vault/canvas_attachments.dart';
@@ -1152,6 +1153,18 @@ final repeatProvider = StreamProvider.autoDispose.family<RepeatNote?, String>((r
 
 /// Система уведомлений: настоящая подставляется в main, в тестах — тишина.
 final notificationPortProvider = Provider<NotificationPort>((ref) => const SilentNotificationPort());
+
+/// Точные будильники Android: разрешает человек (`SCHEDULE_EXACT_ALARM`), в тестах — поле мира.
+final exactAlarmsProvider = Provider<ExactAlarms>((ref) => const PluginExactAlarms());
+
+/// «Напоминания могут опаздывать»: впереди напоминание ко времени, а точные будильники не
+/// разрешены. Вернулся из настроек — главная сбрасывает его.
+final exactNeededProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final reminders = await ref.watch(remindersProvider.future);
+  final now = ref.watch(clockProvider)();
+  if (!reminders.any((one) => one.at.isAfter(now))) return false;
+  return !await ref.watch(exactAlarmsProvider).allowed();
+});
 
 /// Касания и кнопки уведомлений, которые выполняет само приложение (браузер). На телефоне
 /// кнопки выполняет фоновый процесс, а касание открывает экран из `main`, — здесь пусто.

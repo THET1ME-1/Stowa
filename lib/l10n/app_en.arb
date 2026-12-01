@@ -6785,5 +6785,17 @@
   "syncKeyStoreFailedComputer": "Code accepted, but the sign-in wasn't saved: the system keyring is missing or locked. Unlock it and request a new code.",
   "@syncKeyStoreFailedComputer": {
     "description": "Вход на компьютере (Linux): нет связки ключей Secret Service или она заперта"
+  },
+  "reminderNeedsExact": "To get reminders right on the minute, allow Stowa to set alarms",
+  "@reminderNeedsExact": {
+    "description": "Плашка после постановки напоминания ко времени, когда точные будильники не разрешены (Android 14+). Кнопка — «Разрешить»."
+  },
+  "exactCardTitle": "Reminders may run late",
+  "@exactCardTitle": {
+    "description": "Карточка на главной: впереди напоминание, а точные будильники не разрешены."
+  },
+  "exactCardBody": "Without permission to set alarms, the phone shifts a reminder by a few minutes.",
+  "@exactCardBody": {
+    "description": "Текст карточки под заголовком, одно предложение. Кнопка — «Разрешить»."
   }
 }

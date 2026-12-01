@@ -5565,4 +5565,15 @@ class LEs extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Para que el recordatorio llegue al minuto, permite a Stowa poner alarmas';
+
+  @override
+  String get exactCardTitle => 'Los recordatorios pueden llegar tarde';
+
+  @override
+  String get exactCardBody =>
+      'Sin permiso para alarmas, el teléfono retrasa el recordatorio unos minutos.';
 }

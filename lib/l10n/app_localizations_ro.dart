@@ -5597,4 +5597,15 @@ class LRo extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Ca mementoul să vină la minut, permite-i Stowa să seteze alarme';
+
+  @override
+  String get exactCardTitle => 'Mementourile pot întârzia';
+
+  @override
+  String get exactCardBody =>
+      'Fără permisiunea pentru alarme, telefonul mută mementoul cu câteva minute.';
 }

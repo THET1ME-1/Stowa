@@ -5544,4 +5544,15 @@ class LEn extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Code accepted, but the sign-in wasn\'t saved: the system keyring is missing or locked. Unlock it and request a new code.';
+
+  @override
+  String get reminderNeedsExact =>
+      'To get reminders right on the minute, allow Stowa to set alarms';
+
+  @override
+  String get exactCardTitle => 'Reminders may run late';
+
+  @override
+  String get exactCardBody =>
+      'Without permission to set alarms, the phone shifts a reminder by a few minutes.';
 }

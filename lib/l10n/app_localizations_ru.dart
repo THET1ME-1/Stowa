@@ -5635,4 +5635,15 @@ class LRu extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Код принят, но вход не сохранился: связка ключей системы недоступна или заперта. Открой её и запроси новый код.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Чтобы напоминание пришло минута в минуту, разрешите Stowa будильники';
+
+  @override
+  String get exactCardTitle => 'Напоминания могут опаздывать';
+
+  @override
+  String get exactCardBody =>
+      'Без разрешения на будильники телефон сдвигает напоминание на несколько минут.';
 }

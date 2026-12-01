@@ -1270,5 +1270,8 @@
   "placesNoFixComputer": "Nu am aflat unde ești. Verifică dacă serviciile de localizare sunt pornite în setările sistemului.",
   "backupSavedTo": "Copia a fost salvată: {name}",
   "syncKeyStoreFailed": "Codul a fost acceptat, dar telefonul nu a salvat autentificarea în spațiul securizat. Încearcă din nou cu un cod nou.",
-  "syncKeyStoreFailedComputer": "Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou."
+  "syncKeyStoreFailedComputer": "Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou.",
+  "reminderNeedsExact": "Ca mementoul să vină la minut, permite-i Stowa să seteze alarme",
+  "exactCardTitle": "Mementourile pot întârzia",
+  "exactCardBody": "Fără permisiunea pentru alarme, telefonul mută mementoul cu câteva minute."
 }

@@ -5623,4 +5623,15 @@ class LUk extends L {
   @override
   String get syncKeyStoreFailedComputer =>
       'Код прийнято, але вхід не збережено: зв’язка ключів системи недоступна або заблокована. Відкрий її й запитай новий код.';
+
+  @override
+  String get reminderNeedsExact =>
+      'Щоб нагадування прийшло хвилина в хвилину, дозвольте Stowa будильники';
+
+  @override
+  String get exactCardTitle => 'Нагадування можуть запізнюватися';
+
+  @override
+  String get exactCardBody =>
+      'Без дозволу на будильники телефон зсуває нагадування на кілька хвилин.';
 }

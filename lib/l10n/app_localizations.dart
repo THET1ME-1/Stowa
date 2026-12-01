@@ -9412,6 +9412,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Code accepted, but the sign-in wasn\'t saved: the system keyring is missing or locked. Unlock it and request a new code.'**
   String get syncKeyStoreFailedComputer;
+
+  /// Плашка после постановки напоминания ко времени, когда точные будильники не разрешены (Android 14+). Кнопка — «Разрешить».
+  ///
+  /// In en, this message translates to:
+  /// **'To get reminders right on the minute, allow Stowa to set alarms'**
+  String get reminderNeedsExact;
+
+  /// Карточка на главной: впереди напоминание, а точные будильники не разрешены.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders may run late'**
+  String get exactCardTitle;
+
+  /// Текст карточки под заголовком, одно предложение. Кнопка — «Разрешить».
+  ///
+  /// In en, this message translates to:
+  /// **'Without permission to set alarms, the phone shifts a reminder by a few minutes.'**
+  String get exactCardBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

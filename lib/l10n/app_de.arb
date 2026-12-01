@@ -1270,5 +1270,8 @@
   "placesNoFixComputer": "Dein Standort ließ sich nicht ermitteln. Prüfe, ob die Ortungsdienste in den Systemeinstellungen an sind.",
   "backupSavedTo": "Sicherung gespeichert: {name}",
   "syncKeyStoreFailed": "Code angenommen, aber das Handy konnte die Anmeldung nicht im sicheren Speicher ablegen. Versuch es mit einem neuen Code.",
-  "syncKeyStoreFailedComputer": "Code angenommen, aber die Anmeldung wurde nicht gespeichert: Der Schlüsselbund des Systems fehlt oder ist gesperrt. Entsperre ihn und fordere einen neuen Code an."
+  "syncKeyStoreFailedComputer": "Code angenommen, aber die Anmeldung wurde nicht gespeichert: Der Schlüsselbund des Systems fehlt oder ist gesperrt. Entsperre ihn und fordere einen neuen Code an.",
+  "reminderNeedsExact": "Damit Erinnerungen minutengenau kommen, erlaube Stowa Wecker zu stellen",
+  "exactCardTitle": "Erinnerungen können sich verspäten",
+  "exactCardBody": "Ohne Erlaubnis für Wecker verschiebt das Handy eine Erinnerung um ein paar Minuten."
 }

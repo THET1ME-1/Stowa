@@ -65,6 +65,7 @@ import '../../services/link_preview_service.dart' show onWifi;
 import '../../services/sync/share_service.dart' show ShareAccess;
 import '../../services/sync/sync_service.dart' show SyncStatus;
 import '../../services/return_service.dart' show ReturnService;
+import '../places/exact_alarm_card.dart';
 import '../places/place_always_card.dart';
 import 'return_pills.dart';
 import 'vault_sync_bar.dart';
@@ -89,6 +90,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     // корешки «Под рукой» включены — служба на месте и при первом открытии, а не только при
     // возврате: HyperOS убивает их вместе с процессом, и открывать Stowa приходилось дважды
     ref.read(edgeControlProvider).resumed().ignore();
+    // запомнить, разрешены ли точные будильники, чтобы при возврате заметить перемену
+    _recheckExact().ignore();
     // браузер: эта вкладка держит хранилище и отвечает боковой панели (STOWA-9)
     if (isWeb) _panel = _panelBridge()..start();
     // виджеты читают заметки из файла (iPhone — в папке группы, Android — в папке
@@ -344,6 +347,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     );
   }
 
+  /// Точные будильники при прошлом взгляде. Человек разрешает их в настройках телефона (по
+  /// карточке или плашке) — вернувшись, напоминания переставляются точными, и наоборот.
+  bool? _exactSeen;
+
+  Future<void> _recheckExact() async {
+    final allowed = await ref.read(exactAlarmsProvider).allowed();
+    if (!mounted) return;
+    ref.invalidate(exactNeededProvider);
+    final changed = _exactSeen != null && _exactSeen != allowed;
+    _exactSeen = allowed;
+    if (changed) await ref.read(reminderServiceProvider).refresh(ref.read(clockProvider)(), again: true);
+  }
+
   /// Сработавшее по месту снять, тревоги поставить заново. Без Android (тесты) канал молчит.
   Future<void> _syncPlaces() async {
     if (!mounted) return;
@@ -462,6 +478,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _syncPlaces().ignore();
     // вернулся из системных настроек — место «всегда» могли разрешить
     ref.invalidate(placeNeedsAlwaysProvider);
+    // и точные будильники: поменялось — стоящие напоминания переставляются другим способом
+    _recheckExact().ignore();
     // пока приложение было свёрнуто, файлы могли поправить снаружи (Obsidian, Syncthing)
     ref.read(vaultSyncProvider).run().ignore();
     _watchVault();
@@ -658,6 +676,8 @@ class _Feed extends ConsumerWidget {
         if (ref.watch(folderSuggestionProvider).value case final suggestion?) SliverToBoxAdapter(child: FolderSuggestCard(suggestion: suggestion)),
         // напоминание по месту поставлено, а без места «всегда» оно не сработает
         const SliverToBoxAdapter(child: PlaceAlwaysCard()),
+        // напоминание ко времени впереди, а точные будильники не разрешены — придёт с опозданием
+        const SliverToBoxAdapter(child: ExactAlarmCard()),
         const SliverToBoxAdapter(child: ReturnPills()),
         // снаружи пришло много заметок (Syncthing, компьютер): видно, что приложение их забирает
         SliverToBoxAdapter(child: VaultSyncBar(sync: ref.watch(vaultSyncProvider))),
