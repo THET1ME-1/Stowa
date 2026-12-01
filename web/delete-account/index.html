@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Delete your Stowa account</title>
+  <meta name="description" content="How to delete your Stowa account and the data stored with it.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <!-- Страница https://stowa.work/delete-account — её адрес стоит в «Безопасности данных» Google
+       Play (удаление аккаунта и, с #data, части данных). Google требует: название приложения или
+       разработчика, шаги удаления на видном месте, что удаляется и что остаётся. Названия пунктов —
+       ровно как в словарях приложения (lib/l10n). Без скрипта страница английская: её читает
+       проверка Play. Пути от корня: Caddy отдаёт её по /delete-account без косой. -->
+  <link rel="preload" href="/download/fonts/Symbols.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face { font-family: Unbounded; src: url('/download/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+    @font-face { font-family: Onest; src: url('/download/fonts/Onest.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: Symbols; src: url('/download/fonts/Symbols.woff2') format('woff2'); font-display: block; }
+
+    /* графит приложения: lib/core/theme/palette.dart */
+    :root {
+      --bg: #141517; --card: #1F2023; --row: #26272B; --circle: #333438;
+      --ink: #F2F2F0; --ink-2: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --on-accent: #141517;
+    }
+    :root[data-theme="light"] {
+      --bg: #F6F6F4; --card: #EAEAE7; --row: #E4E4E1; --circle: #D3D3CF;
+      --ink: #1B1C1E; --ink-2: #46474C; --muted: #5F6066; --accent: #1B1C1E; --on-accent: #F6F6F4;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { font-family: Onest, system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .icon { font-family: Symbols; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+
+    .page { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+    .brand svg { width: 26px; height: 26px; }
+
+    .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 100px; border: 0;
+            font: 600 15px/1 Onest, system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .2s ease; }
+    .pill:active { transform: scale(.97); }
+    .pill.accent { background: var(--accent); color: var(--on-accent); }
+    .pill .icon { font-size: 20px; }
+
+    h1 { font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: clamp(34px, 6vw, 56px); line-height: 1.04; letter-spacing: -0.035em; margin: 28px 0 16px; text-wrap: balance; }
+    .lead { font-size: clamp(17px, 2.1vw, 19px); line-height: 1.45; color: var(--ink-2); margin: 0 0 28px; text-wrap: pretty; }
+
+    .card { background: var(--card); border-radius: 28px; padding: 20px 12px 12px; margin-bottom: 16px; scroll-margin-top: 16px; }
+    .card h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 10px 12px; }
+    .card > p { margin: 0 10px 14px; line-height: 1.5; color: var(--ink-2); }
+    /* строки блоками со щелью 4, как листы приложения */
+    .rows { display: flex; flex-direction: column; gap: 4px; }
+    .row { display: flex; align-items: center; gap: 14px; background: var(--row); border-radius: 8px; padding: 12px 16px 12px 12px; min-height: 64px; }
+    .row:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+    .row:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+    .row .text { flex: 1; font-size: 16px; line-height: 1.4; }
+    .row b { font-weight: 600; }
+    .circle { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--circle); display: grid; place-items: center; color: var(--ink);
+              font: 700 16px/1 Unbounded, Onest, sans-serif; }
+    .card .pill { margin: 12px 0 0; width: 100%; }
+
+    footer { margin-top: 36px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 400px) {
+      .brand .word { display: none; }
+      header .pill { height: 38px; padding: 0 14px; font-size: 14px; }
+    }
+  </style>
+  <script>
+    // тема та же, что выбрана в «Оформлении» приложения на этом сайте; первый заход — как в системе
+    (function () {
+      var choice = null;
+      try { choice = JSON.parse(localStorage.getItem('flutter.appearance_choice')); } catch (error) {}
+      var light = choice === 'light' || ((!choice || choice === 'system' || choice === 'daytime') && matchMedia('(prefers-color-scheme: light)').matches);
+      if (light) document.documentElement.setAttribute('data-theme', 'light');
+    })();
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <path id="half-shape" d="M921,716 L913,694 L904,678 L897,668 L879,648 L866,637 L850,626 L823,612 L794,602 L790,602 L776,598 L764,597 L763,596 L739,595 L738,594 L721,594 L720,593 L721,591 L726,589 L728,587 L735,584 L760,569 L771,564 L773,562 L782,558 L784,556 L793,552 L808,543 L806,543 L801,546 L783,552 L780,554 L778,554 L775,556 L748,566 L736,572 L729,574 L708,584 L706,584 L558,654 L556,654 L533,665 L531,665 L491,683 L484,685 L465,694 L458,696 L439,705 L427,709 L413,716 L406,718 L371,735 L360,743 L344,759 L337,768 L327,787 L323,798 L321,810 L320,811 L320,816 L319,817 L319,841 L320,842 L320,848 L327,871 L336,888 L347,903 L363,918 L376,927 L395,936 L412,941 L424,942 L425,943 L729,943 L730,942 L740,942 L741,941 L746,941 L752,939 L757,939 L793,928 L815,918 L817,916 L834,907 L848,897 L867,881 L883,864 L893,851 L904,834 L913,816 L921,794 L921,790 L923,785 L924,774 L925,773 L925,766 L926,765 L926,744 L925,743 L925,735 L924,734 L924,729 L923,728Z"/>
+    </defs>
+  </svg>
+  <div class="page">
+    <header>
+      <a class="brand" href="/">
+        <svg viewBox="300 270 656 688" aria-hidden="true"><use href="#half-shape" fill="currentColor"/><use href="#half-shape" fill="currentColor" transform="rotate(180 634.5 614.0)"/></svg>
+        <span class="word">Stowa</span>
+      </a>
+      <a class="pill accent" href="/" data-text="open"><span class="icon" aria-hidden="true">&#xF8CE;</span><span>Open in browser</span></a>
+    </header>
+
+    <main>
+      <h1 data-text="title">Delete your Stowa account</h1>
+      <p class="lead" data-text="lead">Stowa by S&amp;T Company works without an account. You have one only if you signed in to Stowa Sync with your email.</p>
+
+      <section class="card">
+        <h2 data-text="inApp">In the app</h2>
+        <div class="rows">
+          <div class="row"><div class="circle">1</div><div class="text" data-html="step1">Open Stowa and go to <b>Settings</b>.</div></div>
+          <div class="row"><div class="circle">2</div><div class="text" data-html="step2">Tap <b>Account</b>.</div></div>
+          <div class="row"><div class="circle">3</div><div class="text" data-html="step3">Tap <b>Delete account</b> and confirm.</div></div>
+        </div>
+        <p style="margin-top:14px" data-text="sameEverywhere">It works the same on the phone, on stowa.work and on the computer.</p>
+      </section>
+
+      <section class="card">
+        <h2 data-text="noApp">Without the app</h2>
+        <p data-text="noAppText">Email us from your account address and ask to delete the account. We delete it within 7 days and reply when it's done.</p>
+        <a class="pill accent" id="mail" href="mailto:support@stowa.work?subject=Delete%20my%20Stowa%20account"><span class="icon" aria-hidden="true">&#xE159;</span><span>support@stowa.work</span></a>
+      </section>
+
+      <section class="card">
+        <h2 data-text="goneTitle">Deleted right away</h2>
+        <div class="rows">
+          <div class="row"><div class="text" data-text="gone1">Your email and sign-in sessions</div></div>
+          <div class="row"><div class="text" data-text="gone2">Encrypted copies of your notes and files, their version history and deleted files</div></div>
+          <div class="row"><div class="text" data-text="gone3">Your encryption key and subscription record</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-text="stayTitle">What stays</h2>
+        <div class="rows">
+          <div class="row"><div class="text" data-text="stay1">Notes on your devices: they are your files, and the app doesn't touch them</div></div>
+          <div class="row"><div class="text" data-text="stay2">Payment records, for as long as accounting law requires</div></div>
+        </div>
+        <p style="margin-top:14px" data-text="store">Deleting the account doesn't cancel a Google Play or App Store subscription. Cancel it in the store first.</p>
+      </section>
+
+      <section class="card" id="data">
+        <h2 data-text="partTitle">Delete some data, keep the account</h2>
+        <div class="rows">
+          <div class="row"><div class="text" data-html="part1">A note or file: delete it and empty the <b>Trash</b>. The next sync removes it from the cloud; old versions stay for a year so you can bring it back.</div></div>
+          <div class="row"><div class="text" data-html="part2">Right away, with all versions: <b>Trash</b> → <b>In the cloud</b> → <b>Erase forever</b>.</div></div>
+          <div class="row"><div class="text" data-text="part3">Your messages to support: email us, and we delete them within 7 days.</div></div>
+          <div class="row"><div class="text" data-html="part4">Error reports carry no name or email. Turn them off in <b>Settings</b> → <b>Data</b> → <b>Error reports</b>.</div></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="/">stowa.work</a>
+      <a href="mailto:support@stowa.work">support@stowa.work</a>
+      <a href="https://thet1me-1.github.io/Stowa/privacy.html" id="privacy" data-text="privacy">Privacy policy</a>
+      <span>© 2026 S&amp;T Company</span>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      // семь языков приложения; чужой язык — английский. Названия пунктов в <b> — из lib/l10n
+      var texts = {
+        en: null,
+        ru: { title: 'Удаление аккаунта Stowa', lead: 'Stowa от S&T Company работает без аккаунта. Он есть, только если вы вошли в Stowa Sync по почте.', open: 'Открыть в браузере', inApp: 'В приложении',
+              step1: 'Откройте Stowa и перейдите в <b>Настройки</b>.', step2: 'Нажмите <b>Аккаунт</b>.', step3: 'Нажмите <b>Удалить аккаунт</b> и подтвердите.', sameEverywhere: 'Так же — на телефоне, на stowa.work и на компьютере.',
+              noApp: 'Без приложения', noAppText: 'Напишите нам с почты аккаунта и попросите удалить его. Мы удалим аккаунт в течение 7 дней и ответим, когда всё готово.', subject: 'Удалите мой аккаунт Stowa',
+              goneTitle: 'Удаляется сразу', gone1: 'Почта и сеансы входа', gone2: 'Зашифрованные копии заметок и файлов, их история версий и удалённые файлы', gone3: 'Ключ шифрования и запись о подписке',
+              stayTitle: 'Что остаётся', stay1: 'Заметки на ваших устройствах: это ваши файлы, приложение их не трогает', stay2: 'Записи об оплатах — столько, сколько требует закон о бухгалтерском учёте', store: 'Удаление аккаунта не отменяет подписку Google Play и App Store. Сначала отмените её в магазине.',
+              partTitle: 'Удалить часть данных, оставив аккаунт', part1: 'Заметку или файл: удалите и очистите <b>Корзину</b>. Следующая синхронизация уберёт их из облака; прежние версии хранятся год, чтобы можно было вернуть.', part2: 'Сразу и со всеми версиями: <b>Корзина</b> → <b>В облаке</b> → <b>Стереть навсегда</b>.', part3: 'Ваши обращения в поддержку: напишите нам, и мы удалим их в течение 7 дней.', part4: 'В отчётах об ошибках нет имени и почты. Выключаются в <b>Настройки</b> → <b>Данные</b> → <b>Отчёты об ошибках</b>.',
+              privacy: 'Политика конфиденциальности', privacyUrl: 'https://thet1me-1.github.io/Stowa/ru/privacy.html' },
+        uk: { title: 'Видалення акаунта Stowa', lead: 'Stowa від S&T Company працює без акаунта. Він є, лише якщо ви увійшли в Stowa Sync через пошту.', open: 'Відкрити в браузері', inApp: 'У застосунку',
+              step1: 'Відкрийте Stowa і перейдіть у <b>Налаштування</b>.', step2: 'Натисніть <b>Акаунт</b>.', step3: 'Натисніть <b>Видалити акаунт</b> і підтвердьте.', sameEverywhere: 'Так само — на телефоні, на stowa.work і на комп’ютері.',
+              noApp: 'Без застосунку', noAppText: 'Напишіть нам з пошти акаунта й попросіть видалити його. Ми видалимо акаунт протягом 7 днів і відповімо, коли все буде готово.', subject: 'Видаліть мій акаунт Stowa',
+              goneTitle: 'Видаляється одразу', gone1: 'Пошта й сеанси входу', gone2: 'Зашифровані копії нотаток і файлів, їхня історія версій і видалені файли', gone3: 'Ключ шифрування й запис про підписку',
+              stayTitle: 'Що залишається', stay1: 'Нотатки на ваших пристроях: це ваші файли, застосунок їх не чіпає', stay2: 'Записи про оплати — стільки, скільки вимагає закон про бухгалтерський облік', store: 'Видалення акаунта не скасовує підписку Google Play і App Store. Спершу скасуйте її в магазині.',
+              partTitle: 'Видалити частину даних, залишивши акаунт', part1: 'Нотатку чи файл: видаліть і очистьте <b>Кошик</b>. Наступна синхронізація прибере їх із хмари; попередні версії зберігаються рік, щоб можна було повернути.', part2: 'Одразу й з усіма версіями: <b>Кошик</b> → <b>У хмарі</b> → <b>Стерти назавжди</b>.', part3: 'Ваші звернення в підтримку: напишіть нам, і ми видалимо їх протягом 7 днів.', part4: 'У звітах про помилки немає імені й пошти. Вимикаються в <b>Налаштування</b> → <b>Дані</b> → <b>Звіти про помилки</b>.',
+              privacy: 'Політика конфіденційності' },
+        ro: { title: 'Ștergerea contului Stowa', lead: 'Stowa de la S&T Company funcționează fără cont. Ai unul doar dacă te-ai conectat la Stowa Sync cu e-mailul.', open: 'Deschide în browser', inApp: 'În aplicație',
+              step1: 'Deschide Stowa și intră în <b>Setări</b>.', step2: 'Atinge <b>Cont</b>.', step3: 'Atinge <b>Șterge contul</b> și confirmă.', sameEverywhere: 'La fel pe telefon, pe stowa.work și pe computer.',
+              noApp: 'Fără aplicație', noAppText: 'Scrie-ne de pe adresa contului și cere ștergerea lui. Îl ștergem în 7 zile și îți răspundem când e gata.', subject: 'Ștergeți contul meu Stowa',
+              goneTitle: 'Se șterge imediat', gone1: 'E-mailul și sesiunile de conectare', gone2: 'Copiile criptate ale notițelor și fișierelor, istoricul versiunilor și fișierele șterse', gone3: 'Cheia de criptare și înregistrarea abonamentului',
+              stayTitle: 'Ce rămâne', stay1: 'Notițele de pe dispozitivele tale: sunt fișierele tale, aplicația nu le atinge', stay2: 'Înregistrările plăților, cât cere legea contabilității', store: 'Ștergerea contului nu anulează abonamentul Google Play sau App Store. Anulează-l mai întâi în magazin.',
+              partTitle: 'Șterge o parte din date, păstrând contul', part1: 'O notiță sau un fișier: șterge-l și golește <b>Coș</b>. Următoarea sincronizare îl scoate din cloud; versiunile vechi rămân un an, ca să-l poți recupera.', part2: 'Imediat, cu toate versiunile: <b>Coș</b> → <b>În cloud</b> → <b>Șterge definitiv</b>.', part3: 'Mesajele tale către suport: scrie-ne și le ștergem în 7 zile.', part4: 'Rapoartele de erori nu conțin nume sau e-mail. Se opresc în <b>Setări</b> → <b>Date</b> → <b>Rapoarte de erori</b>.',
+              privacy: 'Politica de confidențialitate' },
+        pl: { title: 'Usuwanie konta Stowa', lead: 'Stowa od S&T Company działa bez konta. Masz je tylko wtedy, gdy zalogowałeś się do Stowa Sync e-mailem.', open: 'Otwórz w przeglądarce', inApp: 'W aplikacji',
+              step1: 'Otwórz Stowa i przejdź do <b>Ustawienia</b>.', step2: 'Stuknij <b>Konto</b>.', step3: 'Stuknij <b>Usuń konto</b> i potwierdź.', sameEverywhere: 'Tak samo na telefonie, na stowa.work i na komputerze.',
+              noApp: 'Bez aplikacji', noAppText: 'Napisz do nas z adresu konta i poproś o jego usunięcie. Usuniemy je w ciągu 7 dni i odpiszemy, gdy będzie gotowe.', subject: 'Usuńcie moje konto Stowa',
+              goneTitle: 'Usuwane od razu', gone1: 'E-mail i sesje logowania', gone2: 'Zaszyfrowane kopie notatek i plików, ich historia wersji i usunięte pliki', gone3: 'Klucz szyfrowania i zapis subskrypcji',
+              stayTitle: 'Co zostaje', stay1: 'Notatki na twoich urządzeniach: to twoje pliki, aplikacja ich nie rusza', stay2: 'Zapisy płatności — tak długo, jak wymaga prawo rachunkowe', store: 'Usunięcie konta nie anuluje subskrypcji Google Play ani App Store. Najpierw anuluj ją w sklepie.',
+              partTitle: 'Usuń część danych, zachowując konto', part1: 'Notatkę lub plik: usuń i opróżnij <b>Kosz</b>. Następna synchronizacja usunie je z chmury; stare wersje zostają na rok, żeby można je było przywrócić.', part2: 'Od razu, ze wszystkimi wersjami: <b>Kosz</b> → <b>W chmurze</b> → <b>Usuń na zawsze</b>.', part3: 'Twoje wiadomości do pomocy: napisz do nas, a usuniemy je w ciągu 7 dni.', part4: 'Raporty o błędach nie zawierają imienia ani e-maila. Wyłączysz je w <b>Ustawienia</b> → <b>Dane</b> → <b>Raporty o błędach</b>.',
+              privacy: 'Polityka prywatności' },
+        de: { title: 'Stowa-Konto löschen', lead: 'Stowa von S&T Company funktioniert ohne Konto. Du hast eines nur, wenn du dich mit deiner E-Mail bei Stowa Sync angemeldet hast.', open: 'Im Browser öffnen', inApp: 'In der App',
+              step1: 'Öffne Stowa und gehe zu <b>Einstellungen</b>.', step2: 'Tippe auf <b>Konto</b>.', step3: 'Tippe auf <b>Konto löschen</b> und bestätige.', sameEverywhere: 'Genauso auf dem Handy, auf stowa.work und am Computer.',
+              noApp: 'Ohne die App', noAppText: 'Schreib uns von der Adresse deines Kontos und bitte um die Löschung. Wir löschen es innerhalb von 7 Tagen und antworten, wenn es erledigt ist.', subject: 'Bitte mein Stowa-Konto löschen',
+              goneTitle: 'Sofort gelöscht', gone1: 'Deine E-Mail und Anmeldesitzungen', gone2: 'Verschlüsselte Kopien deiner Notizen und Dateien, ihr Versionsverlauf und gelöschte Dateien', gone3: 'Dein Schlüssel und der Abo-Eintrag',
+              stayTitle: 'Was bleibt', stay1: 'Notizen auf deinen Geräten: Es sind deine Dateien, die App rührt sie nicht an', stay2: 'Zahlungsbelege, so lange das Buchhaltungsrecht es verlangt', store: 'Das Löschen des Kontos kündigt kein Abo bei Google Play oder im App Store. Kündige es zuerst im Store.',
+              partTitle: 'Einen Teil der Daten löschen, Konto behalten', part1: 'Eine Notiz oder Datei: löschen und den <b>Papierkorb</b> leeren. Die nächste Synchronisierung entfernt sie aus der Cloud; alte Versionen bleiben ein Jahr, damit du sie zurückholen kannst.', part2: 'Sofort, mit allen Versionen: <b>Papierkorb</b> → <b>In der Cloud</b> → <b>Für immer löschen</b>.', part3: 'Deine Nachrichten an den Support: Schreib uns, und wir löschen sie innerhalb von 7 Tagen.', part4: 'Fehlerberichte enthalten weder Namen noch E-Mail. Abschalten unter <b>Einstellungen</b> → <b>Daten</b> → <b>Fehlerberichte</b>.',
+              privacy: 'Datenschutz' },
+        es: { title: 'Eliminar tu cuenta de Stowa', lead: 'Stowa de S&T Company funciona sin cuenta. Solo tienes una si entraste en Stowa Sync con tu correo.', open: 'Abrir en el navegador', inApp: 'En la app',
+              step1: 'Abre Stowa y ve a <b>Ajustes</b>.', step2: 'Toca <b>Cuenta</b>.', step3: 'Toca <b>Eliminar cuenta</b> y confirma.', sameEverywhere: 'Igual en el móvil, en stowa.work y en el ordenador.',
+              noApp: 'Sin la app', noAppText: 'Escríbenos desde el correo de la cuenta y pide que la eliminemos. La eliminamos en 7 días y te respondemos cuando esté hecho.', subject: 'Eliminad mi cuenta de Stowa',
+              goneTitle: 'Se elimina al momento', gone1: 'Tu correo y las sesiones abiertas', gone2: 'Las copias cifradas de tus notas y archivos, su historial de versiones y los archivos borrados', gone3: 'Tu clave de cifrado y el registro de la suscripción',
+              stayTitle: 'Qué se queda', stay1: 'Las notas en tus dispositivos: son tus archivos y la app no las toca', stay2: 'Los registros de pago, el tiempo que exige la ley contable', store: 'Eliminar la cuenta no cancela la suscripción de Google Play ni de App Store. Cancélala primero en la tienda.',
+              partTitle: 'Borrar parte de los datos y conservar la cuenta', part1: 'Una nota o un archivo: bórralo y vacía la <b>Papelera</b>. La siguiente sincronización lo quita de la nube; las versiones antiguas se guardan un año para que puedas recuperarlo.', part2: 'Al momento y con todas sus versiones: <b>Papelera</b> → <b>En la nube</b> → <b>Borrar para siempre</b>.', part3: 'Tus mensajes al soporte: escríbenos y los borramos en 7 días.', part4: 'Los informes de errores no llevan nombre ni correo. Se desactivan en <b>Ajustes</b> → <b>Datos</b> → <b>Informes de errores</b>.',
+              privacy: 'Política de privacidad' }
+      };
+      var languages = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+      var t = null, language = 'en';
+      for (var i = 0; i < languages.length; i++) {
+        var code = String(languages[i]).slice(0, 2).toLowerCase();
+        if (code in texts) { language = code; t = texts[code]; break; }
+      }
+      if (!t) return;
+      document.documentElement.lang = language;
+      document.title = t.title;
+      document.querySelectorAll('[data-text]').forEach(function (node) {
+        var target = node.querySelector('span:last-child') || node;
+        target.textContent = t[node.getAttribute('data-text')];
+      });
+      // в строках с названиями пунктов — только свой текст из словаря выше, чужого ввода нет
+      document.querySelectorAll('[data-html]').forEach(function (node) {
+        node.innerHTML = t[node.getAttribute('data-html')];
+      });
+      document.getElementById('mail').href = 'mailto:support@stowa.work?subject=' + encodeURIComponent(t.subject);
+      if (t.privacyUrl) document.getElementById('privacy').href = t.privacyUrl;
+    })();
+  </script>
+</body>
+</html>
