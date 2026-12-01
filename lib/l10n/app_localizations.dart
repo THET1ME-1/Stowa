@@ -3353,10 +3353,10 @@ abstract class L {
   /// **'Location “all the time” is needed'**
   String get placesPermissionTitle;
 
-  /// Зачем место «всегда»
+  /// Текст карточки «Нужно место «всегда»» на главной, одно предложение. Требование Google Play: местоположение, в фоне при закрытом приложении, зачем.
   ///
   /// In en, this message translates to:
-  /// **'Reminders at a place only work if location is allowed “all the time”.'**
+  /// **'To remind you at a place, Stowa uses your location in the background, even when the app is closed: allow location “all the time” for this.'**
   String get placesPermissionBody;
 
   /// Кнопка разрешения на место в фоне
@@ -3413,10 +3413,10 @@ abstract class L {
   /// **'Place reminders'**
   String get placeChannel;
 
-  /// Плашка после напоминания по месту, когда нет разрешения на место «всегда»
+  /// Плашка после «напомнить здесь», кнопка «Разрешить». Требование Google Play: местоположение, в фоне при закрытом приложении, зачем.
   ///
   /// In en, this message translates to:
-  /// **'I\'ll remind you there if location is allowed all the time'**
+  /// **'To remind you at a place, Stowa uses your location in the background, even when the app is closed'**
   String get remindPlaceNeedsAlways;
 
   /// Подпись ряда цветов в листе вида папки

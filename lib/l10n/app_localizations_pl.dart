@@ -2070,7 +2070,7 @@ class LPl extends L {
 
   @override
   String get placesPermissionBody =>
-      'Przypomnienia w miejscu działają tylko wtedy, gdy lokalizacja jest dozwolona „zawsze”.';
+      'Aby przypomnieć w miejscu, Stowa używa lokalizacji w tle, nawet gdy aplikacja jest zamknięta: zezwól na lokalizację „zawsze”.';
 
   @override
   String get placesPermissionAllow => 'Zezwól';
@@ -2115,7 +2115,7 @@ class LPl extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Przypomnę na miejscu, jeśli zezwolisz na lokalizację „zawsze”';
+      'Aby przypomnieć w miejscu, Stowa używa lokalizacji w tle, nawet gdy aplikacja jest zamknięta';
 
   @override
   String get lookColor => 'Kolor';

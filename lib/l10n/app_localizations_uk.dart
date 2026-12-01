@@ -2071,7 +2071,7 @@ class LUk extends L {
 
   @override
   String get placesPermissionBody =>
-      'Нагадування біля місця працюють, лише якщо місцю дозволено «завжди».';
+      'Щоб нагадати біля місця, Stowa бере місцезнаходження у фоні, навіть коли застосунок закрито: для цього дозвольте місце «завжди».';
 
   @override
   String get placesPermissionAllow => 'Дозволити';
@@ -2116,7 +2116,7 @@ class LUk extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Нагадаю на місці, якщо дозволиш місце «завжди»';
+      'Щоб нагадати біля місця, Stowa бере місцезнаходження у фоні, навіть коли застосунок закрито';
 
   @override
   String get lookColor => 'Колір';

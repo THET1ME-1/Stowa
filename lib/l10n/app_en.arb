@@ -2609,9 +2609,9 @@
   "@placesPermissionTitle": {
     "description": "Карточка разрешения на место в фоне"
   },
-  "placesPermissionBody": "Reminders at a place only work if location is allowed “all the time”.",
+  "placesPermissionBody": "To remind you at a place, Stowa uses your location in the background, even when the app is closed: allow location “all the time” for this.",
   "@placesPermissionBody": {
-    "description": "Зачем место «всегда»"
+    "description": "Текст карточки «Нужно место «всегда»» на главной, одно предложение. Требование Google Play: местоположение, в фоне при закрытом приложении, зачем."
   },
   "placesPermissionAllow": "Allow",
   "@placesPermissionAllow": {
@@ -2654,9 +2654,9 @@
   "@placeChannel": {
     "description": "Канал уведомлений Android: напоминания дома, на работе, в магазине, в точке"
   },
-  "remindPlaceNeedsAlways": "I'll remind you there if location is allowed all the time",
+  "remindPlaceNeedsAlways": "To remind you at a place, Stowa uses your location in the background, even when the app is closed",
   "@remindPlaceNeedsAlways": {
-    "description": "Плашка после напоминания по месту, когда нет разрешения на место «всегда»"
+    "description": "Плашка после «напомнить здесь», кнопка «Разрешить». Требование Google Play: местоположение, в фоне при закрытом приложении, зачем."
   },
   "lookColor": "Color",
   "@lookColor": {

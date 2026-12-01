@@ -2075,7 +2075,7 @@ class LRu extends L {
 
   @override
   String get placesPermissionBody =>
-      'Напоминания у места работают, только если месту разрешено «всегда».';
+      'Чтобы напомнить у места, Stowa берёт местоположение в фоне, даже когда приложение закрыто: для этого разрешите место «всегда».';
 
   @override
   String get placesPermissionAllow => 'Разрешить';
@@ -2120,7 +2120,7 @@ class LRu extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Напомню у места, если разрешишь место «всегда»';
+      'Чтобы напомнить у места, Stowa берёт местоположение в фоне, даже когда приложение закрыто';
 
   @override
   String get lookColor => 'Цвет';

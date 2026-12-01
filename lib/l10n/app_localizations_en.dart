@@ -2031,7 +2031,7 @@ class LEn extends L {
 
   @override
   String get placesPermissionBody =>
-      'Reminders at a place only work if location is allowed “all the time”.';
+      'To remind you at a place, Stowa uses your location in the background, even when the app is closed: allow location “all the time” for this.';
 
   @override
   String get placesPermissionAllow => 'Allow';
@@ -2073,7 +2073,7 @@ class LEn extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'I\'ll remind you there if location is allowed all the time';
+      'To remind you at a place, Stowa uses your location in the background, even when the app is closed';
 
   @override
   String get lookColor => 'Color';

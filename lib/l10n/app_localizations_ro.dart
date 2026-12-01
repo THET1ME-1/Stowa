@@ -2047,7 +2047,7 @@ class LRo extends L {
 
   @override
   String get placesPermissionBody =>
-      'Mementourile la un loc merg doar dacă localizarea e permisă „mereu”.';
+      'Ca să-ți amintească la un loc, Stowa folosește locația în fundal, chiar și când aplicația e închisă: pentru asta permite localizarea „mereu”.';
 
   @override
   String get placesPermissionAllow => 'Permite';
@@ -2091,7 +2091,7 @@ class LRo extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Îți reamintesc acolo dacă permiți locația „mereu”';
+      'Ca să-ți amintească la un loc, Stowa folosește locația în fundal, chiar și când aplicația e închisă';
 
   @override
   String get lookColor => 'Culoare';

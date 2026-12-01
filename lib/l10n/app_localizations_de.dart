@@ -2037,7 +2037,7 @@ class LDe extends L {
 
   @override
   String get placesPermissionBody =>
-      'Erinnerungen an einem Ort klappen nur, wenn der Standort „immer“ erlaubt ist.';
+      'Um dich an einem Ort zu erinnern, nutzt Stowa deinen Standort im Hintergrund, auch wenn die App geschlossen ist: Erlaube dafür den Standort „immer“.';
 
   @override
   String get placesPermissionAllow => 'Erlauben';
@@ -2080,7 +2080,7 @@ class LDe extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Ich erinnere dich vor Ort, wenn der Standort „immer“ erlaubt ist';
+      'Um dich an einem Ort zu erinnern, nutzt Stowa deinen Standort im Hintergrund, auch wenn die App geschlossen ist';
 
   @override
   String get lookColor => 'Farbe';

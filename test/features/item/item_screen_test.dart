@@ -50,7 +50,7 @@ void main() {
     await tester.tap(find.text('Напомнить здесь'));
     await tester.pumpAndSettle();
     expect(world.notifications.asked, 1);
-    expect(find.text('Напомню у места, если разрешишь место «всегда»'), findsOneWidget);
+    expect(find.text('Чтобы напомнить у места, Stowa берёт местоположение в фоне, даже когда приложение закрыто'), findsOneWidget);
     await tester.tap(find.text('Разрешить'));
     await tester.pumpAndSettle();
     expect(world.placeChannel.asked, 1);

@@ -2033,7 +2033,7 @@ class LEs extends L {
 
   @override
   String get placesPermissionBody =>
-      'Los recordatorios en un lugar solo funcionan si la ubicación está permitida «siempre».';
+      'Para recordarte algo en un lugar, Stowa usa tu ubicación en segundo plano, incluso con la app cerrada: permite la ubicación «siempre».';
 
   @override
   String get placesPermissionAllow => 'Permitir';
@@ -2076,7 +2076,7 @@ class LEs extends L {
 
   @override
   String get remindPlaceNeedsAlways =>
-      'Te lo recordaré allí si permites la ubicación «siempre»';
+      'Para recordarte algo en un lugar, Stowa usa tu ubicación en segundo plano, incluso con la app cerrada';
 
   @override
   String get lookColor => 'Color';
