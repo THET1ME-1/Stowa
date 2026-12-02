@@ -51,13 +51,49 @@ class WsTab {
 
 /// Окно центра: свои вкладки и открытая из них.
 class WsPane {
-  WsPane(this.id, List<WsTab> tabs, [this.active = 0]) : tabs = [...tabs];
+  /// [recent] не задан — история начинается с открытой вкладки.
+  WsPane(this.id, List<WsTab> tabs, [this.active = 0, List<String>? recent]) : tabs = [...tabs], recent = recent ?? [] {
+    if (recent == null) touch();
+  }
 
   final String id;
   final List<WsTab> tabs;
   int active;
 
+  /// Ключи вкладок в порядке, в каком их открывали: последняя — открытая сейчас.
+  /// По ней закрытие возвращает на предыдущую, как в браузере.
+  final List<String> recent;
+
+  static const _recentLimit = 50;
+
   WsTab? get activeTab => tabs.isEmpty ? null : tabs[active.clamp(0, tabs.length - 1)];
+
+  /// Записать открытую вкладку последней в историю.
+  void touch() {
+    final key = activeTab?.key;
+    if (key == null) return;
+    recent
+      ..remove(key)
+      ..add(key);
+    if (recent.length > _recentLimit) recent.removeAt(0);
+  }
+
+  // переход внутри вкладки: новая страница встаёт на место прежней в истории
+  void _rename(String from, String to) {
+    recent.remove(to);
+    final at = recent.indexOf(from);
+    if (at < 0) return touch();
+    recent[at] = to;
+  }
+
+  // из оставшихся вкладок — открытая последней, -1 если истории нет
+  int _previous() {
+    for (final key in recent.reversed) {
+      final at = tabs.indexWhere((tab) => tab.key == key);
+      if (at >= 0) return at;
+    }
+    return -1;
+  }
 }
 
 /// Деление центра: вправо (row) или вниз (column).
@@ -88,7 +124,9 @@ enum WsDrop { center, left, right, top, bottom }
 /// из окон с вкладками, правый док. Только состояние, без виджетов: его легко проверить
 /// и сохранить между запусками.
 class Workspace {
-  Workspace._(this.root, this._panes, this.focusedId);
+  Workspace._(this.root, this._panes, String focused) : _focusedId = focused {
+    _recentPanes.add(focused);
+  }
 
   factory Workspace.initial() {
     final pane = WsPane('p1', const [WsTab.home()]);
@@ -97,7 +135,20 @@ class Workspace {
 
   WsNode root;
   final Map<String, WsPane> _panes;
-  String focusedId;
+  String _focusedId;
+
+  /// Окна в порядке, в каком в них был фокус: закрылось окно — фокус в прежнее.
+  final List<String> _recentPanes = [];
+
+  String get focusedId => _focusedId;
+
+  set focusedId(String id) {
+    _focusedId = id;
+    _recentPanes
+      ..remove(id)
+      ..add(id);
+  }
+
   bool leftOpen = true;
   bool rightOpen = true;
   double leftWidth = 296;
@@ -113,7 +164,10 @@ class Workspace {
   final List<String> right = ['later', 'yearAgo', 'sync'];
 
   /// Убранные панели: их возвращает «+ Панель».
-  List<String> get hiddenPanels => [for (final id in allPanels) if (!left.contains(id) && !right.contains(id)) id];
+  List<String> get hiddenPanels => [
+    for (final id in allPanels)
+      if (!left.contains(id) && !right.contains(id)) id,
+  ];
 
   void hidePanel(String id) {
     left.remove(id);
@@ -174,6 +228,7 @@ class Workspace {
       if (index < 0) continue;
       pane.tabs[index] = tab;
       pane.active = index;
+      pane.touch();
       focusedId = pane.id;
       return;
     }
@@ -181,6 +236,7 @@ class Workspace {
     final at = target.tabs.isEmpty ? 0 : target.active + 1;
     target.tabs.insert(at, tab);
     target.active = at;
+    target.touch();
     focusedId = target.id;
   }
 
@@ -191,13 +247,16 @@ class Workspace {
     if (existing >= 0 || pane.tabs.isEmpty) return open(tab, paneId: paneId);
     final elsewhere = _panes.values.any((other) => other.id != paneId && other.tabs.any((t) => t.key == tab.key));
     if (elsewhere) return open(tab);
+    final was = pane.tabs[pane.active].key;
     pane.tabs[pane.active] = tab;
+    pane._rename(was, tab.key);
     focusedId = paneId;
   }
 
   void activate(String paneId, int index) {
     final pane = _panes[paneId]!;
     pane.active = index.clamp(0, pane.tabs.length - 1);
+    pane.touch();
     focusedId = paneId;
   }
 
@@ -205,15 +264,16 @@ class Workspace {
     if (_panes.containsKey(paneId)) focusedId = paneId;
   }
 
-  /// Закрыть вкладку. Пустое окно уходит, последнее окно получает главную.
+  /// Закрыть вкладку; закрыли открытую — открывается та, что была открыта перед ней.
+  /// Пустое окно уходит, последнее окно получает главную.
   void close(String paneId, int index) {
     final pane = _panes[paneId]!;
-    pane.tabs.removeAt(index);
-    if (pane.active >= pane.tabs.length || pane.active > index) pane.active = (pane.active - 1).clamp(0, 1 << 20);
+    _take(pane, index);
     if (pane.tabs.isNotEmpty) return;
     if (_panes.length == 1) {
       pane.tabs.add(const WsTab.home());
       pane.active = 0;
+      pane.touch();
       return;
     }
     _removeLeaf(paneId);
@@ -221,8 +281,10 @@ class Workspace {
 
   void _removeLeaf(String paneId) {
     _panes.remove(paneId);
+    _recentPanes.remove(paneId);
     root = _without(root, paneId)!;
-    if (!_panes.containsKey(focusedId)) focusedId = _leaves(root).first;
+    if (_panes.containsKey(focusedId)) return;
+    focusedId = _recentPanes.lastWhere(_panes.containsKey, orElse: () => _leaves(root).first);
   }
 
   WsNode? _without(WsNode node, String paneId) {
@@ -278,10 +340,19 @@ class Workspace {
     split.ratios[index + 1] = pair - first;
   }
 
-  // вынуть вкладку из окна, открытой остаётся соседняя
+  // вынуть вкладку из окна; вынули открытую — открыть предыдущую по истории,
+  // а без истории (раскладка прежней версии) — соседнюю, как раньше
   WsTab _take(WsPane pane, int index) {
+    final wasActive = index == pane.active.clamp(0, pane.tabs.length - 1);
     final tab = pane.tabs.removeAt(index);
-    if (pane.active > index || pane.active >= pane.tabs.length) pane.active = (pane.active - 1).clamp(0, 1 << 20);
+    pane.recent.remove(tab.key);
+    final previous = wasActive ? pane._previous() : -1;
+    if (previous >= 0) {
+      pane.active = previous;
+      pane.touch();
+    } else if (pane.active > index || pane.active >= pane.tabs.length) {
+      pane.active = (pane.active - 1).clamp(0, 1 << 20);
+    }
     return tab;
   }
 
@@ -299,6 +370,7 @@ class Workspace {
         final place = (at > index ? at - 1 : at).clamp(0, from.tabs.length);
         from.tabs.insert(place, tab);
         from.active = place;
+        from.touch();
         focusedId = fromId;
         return;
       }
@@ -306,6 +378,7 @@ class Workspace {
       final place = (at ?? to.active + 1).clamp(0, to.tabs.length);
       to.tabs.insert(place, tab);
       to.active = place;
+      to.touch();
       focusedId = toId;
     } else {
       // единственную вкладку окна к его же краю — делить нечего
@@ -345,9 +418,15 @@ class Workspace {
   Map<String, Object?> toJson() => {
     'root': _nodeJson(root),
     'panes': {
-      for (final pane in _panes.values) pane.id: {'tabs': [for (final tab in pane.tabs) tab.toJson()], 'active': pane.active},
+      for (final pane in _panes.values)
+        pane.id: {
+          'tabs': [for (final tab in pane.tabs) tab.toJson()],
+          'active': pane.active,
+          'recent': pane.recent,
+        },
     },
     'focused': focusedId,
+    'recentPanes': _recentPanes,
     'left': leftOpen,
     'right': rightOpen,
     'leftWidth': leftWidth,
@@ -359,7 +438,11 @@ class Workspace {
 
   static Object _nodeJson(WsNode node) => switch (node) {
     WsLeaf(:final paneId) => paneId,
-    WsSplit(:final axis, :final children, :final ratios) => {'axis': axis.name, 'children': [for (final child in children) _nodeJson(child)], 'ratios': ratios},
+    WsSplit(:final axis, :final children, :final ratios) => {
+      'axis': axis.name,
+      'children': [for (final child in children) _nodeJson(child)],
+      'ratios': ratios,
+    },
   };
 
   static WsNode _nodeFrom(Object? json) {
@@ -375,7 +458,15 @@ class Workspace {
   factory Workspace.fromJson(Map<String, dynamic> json) {
     final panes = <String, WsPane>{
       for (final MapEntry(:key, :value) in (json['panes'] as Map<String, dynamic>).entries)
-        key: WsPane(key, [for (final tab in (value as Map)['tabs'] as List) ?WsTab.fromJson(tab)], (value['active'] as num?)?.toInt() ?? 0),
+        key: WsPane(
+          key,
+          [for (final tab in (value as Map)['tabs'] as List) ?WsTab.fromJson(tab)],
+          (value['active'] as num?)?.toInt() ?? 0,
+          [
+            for (final tab in value['recent'] as List? ?? const [])
+              if (tab is String) tab,
+          ],
+        ),
     };
     final root = _nodeFrom(json['root']);
     final leaves = _leaves(root).toList();
@@ -387,17 +478,35 @@ class Workspace {
       ..leftWidth = (json['leftWidth'] as num?)?.toDouble() ?? 296
       ..rightWidth = (json['rightWidth'] as num?)?.toDouble() ?? 320
       ..collapsed.addAll([for (final name in json['collapsed'] as List? ?? const []) name as String])
-      .._restorePanels(json['leftPanels'], json['rightPanels']);
+      .._restorePanels(json['leftPanels'], json['rightPanels'])
+      .._restoreRecentPanes(json['recentPanes']);
+  }
+
+  void _restoreRecentPanes(Object? json) {
+    if (json is! List) return;
+    _recentPanes
+      ..clear()
+      ..addAll([
+        for (final id in json)
+          if (id is String && _panes.containsKey(id) && id != focusedId) id,
+      ])
+      ..add(focusedId);
   }
 
   void _restorePanels(Object? leftJson, Object? rightJson) {
     if (leftJson is! List || rightJson is! List) return;
     left
       ..clear()
-      ..addAll([for (final id in leftJson) if (allPanels.contains(id)) id as String]);
+      ..addAll([
+        for (final id in leftJson)
+          if (allPanels.contains(id)) id as String,
+      ]);
     right
       ..clear()
-      ..addAll([for (final id in rightJson) if (allPanels.contains(id) && !left.contains(id)) id as String]);
+      ..addAll([
+        for (final id in rightJson)
+          if (allPanels.contains(id) && !left.contains(id)) id as String,
+      ]);
   }
 
   /// Раскладка из сохранённого текста; сломана — с чистого листа.

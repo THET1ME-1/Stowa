@@ -42,6 +42,92 @@ void main() {
     expect(ws.root, isA<WsLeaf>());
   });
 
+  // главная, a, b, c по порядку; смотрели a, потом c
+  Workspace fourTabs() {
+    final ws = Workspace.initial();
+    for (final id in ['a', 'b', 'c']) {
+      ws.open(WsTab.item(id));
+    }
+    ws.activate(ws.focusedId, 1);
+    ws.activate(ws.focusedId, 3);
+    return ws;
+  }
+
+  test('закрыли открытую вкладку — открывается та, что была открыта перед ней, а не соседняя', () {
+    final ws = fourTabs();
+    ws.close(ws.focusedId, 3);
+    expect(ws.focusedPane.activeTab, const WsTab.item('a'));
+  });
+
+  test('закрывать подряд — шаг назад по истории, закрытые пропускаются', () {
+    final ws = fourTabs();
+    ws.activate(ws.focusedId, 0);
+    ws.close(ws.focusedId, 0);
+    expect(ws.focusedPane.activeTab, const WsTab.item('c'));
+    ws.close(ws.focusedId, ws.focusedPane.active);
+    expect(ws.focusedPane.activeTab, const WsTab.item('a'));
+    ws.close(ws.focusedId, ws.focusedPane.active);
+    expect(ws.focusedPane.activeTab, const WsTab.item('b'));
+  });
+
+  test('закрыли не открытую вкладку — открытая остаётся открытой', () {
+    final ws = fourTabs();
+    ws.close(ws.focusedId, 1);
+    expect(ws.focusedPane.activeTab, const WsTab.item('c'));
+    ws.close(ws.focusedId, 2);
+    expect(ws.focusedPane.activeTab, const WsTab.item('b'));
+  });
+
+  test('переход внутри вкладки занимает её место в истории', () {
+    final ws = fourTabs();
+    ws.activate(ws.focusedId, 2);
+    ws.replace(ws.focusedId, const WsTab.item('d'));
+    ws.activate(ws.focusedId, 3);
+    ws.close(ws.focusedId, 3);
+    expect(ws.focusedPane.activeTab, const WsTab.item('d'));
+  });
+
+  test('увели открытую вкладку в другое окно — в прежнем открывается предыдущая', () {
+    final ws = fourTabs();
+    final first = ws.focusedId;
+    ws.split(first, WsAxis.row);
+    ws.drop(first, 3, ws.focusedId, WsDrop.center);
+    expect(ws.pane(first).activeTab, const WsTab.item('a'));
+  });
+
+  test('окно закрылось — фокус в окно, где он был перед ним', () {
+    final ws = Workspace.initial();
+    final first = ws.focusedId;
+    ws.split(first, WsAxis.row);
+    final second = ws.focusedId;
+    ws.split(second, WsAxis.row);
+    final third = ws.focusedId;
+    ws.focus(first);
+    ws.focus(second);
+    ws.focus(third);
+    ws.close(third, 0);
+    expect(ws.focusedId, second);
+  });
+
+  test('история вкладок переживает перезапуск', () {
+    final ws = fourTabs();
+    final back = Workspace.fromJson(jsonDecode(jsonEncode(ws.toJson())) as Map<String, dynamic>);
+    back.close(back.focusedId, 3);
+    expect(back.focusedPane.activeTab, const WsTab.item('a'));
+  });
+
+  test('раскладка без истории (из прежней версии) закрывает как раньше', () {
+    final ws = fourTabs();
+    final json = jsonDecode(jsonEncode(ws.toJson())) as Map<String, dynamic>;
+    for (final pane in (json['panes'] as Map).values) {
+      (pane as Map).remove('recent');
+    }
+    json.remove('recentPanes');
+    final back = Workspace.fromJson(json);
+    back.close(back.focusedId, 3);
+    expect(back.focusedPane.activeTab, const WsTab.item('b'));
+  });
+
   test('последнее окно не закрывается: без вкладок в нём главная', () {
     final ws = Workspace.initial();
     ws.close(ws.focusedId, 0);

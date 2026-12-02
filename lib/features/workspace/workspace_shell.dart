@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1292,7 +1293,8 @@ class _TabChipState extends ConsumerState<_TabChip> {
   /// 22.11: «2 раза нажать на вкладку, и она закроется»). Двойное нажатие узнаётся здесь, а
   /// не жестом `onDoubleTap`: тот придерживал бы каждый одиночный щелчок, ожидая второго.
   void _tapped() {
-    final now = DateTime.now();
+    // clock, а не DateTime: в тестах это поддельное время, щелчки не зависят от нагрузки
+    final now = clock.now();
     final again = _tappedAt != null && now.difference(_tappedAt!) < const Duration(milliseconds: 350);
     _tappedAt = again ? null : now;
     again ? onClose() : onTap();
