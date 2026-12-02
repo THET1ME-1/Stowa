@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../services/media_probe_ffmpeg.dart' show videoInfoFromProbe;
 import '../platform.dart';
 import '../system_tools.dart';
+import 'file_url.dart' if (dart.library.js_interop) 'file_url_web.dart';
 
 /// Проигрыватель одной записи: на телефоне и в браузере — just_audio, на компьютере —
 /// ffmpeg и pacat системы (у just_audio нет Linux-части).
@@ -28,6 +29,10 @@ abstract class VoicePlayback {
 class _JustAudioPlayback implements VoicePlayback {
   final _player = AudioPlayer();
 
+  /// В браузере файл идёт в плеер ссылкой: `setFilePath` дал бы `file://`, а такие
+  /// адреса страница не грузит, и голосовые на сайте молчали.
+  FileUrl? _link;
+
   @override
   Stream<bool> get playing => _player.playerStateStream.map((state) {
     final ended = state.processingState == ProcessingState.completed;
@@ -42,7 +47,12 @@ class _JustAudioPlayback implements VoicePlayback {
   Stream<Duration> get position => _player.positionStream;
 
   @override
-  Future<Duration?> open(String path) => _player.setFilePath(path);
+  Future<Duration?> open(String path) async {
+    if (!isWeb) return _player.setFilePath(path);
+    final link = _link = await openFileUrl(path);
+    if (link == null) return null;
+    return _player.setUrl(link.url);
+  }
 
   @override
   Future<void> play() => _player.play();
@@ -57,7 +67,10 @@ class _JustAudioPlayback implements VoicePlayback {
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _player.dispose();
+    _link?.release();
+  }
 }
 
 /// Компьютер: ffmpeg раскодирует запись любого вида (m4a телефона, webm сайта) с нужного
