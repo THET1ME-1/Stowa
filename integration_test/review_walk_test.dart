@@ -124,8 +124,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('sync-get-code')));
         await wait(3);
         await type(find.byKey(const ValueKey('sync-code')), _code);
-        await wait(1);
-        await tester.tap(find.byKey(const ValueKey('sync-sign-in')));
+        await wait(2);
+        // шесть цифр форма отправляет сама; кнопка нужна, только если не успела
+        final signIn = find.byKey(const ValueKey('sync-sign-in'));
+        if (signIn.evaluate().isNotEmpty) await tester.tap(signIn);
         await wait(4);
         await home();
         if (!await ask('record', seconds: 60)) throw StateError('запись не началась');
