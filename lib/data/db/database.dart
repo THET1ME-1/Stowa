@@ -54,8 +54,10 @@ const _vaultMetaTargets = ['meta:folders', 'meta:tags', 'meta:rules', 'meta:link
 
 const _notImporting = "NOT EXISTS (SELECT 1 FROM vault_flags WHERE name = 'importing')";
 
-// новая просьба поверх старой поднимает версию и снимает аренду
-const _vaultUpsert = 'ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL';
+// новая просьба поверх старой поднимает версию; аренду не трогает: писатель, который пишет
+// эту задачу, держит её до конца записи и отпускает сам. Снятая аренда прятала живого
+// писателя от сверки (копия «(Stowa)») и отдавала задачу второму писателю («… 2.md»)
+const _vaultUpsert = 'ON CONFLICT(target) DO UPDATE SET version = version + 1';
 
 String _vaultEnqueue(String target) => 'INSERT INTO vault_queue (target) VALUES ($target) $_vaultUpsert;';
 
@@ -123,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Версия схемы. Её же сверяют вкладка и боковая панель браузера: разные сборки к одной
   /// базе не подключаются.
-  static const schema = 24;
+  static const schema = 25;
 
   @override
   int get schemaVersion => schema;
@@ -206,6 +208,8 @@ class AppDatabase extends _$AppDatabase {
       }
       // 23 заводила таблицу ключей «По ссылке» (28.11.2026); с 24 ключ живёт на сервере под ключом хранилища
       if (from < 24) await customStatement('DROP TABLE IF EXISTS share_links');
+      // 25: новая просьба в очереди хранилища больше не снимает аренду писателя
+      if (from >= 7 && from < 25) await _keepWriterLease();
       // 7: хранилище файлами — очередь записи, карта файлов; всё уже накопленное ждёт выгрузки
       if (from < 7) {
         // до очереди: файлы хранилища сразу пишутся с целым текстом
@@ -387,6 +391,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // любую правку, кто бы её ни сделал, ловит сама база: семьдесят мест записи в коде не трогаются
+  /// Триггеры очереди, снимавшие аренду при новой просьбе, — те же, только без этого.
+  /// Текст берётся из самой базы: триггеров два десятка, и у старых баз они разные.
+  Future<void> _keepWriterLease() async {
+    final rows = await customSelect("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%claimed_until = NULL%'").get();
+    for (final row in rows) {
+      await customStatement('DROP TRIGGER IF EXISTS ${row.read<String>('name')}');
+      await customStatement(row.read<String>('sql').replaceAll(', claimed_until = NULL', ''));
+    }
+  }
+
   Future<void> _createVaultTriggers() async {
     Future<void> trigger(String name, String event, String table, String body) =>
         customStatement('CREATE TRIGGER $name AFTER $event ON $table WHEN $_notImporting BEGIN $body END');

@@ -113,7 +113,7 @@ class VaultWriter {
           // идёт сверка папки: заметка пишется после неё. Запись посреди сверки та принимала
           // за правку снаружи, и заметка двоилась «(Stowa)»
           if (_order(task.target) == 0 && await VaultReader.scanning(_db, _root, now: _clock())) {
-            await (_db.update(_db.vaultQueue)..where((t) => t.target.equals(task.target) & t.version.equals(task.version))).write(const VaultQueueCompanion(claimedUntil: Value(null)));
+            await _release(task.target);
             scanning = true;
             break;
           }
@@ -122,15 +122,20 @@ class VaultWriter {
           } on _ExternalEdit {
             // правку снаружи не затираем: задача ждёт, пока читатель её заберёт
             sawExternalEdit = true;
-            await (_db.update(_db.vaultQueue)..where((t) => t.target.equals(task.target) & t.version.equals(task.version))).write(const VaultQueueCompanion(claimedUntil: Value(null)));
+            await _release(task.target);
             continue;
           } catch (_) {
             // диск не пишет: задача остаётся, остальное подождёт следующего прохода
-            await (_db.update(_db.vaultQueue)..where((t) => t.target.equals(task.target) & t.version.equals(task.version))).write(const VaultQueueCompanion(claimedUntil: Value(null)));
+            await _release(task.target);
             return done;
           }
-          // за время записи пришла новая просьба — версия выросла, задача остаётся
-          await (_db.delete(_db.vaultQueue)..where((t) => t.target.equals(task.target) & t.version.equals(task.version))).go();
+          // за время записи пришла новая просьба — версия выросла, задача остаётся: аренду
+          // отпускаем и берём задачу снова в этом же проходе
+          final removed = await (_db.delete(_db.vaultQueue)..where((t) => t.target.equals(task.target) & t.version.equals(task.version))).go();
+          if (removed == 0) {
+            await _release(task.target);
+            _again = true;
+          }
           done++;
         }
         if (scanning) break;
@@ -166,6 +171,9 @@ class VaultWriter {
     _retry?.cancel();
     _retry = Timer(Duration(milliseconds: soonest - now + 50), () => drain().ignore());
   }
+
+  /// Отпустить задачу: новая просьба аренду не снимает, это делает тот, кто её взял.
+  Future<void> _release(String target) => (_db.update(_db.vaultQueue)..where((t) => t.target.equals(target))).write(const VaultQueueCompanion(claimedUntil: Value(null)));
 
   static int _order(String target) => target.startsWith('item:') ? 0 : (target.startsWith('facts:') || target.startsWith('history:') ? 1 : 2);
 
@@ -435,7 +443,7 @@ class VaultWriter {
       await _db.customStatement('UPDATE facts SET value = substr(value, ?) WHERE item_id = ? AND substr(value, 1, ?) = ?', [prefix.length + 1, id, prefix.length, prefix]);
     });
     for (final target in ['facts:$id', 'history:$id']) {
-      await _db.customStatement('INSERT INTO vault_queue (target) VALUES (?) ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL', [target]);
+      await _db.customStatement('INSERT INTO vault_queue (target) VALUES (?) ON CONFLICT(target) DO UPDATE SET version = version + 1', [target]);
     }
     _again = true;
   }

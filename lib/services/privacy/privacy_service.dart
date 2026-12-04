@@ -378,7 +378,7 @@ class PrivacyService {
       // заметки папок переезжают: писатель хранилища уносит или возвращает их файлы
       await _db.customStatement(
         "INSERT INTO vault_queue (target) SELECT 'item:' || id FROM items WHERE folder_id IN ($marks) "
-        'ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL',
+        'ON CONFLICT(target) DO UPDATE SET version = version + 1',
         [...folders],
       );
     });

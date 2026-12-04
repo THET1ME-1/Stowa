@@ -288,10 +288,13 @@ class VaultReader {
     progress?.call(total, total);
     final loose = await _looseFiles(byPath, seen, scan, progress: files);
 
-    // файла нет ни среди заметок, ни на своём месте (корзина, служебное): удалили снаружи
+    // файла нет ни среди заметок, ни на своём месте (корзина, служебное): удалили снаружи.
+    // Заметка, чей id этот проход нашёл по другому пути, переехала (так приходит переезд из
+    // синхронизации или перенос в Obsidian), а не удалена: в корзину на проход она не идёт
+    final found = {for (final one in incoming) if (!one.newId) one.id};
     final gone = [...loose];
     for (final row in known) {
-      if (seen.contains(row.path) || await File(_absolute(row.path)).exists()) continue;
+      if (seen.contains(row.path) || found.contains(row.itemId) || await File(_absolute(row.path)).exists()) continue;
       gone.add(row.itemId);
     }
     if (gone.isNotEmpty) {
@@ -561,7 +564,7 @@ class VaultReader {
       progress?.call(start + chunk.length);
     }
     for (final target in created) {
-      await _db.customStatement("INSERT INTO vault_queue (target) VALUES ('$target') ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL");
+      await _db.customStatement("INSERT INTO vault_queue (target) VALUES ('$target') ON CONFLICT(target) DO UPDATE SET version = version + 1");
     }
   }
 
@@ -696,7 +699,7 @@ class VaultReader {
       scan.added += chunk.length;
     }
     for (final target in created) {
-      await _db.customStatement("INSERT INTO vault_queue (target) VALUES ('$target') ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL");
+      await _db.customStatement("INSERT INTO vault_queue (target) VALUES ('$target') ON CONFLICT(target) DO UPDATE SET version = version + 1");
     }
     progress?.call(found.length, found.length);
     return trashed;

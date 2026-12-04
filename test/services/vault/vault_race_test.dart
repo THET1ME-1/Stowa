@@ -84,6 +84,37 @@ void main() {
     expect(await titles(), ['Приложение Kadr']);
   });
 
+  // путь 4 ревью 04.12.2026: новая правка посреди записи обнуляла аренду задачи, и сверка
+  // не видела живого писателя
+  test('вторая правка посреди записи не снимает защиту: сверка ждёт писателя', () async {
+    Future<VaultScan>? scan;
+    var hooked = false;
+    final slow = VaultWriter(db, root: root, clock: () => now, commit: (temp, target) async {
+      await temp.rename(target.path);
+      if (hooked || !target.path.endsWith('.md')) return;
+      hooked = true;
+      await (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Приложение Kadr.\nСделать адаптив под телефон и планшет')));
+      scan = reader.reconcile();
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    });
+    addTearDown(slow.dispose);
+    await (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Приложение Kadr.\nСделать адаптив под телефон')));
+    await slow.drain();
+    expect((await scan!).conflicts, 0);
+    await slow.drain();
+    expect(await titles(), ['Приложение Kadr']);
+    expect(File(p.join(root.path, 'Приложение Kadr.md')).readAsStringSync(), contains('и планшет'));
+  });
+
+  // путь 5: так приходит переезд из синхронизации — заметка не должна побывать в корзине
+  test('файл с id переложили снаружи — заметка не в корзине', () async {
+    Directory(p.join(root.path, 'Работа')).createSync();
+    File(p.join(root.path, 'Приложение Kadr.md')).renameSync(p.join(root.path, 'Работа', 'Приложение Kadr.md'));
+    final scan = await reader.reconcile();
+    expect(scan.removed, 0);
+    expect(await titles(), ['Приложение Kadr']);
+  });
+
   // жалоба хозяина 04.12.2026: «при включённом ИИ правка заметки создаёт её копию». Человек
   // правит заметку, модель тем временем кладёт её в папку; писатель и сверка идут вперемешку,
   // как у окна, «Поделиться» и фоновой задачи

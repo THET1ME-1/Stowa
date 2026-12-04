@@ -43,14 +43,16 @@ void main() {
     expect(await queued(), {'item:a'});
   });
 
-  test('новая просьба поверх старой поднимает версию и снимает аренду', () async {
+  // до 04.12.2026 новая просьба снимала аренду: сверка переставала видеть живого писателя
+  // (копия «(Stowa)»), а второй писатель брал ту же задачу («… 2.md»). Отпускает писатель
+  test('новая просьба поверх старой поднимает версию, аренда писателя остаётся', () async {
     await edit(const ItemsCompanion(title: Value('Паста')));
     final first = await db.select(db.vaultQueue).getSingle();
     await (db.update(db.vaultQueue)..where((t) => t.target.equals('item:a'))).write(const VaultQueueCompanion(claimedUntil: Value(99999999999999)));
     await edit(const ItemsCompanion(title: Value('Паста 2')));
     final second = await db.select(db.vaultQueue).getSingle();
     expect(second.version, first.version + 1);
-    expect(second.claimedUntil, isNull);
+    expect(second.claimedUntil, 99999999999999);
   });
 
   test('открыл заметку — в файл это не идёт; напоминание по месту — идёт; место в настройках — meta:places', () async {

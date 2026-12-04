@@ -219,7 +219,7 @@ ORDER BY folders.sort_order, folders.name''',
     await (_db.update(_db.folders)..where((t) => t.id.isIn(subtree))).write(const FoldersCompanion(hidden: Value(true)));
     await _db.customStatement(
       "INSERT INTO vault_queue (target) SELECT 'item:' || id FROM items WHERE folder_id IN (${List.filled(subtree.length, '?').join(', ')}) "
-      'ON CONFLICT(target) DO UPDATE SET version = version + 1, claimed_until = NULL',
+      'ON CONFLICT(target) DO UPDATE SET version = version + 1',
       [...subtree],
     );
   });
