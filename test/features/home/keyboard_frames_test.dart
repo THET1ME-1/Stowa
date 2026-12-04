@@ -103,6 +103,54 @@ void main() {
     await typeAndHide(tester, {...line, 'FolderScreen', 'FolderItemCard'});
   });
 
+  // iPad 11" в пейзаже: рабочее пространство, экранная клавиатура 400 точек
+  testWidgets('рабочее пространство iPad: выезд клавиатуры не пересобирает окна, доки и карточки', (tester) async {
+    world.ios = true;
+    for (var index = 0; index < 6; index++) {
+      final at = world.now.subtract(Duration(hours: index));
+      await world.db.into(world.db.items).insert(
+        ItemsCompanion.insert(id: 'n$index', kind: ItemKind.note, title: 'Заметка $index', body: Value('Текст заметки $index'), sortState: const Value(SortState.sorted), createdAt: at, updatedAt: at),
+      );
+    }
+    const ipadKeyboard = 800.0;
+    const homeBar = 40.0;
+    tester.view.physicalSize = const Size(2360, 1640);
+    tester.view.devicePixelRatio = 2;
+    tester.view.viewPadding = const FakeViewPadding(bottom: homeBar);
+    tester.view.padding = const FakeViewPadding(bottom: homeBar);
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteCard), findsWidgets);
+
+    // капсула широкого экрана: касание раскрывает строку с полем
+    await tester.tap(find.byKey(const ValueKey('capsule')));
+    await tester.pumpAndSettle();
+    expect(field(), findsOneWidget);
+    final heavy = {'LeftDock', 'RightDock', 'NoteCard', 'WorkspaceHome', '_PaneView', '_SplitView', '_TabChip', '_TopBar', 'LinePanel'};
+    final built = <String, int>{};
+    debugOnRebuildDirtyWidget = (element, _) {
+      final name = element.widget.runtimeType.toString();
+      if (heavy.contains(name)) built.update(name, (count) => count + 1, ifAbsent: () => 1);
+    };
+    try {
+      for (var frame = 1; frame <= 20; frame++) {
+        final inset = ipadKeyboard * Curves.easeOutCubic.transform(frame / 20);
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        tester.view.padding = FakeViewPadding(bottom: (homeBar - inset).clamp(0, homeBar));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    expect(built, isEmpty);
+    // строка целиком над клавиатурой
+    expect(tester.getRect(find.byType(LineDock).first).bottom, lessThanOrEqualTo((1640 - ipadKeyboard) / 2));
+    expect(tester.getBottomLeft(field()).dy, lessThan((1640 - ipadKeyboard) / 2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('холст-файл: выезд клавиатуры не пересобирает холст и его карточки', (tester) async {
     var doc = CanvasDoc.empty();
     for (var index = 0; index < 6; index++) {

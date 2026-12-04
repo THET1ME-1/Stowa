@@ -431,7 +431,10 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           final drawerWidth = math.min(340.0, width * 0.86);
           return ColoredBox(
             color: _page,
+            // отступ снизу — постоянный (полоса «домой» iPad): клавиатура его не съедает, и
+            // окна с доками не меняют высоту на каждом кадре её выезда
             child: SafeArea(
+              maintainBottomViewPadding: true,
               child: Column(
                 children: [
                   _TopBar(
@@ -472,7 +475,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                                         ignoring: covered,
                                         child: AnimatedOpacity(opacity: covered ? 0 : 1, duration: Motion.medium, curve: Motion.emphasized, child: line),
                                       ),
-                                      child: composer,
+                                      child: _KeyboardLift(child: composer),
                                     ),
                                   ),
                               ],
@@ -718,6 +721,25 @@ class _Drawer extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Общая строка над экранной клавиатурой (iPad). Рабочее пространство под клавиатурой не
+/// сжимается, поднимается только строка: на кадрах выезда пересобирается этот отступ, а
+/// окна, доки и сама строка стоят. Низ центра уже над полосой «домой» и зазором, поэтому
+/// они из подъёма вычитаются, а строке полоса снизу не нужна.
+class _KeyboardLift extends StatelessWidget {
+  const _KeyboardLift({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final lift = math.max(0.0, MediaQuery.viewInsetsOf(context).bottom - MediaQuery.viewPaddingOf(context).bottom - _gap);
+    return Padding(
+      padding: EdgeInsets.only(bottom: lift),
+      child: MediaQuery.removePadding(context: context, removeBottom: true, child: child),
     );
   }
 }

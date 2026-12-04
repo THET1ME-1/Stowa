@@ -554,7 +554,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         ),
       ],
     );
+    // ширина экрана от клавиатуры не меняется: это решение не пересобирает главную при её выезде
+    final wideNow = MediaQuery.sizeOf(context).width >= workspaceWidth(context, apple: ref.read(onAppleProvider));
     return Scaffold(
+      // рабочее пространство под клавиатурой не сжимается: иначе окна, доки и карточки
+      // меняли бы высоту на каждом кадре её выезда (iPad). Строку поднимает оболочка сама
+      resizeToAvoidBottomInset: !wideNow,
       // широкое окно (браузер, компьютер) — рабочее пространство с доками и вкладками;
       // обходы, слежка за хранилищем и синхронизация остаются здесь, при любой ширине
       // iPad включает его раньше, с 744 точек (`workspaceWidth`)
