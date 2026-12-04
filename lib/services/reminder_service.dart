@@ -63,15 +63,19 @@ String _plainLine(String raw) => raw
     .trim();
 
 /// Строка под заголовком уведомления: первая живая строка текста после заголовка, без разметки.
-/// Первая строка пропускается, только если заголовок сделан из неё (пусть дата из него и ушла):
-/// у заметки со своим заголовком (имя файла Obsidian) первая строка — уже текст.
+/// Первая строка пропускается, только если заголовок сделан из неё: разбор уносит из неё
+/// время и место («23 декабря 13:00 зубной» → «Зубной»), поэтому её узнаём по заголовку
+/// внутри без учёта регистра. У заметки со своим заголовком (имя файла Obsidian) первая
+/// строка — уже текст.
 String reminderText(String title, String body) {
   final heading = title.trim();
   var first = true;
   for (final raw in body.split('\n')) {
-    final line = _plainLine(raw);
+    // в уведомление идёт 120 знаков: выражения ссылок по строке в десятки тысяч знаков
+    // квадратичны («[» без пары), поэтому строка режется заранее
+    final line = _plainLine(raw.length > 2000 ? raw.substring(0, 2000) : raw);
     if (line.isEmpty) continue;
-    final fromTitle = line == heading || isTitleLine(line, heading) || (heading.isNotEmpty && line.startsWith(heading));
+    final fromTitle = line == heading || isTitleLine(line, heading) || (heading.isNotEmpty && line.toLowerCase().contains(heading.toLowerCase()));
     if (first && fromTitle || line == heading) {
       first = false;
       continue;

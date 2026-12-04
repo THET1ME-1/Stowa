@@ -109,6 +109,13 @@ void main() {
     expect(reminderText('Raspberry tart', '![[attachments/p102.webp]]\nShortcrust, vanilla cream'), 'Shortcrust, vanilla cream');
   });
 
+  test('заголовок, вырезанный из первой строки с датой или местом, не повторяется под ним', () {
+    // ревью 04.12.2026: разбор уносит время и место, а заголовок пишется с заглавной
+    expect(reminderText('Зубной', '23 декабря 13:00 зубной'), '');
+    expect(reminderText('Купить хлеб', 'напомни дома купить хлеб\nбородинский'), 'бородинский');
+    expect(reminderText('Купить молоко', 'купить молоко завтра в 10'), '');
+  });
+
   test('прошедшее не ставится, ближайшие первыми и не больше полусотни', () async {
     await service.sync([
       (id: 'old', title: 'Было', body: '', at: now.subtract(const Duration(hours: 1))),
