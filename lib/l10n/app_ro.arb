@@ -1073,7 +1073,7 @@
   "subBuyHint": "Sincronizare, cloud pentru fișiere și istoricul versiunilor",
   "subActiveUntil": "Stowa Sync până pe {date}",
   "paywallLead": "Notițele și fișierele tale pe toate dispozitivele. Pe un singur dispozitiv, Stowa rămâne gratuită.",
-  "featureSync": "Sincronizare cu criptare end-to-end",
+  "featureSync": "Sincronizare criptată",
   "featureSyncHint": "Telefonul, site-ul și calculatorul văd același lucru. Dispozitivul tău criptează totul, iar cu parola ta de criptare nimeni în afară de tine nu poate citi notițele.",
   "featureFiles": "Cloud pentru fișiere",
   "featureFilesHint": "Fotografiile, videoclipurile și PDF-urile ajung pe toate dispozitivele.",

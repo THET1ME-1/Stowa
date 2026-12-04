@@ -8243,10 +8243,10 @@ abstract class L {
   /// **'Your notes and files on every device. Stowa on a single device stays free.'**
   String get paywallLead;
 
-  /// Что даёт подписка
+  /// Пункт экрана подписки. Не «сквозное»: без своего пароля ключ хранилища лежит у сервера обёрнутым
   ///
   /// In en, this message translates to:
-  /// **'End-to-end encrypted sync'**
+  /// **'Encrypted sync'**
   String get featureSync;
 
   /// Что даёт подписка

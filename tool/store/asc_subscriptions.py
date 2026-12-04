@@ -16,9 +16,11 @@ Apple отвечает на цену 409 «An error occurred while processing th
 information» и ни слова про территории — ошибка выглядит как неверный формат,
 и перебирать формат можно долго.
 
-ЧТО ОСТАЁТСЯ: скриншот экрана покупки для проверки Apple. Экрана подписки в
-Stowa ещё нет; пока снимка нет, шаг пропускается и товары стоят в
-MISSING_METADATA — на проверку их всё равно подают вместе с версией приложения.
+Снимок экрана покупки для проверки Apple рисует само приложение в режиме
+сборки App Store: `flutter test --dart-define=STOWA_STORE=appstore
+tool/preview/store_paywall_preview_test.dart` → build/store/subscription.png.
+Тексты подписки описывают только Stowa Sync (хозяин 22.11: «платная только
+синхронизация») — не «все возможности».
 """
 from __future__ import annotations
 
@@ -39,22 +41,22 @@ import asc
         'productId': 'stowa_sub_month',
         'name': 'Stowa на месяц',
         'period': 'ONE_MONTH',
-        'ru': ('Stowa на месяц', 'Все возможности Stowa. Списание раз в месяц'),
-        'en': ('Stowa monthly', 'Everything in Stowa. Billed monthly'),
+        'ru': ('Stowa Sync на месяц', 'Синхронизация, история версий и облако. Раз в месяц'),
+        'en': ('Stowa Sync monthly', 'Sync, version history and cloud. Billed monthly'),
     },
     {
         'productId': 'stowa_sub_quarter',
         'name': 'Stowa на 3 месяца',
         'period': 'THREE_MONTHS',
-        'ru': ('Stowa на 3 месяца', 'Все возможности Stowa. Раз в 3 месяца, дешевле'),
-        'en': ('Stowa for 3 months', 'Everything in Stowa. Every 3 months, cheaper'),
+        'ru': ('Stowa Sync на 3 месяца', 'Синхронизация, история версий и облако. Раз в 3 месяца'),
+        'en': ('Stowa Sync, 3 months', 'Sync, version history and cloud. Every 3 months'),
     },
     {
         'productId': 'stowa_sub_year',
         'name': 'Stowa на год',
         'period': 'ONE_YEAR',
-        'ru': ('Stowa на год', 'Все возможности Stowa. Раз в год, выгоднее всего'),
-        'en': ('Stowa yearly', 'Everything in Stowa. Billed yearly, best value'),
+        'ru': ('Stowa Sync на год', 'Синхронизация, история версий и облако. Раз в год'),
+        'en': ('Stowa Sync yearly', 'Sync, version history and cloud. Billed yearly'),
     },
 ]
 
@@ -132,11 +134,18 @@ def завести_товар(group_id: str, товар: dict, готовые: d
 def тексты(sub_id: str, товар: dict) -> None:
     было = asc.get(f'/v1/subscriptions/{sub_id}/subscriptionLocalizations',
                    **{'limit': '10'})['data']
-    языки = {л['attributes'].get('locale') for л in было}
+    по_языку = {л['attributes'].get('locale'): л for л in было}
     for локаль, ключ in (('ru', 'ru'), ('en-US', 'en')):
-        if локаль in языки:
-            continue
         имя, описание = товар[ключ]
+        # уже заведённый текст правится на месте, если разошёлся с этим файлом
+        if (стоит := по_языку.get(локаль)) is not None:
+            a = стоит['attributes']
+            if (a.get('name'), a.get('description')) != (имя, описание):
+                asc.call('PATCH', f'/v1/subscriptionLocalizations/{стоит["id"]}', json={'data': {
+                    'type': 'subscriptionLocalizations', 'id': стоит['id'],
+                    'attributes': {'name': имя, 'description': описание}}})
+                print(f'      текст {локаль} обновлён')
+            continue
         asc.call('POST', '/v1/subscriptionLocalizations', json={'data': {
             'type': 'subscriptionLocalizations',
             'attributes': {'name': имя, 'description': описание, 'locale': локаль},

@@ -4908,7 +4908,7 @@ class LPl extends L {
       'Notatki i pliki na wszystkich twoich urządzeniach. Na jednym urządzeniu Stowa zostaje darmowa.';
 
   @override
-  String get featureSync => 'Synchronizacja z szyfrowaniem end-to-end';
+  String get featureSync => 'Synchronizacja z szyfrowaniem';
 
   @override
   String get featureSyncHint =>

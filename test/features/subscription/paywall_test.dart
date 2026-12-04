@@ -144,12 +144,25 @@ void main() {
   // в подписку не входит: хозяин 23.11 — «по сути это расширение, а его любой поставить может»
   testWidgets('четыре пункта, один — скоро, панели браузера нет', (tester) async {
     await open(tester);
-    for (final title in ['Синхронизация со сквозным шифрованием', 'Облако для файлов', 'История версий', 'Доска по ссылке']) {
+    for (final title in ['Синхронизация с шифрованием', 'Облако для файлов', 'История версий', 'Доска по ссылке']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.text('Боковая панель в браузере'), findsNothing);
     expect(find.text('Скоро'), findsOneWidget);
     expect(find.textContaining('за месяц — все'), findsOneWidget);
+  });
+
+  // App Store: подписка описывает только то, что уже работает (правила 2.1 и 3.1.2) —
+  // несделанного «Скоро» в сборке магазина нет
+  testWidgets('сборка App Store: только готовое, без «Скоро»', (tester) async {
+    world
+      ..storeChannel = StoreChannel.appstore
+      ..storeBilling = FakeStore();
+    await signedIn();
+    await open(tester);
+    expect(find.text('Скоро'), findsNothing);
+    expect(find.text('Доска по ссылке'), findsNothing);
+    expect(find.text('История версий'), findsOneWidget);
   });
 
   testWidgets('цены внешней кассы в валюте страны, смена валюты', (tester) async {

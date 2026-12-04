@@ -4876,7 +4876,7 @@ class LRo extends L {
       'Notițele și fișierele tale pe toate dispozitivele. Pe un singur dispozitiv, Stowa rămâne gratuită.';
 
   @override
-  String get featureSync => 'Sincronizare cu criptare end-to-end';
+  String get featureSync => 'Sincronizare criptată';
 
   @override
   String get featureSyncHint =>

@@ -5890,9 +5890,9 @@
   "@paywallLead": {
     "description": "Под заголовком экрана покупки"
   },
-  "featureSync": "End-to-end encrypted sync",
+  "featureSync": "Encrypted sync",
   "@featureSync": {
-    "description": "Что даёт подписка"
+    "description": "Пункт экрана подписки. Не «сквозное»: без своего пароля ключ хранилища лежит у сервера обёрнутым"
   },
   "featureSyncHint": "Phone, website and computer see the same thing. Your device encrypts everything, and with your own encryption password nobody but you can read your notes.",
   "@featureSyncHint": {

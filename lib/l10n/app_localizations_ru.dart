@@ -4912,7 +4912,7 @@ class LRu extends L {
       'Заметки и файлы на всех ваших устройствах. На одном устройстве Stowa остаётся бесплатной.';
 
   @override
-  String get featureSync => 'Синхронизация со сквозным шифрованием';
+  String get featureSync => 'Синхронизация с шифрованием';
 
   @override
   String get featureSyncHint =>

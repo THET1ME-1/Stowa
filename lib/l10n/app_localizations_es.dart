@@ -4848,7 +4848,7 @@ class LEs extends L {
       'Tus notas y archivos en todos tus dispositivos. En un solo dispositivo, Stowa sigue siendo gratis.';
 
   @override
-  String get featureSync => 'Sincronización con cifrado de extremo a extremo';
+  String get featureSync => 'Sincronización cifrada';
 
   @override
   String get featureSyncHint =>

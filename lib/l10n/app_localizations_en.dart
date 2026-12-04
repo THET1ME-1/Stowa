@@ -4831,7 +4831,7 @@ class LEn extends L {
       'Your notes and files on every device. Stowa on a single device stays free.';
 
   @override
-  String get featureSync => 'End-to-end encrypted sync';
+  String get featureSync => 'Encrypted sync';
 
   @override
   String get featureSyncHint =>

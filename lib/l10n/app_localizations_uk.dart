@@ -4899,7 +4899,7 @@ class LUk extends L {
       'Нотатки й файли на всіх ваших пристроях. На одному пристрої Stowa лишається безкоштовною.';
 
   @override
-  String get featureSync => 'Синхронізація з наскрізним шифруванням';
+  String get featureSync => 'Синхронізація з шифруванням';
 
   @override
   String get featureSyncHint =>

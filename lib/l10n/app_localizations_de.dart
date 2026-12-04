@@ -4865,7 +4865,7 @@ class LDe extends L {
       'Deine Notizen und Dateien auf all deinen Geräten. Auf einem einzelnen Gerät bleibt Stowa kostenlos.';
 
   @override
-  String get featureSync => 'Ende-zu-Ende-verschlüsselte Synchronisierung';
+  String get featureSync => 'Verschlüsselte Synchronisierung';
 
   @override
   String get featureSyncHint =>

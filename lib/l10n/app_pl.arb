@@ -1073,7 +1073,7 @@
   "subBuyHint": "Synchronizacja, chmura na pliki i historia wersji",
   "subActiveUntil": "Stowa Sync do {date}",
   "paywallLead": "Notatki i pliki na wszystkich twoich urządzeniach. Na jednym urządzeniu Stowa zostaje darmowa.",
-  "featureSync": "Synchronizacja z szyfrowaniem end-to-end",
+  "featureSync": "Synchronizacja z szyfrowaniem",
   "featureSyncHint": "Telefon, strona i komputer widzą to samo. Wszystko szyfruje twoje urządzenie, a z własnym hasłem szyfrowania nikt poza tobą nie przeczyta notatek.",
   "featureFiles": "Chmura na pliki",
   "featureFilesHint": "Zdjęcia, filmy i PDF-y docierają na wszystkie urządzenia.",

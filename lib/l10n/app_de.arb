@@ -1073,7 +1073,7 @@
   "subBuyHint": "Synchronisierung, Cloud für Dateien und Versionsverlauf",
   "subActiveUntil": "Stowa Sync bis {date}",
   "paywallLead": "Deine Notizen und Dateien auf all deinen Geräten. Auf einem einzelnen Gerät bleibt Stowa kostenlos.",
-  "featureSync": "Ende-zu-Ende-verschlüsselte Synchronisierung",
+  "featureSync": "Verschlüsselte Synchronisierung",
   "featureSyncHint": "Handy, Web und Computer sehen dasselbe. Dein Gerät verschlüsselt alles, und mit eigenem Verschlüsselungspasswort kann niemand außer dir deine Notizen lesen.",
   "featureFiles": "Cloud für Dateien",
   "featureFilesHint": "Fotos, Videos und PDFs kommen auf all deinen Geräten an.",

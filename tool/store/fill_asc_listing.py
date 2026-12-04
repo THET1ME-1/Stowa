@@ -17,50 +17,62 @@ from asc import call, get, APP_ID
 VERSION_ID = 'fc7f2ce5-f037-4bdf-8ca8-cbb084ec90f1'
 
 DESC_RU = """\
-Закинул — и пошёл. Stowa сохраняет заметку за долю секунды: текст, ссылку, фото, голосовое. Потом сама раскладывает по папкам, ставит теги и вытаскивает напоминание из текста.
+Закинул и пошёл. Stowa сохраняет заметку за долю секунды: текст, ссылку, фото, голосовое. Потом раскладывает её по папкам, ставит теги и находит в тексте напоминание.
 
-Одна строка — и ищет, и сохраняет. Набрал «рецепт» — заметка сама ушла в нужную папку. Дописал «завтра в 10» — напомнит.
+Одна строка и ищет, и сохраняет. Набрал «рецепт», и заметка ушла в нужную папку. Дописал «завтра в 10», и Stowa напомнит.
 
 Что умеет:
-• Папки с иконками и цветами — 12 оттенков на выбор
-• Теги и правила сортировки — набрал слово, заметка ложится куда надо
-• Markdown — заголовки, списки, код, формулы
-• Напоминания из текста — «в пятницу», «через 2 часа», «12 декабря в 09:00»
+• Папки с иконками и цветами
+• Теги и правила сортировки: набрал слово, заметка легла куда надо
+• Markdown: заголовки, списки, код, формулы
+• Напоминания из текста: «в пятницу», «через 2 часа», «12 декабря в 09:00»
+• Напоминания у места: «купить молоко у аптеки»
 • Чеклисты с галочками прямо в ленте
 • Превью ссылок, статьи целиком, обложки роликов
-• Бот Telegram — пересылай сюда, Stowa заберёт
-• Поиск по всему: тексту, тегам, папкам, вложениям
-• Каталог деревом — все папки и заметки одним экраном
+• Поиск по тексту, тегам, папкам и вложениям
+• Холсты и базы в формате Obsidian
+• На iPad рабочее пространство: вкладки, деление окна, боковые панели
+• Виджеты на экране «Домой»
 • Темы: графит, 10 цветов, свой оттенок, чёрный фон
-• Скрытые папки под отпечатком
-• Синхронизация между устройствами с шифрованием
+• Скрытые папки под Face ID или кодом
 
-ИИ работает по вашему ключу OpenRouter. Нет ключа — разбирайте вручную, правилами тегов или просто не разбирайте. Приложение работает без сети и без аккаунта.
+ИИ работает по вашему собственному ключу: OpenRouter, Anthropic, OpenAI и другие поставщики. Перед первой отправкой Stowa спрашивает разрешение и показывает, что уйдёт поставщику. Без ключа заметки раскладывают правила и вы сами.
 
-Данные на телефоне. Своего сервера у Stowa нет, аккаунт необязателен. Хранилище можно открыть в Obsidian — файлы лежат обычным Markdown."""
+Заметки лежат на устройстве обычными файлами Markdown, хранилище открывается в Obsidian. Аккаунт не нужен.
+
+Stowa Sync — подписка на синхронизацию между устройствами: шифрование на устройстве, история версий, облако для файлов. Подписка продлевается автоматически, отключить продление можно в настройках Apple ID не позже чем за сутки до конца срока.
+
+Условия: https://stowa.work/ru/terms
+Политика конфиденциальности: https://stowa.work/ru/privacy"""
 
 DESC_EN = """\
-Drop it and go. Stowa saves a note in a split second: text, link, photo, voice memo. Then it sorts everything into folders, adds tags and pulls reminders from the text.
+Drop it and go. Stowa saves a note in a split second: text, link, photo, voice memo. Then it files the note into a folder, adds tags and finds the reminder in your words.
 
-One bar — search and save. Type "recipe" and the note lands in the right folder. Add "tomorrow at 10" and it reminds you.
+One bar searches and saves. Type "recipe" and the note lands in the right folder. Add "tomorrow at 10" and Stowa reminds you.
 
 What it does:
-• Folders with icons and colors — 12 shades to choose from
-• Tags and sorting rules — type a word, the note goes where it should
-• Markdown — headings, lists, code, formulas
-• Reminders from text — "on Friday", "in 2 hours", "December 12 at 9 AM"
-• Checklists with checkboxes right in the feed
-• Link previews, full articles, video thumbnails
-• Telegram bot — forward here, Stowa picks it up
-• Search everything: text, tags, folders, attachments
-• Tree catalog — all folders and notes on one screen
-• Themes: graphite, 10 colors, custom shade, true black
-• Hidden folders behind fingerprint
-• Cross-device sync with encryption
+• Folders with icons and colors
+• Tags and sorting rules: type a word, the note goes where it belongs
+• Markdown: headings, lists, code, formulas
+• Reminders from text: "on Friday", "in 2 hours", "December 12 at 9 AM"
+• Location reminders: "buy milk near the pharmacy"
+• Checklists you tick right in the feed
+• Link previews, full articles, video covers
+• Search across text, tags, folders and attachments
+• Canvases and bases in Obsidian format
+• iPad workspace: tabs, split windows, side panels
+• Home Screen widgets
+• Themes: graphite, 10 colors, your own shade, true black
+• Hidden folders behind Face ID or a passcode
 
-AI runs on your own OpenRouter key. No key — sort manually, with tag rules, or just don't sort. The app works offline and without an account.
+AI runs on your own key: OpenRouter, Anthropic, OpenAI and other providers. Before the first request Stowa asks for your permission and shows what will be sent. Without a key, rules and you do the sorting.
 
-Data stays on your phone. No proprietary server, no mandatory account. You can open the vault in Obsidian — files are plain Markdown."""
+Notes live on your device as plain Markdown files, and the vault opens in Obsidian. No account required.
+
+Stowa Sync is a subscription for syncing between devices: on-device encryption, version history, cloud storage for files. It renews automatically; turn off renewal in your Apple ID settings at least 24 hours before the period ends.
+
+Terms of Use: https://stowa.work/terms
+Privacy Policy: https://stowa.work/privacy"""
 
 KEYWORDS_RU = "заметки, блокнот, markdown, напоминания, папки, теги, чеклист, дневник, сортировка, telegram"
 KEYWORDS_EN = "notes, notepad, markdown, reminders, folders, tags, checklist, journal, sorting, telegram"

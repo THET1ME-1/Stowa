@@ -1073,7 +1073,7 @@
   "subBuyHint": "Sincronización, nube para archivos e historial de versiones",
   "subActiveUntil": "Stowa Sync hasta el {date}",
   "paywallLead": "Tus notas y archivos en todos tus dispositivos. En un solo dispositivo, Stowa sigue siendo gratis.",
-  "featureSync": "Sincronización con cifrado de extremo a extremo",
+  "featureSync": "Sincronización cifrada",
   "featureSyncHint": "El teléfono, la web y el ordenador ven lo mismo. Tu dispositivo lo cifra todo y, con tu propia contraseña de cifrado, nadie más que tú puede leer tus notas.",
   "featureFiles": "Nube para archivos",
   "featureFilesHint": "Las fotos, los vídeos y los PDF llegan a todos tus dispositivos.",

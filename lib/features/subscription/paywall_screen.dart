@@ -328,20 +328,23 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   };
 }
 
-class _FeatureList extends StatelessWidget {
+class _FeatureList extends ConsumerWidget {
   const _FeatureList({required this.l});
 
   final L l;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    // App Store описывает подписку только тем, что уже работает (правила 2.1 и 3.1.2):
+    // «Скоро» в сборке магазина Apple не показываем
+    final features = ref.watch(storeChannelProvider) == StoreChannel.appstore ? [for (final feature in _features) if (!feature.soon) feature] : _features;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(Radii.card)),
       child: Column(
         children: [
-          for (final feature in _features)
+          for (final feature in features)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
