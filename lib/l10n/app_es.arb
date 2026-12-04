@@ -1285,5 +1285,6 @@
   "aiConsentLater": "Ahora no",
   "aiStateNeedsConsent": "Esperando permiso",
   "itemAllActions": "Todas las acciones",
-  "wsNoRoomToSplit": "No hay sitio para otra ventana"
+  "wsNoRoomToSplit": "No hay sitio para otra ventana",
+  "aiProviderUrlInvalid": "Escribe la dirección del servidor, por ejemplo https://api.example.com/v1"
 }

@@ -5650,4 +5650,8 @@ class LRo extends L {
 
   @override
   String get wsNoRoomToSplit => 'Nu e loc pentru încă o fereastră';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Introdu adresa serverului, de exemplu https://api.example.com/v1';
 }

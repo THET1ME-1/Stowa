@@ -6855,5 +6855,9 @@
   "wsNoRoomToSplit": "Not enough room for another window",
   "@wsNoRoomToSplit": {
     "description": "Плашка: окно уже 2×320 точек не делится"
+  },
+  "aiProviderUrlInvalid": "Enter a server address, for example https://api.example.com/v1",
+  "@aiProviderUrlInvalid": {
+    "description": "Ошибка под полем своего адреса поставщика ИИ: адрес пустой или кривой"
   }
 }

@@ -96,11 +96,12 @@ class AiSettings {
   /// адреса просит его заново.
   final String? consentHost;
 
-  /// Адрес, куда сейчас уйдут заметки.
-  String get host => Uri.tryParse(baseUrl)?.host ?? baseUrl;
+  /// Адрес, куда сейчас уйдут заметки: сервер и явный порт.
+  String get host => aiHostOf(baseUrl);
 
-  /// Заметки разрешено отправлять туда, куда смотрит нынешний адрес.
-  bool get consented => consentHost != null && consentHost == host;
+  /// Заметки разрешено отправлять туда, куда смотрит нынешний адрес. Адресу без сервера
+  /// согласия нет никогда.
+  bool get consented => host.isNotEmpty && consentHost == host;
 
   /// Ключ вставлен и разбор включён, а разрешения нынешнему поставщику нет: надо спросить.
   bool get needsConsent => hasKey && enabled && !consented;

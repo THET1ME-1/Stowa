@@ -5638,4 +5638,8 @@ class LDe extends L {
 
   @override
   String get wsNoRoomToSplit => 'Zu wenig Platz für ein weiteres Fenster';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Gib eine Serveradresse ein, zum Beispiel https://api.example.com/v1';
 }

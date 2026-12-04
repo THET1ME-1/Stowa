@@ -5675,4 +5675,8 @@ class LUk extends L {
 
   @override
   String get wsNoRoomToSplit => 'Замало місця для ще одного вікна';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Потрібна адреса сервера, наприклад https://api.example.com/v1';
 }

@@ -17,7 +17,7 @@ import '../../l10n/app_localizations.dart';
 
 /// Окно согласия. true — человек разрешил; «Не сейчас» и закрытое окно — false.
 Future<bool> askAiConsent(BuildContext context, AiProvider? provider, String baseUrl) async {
-  final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
+  final host = aiHostOf(baseUrl);
   final allowed = await showStowaSheet<bool>(
     context,
     maxHeightFactor: null,
@@ -30,7 +30,7 @@ Future<bool> askAiConsent(BuildContext context, AiProvider? provider, String bas
 Future<bool> settleAiConsent(BuildContext context, SettingsRepository settings, {required AiProvider? provider, required String baseUrl}) async {
   final yes = await askAiConsent(context, provider, baseUrl);
   if (yes) {
-    await settings.saveConsent(Uri.tryParse(baseUrl)?.host ?? baseUrl);
+    await settings.saveConsent(aiHostOf(baseUrl));
   } else {
     await settings.setAiEnabled(false);
   }

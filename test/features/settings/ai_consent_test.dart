@@ -25,6 +25,26 @@ void main() {
     settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
   });
 
+  // ревью 04.12.2026: адрес без схемы давал пустой хост, и согласие на «ничто» годилось
+  // для любого другого такого адреса; порт не учитывался
+  group('свой адрес', () {
+    test('адрес без схемы дописывается https, пустой и кривой не принимаются', () {
+      expect(normalizeAiBaseUrl('myproxy.example/v1'), 'https://myproxy.example/v1');
+      expect(normalizeAiBaseUrl(' http://localhost:11434/v1 '), 'http://localhost:11434/v1');
+      expect(normalizeAiBaseUrl(''), isNull);
+      expect(normalizeAiBaseUrl('/v1'), isNull);
+      expect(normalizeAiBaseUrl('ftp://x.y/v1'), isNull);
+    });
+
+    test('согласие — на хост с портом, пустому хосту согласия нет', () {
+      expect(const AiSettings(baseUrl: 'myproxy.example/v1', hasKey: true, consentHost: '').consented, isFalse);
+      expect(const AiSettings(baseUrl: 'http://localhost:11434/v1', hasKey: true, consentHost: 'localhost:8080').consented, isFalse);
+      expect(const AiSettings(baseUrl: 'http://localhost:11434/v1', hasKey: true, consentHost: 'localhost:11434').consented, isTrue);
+      // у прежних согласий порта нет — для адресов без порта они в силе
+      expect(const AiSettings(baseUrl: 'https://openrouter.ai/api/v1', hasKey: true, consentHost: 'openrouter.ai').consented, isTrue);
+    });
+  });
+
   group('настройки', () {
     test('согласие с OpenRouter не годится для Anthropic', () async {
       await settings.saveKey('sk-or-test');

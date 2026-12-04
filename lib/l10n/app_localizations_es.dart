@@ -5618,4 +5618,8 @@ class LEs extends L {
 
   @override
   String get wsNoRoomToSplit => 'No hay sitio para otra ventana';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Escribe la dirección del servidor, por ejemplo https://api.example.com/v1';
 }

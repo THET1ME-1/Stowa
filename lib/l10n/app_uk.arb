@@ -1285,5 +1285,6 @@
   "aiConsentLater": "Не зараз",
   "aiStateNeedsConsent": "Чекає дозволу",
   "itemAllActions": "Усі дії",
-  "wsNoRoomToSplit": "Замало місця для ще одного вікна"
+  "wsNoRoomToSplit": "Замало місця для ще одного вікна",
+  "aiProviderUrlInvalid": "Потрібна адреса сервера, наприклад https://api.example.com/v1"
 }

@@ -5687,4 +5687,8 @@ class LRu extends L {
 
   @override
   String get wsNoRoomToSplit => 'Мало места для ещё одного окна';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Нужен адрес сервера, например https://api.example.com/v1';
 }

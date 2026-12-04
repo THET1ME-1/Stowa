@@ -9502,6 +9502,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not enough room for another window'**
   String get wsNoRoomToSplit;
+
+  /// Ошибка под полем своего адреса поставщика ИИ: адрес пустой или кривой
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a server address, for example https://api.example.com/v1'**
+  String get aiProviderUrlInvalid;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -5686,4 +5686,8 @@ class LPl extends L {
 
   @override
   String get wsNoRoomToSplit => 'Za mało miejsca na kolejne okno';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Podaj adres serwera, na przykład https://api.example.com/v1';
 }

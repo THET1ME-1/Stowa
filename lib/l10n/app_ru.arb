@@ -1565,5 +1565,6 @@
   "aiConsentLater": "Не сейчас",
   "aiStateNeedsConsent": "Ждёт разрешения",
   "itemAllActions": "Все действия",
-  "wsNoRoomToSplit": "Мало места для ещё одного окна"
+  "wsNoRoomToSplit": "Мало места для ещё одного окна",
+  "aiProviderUrlInvalid": "Нужен адрес сервера, например https://api.example.com/v1"
 }

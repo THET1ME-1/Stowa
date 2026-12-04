@@ -482,7 +482,7 @@ Future<void> _pickProvider(BuildContext context, WidgetRef ref, AiSettings ai) a
 /// между ними запросов нет.
 Future<void> _switchProvider(BuildContext context, WidgetRef ref, AiSettings ai, {required AiProvider? provider, required String baseUrl, required Future<void> Function(SettingsRepository settings) apply}) async {
   final settings = ref.read(settingsRepositoryProvider);
-  final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
+  final host = aiHostOf(baseUrl);
   if (ai.hasKey && ai.enabled && ai.consentHost != host) {
     final yes = await askAiConsent(context, provider, baseUrl);
     if (yes) {
@@ -834,8 +834,8 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
     // уже разрешён — не спрашиваем. Отказ: ключ лежит, разбор выключен
     final ai = settings.ai;
     final baseUrl = target?.baseUrl ?? ai.baseUrl;
-    final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
-    var allowed = ai.consentHost == host;
+    final host = aiHostOf(baseUrl);
+    var allowed = host.isNotEmpty && ai.consentHost == host;
     if (!allowed && mounted) {
       allowed = await askAiConsent(context, target ?? ai.provider, baseUrl);
       if (allowed) await settings.saveConsent(host);
@@ -1057,8 +1057,16 @@ class _ProviderSheetState extends ConsumerState<_ProviderSheet> {
     super.dispose();
   }
 
+  /// Адрес не разобрался: подпись под полем, ничего не сохранено.
+  bool _invalid = false;
+
   Future<void> _save() async {
-    final url = _field.text.trim().isEmpty ? defaultAiBaseUrl : _field.text.trim();
+    final typed = _field.text.trim();
+    final url = typed.isEmpty ? defaultAiBaseUrl : normalizeAiBaseUrl(typed);
+    if (url == null) {
+      setState(() => _invalid = true);
+      return;
+    }
     final ai = ref.read(settingsRepositoryProvider).ai;
     await _switchProvider(context, ref, ai, provider: providerOfUrl(url), baseUrl: url, apply: (settings) => settings.setBaseUrl(url));
     if (mounted) Navigator.pop(context);
@@ -1082,7 +1090,10 @@ class _ProviderSheetState extends ConsumerState<_ProviderSheet> {
             controller: _field,
             keyboardType: TextInputType.url,
             autocorrect: false,
-            decoration: const InputDecoration(hintText: defaultAiBaseUrl),
+            decoration: InputDecoration(hintText: defaultAiBaseUrl, errorText: _invalid ? l.aiProviderUrlInvalid : null),
+            onChanged: (_) {
+              if (_invalid) setState(() => _invalid = false);
+            },
             onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 16),

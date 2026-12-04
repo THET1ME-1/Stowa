@@ -1285,5 +1285,6 @@
   "aiConsentLater": "Nicht jetzt",
   "aiStateNeedsConsent": "Wartet auf Erlaubnis",
   "itemAllActions": "Alle Aktionen",
-  "wsNoRoomToSplit": "Zu wenig Platz für ein weiteres Fenster"
+  "wsNoRoomToSplit": "Zu wenig Platz für ein weiteres Fenster",
+  "aiProviderUrlInvalid": "Gib eine Serveradresse ein, zum Beispiel https://api.example.com/v1"
 }

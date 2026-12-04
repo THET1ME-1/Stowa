@@ -5596,4 +5596,8 @@ class LEn extends L {
 
   @override
   String get wsNoRoomToSplit => 'Not enough room for another window';
+
+  @override
+  String get aiProviderUrlInvalid =>
+      'Enter a server address, for example https://api.example.com/v1';
 }

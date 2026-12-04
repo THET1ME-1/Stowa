@@ -221,6 +221,25 @@ AiProvider? providerOfKey(String key) {
 /// Ключ чужого вида к выбранному поставщику не отправляется, если узнан хозяин ключа.
 AiProvider? providerForKey(String key, {required String currentUrl}) => providerOfKey(key) ?? providerOfUrl(currentUrl);
 
+/// Свой адрес поставщика, как его вписал человек: без схемы — https, иначе только http
+/// и https с именем сервера; пустой и кривой — null. Без схемы адрес на сайте считался бы
+/// своим относительным (запрос с ключом ушёл бы на stowa.work), а согласие — пустому хосту.
+String? normalizeAiBaseUrl(String text) {
+  var url = text.trim();
+  if (url.isEmpty) return null;
+  if (!url.contains('://')) url = 'https://$url';
+  final uri = Uri.tryParse(url);
+  if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http') || uri.host.isEmpty) return null;
+  return url;
+}
+
+/// Куда уходят заметки по адресу: сервер и порт, если он задан явно. Согласие дают ему.
+String aiHostOf(String baseUrl) {
+  final uri = Uri.tryParse(baseUrl);
+  if (uri == null || uri.host.isEmpty) return '';
+  return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+}
+
 /// Слова в именах моделей, которые не пишут текст: речь, картинки, поиск, отпечатки смысла.
 final _notChat = RegExp(r'embed|whisper|transcribe|tts|audio|realtime|image|dall-e|moderation|search|rerank|guard|speech|voxtral|ocr', caseSensitive: false);
 
