@@ -175,7 +175,8 @@ jobs:
           # «Всегда» iOS даёт отложенно (окно «Change to Always Allow» приходит само, когда Stowa
           # понадобится место в фоне), в ролике его не дождаться — выдаём заранее
           TITLE=$(cat "$DATA/tmp/review/reminded.txt" 2>/dev/null || true)
-          echo "напоминание у заметки «$TITLE»"
+          # ${…}: без скобок bash в этой локали берёт байты «» в имя переменной
+          echo "напоминание у заметки «${TITLE}»"
           xcrun simctl privacy "$DEVICE" grant location-always app.stowa || true
           xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/part2.mp4 > out/review/record2.log 2>&1 &
           echo $! > out/review/record2.pid
