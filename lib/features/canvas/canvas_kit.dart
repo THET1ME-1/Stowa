@@ -556,7 +556,6 @@ class CanvasDropZone extends ConsumerStatefulWidget {
 class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
   bool _over = false;
   DropSource? _source;
-  StreamSubscription<DroppedFiles>? _drops;
   StreamSubscription<int>? _failed;
 
   @override
@@ -565,7 +564,7 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
     _source = ref.read(dropSourceProvider);
     if (_source case final source?) {
       source.hovering.addListener(_hovering);
-      _drops = source.drops.listen(_dropped);
+      source.addZone(_take);
       _failed = source.failed.listen(_notRead);
     }
   }
@@ -573,17 +572,20 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
   @override
   void dispose() {
     _source?.hovering.removeListener(_hovering);
-    _drops?.cancel();
+    _source?.removeZone(_take);
     _failed?.cancel();
     super.dispose();
   }
 
-  /// Точка окна над этой зоной — в её координатах; не над ней — null.
+  /// Точка окна над этой зоной — в её координатах; не над ней — null. «Над ней» решает
+  /// попадание касания: холст в скрытой вкладке или под выехавшим доком точку не ловит.
   Offset? _local(Offset? global) {
     final box = context.findRenderObject() as RenderBox?;
-    if (global == null || box == null || !box.attached) return null;
-    final local = box.globalToLocal(global);
-    return (Offset.zero & box.size).contains(local) ? local : null;
+    if (global == null || box == null || !box.attached || !mounted) return null;
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hit, global, View.of(context).viewId);
+    if (!hit.path.any((entry) => entry.target == box)) return null;
+    return box.globalToLocal(global);
   }
 
   void _hovering() {
@@ -591,11 +593,13 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
     if (over != _over) setState(() => _over = over);
   }
 
-  void _dropped(DroppedFiles drop) {
+  /// Бросок отпустили над этой зоной — файлы её; иначе пусть возьмёт другая или главная.
+  bool _take(DroppedFiles drop) {
     final at = _local(drop.at);
-    if (_over) setState(() => _over = false);
-    if (!widget.enabled || at == null) return;
+    if (_over && mounted) setState(() => _over = false);
+    if (!widget.enabled || at == null) return false;
     widget.onFiles([for (final path in drop.paths) XFile(path)], at);
+    return true;
   }
 
   void _notRead(int count) {

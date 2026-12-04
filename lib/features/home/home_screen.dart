@@ -33,6 +33,7 @@ import '../../services/launch_actions.dart';
 import '../../services/notice_service.dart' show noticePrivatePref;
 import '../../services/place_alarms.dart';
 import '../../services/share_intake.dart';
+import '../../core/fs/drop_source.dart' show DroppedFiles;
 import '../../services/vault/vault_watch.dart';
 import '../catalog/catalog_screen.dart';
 import '../composer/line_dock.dart';
@@ -208,6 +209,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       _shared = ref.read(sharedInboxProvider).listen((pieces) {
         if (mounted) receiveShared(context, ref, pieces).ignore();
       }, onError: (_) {});
+      // iPad: файлы, брошенные мимо холстов, — заметка, как присланное через «Поделиться»
+      _looseDrops = ref.read(dropSourceProvider)?.loose.listen((drop) {
+        if (mounted) receiveShared(context, ref, [for (final path in drop.paths) SharedPiece(value: path, kind: SharedKind.file)]).ignore();
+      });
       // касания и кнопки уведомлений браузера: выполняет эта вкладка, фонового процесса там нет
       _taps = ref.read(notificationTapsProvider).listen((tap) => _onNotificationTap(tap).ignore());
       // вечерний возврат и смахнутые закреплённые — как фоновая задача телефона раз в 15 минут,
@@ -247,6 +252,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _watch?.stop().ignore();
     _placeTimer?.cancel();
     _shared?.cancel().ignore();
+    _looseDrops?.cancel().ignore();
     _taps?.cancel().ignore();
     _browserTimer?.cancel();
     _panel?.stop();
@@ -334,6 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   Timer? _placeTimer;
   StreamSubscription<List<SharedPiece>>? _shared;
+  StreamSubscription<DroppedFiles>? _looseDrops;
   StreamSubscription<NotificationTap>? _taps;
   Timer? _browserTimer;
 

@@ -587,6 +587,33 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(const ValueKey('canvas-drop')), matching: find.byType(AnimatedOpacity)).first).opacity, 0);
   });
 
+  testWidgets('iPad: файл, брошенный мимо холста (на полку папок), — новая заметка, как «Поделиться»', (tester) async {
+    world.ios = true;
+    final drop = Directory('${world.files.path}/tmp/drop/def')..createSync(recursive: true);
+    final file = File('${drop.path}/чек.txt')..writeAsStringSync('молоко 20');
+    // главная: холста на экране нет
+    tester.view.physicalSize = const Size(400, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    final before = (await world.db.select(world.db.items).get()).length;
+    const codec = StandardMethodCodec();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage('stowa/drop', codec.encodeMethodCall(const MethodCall('drop', {'paths': <String>[], 'x': 0.0, 'y': 0.0})), (_) {});
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'stowa/drop',
+      codec.encodeMethodCall(MethodCall('drop', {'paths': [file.path], 'x': 200.0, 'y': 300.0})),
+      (_) {},
+    );
+    for (var i = 0; i < 20 && (await world.db.select(world.db.items).get()).length == before; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(await world.db.select(world.db.items).get(), hasLength(before + 1));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('место брошенного файла не затирает расстановка новых карточек, когда места доходят до холста с опозданием', (tester) async {
     // так в браузере: заметка уже на холсте, а её место из базы ещё в пути. Холст считал
     // карточку неразложенной, ставил её справа от остальных и этой записью затирал место броска

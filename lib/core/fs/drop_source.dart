@@ -34,10 +34,18 @@ class DropSource {
 
   /// Где сейчас файл над окном; null — не над окном.
   final hovering = ValueNotifier<Offset?>(null);
-  final _drops = StreamController<DroppedFiles>.broadcast();
+  final _loose = StreamController<DroppedFiles>.broadcast();
   final _failed = StreamController<int>.broadcast();
+  final _zones = <bool Function(DroppedFiles drop)>[];
 
-  Stream<DroppedFiles> get drops => _drops.stream;
+  /// Зона броска (холст): берёт бросок, если отпустили над ней, и отвечает true.
+  /// Позже открытая спрашивается первой — она поверх.
+  void addZone(bool Function(DroppedFiles drop) take) => _zones.add(take);
+
+  void removeZone(bool Function(DroppedFiles drop) take) => _zones.remove(take);
+
+  /// Брошенное мимо зон: главная сохраняет его заметкой, как присланное через «Поделиться».
+  Stream<DroppedFiles> get loose => _loose.stream;
 
   /// Сколько файлов не удалось прочитать при последнем броске.
   Stream<int> get failed => _failed.stream;
@@ -59,7 +67,9 @@ class DropSource {
       case 'drop' when arguments is Map:
         hovering.value = null;
         final paths = [for (final path in arguments['paths'] as List? ?? const []) if (path is String) path];
-        if (paths.isNotEmpty) _drops.add(DroppedFiles(paths, _point(arguments)));
+        if (paths.isEmpty) return;
+        final drop = DroppedFiles(paths, _point(arguments));
+        if (!_zones.reversed.toList().any((take) => take(drop))) _loose.add(drop);
       case 'failed' when arguments is Map:
         hovering.value = null;
         _failed.add((arguments['count'] as num?)?.toInt() ?? 1);
@@ -84,7 +94,7 @@ class DropSource {
   void dispose() {
     _channel.setMethodCallHandler(null);
     hovering.dispose();
-    _drops.close();
+    _loose.close();
     _failed.close();
   }
 }
