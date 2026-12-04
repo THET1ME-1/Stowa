@@ -5672,4 +5672,7 @@ class LUk extends L {
 
   @override
   String get itemAllActions => 'Усі дії';
+
+  @override
+  String get wsNoRoomToSplit => 'Замало місця для ще одного вікна';
 }

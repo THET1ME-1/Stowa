@@ -7,6 +7,7 @@ import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/motion_bits.dart';
+import '../../core/widgets/pointer_kind.dart' show KeyHintVisible;
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sliver_by_width.dart';
 import '../../data/providers.dart';
@@ -138,7 +139,7 @@ class _DeskEmpty extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final ws = WorkspaceScope.maybeOf(context);
     final steps = [
-      _FirstStep(key: const ValueKey('ws-empty-write'), icon: 'edit', tint: 'teal', label: l.wsEmptyWrite, keys: keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), onTap: () => ws?.find?.call()),
+      _FirstStep(key: const ValueKey('ws-empty-write'), icon: 'edit', tint: 'teal', label: l.wsEmptyWrite, keys: keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), apple: ref.watch(onAppleProvider), onTap: () => ws?.find?.call()),
       _FirstStep(
         key: const ValueKey('ws-empty-folder'),
         icon: 'create_new_folder',
@@ -182,13 +183,16 @@ class _DeskEmpty extends ConsumerWidget {
 
 /// Плитка первого шага: значок в цвет, подпись, клавиши, если есть.
 class _FirstStep extends StatelessWidget {
-  const _FirstStep({super.key, required this.icon, required this.tint, required this.label, required this.onTap, this.keys});
+  const _FirstStep({super.key, required this.icon, required this.tint, required this.label, required this.onTap, this.keys, this.apple = false});
 
   final String icon;
   final String tint;
   final String label;
   final String? keys;
   final VoidCallback onTap;
+
+  /// Сборка Apple: клавиши видны, только когда к iPad подключена клавиатура.
+  final bool apple;
 
   @override
   Widget build(BuildContext context) {
@@ -215,14 +219,18 @@ class _FirstStep extends StatelessWidget {
             ),
             const Spacer(),
             Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall!.copyWith(height: 1.25)),
-            if (keys case final keys?) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
-                child: Text(keys, style: text.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
+            if (keys case final keys?)
+              KeyHintVisible(
+                apple: apple,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
+                    child: Text(keys, style: text.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
+                  ),
+                ),
               ),
-            ],
           ],
         ),
       ),

@@ -18,6 +18,7 @@ import '../canvas/canvas_file_screen.dart';
 import '../drawing/drawing_screen.dart';
 import '../../core/format/reminder_format.dart';
 import '../../core/icons/icon_registry.dart';
+import '../../core/theme/app_theme.dart' show bodyFont;
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
@@ -1742,7 +1743,8 @@ class _DeskBar extends StatelessWidget {
   // пути папки оставляем хоть начало имени; значок действия — 36 точек
   static const _crumbsMin = 96.0;
   static const _icon = 36.0;
-  static const _accentText = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+  // шрифт явно: стиль кнопки заменяет тему целиком, без него подпись шла системным шрифтом
+  static const _accentText = TextStyle(fontFamily: bodyFont, fontSize: 14, fontWeight: FontWeight.w600);
 
   @override
   Widget build(BuildContext context) {

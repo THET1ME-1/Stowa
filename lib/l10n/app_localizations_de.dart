@@ -5635,4 +5635,7 @@ class LDe extends L {
 
   @override
   String get itemAllActions => 'Alle Aktionen';
+
+  @override
+  String get wsNoRoomToSplit => 'Zu wenig Platz für ein weiteres Fenster';
 }

@@ -542,10 +542,14 @@ class _Keycap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
-      child: Text(keyHint(chord, apple: ref.watch(onAppleProvider)), style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
+    final apple = ref.watch(onAppleProvider);
+    return KeyHintVisible(
+      apple: apple,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
+        child: Text(keyHint(chord, apple: apple), style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
+      ),
     );
   }
 }

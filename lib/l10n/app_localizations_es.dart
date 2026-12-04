@@ -5615,4 +5615,7 @@ class LEs extends L {
 
   @override
   String get itemAllActions => 'Todas las acciones';
+
+  @override
+  String get wsNoRoomToSplit => 'No hay sitio para otra ventana';
 }

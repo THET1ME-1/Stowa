@@ -5647,4 +5647,7 @@ class LRo extends L {
 
   @override
   String get itemAllActions => 'Toate acțiunile';
+
+  @override
+  String get wsNoRoomToSplit => 'Nu e loc pentru încă o fereastră';
 }

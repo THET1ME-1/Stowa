@@ -5593,4 +5593,7 @@ class LEn extends L {
 
   @override
   String get itemAllActions => 'All actions';
+
+  @override
+  String get wsNoRoomToSplit => 'Not enough room for another window';
 }

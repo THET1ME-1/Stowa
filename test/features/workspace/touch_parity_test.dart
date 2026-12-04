@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:stowa/core/widgets/pointer_kind.dart' show hardwareKeyboardSeen;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:stowa/data/db/database.dart';
@@ -49,6 +51,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('подсказка «⌘K» на iPad — только после нажатия настоящей клавиши', (tester) async {
+      await open(tester);
+      expect(find.text('⌘K'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('⌘K'), findsWidgets);
+      hardwareKeyboardSeen.value = false;
+    });
+
     testWidgets('без мыши кнопки панели дока видны и нажимаются пальцем', (tester) async {
       await open(tester);
       final hide = find.byTooltip('Убрать панель');
@@ -67,6 +78,27 @@ void main() {
         final rect = tester.getRect(find.descendant(of: find.byTooltip(tooltip).first, matching: find.byType(AnimatedContainer)).first);
         expect(rect.shortestSide, greaterThanOrEqualTo(44), reason: tooltip);
       }
+    });
+
+    // окно уже 2×320 точек не делится: в окне шириной 140 ничего не помещается (прогон iPad
+    // 04.12 поделил 1032 точки на четыре окна, и в каждом всё вылезало за край)
+    testWidgets('окно делится, только пока обе части не уже 320 точек', (tester) async {
+      tester.view.physicalSize = const Size(1032, 1376);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      await tester.pumpWidget(world.app());
+      await tester.pumpAndSettle();
+      final ws = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!;
+      // левый док стоит в строку: окну остаётся около 740 точек — делится один раз
+      await tester.tap(find.byTooltip('Разделить вправо').first);
+      await tester.pumpAndSettle();
+      expect(ws.workspace.panes, hasLength(2));
+      await tester.tap(find.byTooltip('Разделить вправо').last);
+      await tester.pumpAndSettle();
+      expect(ws.workspace.panes, hasLength(2), reason: 'третье окно было бы уже 320 точек');
+      expect(find.text('Мало места для ещё одного окна'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('палец ловит границу окон полосой 24 точки, раскладка та же', (tester) async {

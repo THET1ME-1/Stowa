@@ -9496,6 +9496,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'All actions'**
   String get itemAllActions;
+
+  /// Плашка: окно уже 2×320 точек не делится
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room for another window'**
+  String get wsNoRoomToSplit;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

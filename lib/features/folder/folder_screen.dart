@@ -55,6 +55,9 @@ Route<void> folderRoute(String? folderId) =>
 /// Место под свёрнутую строку внизу, чтобы последняя карточка не пряталась.
 const _dockSpace = 150.0;
 
+/// Уже этого переключатель видов папки встаёт под имя: в строку с кнопками он не помещается.
+const _viewsInlineFrom = 600.0;
+
 /// Папка: картинки доской, остальное лентой с карточкой под каждый вид.
 /// [folderId] null — всё, что лежит без папки.
 class FolderScreen extends ConsumerStatefulWidget {
@@ -761,18 +764,32 @@ class _DeskFolderHeader extends StatelessWidget {
                 child: Text(parents!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Tokens.muted)),
               ),
             ),
-          Row(
-            children: [
-              if (folder != null) ...[
-                Icon(symbolIcon(folder.icon, filled: true), size: 30, color: FolderPalette.ink(folder.color)),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.headlineMedium!.copyWith(fontSize: 32, height: 1.15, letterSpacing: -0.6)),
-              ),
-              for (final (icon, tooltip, onTap) in actions) _DeskIconButton(icon: icon, tooltip: tooltip, onTap: onTap),
-              if (views != null) ...[const SizedBox(width: 12), views!],
-            ],
+          // узкое окно (iPad, окно поделено): переключатель видов — отдельной строкой под именем,
+          // иначе он с кнопками выталкивает имя за край. Ширина строки на кадрах клавиатуры
+          // не меняется, поэтому LayoutBuilder здесь не пересобирает шапку
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < _viewsInlineFrom;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (folder != null) ...[
+                        Icon(symbolIcon(folder.icon, filled: true), size: 30, color: FolderPalette.ink(folder.color)),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.headlineMedium!.copyWith(fontSize: 32, height: 1.15, letterSpacing: -0.6)),
+                      ),
+                      for (final (icon, tooltip, onTap) in actions) _DeskIconButton(icon: icon, tooltip: tooltip, onTap: onTap),
+                      if (views != null && !narrow) ...[const SizedBox(width: 12), views!],
+                    ],
+                  ),
+                  if (views != null && narrow) ...[const SizedBox(height: 10), views!],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 4),
           Text(subtitle, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, color: Tokens.muted)),

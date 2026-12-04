@@ -1,13 +1,11 @@
 // Маршрут по главным экранам. Один на два места: тестовый стенд на ноутбуке
 // (test/walk_route_test.dart) и настоящее приложение в симуляторе iPhone (walk_test.dart).
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
 import 'package:stowa/features/composer/attach_tray.dart';
 import 'package:stowa/features/composer/line_dock.dart';
 import 'package:stowa/features/workspace/workspace_docks.dart';
-import 'package:stowa/features/workspace/workspace_model.dart';
 import 'package:stowa/features/workspace/workspace_shell.dart';
 import 'package:stowa/features/home/note_timeline.dart';
 import 'package:stowa/features/settings/settings_blocks.dart';
@@ -255,28 +253,16 @@ Future<List<WalkStep>> walkWorkspace(
     await hideDrawers();
     await showDock(RightDock, l.wsRightDock);
   });
+  // кнопкой в шапке окна, как человек: узкое окно не делится, а говорит об этом плашкой
   await step('деление-окна', () async {
     await hideDrawers();
-    final ws = workspace();
-    ws.update((layout) => layout.split(layout.focusedId, WsAxis.row));
+    final panes = workspace().workspace.panes.length;
+    await tester.tap(find.byTooltip(l.wsSplitRight).last);
+    await wait();
+    if (workspace().workspace.panes.length == panes && find.text(l.wsNoRoomToSplit).evaluate().isEmpty) throw StateError('окно не поделилось и не сказало почему');
   });
   await step('настройки-вкладкой', () => tester.tap(find.byTooltip(l.settingsTitle).first));
   // касание капсулы поднимает настоящую клавиатуру: строка встаёт над ней, окна стоят
   if (device) await step('клавиатура', openLine);
   return steps;
-}
-
-/// Повернуть iPad и дождаться нового размера окна. Поворачивает само приложение: у simctl
-/// команды поворота нет. Не повернулось за 10 секунд — ошибка шага.
-Future<void> rotateTo(WidgetTester tester, {required bool landscape, required Future<void> Function() wait}) async {
-  await SystemChrome.setPreferredOrientations(landscape ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
-  for (var tick = 0; tick < 40; tick++) {
-    final size = tester.view.physicalSize;
-    if ((size.width > size.height) == landscape) {
-      await wait();
-      return;
-    }
-    await tester.pump(const Duration(milliseconds: 250));
-  }
-  throw StateError('окно не повернулось: ${tester.view.physicalSize}');
 }

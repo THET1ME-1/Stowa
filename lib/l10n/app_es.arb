@@ -1284,5 +1284,6 @@
   "aiConsentAllow": "Permitir",
   "aiConsentLater": "Ahora no",
   "aiStateNeedsConsent": "Esperando permiso",
-  "itemAllActions": "Todas las acciones"
+  "itemAllActions": "Todas las acciones",
+  "wsNoRoomToSplit": "No hay sitio para otra ventana"
 }

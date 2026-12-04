@@ -5684,4 +5684,7 @@ class LRu extends L {
 
   @override
   String get itemAllActions => 'Все действия';
+
+  @override
+  String get wsNoRoomToSplit => 'Мало места для ещё одного окна';
 }

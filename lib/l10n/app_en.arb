@@ -6851,5 +6851,9 @@
   "itemAllActions": "All actions",
   "@itemAllActions": {
     "description": "Последний пункт меню «Ещё» в узком окне: открывает полное меню заметки"
+  },
+  "wsNoRoomToSplit": "Not enough room for another window",
+  "@wsNoRoomToSplit": {
+    "description": "Плашка: окно уже 2×320 точек не делится"
   }
 }

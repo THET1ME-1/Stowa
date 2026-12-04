@@ -2,7 +2,9 @@
 """Заливка описания и скриншотов Stowa в App Store Connect.
 
 Запуск:
-    python3 tool/store/fill_asc_listing.py [--banners ПАПКА]
+    python3 tool/store/fill_asc_listing.py [--banners ПАПКА]   описание и снимки iPhone 6.7"
+    python3 tool/store/fill_asc_listing.py --ipad build/store/ipad   только снимки iPad 13"
+Снимки iPad собирает tool/store/ipad_banners.py.
 """
 from __future__ import annotations
 
@@ -120,10 +122,15 @@ def update_locale(loc_id: str, description: str, keywords: str,
     })
 
 
-def delete_all_screenshots(loc_id: str):
-    """Удаляет все скриншоты локализации."""
+IPHONE = 'APP_IPHONE_67'
+# iPad Pro 13" (2064×2752): обязателен, раз сборка заявлена и для iPad
+IPAD = 'APP_IPAD_PRO_3GEN_129'
+
+
+def delete_all_screenshots(loc_id: str, display: str = IPHONE):
+    """Удаляет все скриншоты локализации одного размера экрана."""
     shots = get(f'/v1/appStoreVersionLocalizations/{loc_id}/appScreenshotSets',
-                **{'filter[screenshotDisplayType]': 'APP_IPHONE_67'})
+                **{'filter[screenshotDisplayType]': display})
     for s in shots.get('data', []):
         existing = get(f'/v1/appScreenshotSets/{s["id"]}/appScreenshots')
         for sc in existing.get('data', []):
@@ -131,16 +138,16 @@ def delete_all_screenshots(loc_id: str):
         time.sleep(0.3)
 
 
-def get_or_create_screenshot_set(loc_id: str) -> str:
-    """Получает или создаёт набор скриншотов для 6.7 дюймов."""
+def get_or_create_screenshot_set(loc_id: str, display: str = IPHONE) -> str:
+    """Получает или создаёт набор скриншотов одного размера экрана."""
     sets = get(f'/v1/appStoreVersionLocalizations/{loc_id}/appScreenshotSets',
-               **{'filter[screenshotDisplayType]': 'APP_IPHONE_67'})
+               **{'filter[screenshotDisplayType]': display})
     if sets.get('data'):
         return sets['data'][0]['id']
     result = call('POST', '/v1/appScreenshotSets', json={
         'data': {
             'type': 'appScreenshotSets',
-            'attributes': {'screenshotDisplayType': 'APP_IPHONE_67'},
+            'attributes': {'screenshotDisplayType': display},
             'relationships': {
                 'appStoreVersionLocalization': {
                     'data': {'type': 'appStoreVersionLocalizations', 'id': loc_id}
@@ -207,11 +214,34 @@ def upload_screenshot(set_id: str, path: pathlib.Path, position: int):
     return screenshot_id
 
 
+def upload_set(loc_id: str, img_dir: pathlib.Path, display: str) -> None:
+    """Заменяет набор снимков одного размера экрана файлами banner-*.png из папки."""
+    print(f"  {display}: удаляю старые снимки...")
+    delete_all_screenshots(loc_id, display)
+    set_id = get_or_create_screenshot_set(loc_id, display)
+    files = sorted(img_dir.glob('banner-*.png'), key=lambda f: int(f.stem.split('-')[1]))
+    for i, f in enumerate(files):
+        print(f"  {f.name} ({i+1}/{len(files)})...", end=' ', flush=True)
+        print("ОК" if upload_screenshot(set_id, f, i) else "ОШИБКА")
+        time.sleep(1)
+
+
 def main():
     banner_base = None
+    ipad_base = None
     for i, arg in enumerate(sys.argv[1:], 1):
         if arg == '--banners' and i < len(sys.argv) - 1:
             banner_base = pathlib.Path(sys.argv[i + 1])
+        if arg == '--ipad' and i < len(sys.argv) - 1:
+            ipad_base = pathlib.Path(sys.argv[i + 1])
+
+    # только снимки iPad: описание и снимки iPhone не трогаем
+    if ipad_base:
+        for locale in ('ru', 'en-US'):
+            loc_id = ensure_locale(VERSION_ID, locale)
+            print(f"Локализация {locale}")
+            upload_set(loc_id, ipad_base / locale[:2], IPAD)
+        return
 
     if not banner_base:
         banner_base = pathlib.Path(

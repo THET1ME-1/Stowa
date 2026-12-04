@@ -1284,5 +1284,6 @@
   "aiConsentAllow": "Permite",
   "aiConsentLater": "Nu acum",
   "aiStateNeedsConsent": "Așteaptă permisiunea",
-  "itemAllActions": "Toate acțiunile"
+  "itemAllActions": "Toate acțiunile",
+  "wsNoRoomToSplit": "Nu e loc pentru încă o fereastră"
 }

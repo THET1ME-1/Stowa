@@ -1284,5 +1284,6 @@
   "aiConsentAllow": "Zezwól",
   "aiConsentLater": "Nie teraz",
   "aiStateNeedsConsent": "Czeka na zgodę",
-  "itemAllActions": "Wszystkie działania"
+  "itemAllActions": "Wszystkie działania",
+  "wsNoRoomToSplit": "Za mało miejsca na kolejne okno"
 }

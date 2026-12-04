@@ -1564,5 +1564,6 @@
   "aiConsentAllow": "Разрешить",
   "aiConsentLater": "Не сейчас",
   "aiStateNeedsConsent": "Ждёт разрешения",
-  "itemAllActions": "Все действия"
+  "itemAllActions": "Все действия",
+  "wsNoRoomToSplit": "Мало места для ещё одного окна"
 }

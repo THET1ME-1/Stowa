@@ -5683,4 +5683,7 @@ class LPl extends L {
 
   @override
   String get itemAllActions => 'Wszystkie działania';
+
+  @override
+  String get wsNoRoomToSplit => 'Za mało miejsca na kolejne okno';
 }

@@ -374,7 +374,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           _controller.update((ws) => ws.activate(pane.id, (pane.active + step) % pane.tabs.length));
         }
       case 'splitRight' || 'splitDown':
-        _controller.update((ws) => ws.split(pane.id, id == 'splitRight' ? WsAxis.row : WsAxis.column));
+        _splitIfRoom(context, _controller, pane.id, id == 'splitRight' ? WsAxis.row : WsAxis.column);
       case 'nextPane' || 'prevPane':
         if (panes.length > 1) {
           final at = panes.indexWhere((one) => one.id == pane.id);
@@ -748,6 +748,54 @@ class _KeyboardLift extends StatelessWidget {
       child: MediaQuery.removePadding(context: context, removeBottom: true, child: child),
     );
   }
+}
+
+/// Самое узкое и самое низкое окно после деления: ширина iPhone SE и высота, на которой
+/// заметка ещё читается. Уже — экраны внутри не помещаются, и окно не делится.
+const _paneMinWidth = 320.0;
+const _paneMinHeight = 280.0;
+
+/// Хватит ли окну размера [size] места на два окна по [axis].
+bool roomToSplit(Size size, WsAxis axis) =>
+    axis == WsAxis.row ? (size.width - _gap) / 2 >= _paneMinWidth : (size.height - _gap) / 2 >= _paneMinHeight;
+
+/// Размер окна [paneId] на экране: ищется среди потомков [context].
+Size? _paneSize(BuildContext context, String paneId) {
+  Size? found;
+  void visit(Element element) {
+    if (found != null) return;
+    if (element.widget.key == ValueKey('pane-$paneId')) {
+      found = (element.renderObject as RenderBox?)?.size;
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  context.visitChildElements(visit);
+  return found;
+}
+
+/// Размер окна, внутри которого лежит [context] (кнопки в шапке окна).
+Size? _ownPaneSize(BuildContext context) {
+  Size? found;
+  context.visitAncestorElements((element) {
+    if (element.widget is _PaneView) {
+      found = (element.renderObject as RenderBox?)?.size;
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+/// Поделить окно, если хватает места; нет — сказать об этом плашкой.
+void _splitIfRoom(BuildContext context, WorkspaceController controller, String paneId, WsAxis axis, {Size? size}) {
+  final paneSize = size ?? _paneSize(context, paneId);
+  if (paneSize != null && !roomToSplit(paneSize, axis)) {
+    showNote(ScaffoldMessenger.of(context), L.of(context).wsNoRoomToSplit);
+    return;
+  }
+  controller.update((ws) => ws.split(paneId, axis));
 }
 
 /// Полоса, которой палец ловит границу окон и дока (зазор между ними — 8 точек).
@@ -1171,7 +1219,12 @@ class _PaneDropState extends State<_PaneDrop> {
     final x = local.dx / box.size.width;
     final y = local.dy / box.size.height;
     // ближний край в пределах четверти окна
-    final edges = {WsDrop.left: x, WsDrop.right: 1 - x, WsDrop.top: y, WsDrop.bottom: 1 - y};
+    // к краю, где места на второе окно нет, вкладка просто переезжает в это окно
+    final edges = {
+      if (roomToSplit(box.size, WsAxis.row)) ...{WsDrop.left: x, WsDrop.right: 1 - x},
+      if (roomToSplit(box.size, WsAxis.column)) ...{WsDrop.top: y, WsDrop.bottom: 1 - y},
+    };
+    if (edges.isEmpty) return WsDrop.center;
     final nearest = edges.entries.reduce((a, b) => a.value <= b.value ? a : b);
     return nearest.value < 0.25 ? nearest.key : WsDrop.center;
   }
@@ -1297,8 +1350,8 @@ class _TabStrip extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 4, left: 4),
             child: Row(
               children: [
-                _BarIcon(icon: 'splitscreen_right', tooltip: l.wsSplitRight, onTap: () => controller.update((ws) => ws.split(paneId, WsAxis.row))),
-                _BarIcon(icon: 'splitscreen_bottom', tooltip: l.wsSplitDown, onTap: () => controller.update((ws) => ws.split(paneId, WsAxis.column))),
+                _BarIcon(icon: 'splitscreen_right', tooltip: l.wsSplitRight, onTap: () => _splitIfRoom(context, controller, paneId, WsAxis.row, size: _ownPaneSize(context))),
+                _BarIcon(icon: 'splitscreen_bottom', tooltip: l.wsSplitDown, onTap: () => _splitIfRoom(context, controller, paneId, WsAxis.column, size: _ownPaneSize(context))),
               ],
             ),
           ),

@@ -6,7 +6,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:stowa/features/workspace/workspace_shell.dart';
@@ -62,23 +61,13 @@ void main() {
       if (!ready()) throw StateError('главная не открылась за минуту');
       await wait();
 
-      // iPad: рабочее пространство, в портрете и после поворота в пейзаже; iPhone — телефонный маршрут
+      // iPad: рабочее пространство; iPhone — телефонный маршрут. Повернуть iPad из приложения
+      // нельзя: iPadOS не слушает setPreferredOrientations у приложения с многозадачностью
+      // (прогон 04.12 так и остался в портрете). Пейзаж и Split View проверяют стенд
+      // (walk_route_test, ipad_layout_test, rotation_test) по размеру окна
       final steps = <WalkStep>[];
       if (find.byType(WorkspaceShell).evaluate().isNotEmpty) {
-        Future<void> rotate(String name, {required bool landscape}) async {
-          try {
-            await rotateTo(tester, landscape: landscape, wait: wait);
-            steps.add(WalkStep(name, null));
-          } catch (error) {
-            steps.add(WalkStep(name, '$error'));
-          }
-        }
-
-        await rotate('00-поворот-в-портрет', landscape: false);
         steps.addAll(await walkWorkspace(tester, shot: shot, wait: wait, prefix: 'портрет', device: true));
-        await rotate('00-поворот-в-пейзаж', landscape: true);
-        steps.addAll(await walkWorkspace(tester, shot: shot, wait: wait, prefix: 'пейзаж', numberFrom: steps.length, fill: false, device: true));
-        await SystemChrome.setPreferredOrientations(const []);
       } else {
         steps.addAll(await walkScreens(tester, shot: shot, wait: wait, device: true));
       }

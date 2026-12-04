@@ -1284,5 +1284,6 @@
   "aiConsentAllow": "Erlauben",
   "aiConsentLater": "Nicht jetzt",
   "aiStateNeedsConsent": "Wartet auf Erlaubnis",
-  "itemAllActions": "Alle Aktionen"
+  "itemAllActions": "Alle Aktionen",
+  "wsNoRoomToSplit": "Zu wenig Platz für ein weiteres Fenster"
 }

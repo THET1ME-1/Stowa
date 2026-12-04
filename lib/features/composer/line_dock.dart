@@ -19,6 +19,7 @@ import '../../core/theme/shapes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/user_first.dart';
 import '../../core/widgets/file_picture.dart';
+import '../../core/widgets/pointer_kind.dart' show KeyHintVisible;
 import '../../core/widgets/motion_bits.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/shape_badge.dart';
@@ -1450,10 +1451,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
               ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
-            child: Text(keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), style: text.labelSmall!.copyWith(color: Tokens.muted)),
+          // на iPad — только с подключённой клавиатурой
+          KeyHintVisible(
+            apple: ref.watch(onAppleProvider),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
+              child: Text(keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), style: text.labelSmall!.copyWith(color: Tokens.muted)),
+            ),
           ),
           const SizedBox(width: 4),
           IconButton(
