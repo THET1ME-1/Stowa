@@ -12,6 +12,12 @@ name: iPhone → TestFlight
 # каждый прогон выпускал бы новый сертификат, а их у Apple мало), APPSTORE_APP_ID.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        # версия у Apple своя: сборка встаёт в заявку, только если её версия совпала с версией
+        # в App Store Connect. Версия pubspec — для Android и сайта
+        description: Версия для App Store (как в App Store Connect)
+        default: '1.0'
 
 jobs:
   testflight:
@@ -89,6 +95,7 @@ jobs:
         run: |
           flutter build ipa --release \
             --dart-define=STOWA_STORE=appstore \
+            --build-name "${{ inputs.version }}" \
             --build-number "${{ steps.build.outputs.number }}" \
             --no-tree-shake-icons \
             --export-options-plist "$HOME/export_options.plist"
