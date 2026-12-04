@@ -941,8 +941,17 @@ class _DeskViews extends StatelessWidget {
   final Map<FolderView, String> labels;
   final ValueChanged<FolderView> onChanged;
 
+  /// Ширина, ниже которой отрезки теснее: окно iPad в 320 точек, где переключатель
+  /// по-русски и по-немецки вылезал на 11–15 точек (ревью 04.12.2026).
+  static const _tightBelow = 300.0;
+
   @override
   Widget build(BuildContext context) {
+    // ширина окна на кадрах клавиатуры не меняется: LayoutBuilder здесь не пересобирает
+    return LayoutBuilder(builder: (context, constraints) => _build(tight: constraints.maxWidth < _tightBelow));
+  }
+
+  Widget _build({required bool tight}) {
     Widget segment(String icon, FolderView target) {
       final on = view == target;
       final color = on ? Tokens.onAccent : Tokens.onSurfaceVariant;
@@ -957,14 +966,14 @@ class _DeskViews extends StatelessWidget {
           key: on ? const ValueKey('desk-view-on') : null,
           duration: Motion.short,
           curve: Motion.emphasized,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: EdgeInsets.symmetric(horizontal: tight ? 12 : 14),
           decoration: BoxDecoration(color: on ? Tokens.accent : Colors.transparent, borderRadius: BorderRadius.circular(15)),
+          // в тесном окне — одни подписи: значки без слов не отличить, а слова без значков ясны
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(symbolIcon(icon), size: 17, color: color),
-              const SizedBox(width: 6),
-              Text(labels[target]!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: color)),
+              if (!tight) ...[Icon(symbolIcon(icon), size: 17, color: color), const SizedBox(width: 6)],
+              Center(child: Text(labels[target]!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: color))),
             ],
           ),
         ),

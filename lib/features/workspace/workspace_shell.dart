@@ -755,6 +755,14 @@ class _KeyboardLift extends StatelessWidget {
 const _paneMinWidth = 320.0;
 const _paneMinHeight = 280.0;
 
+/// Доля первого окна пары, когда границу тянут на [wanted]: ни одно окно не уже [min]
+/// точек, а пара уже двух таких — граница посередине. [pair] — ширина или высота пары.
+double dividerShare(double wanted, {required double pair, required double min}) {
+  if (pair <= 0 || pair < min * 2) return 0.5;
+  final least = min / pair;
+  return wanted.clamp(least, 1 - least);
+}
+
 /// Хватит ли окну размера [size] места на два окна по [axis].
 bool roomToSplit(Size size, WsAxis axis) =>
     axis == WsAxis.row ? (size.width - _gap) / 2 >= _paneMinWidth : (size.height - _gap) / 2 >= _paneMinHeight;
@@ -864,7 +872,9 @@ class _SplitView extends StatelessWidget {
           void drag(int index, double delta) {
             final pair = split.ratios[index] + split.ratios[index + 1];
             final share = (split.ratios[index] * total + delta) / (pair * total);
-            controller.update((ws) => ws.resize(split, index, share));
+            // не уже, чем обещает деление окна (roomToSplit): иначе вёрстка в окне лезла за край
+            final kept = dividerShare(share, pair: pair * total, min: row ? _paneMinWidth : _paneMinHeight);
+            controller.update((ws) => ws.resize(split, index, kept));
           }
 
           final flexes = [for (final ratio in split.ratios) (ratio * 1000).round()];

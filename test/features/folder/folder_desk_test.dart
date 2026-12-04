@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
@@ -128,6 +131,42 @@ void main() {
     expect(search.top, greaterThan(tester.getRect(find.descendant(of: header, matching: find.text('Рецепты'))).bottom), reason: 'кнопки под именем');
     expect(tester.takeException(), isNull);
   });
+
+  // ревью 04.12.2026: окно в 320 точек — переключатель видов вылезал на 11–15 точек.
+  // Шрифт настоящий: у Ahem буквы-квадраты, ширина надписей была бы не та
+  for (final lang in ['ru', 'de']) {
+    testWidgets('окно 320 точек ($lang): переключатель видов не вылезает за край', (tester) async {
+      for (final family in ['Onest', 'Unbounded', 'StowaSymbols', 'StowaSymbolsFilled']) {
+        final bytes = File('assets/fonts/$family.ttf').readAsBytesSync();
+        await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+      }
+      world.ios = true;
+      await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'r', name: 'Рецепты', icon: 'restaurant', shape: 'pill'));
+      // переключатель видов есть у папки с заметками
+      await world.db.into(world.db.items).insert(
+        ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Шакшука', body: const Value('Шакшука'), folderId: const Value('r'), createdAt: world.now, updatedAt: world.now),
+      );
+      tester.view.physicalSize = const Size(744, 1133);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      await tester.pumpWidget(world.app(locale: Locale(lang)));
+      await tester.pumpAndSettle();
+      final shell = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!;
+      shell.update((layout) => layout.split(layout.focusedId, WsAxis.row));
+      shell.open(const WsTab.folder('r'));
+      await tester.pumpAndSettle();
+      // граница утянута до упора: окно папки — наименьшее, что позволяет деление
+      final split = shell.workspace.root as WsSplit;
+      final total = 744 - 8.0;
+      shell.update((layout) => layout.resize(split, 0, 1 - 320 / total));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final header = find.byKey(const ValueKey('desk-folder-header')).last;
+      final views = tester.getRect(find.descendant(of: header, matching: find.byKey(const ValueKey('desk-views'))));
+      expect(views.right, lessThanOrEqualTo(tester.getRect(header).right));
+    });
+  }
 
   // 21.11 проход по College: 43 вложенные папки занимали две трети экрана, заметки — за краем
   testWidgets('монитор: много вложенных папок — две строки меток и «Все N папок», раскрываются плавно', (tester) async {
