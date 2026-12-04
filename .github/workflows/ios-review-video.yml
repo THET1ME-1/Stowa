@@ -46,7 +46,10 @@ jobs:
             --dart-define=STOWA_REVIEW_CODE="$REVIEW_CODE"
 
       - name: AXe — нажимать системные окна
-        run: brew install cameroncooke/axe/axe > /tmp/axe.log 2>&1 || { tail -n 30 /tmp/axe.log; exit 1; }
+        run: |
+          brew install cameroncooke/axe/axe > /tmp/axe.log 2>&1 || { tail -n 30 /tmp/axe.log; exit 1; }
+          # подпись второй части и склейка ролика
+          command -v ffmpeg || brew install ffmpeg > /tmp/ffmpeg.log 2>&1 || { tail -n 30 /tmp/ffmpeg.log; exit 1; }
 
       - name: Ролик
         run: |
@@ -110,8 +113,20 @@ jobs:
           press_permissions &
           PRESSER=$!
 
-          RECORD=""
-          # просьбы маршрута: record — включить запись, away — уйти от места при закрытом приложении
+          stop_recording() {
+            [ -f "$1" ] || return 0
+            local pid
+            pid=$(cat "$1")
+            kill -INT "$pid" 2>/dev/null || true
+            for attempt in $(seq 1 20); do
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 1
+            done
+            kill -9 "$pid" 2>/dev/null || true
+            rm -f "$1"
+          }
+
+          # просьбы маршрута: record — включить запись, shot-N — снимок шага, hold — не трогать
           handle_requests() {
             set +e
             while true; do
@@ -125,41 +140,13 @@ jobs:
                     cp "$DATA/tmp/review/progress.txt" out/review/progress.txt 2>/dev/null
                     ;;
                   record)
-                    xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/review.mp4 > out/review/record.log 2>&1 &
-                    echo $! > out/review/record.pid
+                    xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/part1.mp4 > out/review/record.log 2>&1 &
+                    echo $! > out/review/record1.pid
                     sleep 2
                     ;;
-                  away)
-                    # в просьбе — название заметки с напоминанием: по нему узнаётся уведомление
-                    TITLE=$(cat "$request")
-                    # «Всегда» iOS даёт отложенно (окно «Change to Always Allow» приходит само, когда
-                    # Stowa понадобится место в фоне); в ролике такого не дождаться — выдаём заранее
-                    xcrun simctl privacy "$DEVICE" grant location-always app.stowa >> out/review/taps.log 2>&1
-                    axe button home --udid "$DEVICE" >> out/review/taps.log 2>&1
-                    sleep 3
-                    xcrun simctl location "$DEVICE" set "$AWAY"
-                    sleep 25
-                    xcrun simctl location "$DEVICE" set "$HERE"
-                    # ждём напоминание у места и жмём его: оно открывает заметку
-                    for second in $(seq 1 90); do
-                      if [ -n "$TITLE" ] && axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -qF "$TITLE"; then
-                        xcrun simctl io "$DEVICE" screenshot out/review/away-notification.png > /dev/null 2>&1
-                        axe tap -x 215 -y 90 --udid "$DEVICE" >> out/review/taps.log 2>&1
-                        echo "$(date +%H:%M:%S) нажато уведомление «$TITLE»" >> out/review/requests.log
-                        break
-                      fi
-                      sleep 1
-                    done
-                    xcrun simctl io "$DEVICE" screenshot out/review/away.png > /dev/null 2>&1
-                    sleep 3
-                    # не открылось уведомлением — вернуть приложение ссылкой, маршрут ждёт
-                    xcrun simctl openurl "$DEVICE" "stowa://open" >> out/review/taps.log 2>&1
-                    sleep 8
-                    # всё ещё рабочий стол (на нём «Fitness») — открыть Stowa её значком
-                    if axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then
-                      axe tap --label "Stowa" --udid "$DEVICE" >> out/review/taps.log 2>&1
-                      echo "$(date +%H:%M:%S) открыто значком" >> out/review/requests.log
-                    fi
+                  hold)
+                    # маршрут держит приложение открытым до конца второй части: просьбу снимет прогон
+                    continue
                     ;;
                 esac
                 rm -f "$request"
@@ -176,23 +163,56 @@ jobs:
             if [ -f "$RESULT" ] && grep -q '^done$' "$RESULT"; then break; fi
             sleep 1
           done
-          kill "$PRESSER" "$HANDLER" 2>/dev/null || true
-          if [ -f out/review/record.pid ]; then
-            RECORD=$(cat out/review/record.pid)
-            kill -INT "$RECORD" 2>/dev/null || true
-            for attempt in $(seq 1 20); do
-              kill -0 "$RECORD" 2>/dev/null || break
-              sleep 1
-            done
-            kill -9 "$RECORD" 2>/dev/null || true
-          fi
+          kill "$HANDLER" 2>/dev/null || true
+          stop_recording out/review/record1.pid
           cp "$RESULT" out/review/result.txt 2>/dev/null || true
           cp "$DATA/tmp/review/progress.txt" out/review/progress.txt 2>/dev/null || true
-          xcrun simctl io "$DEVICE" screenshot out/review/end.png > /dev/null 2>&1 || true
           cat out/review/result.txt out/review/requests.log out/review/permissions.log 2>/dev/null || true
-          xcrun simctl spawn "$DEVICE" log show --last 15m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
-          [ -s out/review/review.mp4 ] || { echo "Ролика нет"; exit 1; }
           grep -q '^done$' out/review/result.txt || { echo "Маршрут не дошёл до конца"; exit 1; }
+          [ -s out/review/part1.mp4 ] || { echo "Первой части ролика нет"; exit 1; }
+
+          # вторая часть: приложение закрыто, человек уходит и возвращается — напоминание у места.
+          # «Всегда» iOS даёт отложенно (окно «Change to Always Allow» приходит само, когда Stowa
+          # понадобится место в фоне), в ролике его не дождаться — выдаём заранее
+          TITLE=$(cat "$DATA/tmp/review/reminded.txt" 2>/dev/null || true)
+          echo "напоминание у заметки «$TITLE»"
+          xcrun simctl privacy "$DEVICE" grant location-always app.stowa || true
+          xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/part2.mp4 > out/review/record2.log 2>&1 &
+          echo $! > out/review/record2.pid
+          sleep 2
+          axe button home --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+          sleep 3
+          xcrun simctl location "$DEVICE" set "$AWAY"
+          sleep 20
+          xcrun simctl location "$DEVICE" set "$HERE"
+          ARRIVED=""
+          for second in $(seq 1 120); do
+            if [ -n "$TITLE" ] && axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -qF "$TITLE"; then
+              ARRIVED=yes
+              xcrun simctl io "$DEVICE" screenshot out/review/notification.png > /dev/null 2>&1 || true
+              sleep 3
+              axe tap -x 215 -y 90 --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+              break
+            fi
+            sleep 1
+          done
+          echo "напоминание пришло: ${ARRIVED:-нет}"
+          sleep 7
+          xcrun simctl io "$DEVICE" screenshot out/review/end.png > /dev/null 2>&1 || true
+          stop_recording out/review/record2.pid
+          kill "$PRESSER" 2>/dev/null || true
+          rm -f "$DATA/tmp/review/hold.request"
+          xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
+          [ -n "$ARRIVED" ] || { echo "Напоминание у места не пришло"; exit 1; }
+
+          # подпись второй части, как у маршрута (у приложения в фоне своей подписи нет), и склейка
+          FONT="$PWD/assets/fonts/Onest.ttf"
+          ffmpeg -v error -y -i out/review/part2.mp4 -vf "drawtext=fontfile=$FONT:text='9 · App closed · you leave and come back · the reminder arrives at the place':fontsize=h/46:fontcolor=white:box=1:boxcolor=0x101114E6:boxborderw=26:x=(w-text_w)/2:y=h*0.075" -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part2-captioned.mp4
+          ffmpeg -v error -y -i out/review/part1.mp4 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part1-30.mp4
+          printf "file 'part1-30.mp4'\nfile 'part2-captioned.mp4'\n" > out/review/parts.txt
+          (cd out/review && ffmpeg -v error -y -f concat -safe 0 -i parts.txt -c copy review.mp4)
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out/review/review.mp4
+          rm -f out/review/part1-30.mp4 out/review/part2-captioned.mp4 out/review/parts.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

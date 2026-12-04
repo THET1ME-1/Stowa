@@ -144,11 +144,11 @@ void main() {
       // без входа нет заметок — дальше снимать нечего
       if (lines.last.startsWith('FAIL')) return;
 
-      // заметка с напоминанием: по её названию прогон узнаёт уведомление
-      var reminded = '';
+      // заметка с напоминанием: по её названию прогон после маршрута узнаёт уведомление
       await step('место', () async {
         say('2 · Location “While Using”: asked when you tap “Remind me here” on a note');
-        reminded = tester.widget<NoteCard>(find.byType(NoteCard).first).item.title;
+        final reminded = tester.widget<NoteCard>(find.byType(NoteCard).first).item.title;
+        File('${folder.path}/reminded.txt').writeAsStringSync(reminded);
         await tester.tap(find.byType(NoteCard).first);
         await wait();
         await tester.tap(find.byTooltip(l.itemRemind).first);
@@ -166,17 +166,12 @@ void main() {
         await wait(6);
       });
 
-      await step('у места при закрытом приложении', () async {
-        say('5 · App closed. You leave and come back — the reminder arrives at the place');
-        await wait(2);
-        if (!await ask('away', text: reminded)) throw StateError('прогон не вернул приложение');
-        say('6 · Tapping the reminder opens the note');
-        await wait(4);
-      });
+      // напоминание у места при закрытом приложении снимает прогон после маршрута, отдельной
+      // частью ролика: свёрнутое приложение iOS замораживает, и маршрут вести его не может
 
       await step('голос', () async {
         await home();
-        say('7 · Microphone: asked when you record a voice note');
+        say('5 · Microphone: asked when you record a voice note');
         await tester.tap(find.byType(SendButton).last);
         await wait(6);
         await tester.tap(find.byType(SendButton).last);
@@ -185,7 +180,7 @@ void main() {
 
       await step('фото', () async {
         await home();
-        say('8 · Photos: the + tray shows recent photos to attach (asked on first open)');
+        say('6 · Photos: the + tray shows recent photos to attach (asked on first open)');
         await tester.tap(find.byTooltip(l.composerAttach).first);
         await wait(7);
         await tester.binding.handlePopRoute();
@@ -194,7 +189,7 @@ void main() {
 
       await step('подписка', () async {
         await home();
-        say('9 · Stowa Sync subscription: In-App Purchase, “Restore purchase”, terms and privacy');
+        say('7 · Stowa Sync subscription: In-App Purchase, “Restore purchase”, terms and privacy');
         await tester.tap(find.byTooltip(l.settingsTitle));
         await wait();
         final card = find.byKey(const ValueKey('settings-subscription'));
@@ -206,7 +201,7 @@ void main() {
 
       await step('удаление аккаунта', () async {
         await home();
-        say('10 · Delete account: Settings → account → Delete account (not confirmed here, to keep the review account)');
+        say('8 · Delete account: Settings → account → Delete account (not confirmed here, to keep the review account)');
         await tester.tap(find.byTooltip(l.settingsTitle));
         await wait();
         await tester.tap(find.byKey(const ValueKey('settings-account')));
@@ -215,13 +210,21 @@ void main() {
         await wait(4);
       });
 
-      say('Face ID, camera, Share from Safari and widgets: see the review notes');
-      await wait(4);
+      // последняя страница — та заметка: после маршрута прогон свернёт приложение, и
+      // напоминание у неё придёт при закрытом приложении
+      await home();
+      say('Next: the place reminder with the app closed');
+      await wait(3);
+      caption.value = '';
+      await wait(1);
     } catch (error) {
       lines.add('FAIL запуск: ${'$error'.split('\n').first}');
     } finally {
       entry?.remove();
       finish();
     }
+    // приложение живо, пока прогон снимает напоминание при закрытом приложении: закончись тест,
+    // нажатие уведомления запустило бы маршрут заново. Прогон уберёт «hold» сам
+    await ask('hold', seconds: 900);
   });
 }
