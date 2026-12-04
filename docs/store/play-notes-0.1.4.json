@@ -1,0 +1,4 @@
+{
+  "ru-RU": "Перед первой отправкой заметок поставщику ИИ Stowa спрашивает согласие и показывает, что уходит. В уведомлении теперь видно начало заметки, без служебных ссылок на картинки. Если закрыть заметку, пока система спрашивает про уведомления, напоминание по месту всё равно встаёт. Закрыли вкладку — открывается та, что была перед ней. Голосовые на сайте снова играют.",
+  "en-US": "Before your notes go to an AI provider for the first time, Stowa asks for consent and shows what is sent. Notifications now show the start of the note instead of raw image links. A place reminder still gets set if you leave the note while the system asks about notifications. Closing a tab brings back the one you had open before it. Voice notes play again on the web."
+}
