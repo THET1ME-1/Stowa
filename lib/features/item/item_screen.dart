@@ -517,7 +517,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (time == null) return;
     await _items.setReminder(_id, DateTime(day.year, day.month, day.day, time.hour, time.minute));
     if (!mounted) return;
-    await askTimeReminder(ref, ScaffoldMessenger.of(context), L.of(context), overDock: true);
+    await askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
 
   /// Дата заметки: «сейчас» или свой день и время. Будущего у записанного нет.
@@ -595,26 +595,29 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    // место ищется секунды, разрешения спрашиваются ещё дольше — заметку за это время могут
+    // закрыть, поэтому дальше только контейнер провайдеров, не `ref`
+    final providers = providersOf(context);
     if (chosen.kind == PlaceReminderKind.point) {
-      final fix = await ref.read(currentPlaceProvider)();
+      final fix = await providers.read(currentPlaceProvider)();
       if (fix == null) {
         showNote(messenger, placesNoFixText(l));
         return;
       }
       await _items.setPlaceReminder(_id, PlaceReminder(PlaceReminderKind.point, latitude: fix.latitude, longitude: fix.longitude, name: fix.name));
-      await askPlaceReminder(ref, messenger, l, overDock: true);
+      await askPlaceReminder(providers, messenger, l, overDock: true);
       return;
     }
     await _items.setPlaceReminder(_id, chosen);
-    await askNotifications(ref);
     // своё место есть всегда; у вида — есть ли хоть одно место этого вида
-    final places = ref.read(placesProvider).value ?? await ref.read(placesRepositoryProvider).all();
+    final places = providers.read(placesProvider).value ?? await providers.read(placesRepositoryProvider).all();
     final wanted = placeKindOf(chosen.kind);
     // место отмечено — проверить «всегда»; не отмечено — ведём в «Места», там своя карточка разрешения
     if (wanted == null || places.any((place) => place.kind == wanted)) {
-      await askPlaceReminder(ref, messenger, l, overDock: true);
+      await askPlaceReminder(providers, messenger, l, overDock: true);
       return;
     }
+    await askNotifications(providers);
     showUndo(messenger, message: l.placesMissingKind, label: l.placesTitle, onUndo: () => navigator.push(placesRoute()), overDock: true);
   }
 

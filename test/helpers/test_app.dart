@@ -448,8 +448,14 @@ class TestWorld {
 class FakeNotificationPort implements NotificationPort {
   var asked = 0;
 
+  /// Ответ системы на просьбу: пока не завершён, окно разрешения висит (как на iPhone).
+  Completer<void>? answer;
+
   @override
-  Future<void> ensurePermission() async => asked++;
+  Future<void> ensurePermission() async {
+    asked++;
+    await answer?.future;
+  }
 
   @override
   Future<void> cancelAll() async {}

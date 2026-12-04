@@ -36,10 +36,11 @@ class ReturnsScreen extends ConsumerWidget {
     final workEnd = ref.watch(workEndChoiceProvider).value ?? defaultWorkEnd;
     // настройки — в момент правки, не при отрисовке: экран живёт и в тестах без них
     Future<void> save(ReturnSettings value) async {
-      await ref.read(settingsRepositoryProvider).setReturns(value);
+      final providers = providersOf(context);
+      await providers.read(settingsRepositoryProvider).setReturns(value);
       // включил вид возврата — придут уведомления: тут и спросить разрешение
       final switchedOn = (value.watchLater && !returns.watchLater) || (value.onThisDay && !returns.onThisDay) || (value.week && !returns.week) || (value.shopping && !returns.shopping);
-      if (switchedOn) await askNotifications(ref);
+      if (switchedOn) await askNotifications(providers);
     }
 
     String clock(int minutes) => DateFormat.Hm(l.localeName).format(DateTime(2026, 1, 1, minutes ~/ 60, minutes % 60));

@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(world.wrap(Scaffold(
       body: Consumer(
         builder: (context, ref, _) => TextButton(
-          onPressed: () => askTimeReminder(ref, ScaffoldMessenger.of(context), L.of(context)),
+          onPressed: () => askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context)),
           child: const Text('поставить'),
         ),
       ),

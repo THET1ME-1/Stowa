@@ -835,7 +835,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         },
       );
       // поставил напоминание — тут и спросить уведомления; про место «всегда» скажет карточка на главной
-      if (saved?.item.reminderAt != null || saved?.item.remindPlace != null) askNotifications(ref).ignore();
+      if (saved?.item.reminderAt != null || saved?.item.remindPlace != null) askNotifications(providersOf(context)).ignore();
       // знакомство: что человек сделал этим сохранением
       ref.read(hintsRepositoryProvider).record([
         StartEvent.stowed,

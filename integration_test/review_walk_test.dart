@@ -92,10 +92,19 @@ void main() {
       await ask('shot-${lines.length}', seconds: 30);
     }
 
+    // пока висит системное окно разрешения, приложение не «resumed», и касание ушло бы в окно:
+    // ждём, пока прогон его нажмёт
+    Future<void> whenFree({int seconds = 40}) async {
+      for (var tick = 0; tick < seconds * 4 && tester.binding.lifecycleState != AppLifecycleState.resumed; tick++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
     // касание, после которого должно появиться [expect]. Системное окно разрешения могло
     // всплыть в тот же миг и забрать касание; AXe его закрывает — пробуем ещё раз
     Future<void> tapUntil(Finder target, Finder expect) async {
       for (var attempt = 0; attempt < 6; attempt++) {
+        await whenFree();
         if (target.evaluate().isNotEmpty) await tester.tap(target.first);
         await wait(2);
         if (expect.evaluate().isNotEmpty) return;
@@ -166,16 +175,25 @@ void main() {
         await tester.tap(find.byTooltip(l.itemRemind).first);
         await wait();
         await tester.tap(find.text(l.placeRemindHere));
-        await wait(5);
+        // каждое окно разрешения держим в кадре, пока прогон его не нажмёт
+        await wait(3);
+        await whenFree();
         say('3 · Notifications: asked once the first reminder is set');
-        await wait(4);
+        await wait(3);
+        await whenFree();
+        await wait(1);
         say('4 · Location “Always”: Stowa explains first, then iOS asks — reminders fire with the app closed');
         final allow = find.text(l.placesPermissionAllow);
         for (var tick = 0; tick < 12 && allow.evaluate().isEmpty; tick++) {
           await wait(1);
         }
+        // «Allow» плашки прогон мог нажать и сам (подпись та же, что у системных окон) — так же годится
+        if (allow.evaluate().isEmpty) throw StateError('нет плашки «всегда»');
+        await wait(2);
         if (allow.evaluate().isNotEmpty) await tester.tap(allow.last);
-        await wait(6);
+        await wait(3);
+        await whenFree();
+        await wait(2);
       });
 
       // напоминание у места при закрытом приложении снимает прогон после маршрута, отдельной
@@ -185,7 +203,10 @@ void main() {
         await home();
         say('5 · Microphone: asked when you record a voice note');
         await tester.tap(find.byType(SendButton).last);
-        await wait(6);
+        await wait(3);
+        await whenFree();
+        // запись идёт — несколько секунд голоса и «стоп»
+        await wait(4);
         await tester.tap(find.byType(SendButton).last);
         await wait(3);
       });
@@ -194,7 +215,9 @@ void main() {
         await home();
         say('6 · Photos: the + tray shows recent photos to attach (asked on first open)');
         await tester.tap(find.byTooltip(l.composerAttach).first);
-        await wait(7);
+        await wait(3);
+        await whenFree();
+        await wait(4);
         await tester.binding.handlePopRoute();
         await wait(2);
       });

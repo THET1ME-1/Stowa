@@ -100,14 +100,21 @@ jobs:
           [ -n "$DATA" ] || { echo "Папка приложения не найдена"; exit 1; }
 
           # окна разрешений: AXe жмёт согласие по подписи, как человек
+          # Одно чтение экрана за круг (по вызову на подпись круг шёл 15 с, окно висело в кадре
+          # полминуты). Нашлась кнопка — пауза 1,5 с: окно уведомлений, нажатое в миг появления,
+          # касание глотало и больше не отвечало (прогон 47379643415)
           press_permissions() {
             set +e
             while true; do
-              # «Open» — iOS переспрашивает ссылку stowa://, которой прогон возвращает приложение
-              for label in "Allow While Using App" "Change to Always Allow" "Allow Full Access" "Allow" "Open" "OK"; do
-                axe tap --label "$label" --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) $label" >> out/review/permissions.log
+              SCREEN=$(axe describe-ui --udid "$DEVICE" 2>/dev/null)
+              for label in "Allow While Using App" "Change to Always Allow" "Allow Full Access" "Allow" "OK"; do
+                if printf '%s' "$SCREEN" | grep -qF "\"$label\""; then
+                  sleep 1.5
+                  axe tap --label "$label" --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) $label" >> out/review/permissions.log
+                  break
+                fi
               done
-              sleep 1
+              sleep 0.5
             done
           }
           press_permissions &
