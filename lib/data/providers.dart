@@ -1022,6 +1022,10 @@ final storedInBrowserProvider = Provider((ref) => isWeb);
 /// касаний. Тесты изображают телефон и подменяют, когда проверяют компьютер.
 final onComputerProvider = Provider((ref) => isDesktop);
 
+/// Сборка для iPhone и iPad (одна на оба). iPad узнаётся по размеру окна
+/// (`isTablet` в `workspace_shell.dart`). Тесты изображают Android и подменяют.
+final onAppleProvider = Provider((ref) => isIOS);
+
 /// Хранилищ может быть несколько, и между ними переключаются: Android, компьютер и браузер.
 /// На iPhone место одно — папка приложения в «Файлах».
 final manyVaultsProvider = Provider((ref) => ref.watch(vaultHomeProvider) == null || ref.watch(storedInBrowserProvider));

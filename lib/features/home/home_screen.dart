@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
@@ -556,7 +557,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     return Scaffold(
       // широкое окно (браузер, компьютер) — рабочее пространство с доками и вкладками;
       // обходы, слежка за хранилищем и синхронизация остаются здесь, при любой ширине
-      body: LayoutBuilder(builder: (context, constraints) => constraints.maxWidth >= workspaceFrom ? wide : phone),
+      // iPad включает его раньше, с 744 точек (`workspaceWidth`)
+      body: LayoutBuilder(builder: (context, constraints) => constraints.maxWidth >= workspaceWidth(context, apple: ref.read(onAppleProvider)) ? wide : phone),
     );
   }
 }
@@ -726,9 +728,16 @@ class _Feed extends ConsumerWidget {
             ),
           ),
         if (recent.isEmpty && pinnedNotes.isEmpty && folders.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: AboveSystemBar(lift: lift, child: _Empty(message: l.homeEmpty)),
+          // не SliverFillRemaining: тот мерит высоту текста без его ширины 260 и в пейзаже
+          // iPhone (430 точек) недодавал места — подпись вылезала за край. Здесь остаток
+          // экрана — только нижняя граница, высота — настоящая
+          SliverLayoutBuilder(
+            builder: (context, constraints) => SliverToBoxAdapter(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: math.max(0, constraints.viewportMainAxisExtent - constraints.precedingScrollExtent)),
+                child: AboveSystemBar(lift: lift, child: _Empty(message: l.homeEmpty)),
+              ),
+            ),
           )
         else
           SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),

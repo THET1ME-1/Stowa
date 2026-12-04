@@ -84,6 +84,9 @@ class TestWorld {
   /// Приложение для компьютера (`onComputerProvider`): подписи без «телефона».
   var onComputer = false;
 
+  /// Сборка для iPhone и iPad (`onAppleProvider`): iPad узнаётся по размеру окна.
+  var ios = false;
+
   /// Свои геозоны у устройства: у телефона есть, у сайта и компьютера — нет.
   var placeAlarmsHere = true;
 
@@ -170,6 +173,7 @@ class TestWorld {
   List<Override> get overrides => [
         storedInBrowserProvider.overrideWithValue(inBrowser),
         onComputerProvider.overrideWithValue(onComputer),
+        onAppleProvider.overrideWithValue(ios),
         notificationPortProvider.overrideWithValue(notifications),
         placeGrantedProvider.overrideWith((ref) async => placeGranted),
         askPlaceProvider.overrideWithValue(() async {

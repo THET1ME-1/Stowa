@@ -37,6 +37,17 @@ import 'workspace_settings.dart';
 /// Решает ширина, а не платформа: так же будет в сборках для Windows и Linux.
 const workspaceFrom = 1000.0;
 
+/// iPad: рабочее пространство с 744 точек (iPad mini в портрете). Уже 1000 доки не
+/// помещаются рядом с заметкой и выезжают поверх (`_fits`). Сайт и компьютер — с 1000.
+double workspaceFromFor({required bool tablet}) => tablet ? 744 : workspaceFrom;
+
+/// iPad: сборка для Apple и короткая сторона окна от 600 точек. iPhone в пейзаже
+/// (короткая сторона до 440) остаётся телефоном.
+bool isTablet(BuildContext context, {required bool apple}) => apple && MediaQuery.sizeOf(context).shortestSide >= 600;
+
+/// Ширина, с которой в этом окне включается рабочее пространство.
+double workspaceWidth(BuildContext context, {required bool apple}) => workspaceFromFor(tablet: isTablet(context, apple: apple));
+
 const _gap = 8.0;
 
 /// Меньше этого середине не оставляем: заметке нужна колонка для чтения. Док, которому

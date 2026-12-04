@@ -13,7 +13,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/folders_repository.dart';
 import '../../domain/appearance.dart';
 import '../../l10n/app_localizations.dart';
-import '../workspace/workspace_shell.dart' show workspaceFrom;
+import '../workspace/workspace_shell.dart' show workspaceWidth;
 import 'folder_looks_screen.dart';
 import 'settings_blocks.dart';
 
@@ -198,7 +198,7 @@ class AppearanceScreen extends ConsumerWidget {
               ),
             ],
             // вкладки есть только у рабочего пространства широкого окна: на телефоне выбирать нечего
-            if (MediaQuery.sizeOf(context).width >= workspaceFrom) ...[
+            if (MediaQuery.sizeOf(context).width >= workspaceWidth(context, apple: ref.watch(onAppleProvider))) ...[
               SettingsSection(l.tabsSection),
               _Block(
                 children: [
