@@ -175,8 +175,12 @@ jobs:
           cp "$RESULT" out/review/result.txt 2>/dev/null || true
           cp "$DATA/tmp/review/progress.txt" out/review/progress.txt 2>/dev/null || true
           cat out/review/result.txt out/review/requests.log out/review/permissions.log 2>/dev/null || true
+          # экран в миг конца маршрута — по нему видно, на чём он встал
+          xcrun simctl io "$DEVICE" screenshot out/review/route-end.png > /dev/null 2>&1 || true
           grep -q '^done$' out/review/result.txt || { echo "Маршрут не дошёл до конца"; exit 1; }
           [ -s out/review/part1.mp4 ] || { echo "Первой части ролика нет"; exit 1; }
+          # ролик с пропущенным шагом проверяющему не годится
+          if grep -q '^FAIL' out/review/result.txt; then echo "Шаг маршрута не прошёл"; exit 1; fi
 
           # вторая часть: приложение закрыто, человек уходит и возвращается — напоминание у места.
           # «Всегда» iOS даёт отложенно (окно «Change to Always Allow» приходит само, когда Stowa

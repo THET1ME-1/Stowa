@@ -136,15 +136,19 @@ void main() {
       l = L.of(tester.element(find.byType(LineDock).first));
       // вход — до записи: ролик открытый, код проверяющего в кадр не попадает
       await step('вход', () async {
-        await tester.tap(find.byTooltip(l.settingsTitle));
-        await wait();
-        await tester.tap(find.byKey(const ValueKey('settings-sign-in')));
-        await wait();
-        await type(find.byKey(const ValueKey('sync-email')), _email);
-        await wait(1);
-        await tester.tap(find.byKey(const ValueKey('sync-get-code')));
-        await wait(3);
-        await type(find.byKey(const ValueKey('sync-code')), _code);
+        await tapUntil(find.byTooltip(l.settingsTitle), find.byKey(const ValueKey('settings-sign-in')));
+        await tapUntil(find.byKey(const ValueKey('settings-sign-in')), find.byKey(const ValueKey('sync-email')));
+        final code = find.byKey(const ValueKey('sync-code'));
+        // сервер иногда отвечает не сразу, а поле почты могло не принять текст с первого раза
+        for (var attempt = 0; attempt < 4 && code.evaluate().isEmpty; attempt++) {
+          await type(find.byKey(const ValueKey('sync-email')), _email);
+          await wait(1);
+          await tester.tap(find.byKey(const ValueKey('sync-get-code')));
+          for (var tick = 0; tick < 10 && code.evaluate().isEmpty; tick++) {
+            await wait(1);
+          }
+        }
+        await type(code, _code);
         await wait(2);
         // шесть цифр форма отправляет сама; кнопка нужна, только если не успела
         final signIn = find.byKey(const ValueKey('sync-sign-in'));
