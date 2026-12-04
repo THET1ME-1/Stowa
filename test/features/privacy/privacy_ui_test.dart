@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:stowa/app.dart';
+import 'package:stowa/core/icons/icon_registry.dart';
+import 'package:stowa/features/privacy/privacy_flows.dart' show BiometricKind;
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/providers.dart';
 import 'package:stowa/domain/models.dart';
@@ -114,6 +116,30 @@ void main() {
     expect(find.text('Введите код'), findsNothing);
     expect(find.text('Приватность'.toUpperCase()), findsOneWidget);
   });
+
+  // iPhone: датчик называется так, как его зовёт Apple. Отпечаток на Face ID — неправда (2.3.1)
+  for (final (kind, label, icon) in const [(BiometricKind.face, 'Face ID', 'face'), (BiometricKind.touch, 'Touch ID', 'fingerprint'), (BiometricKind.fingerprint, 'Отпечаток пальца', 'fingerprint')]) {
+    testWidgets('строка датчика в приватности: $label', (tester) async {
+      world.biometrics
+        ..present = true
+        ..kind = kind;
+      await pumpApp(tester);
+      appNavigator.currentState!.push(settingsRoute());
+      await tester.pumpAndSettle();
+      final settings = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(find.text('Завести код'), 300, scrollable: settings);
+      await tester.ensureVisible(find.text('Завести код'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Завести код'));
+      await tester.pumpAndSettle();
+      await enterCode(tester, '123456');
+      await enterCode(tester, '123456');
+      await tester.scrollUntilVisible(find.text(label), 300, scrollable: settings);
+      expect(find.text(label), findsOneWidget);
+      // значок строки настроек — залитый
+      expect(find.byIcon(symbolIcon(icon, filled: true)), findsWidgets);
+    });
+  }
 
   testWidgets('скрыть папку из меню: код заводится, в каталоге замок; закрыть — папки нет, открыть кодом — снова есть', (tester) async {
     final db = world.db;

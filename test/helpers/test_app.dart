@@ -562,8 +562,14 @@ class FakeBiometrics implements Biometrics {
   bool answer = true;
   int asked = 0;
 
+  /// Какой датчик у «телефона»: подпись строки и значок клавиши кода.
+  BiometricKind kind = BiometricKind.fingerprint;
+
   @override
   Future<bool> available() async => present;
+
+  @override
+  Future<BiometricKind> sensorKind() async => kind;
 
   @override
   Future<bool> confirm(String reason) async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/icons/icon_registry.dart';
+import '../../core/platform.dart' show isIOS;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -13,10 +14,26 @@ import '../../services/privacy/privacy_service.dart';
 import '../../services/privacy/seal_crypto.dart';
 import 'code_entry.dart';
 
+/// Какой датчик у телефона. Подпись и значок — как его зовёт сама система: на iPhone с Face ID
+/// «отпечаток» был бы неправдой.
+enum BiometricKind {
+  /// Face ID (iPhone, iPad Pro).
+  face,
+
+  /// Touch ID (iPhone SE, iPad с кнопкой).
+  touch,
+
+  /// Отпечаток пальца на Android и прочих.
+  fingerprint,
+}
+
 /// Отпечаток пальца за тонкой стенкой: в тестах подменяется.
 abstract interface class Biometrics {
   /// На телефоне есть датчик и заведён палец.
   Future<bool> available();
+
+  /// Какой это датчик.
+  Future<BiometricKind> sensorKind();
 
   /// Спросить палец; отказ, ошибка или нет датчика — false.
   Future<bool> confirm(String reason);
@@ -36,6 +53,17 @@ class DeviceBiometrics implements Biometrics {
   }
 
   @override
+  Future<BiometricKind> sensorKind() async {
+    if (!isIOS) return BiometricKind.fingerprint;
+    try {
+      final kinds = await LocalAuthentication().getAvailableBiometrics();
+      return kinds.contains(BiometricType.face) ? BiometricKind.face : BiometricKind.touch;
+    } catch (_) {
+      return BiometricKind.touch;
+    }
+  }
+
+  @override
   Future<bool> confirm(String reason) async {
     try {
       return await LocalAuthentication().authenticate(localizedReason: reason, biometricOnly: true);
@@ -46,6 +74,19 @@ class DeviceBiometrics implements Biometrics {
 }
 
 final biometricsProvider = Provider<Biometrics>((ref) => const DeviceBiometrics());
+
+/// Датчик телефона: подпись строки в «Приватности» и значок клавиши кода.
+final biometricKindProvider = FutureProvider<BiometricKind>((ref) => ref.watch(biometricsProvider).sensorKind());
+
+/// Как назвать датчик: Face ID и Touch ID — имена Apple, не переводятся.
+String biometricLabel(L l, BiometricKind kind) => switch (kind) {
+  BiometricKind.face => 'Face ID',
+  BiometricKind.touch => 'Touch ID',
+  BiometricKind.fingerprint => l.fingerprintRow,
+};
+
+/// Значок датчика.
+String biometricIcon(BiometricKind kind) => kind == BiometricKind.face ? 'face' : 'fingerprint';
 
 /// Сколько стоит ключ из кода: в тестах — дёшево.
 final kdfSettingsProvider = Provider<KdfSettings>((ref) => const KdfSettings());

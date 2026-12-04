@@ -30,6 +30,7 @@ class PrivacySettings extends ConsumerWidget {
     final open = ref.watch(hiddenOpenProvider).value ?? false;
     final fingerprint = ref.watch(fingerprintOnProvider).value ?? false;
     final sensor = ref.watch(fingerprintSensorProvider).value ?? false;
+    final kind = ref.watch(biometricKindProvider).value ?? BiometricKind.fingerprint;
     final privacy = ref.read(privacyServiceProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,8 +45,8 @@ class PrivacySettings extends ConsumerWidget {
               SettingsSwitchRow(icon: 'lock', title: l.appLockRow, value: lock.appLock, onChanged: privacy.setAppLock),
               if (sensor)
                 SettingsSwitchRow(
-                  icon: 'fingerprint',
-                  title: l.fingerprintRow,
+                  icon: biometricIcon(kind),
+                  title: biometricLabel(l, kind),
                   value: fingerprint,
                   onChanged: (on) async {
                     if (!on) return privacy.forgetFingerprint();

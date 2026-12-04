@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import 'privacy_flows.dart' show BiometricKind, biometricIcon, biometricKindProvider, biometricLabel;
 
 /// Сколько цифр в коде Stowa.
 const codeMinLength = 6;
@@ -11,7 +13,7 @@ const codeMaxLength = 12;
 
 /// Ввод кода: точки, цифры, отпечаток. [onSubmit] отвечает ошибкой или null, если код подошёл.
 /// Проверка идёт около секунды (ключ из кода считается честно), пока она идёт — кольцо.
-class CodeEntry extends StatefulWidget {
+class CodeEntry extends ConsumerStatefulWidget {
   const CodeEntry({super.key, required this.title, this.subtitle, required this.onSubmit, this.onFingerprint, this.footer, this.waitUntil});
 
   final String title;
@@ -28,10 +30,10 @@ class CodeEntry extends StatefulWidget {
   final DateTime? waitUntil;
 
   @override
-  State<CodeEntry> createState() => CodeEntryState();
+  ConsumerState<CodeEntry> createState() => CodeEntryState();
 }
 
-class CodeEntryState extends State<CodeEntry> {
+class CodeEntryState extends ConsumerState<CodeEntry> {
   String _code = '';
   String? _error;
   bool _busy = false;
@@ -146,7 +148,13 @@ class CodeEntryState extends State<CodeEntry> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            widget.onFingerprint == null ? const _Key() : _Key(icon: 'fingerprint', tooltip: l.codeFingerprint, onTap: widget.onFingerprint),
+            // клавиша датчика: на iPhone — Face ID или Touch ID, как их зовёт система
+            if (widget.onFingerprint == null)
+              const _Key()
+            else if (ref.watch(biometricKindProvider).value case final kind? when kind != BiometricKind.fingerprint)
+              _Key(icon: biometricIcon(kind), tooltip: biometricLabel(l, kind), onTap: widget.onFingerprint)
+            else
+              _Key(icon: 'fingerprint', tooltip: l.codeFingerprint, onTap: widget.onFingerprint),
             _Key(label: '0', onTap: () => _press('0')),
             _Key(icon: 'backspace', tooltip: l.codeErase, onTap: _erase, onLongPress: () => setState(() => _code = '')),
           ],
