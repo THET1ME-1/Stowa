@@ -94,6 +94,15 @@ void main() {
     expect(reminderText('Долго', 'Долго\n${'а' * 200}').length, lessThanOrEqualTo(120));
   });
 
+  test('текст под заголовком: картинки пропускаются, ссылки — своими словами', () {
+    // так уведомление у места показало «![[attachments/p102.webp]]» (ролик для Apple, 04.12)
+    expect(reminderText('Raspberry tart', 'Raspberry tart\n![[attachments/p102.webp]]\nShortcrust, vanilla cream'), 'Shortcrust, vanilla cream');
+    expect(reminderText('Торт', 'Торт\n![фото](https://example.com/a.jpg)\nкрем'), 'крем');
+    expect(reminderText('Торт', 'Торт\nрецепт в [[Выпечка|тетради]] и [[Крем]]'), 'рецепт в тетради и Крем');
+    expect(reminderText('Торт', 'Торт\nсм. [сайт](https://example.com) и фото ![[a.png]]'), 'см. сайт и фото');
+    expect(reminderText('Фото', 'Фото\n![[a.png]] ![[b.png]]'), '');
+  });
+
   test('прошедшее не ставится, ближайшие первыми и не больше полусотни', () async {
     await service.sync([
       (id: 'old', title: 'Было', body: '', at: now.subtract(const Duration(hours: 1))),

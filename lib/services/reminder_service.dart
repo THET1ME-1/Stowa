@@ -44,13 +44,28 @@ bool isPinnedNotification({String? channelId, String? groupKey}) => channelId ==
 // значки разметки в начале строки и выделение внутри
 final _lineMarks = RegExp(r'^(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|>\s+|\d+[.)]\s+)');
 final _inlineMarks = RegExp(r'\*\*|__|`|~~');
+// картинки и вложения (`![[a.png]]`, `![alt](адрес)`) человеку в уведомлении не читаются
+final _embeds = RegExp(r'!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)');
+// ссылки — своими словами: `[[Заметка|подпись]]` → подпись, `[[Заметка]]` → Заметка, `[текст](адрес)` → текст
+final _wikiLinks = RegExp(r'\[\[([^\]|]*)(?:\|([^\]]*))?\]\]');
+final _webLinks = RegExp(r'\[([^\]]*)\]\([^)]*\)');
+
+String _plainLine(String raw) => raw
+    .replaceAll(_embeds, '')
+    .replaceAllMapped(_wikiLinks, (match) => match[2] ?? match[1]!)
+    .replaceAllMapped(_webLinks, (match) => match[1]!)
+    .trim()
+    .replaceFirst(_lineMarks, '')
+    .replaceAll(_inlineMarks, '')
+    .replaceAll(RegExp(r'\s{2,}'), ' ')
+    .trim();
 
 /// Строка под заголовком уведомления: первая живая строка текста после заголовка, без разметки.
 /// Первая строка текста — это и есть заголовок, пусть дата из него и ушла.
 String reminderText(String title, String body) {
   var first = true;
   for (final raw in body.split('\n')) {
-    final line = raw.trim().replaceFirst(_lineMarks, '').replaceAll(_inlineMarks, '').trim();
+    final line = _plainLine(raw);
     if (line.isEmpty) continue;
     if (first || line == title.trim()) {
       first = false;

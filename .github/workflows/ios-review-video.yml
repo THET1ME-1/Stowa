@@ -25,6 +25,14 @@ jobs:
           sudo xcode-select -s "$NEWEST"
           xcodebuild -version
 
+      # плашка подписи второй части (Stowa там свёрнута и своей не рисует): рисуется первой,
+      # чтобы ошибка скрипта всплыла за минуту, а не после получаса маршрута
+      - name: Подпись второй части
+        run: |
+          mkdir -p out/review
+          swift tool/store/caption_png.swift "9 · App closed. You leave and come back — the reminder arrives at the place. Tapping it opens the note" 416 3 assets/fonts/Onest.ttf out/review/caption9.png
+          sips -g pixelWidth -g pixelHeight out/review/caption9.png
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.47.6
@@ -197,29 +205,45 @@ jobs:
           xcrun simctl location "$DEVICE" set "$AWAY"
           sleep 20
           xcrun simctl location "$DEVICE" set "$HERE"
+          # ждём баннер с названием заметки и жмём в его середину (место берём из дерева экрана:
+          # прогон 47391442577 нажал по угаданной точке мимо, и баннер ушёл сам)
           ARRIVED=""
+          OPENED=""
           for second in $(seq 1 120); do
-            if [ -n "$TITLE" ] && axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -qF "$TITLE"; then
+            POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || true)
+            if [ -n "$TITLE" ] && [ -n "$POINT" ]; then
               ARRIVED=yes
               xcrun simctl io "$DEVICE" screenshot out/review/notification.png > /dev/null 2>&1 || true
-              sleep 3
-              axe tap -x 215 -y 90 --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+              # баннер в кадре пару секунд — проверяющий успевает его прочесть
+              sleep 2
+              POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || echo "$POINT")
+              echo "баннер: $POINT"
+              axe tap -x "${POINT% *}" -y "${POINT#* }" --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+              # открылась Stowa — на экране нет значков рабочего стола
+              for wait in $(seq 1 8); do
+                sleep 1
+                if ! axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then OPENED=yes; break; fi
+              done
               break
             fi
             sleep 1
           done
-          echo "напоминание пришло: ${ARRIVED:-нет}"
-          sleep 7
+          echo "напоминание пришло: ${ARRIVED:-нет}, заметка открылась: ${OPENED:-нет}"
+          sleep 6
           xcrun simctl io "$DEVICE" screenshot out/review/end.png > /dev/null 2>&1 || true
           stop_recording out/review/record2.pid
           kill "$PRESSER" 2>/dev/null || true
           rm -f "$DATA/tmp/review/hold.request"
           xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
           [ -n "$ARRIVED" ] || { echo "Напоминание у места не пришло"; exit 1; }
+          [ -n "$OPENED" ] || { echo "Касание напоминания не открыло Stowa"; exit 1; }
 
-          # подпись второй части, как у маршрута (у приложения в фоне своей подписи нет), и склейка
-          FONT="$PWD/assets/fonts/Onest.ttf"
-          ffmpeg -v error -y -i out/review/part2.mp4 -vf "drawtext=fontfile=$FONT:text='9 · App closed · you leave and come back · the reminder arrives at the place':fontsize=h/46:fontcolor=white:box=1:boxcolor=0x101114E6:boxborderw=26:x=(w-text_w)/2:y=h*0.075" -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part2-captioned.mp4
+          # подпись второй части там же, где маршрут рисует свою: поля 12 точек, под строкой
+          # состояния (62 точки у iPhone 17 Pro Max) плюс 6; масштаб — ширина кадра на 440 точек
+          WIDTH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 out/review/part2.mp4)
+          ffmpeg -v error -y -i out/review/part2.mp4 -i out/review/caption9.png \
+            -filter_complex "[1:v]scale=${WIDTH}*416/440:-1[c];[0:v][c]overlay=x=${WIDTH}*12/440:y=${WIDTH}*68/440" \
+            -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part2-captioned.mp4
           ffmpeg -v error -y -i out/review/part1.mp4 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part1-30.mp4
           printf "file 'part1-30.mp4'\nfile 'part2-captioned.mp4'\n" > out/review/parts.txt
           (cd out/review && ffmpeg -v error -y -f concat -safe 0 -i parts.txt -c copy review.mp4)
