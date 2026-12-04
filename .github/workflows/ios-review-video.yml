@@ -159,7 +159,14 @@ jobs:
                   record)
                     xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/part1.mp4 > out/review/record.log 2>&1 &
                     echo $! > out/review/record1.pid
-                    sleep 2
+                    # запись на этом раннере встаёт до полуминуты (прогон 47412609733 потерял
+                    # вступление и первый шаг): маршрут ждёт, пока simctl скажет, что пишет
+                    for wait in $(seq 1 90); do
+                      grep -q "Recording started" out/review/record.log 2>/dev/null && break
+                      sleep 1
+                    done
+                    echo "$(date +%H:%M:%S) запись пошла" >> out/review/requests.log
+                    sleep 1
                     ;;
                   hold)
                     # маршрут держит приложение открытым до конца второй части: просьбу снимет прогон

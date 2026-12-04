@@ -154,7 +154,7 @@ void main() {
         if (signIn.evaluate().isNotEmpty) await tester.tap(signIn);
         await wait(4);
         await home();
-        if (!await ask('record', seconds: 60)) throw StateError('запись не началась');
+        if (!await ask('record', seconds: 120)) throw StateError('запись не началась');
         say('Stowa — what each permission is for');
         await wait(3);
         say('1 · Signed in with the review account from the notes · Stowa Sync brings the demo notes');
