@@ -4,6 +4,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../domain/item_title.dart' show isTitleLine;
+
 /// Напоминание вещи: что показать и когда.
 typedef Reminder = ({String id, String title, String body, DateTime at});
 
@@ -61,13 +63,16 @@ String _plainLine(String raw) => raw
     .trim();
 
 /// Строка под заголовком уведомления: первая живая строка текста после заголовка, без разметки.
-/// Первая строка текста — это и есть заголовок, пусть дата из него и ушла.
+/// Первая строка пропускается, только если заголовок сделан из неё (пусть дата из него и ушла):
+/// у заметки со своим заголовком (имя файла Obsidian) первая строка — уже текст.
 String reminderText(String title, String body) {
+  final heading = title.trim();
   var first = true;
   for (final raw in body.split('\n')) {
     final line = _plainLine(raw);
     if (line.isEmpty) continue;
-    if (first || line == title.trim()) {
+    final fromTitle = line == heading || isTitleLine(line, heading) || (heading.isNotEmpty && line.startsWith(heading));
+    if (first && fromTitle || line == heading) {
       first = false;
       continue;
     }

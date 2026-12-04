@@ -103,6 +103,12 @@ void main() {
     expect(reminderText('Фото', 'Фото\n![[a.png]] ![[b.png]]'), '');
   });
 
+  test('текст под своим заголовком: первая строка — уже текст, её не пропускаем', () {
+    // демо-заметка проверки Apple: заголовок — имя файла, текст начинается сразу с описания
+    expect(reminderText('Raspberry tart', 'Shortcrust, vanilla cream, fresh raspberries\n![[attachments/p102.webp]]'), 'Shortcrust, vanilla cream, fresh raspberries');
+    expect(reminderText('Raspberry tart', '![[attachments/p102.webp]]\nShortcrust, vanilla cream'), 'Shortcrust, vanilla cream');
+  });
+
   test('прошедшее не ставится, ближайшие первыми и не больше полусотни', () async {
     await service.sync([
       (id: 'old', title: 'Было', body: '', at: now.subtract(const Duration(hours: 1))),

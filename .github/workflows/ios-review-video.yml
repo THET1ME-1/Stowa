@@ -218,12 +218,24 @@ jobs:
               sleep 2
               POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || echo "$POINT")
               echo "баннер: $POINT"
-              axe tap -x "${POINT% *}" -y "${POINT#* }" --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
-              # открылась Stowa — на экране нет значков рабочего стола
-              for wait in $(seq 1 8); do
-                sleep 1
-                if ! axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then OPENED=yes; break; fi
+              # мгновенное касание AXe баннер пропускает (прогон 47396685725: попало в середину, баннер
+              # ушёл сам, Stowa не открылась) — жмём как палец: опустить, подержать 0,15 с, отпустить
+              for attempt in 1 2; do
+                if [ "$attempt" = 1 ]; then
+                  axe touch -x "${POINT% *}" -y "${POINT#* }" --down --up --delay 0.15 --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+                else
+                  axe tap -x "${POINT% *}" -y "${POINT#* }" --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
+                fi
+                # открылась Stowa — на экране нет значков рабочего стола
+                for wait in $(seq 1 5); do
+                  sleep 1
+                  if ! axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then OPENED=yes; break; fi
+                done
+                [ -n "$OPENED" ] && break
+                POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || true)
+                [ -n "$POINT" ] || break
               done
+              echo "касание: попытка $attempt"
               break
             fi
             sleep 1
