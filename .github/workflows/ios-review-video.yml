@@ -119,27 +119,34 @@ jobs:
                 name=$(basename "$request" .request)
                 echo "$(date +%H:%M:%S) просьба $name" >> out/review/requests.log
                 case "$name" in
+                  shot-*)
+                    xcrun simctl io "$DEVICE" screenshot "out/review/$name.png" > /dev/null 2>&1
+                    cp "$DATA/tmp/review/progress.txt" out/review/progress.txt 2>/dev/null
+                    ;;
                   record)
                     xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/review/review.mp4 > out/review/record.log 2>&1 &
                     echo $! > out/review/record.pid
                     sleep 2
                     ;;
                   away)
+                    # в просьбе — название заметки с напоминанием: по нему узнаётся уведомление
+                    TITLE=$(cat "$request")
                     axe button home --udid "$DEVICE" >> out/review/taps.log 2>&1
                     sleep 3
                     xcrun simctl location "$DEVICE" set "$AWAY"
                     sleep 25
                     xcrun simctl location "$DEVICE" set "$HERE"
                     # ждём напоминание у места и жмём его: оно открывает заметку
-                    for second in $(seq 1 60); do
-                      xcrun simctl io "$DEVICE" screenshot out/review/away.png > /dev/null 2>&1
-                      if axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -qi "notification\|Stowa"; then
+                    for second in $(seq 1 90); do
+                      if [ -n "$TITLE" ] && axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -qF "$TITLE"; then
+                        xcrun simctl io "$DEVICE" screenshot out/review/away-notification.png > /dev/null 2>&1
                         axe tap -x 215 -y 90 --udid "$DEVICE" >> out/review/taps.log 2>&1
-                        echo "$(date +%H:%M:%S) нажато уведомление" >> out/review/requests.log
+                        echo "$(date +%H:%M:%S) нажато уведомление «$TITLE»" >> out/review/requests.log
                         break
                       fi
                       sleep 1
                     done
+                    xcrun simctl io "$DEVICE" screenshot out/review/away.png > /dev/null 2>&1
                     sleep 3
                     # не открылось уведомлением — вернуть приложение ссылкой, маршрут ждёт
                     xcrun simctl openurl "$DEVICE" "stowa://open" >> out/review/taps.log 2>&1
@@ -170,6 +177,8 @@ jobs:
             kill -9 "$RECORD" 2>/dev/null || true
           fi
           cp "$RESULT" out/review/result.txt 2>/dev/null || true
+          cp "$DATA/tmp/review/progress.txt" out/review/progress.txt 2>/dev/null || true
+          xcrun simctl io "$DEVICE" screenshot out/review/end.png > /dev/null 2>&1 || true
           cat out/review/result.txt out/review/requests.log out/review/permissions.log 2>/dev/null || true
           xcrun simctl spawn "$DEVICE" log show --last 15m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
           [ -s out/review/review.mp4 ] || { echo "Ролика нет"; exit 1; }

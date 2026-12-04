@@ -67,14 +67,17 @@ void main() {
       appNavigator.currentState!.overlay!.insert(entry!);
     }
 
-    // просьба к прогону и ожидание, пока он её выполнит (файл исчезнет)
-    Future<bool> ask(String name, {int seconds = 180}) async {
-      final request = File('${folder.path}/$name.request')..writeAsStringSync('');
+    // просьба к прогону и ожидание, пока он её выполнит (файл исчезнет); [text] — что ему знать
+    Future<bool> ask(String name, {int seconds = 180, String text = ''}) async {
+      final request = File('${folder.path}/$name.request')..writeAsStringSync(text);
       for (var tick = 0; tick < seconds * 4 && request.existsSync(); tick++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
       return !request.existsSync();
     }
+
+    // итог пишется после каждого шага: прогон видит, где маршрут, даже если дальше он встанет
+    void progress() => File('${folder.path}/progress.txt').writeAsStringSync([...lines, ''].join('\n'));
 
     Future<void> step(String name, Future<void> Function() body) async {
       try {
@@ -84,6 +87,17 @@ void main() {
         lines.add('FAIL $name: ${'$error'.split('\n').first}');
       }
       tester.takeException();
+      progress();
+      await ask('shot-${lines.length}', seconds: 30);
+    }
+
+    // на устройстве тест помнит поле, куда печатал: без сброса второй ввод молча теряется
+    Future<void> type(Finder field, String text) async {
+      tester.binding.focusedEditable = null;
+      await tester.tap(field);
+      await wait(1);
+      tester.binding.focusedEditable = null;
+      await tester.enterText(field, text);
     }
 
     Future<void> home() async {
@@ -105,11 +119,11 @@ void main() {
         await wait();
         await tester.tap(find.byKey(const ValueKey('settings-sign-in')));
         await wait();
-        await tester.enterText(find.byKey(const ValueKey('sync-email')), _email);
+        await type(find.byKey(const ValueKey('sync-email')), _email);
         await wait(1);
         await tester.tap(find.byKey(const ValueKey('sync-get-code')));
         await wait(3);
-        await tester.enterText(find.byKey(const ValueKey('sync-code')), _code);
+        await type(find.byKey(const ValueKey('sync-code')), _code);
         await wait(1);
         await tester.tap(find.byKey(const ValueKey('sync-sign-in')));
         await wait(4);
@@ -125,8 +139,14 @@ void main() {
         await wait(3);
       });
 
+      // без входа нет заметок — дальше снимать нечего
+      if (lines.last.startsWith('FAIL')) return;
+
+      // заметка с напоминанием: по её названию прогон узнаёт уведомление
+      var reminded = '';
       await step('место', () async {
         say('2 · Location “While Using”: asked when you tap “Remind me here” on a note');
+        reminded = tester.widget<NoteCard>(find.byType(NoteCard).first).item.title;
         await tester.tap(find.byType(NoteCard).first);
         await wait();
         await tester.tap(find.byTooltip(l.itemRemind).first);
@@ -147,7 +167,7 @@ void main() {
       await step('у места при закрытом приложении', () async {
         say('5 · App closed. You leave and come back — the reminder arrives at the place');
         await wait(2);
-        if (!await ask('away')) throw StateError('прогон не вернул приложение');
+        if (!await ask('away', text: reminded)) throw StateError('прогон не вернул приложение');
         say('6 · Tapping the reminder opens the note');
         await wait(4);
       });
