@@ -75,6 +75,20 @@ class VaultReader {
   /// место, пока сверка его не читает.
   Future<T> exclusively<T>(Future<T> Function() work) => _exclusively(work);
 
+  /// У заметки, чей файл лежит по [path], есть правка в базе, ещё не записанная в файл.
+  /// Синхронизация не кладёт пришедшую версию поверх: сверка увидела бы правку с двух
+  /// сторон и завела копию «(Stowa)».
+  Future<bool> hasUnsavedEdit(String path) async {
+    final row = await _db
+        .customSelect(
+          "SELECT 1 FROM vault_files f JOIN vault_queue q ON q.target = 'item:' || f.item_id WHERE f.path = ? LIMIT 1",
+          variables: [Variable.withString(path)],
+          readsFrom: {_db.vaultFiles, _db.vaultQueue},
+        )
+        .getSingleOrNull();
+    return row != null;
+  }
+
   /// Сверка одна на всю базу: окно, «Поделиться» и фоновая задача держат свою очередь,
   /// а читают одни файлы. Две сверки разом читали новый файл без id обе и заводили
   /// заметку и папку дважды. Метка `reading` в базе — аренда: оборвался проход —

@@ -83,4 +83,28 @@ void main() {
     expect(file.readAsStringSync(), contains('правка модели'));
     expect(await titles(), ['Приложение Kadr']);
   });
+
+  // жалоба хозяина 04.12.2026: «при включённом ИИ правка заметки создаёт её копию». Человек
+  // правит заметку, модель тем временем кладёт её в папку; писатель и сверка идут вперемешку,
+  // как у окна, «Поделиться» и фоновой задачи
+  test('правка и переезд в папку от ИИ разом, писатель и сверка вперемешку — заметка одна', () async {
+    final second = VaultWriter(db, root: root, clock: () => now);
+    addTearDown(second.dispose);
+    await db.into(db.folders).insert(FoldersCompanion.insert(id: 'f', name: 'Работа', icon: 'work', shape: 'pill'));
+    for (var step = 0; step < 12; step++) {
+      final body = 'Приложение Kadr.\nСделать адаптив, шаг $step';
+      final edits = [
+        (db.update(db.items)..where((t) => t.id.equals('a'))).write(ItemsCompanion(body: Value(body), updatedAt: Value(now.add(Duration(seconds: step))))),
+        if (step == 3) (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(folderId: Value('f'), sortedBy: Value(SortedBy.ai))),
+        if (step == 7) (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(title: Value('Kadr: адаптив'), titleAuto: Value(true))),
+      ];
+      await Future.wait([...edits, writer.drain(), second.drain(), reader.reconcile(), reader.reconcile()]);
+    }
+    await writer.drain();
+    await reader.reconcile();
+    final alive = await (db.select(db.items)..where((t) => t.deletedAt.isNull())).get();
+    expect([for (final item in alive) '${item.title} ${item.folderId}'], hasLength(1));
+    final files = root.listSync(recursive: true).whereType<File>().map((file) => p.relative(file.path, from: root.path)).where((path) => path.endsWith('.md') && !path.startsWith('.'));
+    expect(files, hasLength(1), reason: '$files');
+  });
 }

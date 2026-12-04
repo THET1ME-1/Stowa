@@ -390,6 +390,43 @@ void main() {
     });
   });
 
+  // ревью безопасности 04.12.2026: заголовок ревизии и части приходят с сервера, а сервер
+  // мог быть взломан или ключ хранилища — угнан
+  group('подделанная ревизия', () {
+    Future<void> forge(String path, List<int> plain, {String? file, List<int>? actual}) async {
+      final box = await key.sealChunk(actual ?? plain);
+      final blob = sha256Hex(box);
+      await remote.putBlob(blob, box);
+      final meta = FileMeta(path: path, mtime: _clock(), size: plain.length, hash: sha256Hex(plain));
+      await remote.commit(file ?? key.fileId(path), baseRev: 0, meta: await key.sealMeta(meta), blobs: [blob], size: plain.length);
+    }
+
+    test('путь мимо хранилища не пишется', () async {
+      final b = Device(remote, key);
+      await forge('../../evil.md', 'взлом\n'.codeUnits);
+      await forge('Папка/../../evil2.md', 'взлом\n'.codeUnits);
+      await forge('/etc/evil3.md', 'взлом\n'.codeUnits);
+      await b.sync();
+      expect(b.vault.files, isEmpty);
+    });
+
+    test('путь не того номера файла не пишется', () async {
+      final b = Device(remote, key);
+      await forge('Чужое.md', 'подмена\n'.codeUnits, file: key.fileId('Своё.md'));
+      await b.sync();
+      expect(b.vault.files, isEmpty);
+    });
+
+    test('части другого файла не ложатся: собранное сверяется с заголовком', () async {
+      final b = Device(remote, key);
+      await forge('Список.md', 'молоко\n'.codeUnits, actual: 'секрет из другой заметки\n'.codeUnits);
+      await forge('Фото.jpg', List.filled(40, 1), actual: List.filled(40, 2));
+      final report = await b.sync();
+      expect(b.vault.files, isEmpty);
+      expect(report.waiting, 2);
+    });
+  });
+
   for (var seed = 1; seed <= 25; seed++) {
     test('симуляция $seed: три телефона, правки, удаления, обрывы и падения', () => _simulate(seed), tags: 'heavy');
   }

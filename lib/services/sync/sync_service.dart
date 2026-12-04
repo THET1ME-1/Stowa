@@ -407,8 +407,11 @@ class SyncService {
       key: VaultKey(account.key),
       loser: (path, text) => unawaited(_keepLoser(path, text)),
       exclusive: _reader.exclusively,
+      unsaved: _reader.hasUnsavedEdit,
+      afterPull: _importPulled,
       onProgress: track,
     );
+    _imported.clear();
     final report = await engine.sync();
     var inactive = status.value.inactive;
     if (report.error == SyncError.network) {
@@ -450,7 +453,21 @@ class SyncService {
     } else {
       _retries = 0;
     }
-    return report.received;
+    // пришедшее и уже занесённое в базу сразу после приёма сверке второй раз не нужно
+    return [for (final path in report.received) if (!_imported.contains(path)) path];
+  }
+
+  /// Пути, которые этот проход уже занёс в базу сразу после приёма.
+  final _imported = <String>{};
+
+  /// Приём кончился, отправка ещё впереди: пришедшее — в базу сейчас, как это делает
+  /// проход хранилища после синхронизации. Отправка по сети идёт секунды и минуты, и
+  /// правка человека за это время иначе ложилась бы в базу поверх старой версии файла.
+  Future<void> _importPulled(List<String> received) async {
+    await _reader.restoreSynced(received, meta: true);
+    await _reader.reconcile();
+    await _reader.restoreSynced(received, meta: false);
+    _imported.addAll(received);
   }
 
   static bool _visible(String path) => !path.split('/').any((part) => part.startsWith('.'));

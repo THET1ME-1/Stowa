@@ -20,8 +20,22 @@ import 'fakes.dart';
 /// Телефон: своя база, своя папка хранилища, общий сервер и ключ.
 class Phone {
   Phone(FakeRemote remote, VaultKey key) {
-    final reader = VaultReader(db, root: root, clock: DateTime.now);
-    engine = SyncEngine(vault: DiskSyncFiles(root), remote: remote, state: DbSyncState(db), key: key, exclusive: reader.exclusively, onProgress: steps.add);
+    reader = VaultReader(db, root: root, clock: DateTime.now);
+    // как в SyncService: незаписанная правка не затирается, пришедшее — в базу до отправки
+    engine = SyncEngine(
+      vault: DiskSyncFiles(root),
+      remote: remote,
+      state: DbSyncState(db),
+      key: key,
+      exclusive: reader.exclusively,
+      unsaved: reader.hasUnsavedEdit,
+      afterPull: (received) async {
+        await reader.restoreSynced(received, meta: true);
+        await reader.reconcile();
+        await reader.restoreSynced(received, meta: false);
+      },
+      onProgress: steps.add,
+    );
     vault = VaultSync(
       reader: reader,
       writer: VaultWriter(db, root: root, clock: DateTime.now),
@@ -35,6 +49,7 @@ class Phone {
 
   final db = AppDatabase.memory();
   final root = Directory.systemTemp.createTempSync('stowa_sync_phone');
+  late final VaultReader reader;
   late final SyncEngine engine;
   late final VaultSync vault;
   SyncReport? last;
@@ -103,6 +118,99 @@ void main() {
     await a.vault.run();
     expect((await a.byTitle('Идеи'))!.body, contains('правка со второго'));
     expect(File(p.join(a.root.path, 'Идеи.md')).readAsStringSync(), contains('правка со второго'));
+  });
+
+  // жалоба хозяина 04.12.2026: «при включённом ИИ правка заметки создаёт её копию»
+  for (final (name, change) in [
+    ('ИИ переложил заметку в папку', (Phone phone, String id) async {
+      final now = DateTime.now();
+      await phone.db.into(phone.db.folders).insert(FoldersCompanion.insert(id: 'f1', name: 'Покупки', icon: 'shopping_cart', shape: 'pill'));
+      await (phone.db.update(phone.db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(folderId: const Value('f1'), sortedBy: const Value(SortedBy.ai), updatedAt: Value(now)));
+    }),
+    ('правка первой строки сменила заголовок', (Phone phone, String id) async {
+      await (phone.db.update(phone.db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(title: const Value('Купить молоко и хлеб'), body: const Value('Купить молоко и хлеб\nпо дороге'), updatedAt: Value(DateTime.now())));
+    }),
+  ]) {
+    test('$name на одном телефоне — на другом та же одна заметка, без копии', () async {
+      final now = DateTime.now();
+      await a.db.into(a.db.items).insert(ItemsCompanion.insert(id: 'n1', kind: ItemKind.note, title: 'Купить молоко', body: const Value('Купить молоко\nпо дороге'), createdAt: now, updatedAt: now));
+      await a.vault.run();
+      await b.vault.run();
+      await change(a, 'n1');
+      await a.vault.run();
+      // на втором телефоне приём идёт фоновой задачей, а окно в это время сверяет папку
+      final receiving = b.engine.sync();
+      var done = false;
+      receiving.whenComplete(() => done = true).ignore();
+      while (!done) {
+        await b.reader.reconcile();
+      }
+      await receiving;
+      for (var round = 0; round < 3; round++) {
+        await a.vault.run();
+        await b.vault.run();
+      }
+      for (final phone in [a, b]) {
+        final alive = await (phone.db.select(phone.db.items)..where((t) => t.deletedAt.isNull())).get();
+        expect([for (final item in alive) '${item.id} ${item.title} ${item.folderId}'], hasLength(1), reason: phone == a ? 'первый' : 'второй');
+        final files = Directory(phone.root.path).listSync(recursive: true).whereType<File>().map((file) => p.relative(file.path, from: phone.root.path)).where((path) => path.endsWith('.md') && !path.startsWith('.'));
+        expect(files, hasLength(1), reason: '${phone == a ? 'первый' : 'второй'}: $files');
+      }
+    });
+  }
+
+  // путь копий, найденный 04.12.2026: переезд файла на одном телефоне и правка той же заметки
+  // на другом — запоздалая ревизия старого пути ложилась рядом, сверка заводила вторую заметку
+  for (final first in ['правка', 'переезд']) {
+    test('ИИ переложил заметку на одном телефоне, на другом её правили ($first уходит первой) — заметка одна', () async {
+      final now = DateTime.now();
+      await a.db.into(a.db.folders).insert(FoldersCompanion.insert(id: 'f1', name: 'Покупки', icon: 'shopping_cart', shape: 'pill'));
+      await a.db.into(a.db.items).insert(ItemsCompanion.insert(id: 'n1', kind: ItemKind.note, title: 'Купить молоко', body: const Value('Купить молоко\nпо дороге'), createdAt: now, updatedAt: now));
+      for (var round = 0; round < 2; round++) {
+        await a.vault.run();
+        await b.vault.run();
+      }
+      await (b.db.update(b.db.items)..where((t) => t.id.equals('n1'))).write(ItemsCompanion(body: const Value('Купить молоко\nпо дороге\nи хлеб'), updatedAt: Value(DateTime.now())));
+      await (a.db.update(a.db.items)..where((t) => t.id.equals('n1'))).write(const ItemsCompanion(folderId: Value('f1'), sortedBy: Value(SortedBy.ai), sortState: Value(SortState.sorted)));
+      for (final phone in first == 'правка' ? [b, a] : [a, b]) {
+        await phone.vault.run();
+      }
+      for (var round = 0; round < 4; round++) {
+        await a.vault.run();
+        await b.vault.run();
+      }
+      for (final phone in [a, b]) {
+        final who = phone == a ? 'первый' : 'второй';
+        final alive = await (phone.db.select(phone.db.items)..where((t) => t.deletedAt.isNull())).get();
+        expect([for (final item in alive) '${item.id} ${item.folderId}'], ['n1 f1'], reason: who);
+        expect(alive.single.body, contains('и хлеб'), reason: who);
+        final files = Directory(phone.root.path).listSync(recursive: true).whereType<File>().map((file) => p.relative(file.path, from: phone.root.path)).where((path) => path.endsWith('.md') && !path.startsWith('.'));
+        expect(files, ['Покупки/Купить молоко.md'], reason: who);
+      }
+    });
+  }
+
+  test('правка легла в базу, пока проход нёс ту же заметку, — копии «(Stowa)» нет, правка цела', () async {
+    final now = DateTime.now();
+    await a.db.into(a.db.items).insert(ItemsCompanion.insert(id: 'n1', kind: ItemKind.note, title: 'Купить молоко', body: const Value('Купить молоко\nпо дороге'), createdAt: now, updatedAt: now));
+    await a.vault.run();
+    await b.vault.run();
+    await a.db.into(a.db.tags).insert(TagsCompanion.insert(id: 't1', name: 'покупки', createdAt: now));
+    await a.db.into(a.db.itemTags).insert(ItemTagsCompanion.insert(itemId: 'n1', tagId: 't1', source: TagSource.ai));
+    await a.vault.run();
+    expect((await b.engine.sync()).received, isNotEmpty);
+    await (b.db.update(b.db.items)..where((t) => t.id.equals('n1'))).write(ItemsCompanion(body: const Value('Купить молоко\nпо дороге\nи хлеб'), updatedAt: Value(DateTime.now())));
+    for (var round = 0; round < 4; round++) {
+      await b.vault.run();
+      await a.vault.run();
+    }
+    for (final phone in [a, b]) {
+      final who = phone == a ? 'первый' : 'второй';
+      final alive = await (phone.db.select(phone.db.items)..where((t) => t.deletedAt.isNull())).get();
+      expect(alive, hasLength(1), reason: who);
+      expect(alive.single.body, contains('и хлеб'), reason: who);
+      expect(await (phone.db.select(phone.db.tags)..where((t) => t.name.equals('конфликт'))).get(), isEmpty, reason: who);
+    }
   });
 
   test('два телефона: метки и заметка из Obsidian доезжают до баз, потом телефоны затихают', () async {

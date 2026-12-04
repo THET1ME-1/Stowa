@@ -74,8 +74,20 @@ class SyncEngine {
     this.chunk = syncChunk,
     this.parallel = 6,
     this.onProgress,
+    this.unsaved,
+    this.afterPull,
     Future<T> Function<T>(Future<T> Function() work)? exclusive,
   }) : exclusive = exclusive ?? _direct;
+
+  /// У заметки по этому пути есть правка, ещё не записанная в файл (человек печатает).
+  /// Пришедшую версию поверх неё не кладём: следующий проход склеит её с записанной
+  /// правкой по трём версиям, а не оставит сверке «правка снаружи и правка в базе» —
+  /// та заводила копию «(Stowa)».
+  final Future<bool> Function(String path)? unsaved;
+
+  /// Приём кончился, отправка ещё нет: пришедшее заносится в базу сразу, а не после
+  /// отправки по сети — правка человека за эти секунды иначе разошлась бы с файлом.
+  final Future<void> Function(List<String> received)? afterPull;
 
   /// Ход приёма и отправки для экрана: зовётся на каждый файл и каждую часть.
   final void Function(SyncProgress progress)? onProgress;
@@ -206,9 +218,12 @@ class SyncEngine {
       report.error = SyncError.vaultUnreadable;
       return report;
     }
+    _byNoteId = null;
+    _keptDeleted.clear();
     try {
       // сперва забрать, потом отправить; сервер отказал по ревизии — забрать и повторить
       for (var round = 0; round < 3; round++) {
+        final before = report.received.length;
         await _pull(local, report);
         // ревизию, которую курсор уже прошёл, спрашиваем у сервера по одному файлу
         _expect(SyncStage.receive, files: _conflicts.length);
@@ -221,6 +236,8 @@ class SyncEngine {
           _conflicts.remove(file);
           _settled(file, current?.size ?? 0);
         }
+        final pulled = report.received.sublist(before);
+        if (pulled.isNotEmpty) await afterPull?.call(pulled);
         if (!await _push(local, report)) break;
       }
     } on _MassDelete {
@@ -286,6 +303,8 @@ class SyncEngine {
           await _apply(current, local, report);
         }
         await state.setPending(file, false);
+      } on _Unsaved {
+        // ждёт записи правки — это не сбой сети
       } on Object {
         report.waiting++;
       }
@@ -295,16 +314,24 @@ class SyncEngine {
       // в странице каждый файл один раз: файлы приходят параллельно. Застрял в бакете
       // (Hetzner отдаёт отдельные объекты по две минуты) — файл откладывается, курсор
       // идёт дальше: иначе один файл держал бы все остальные
-      await _each(page.changes, (change) async {
+      Future<void> one(RemoteChange change) async {
         try {
           await _apply(change, local, report);
           if (waiting.contains(change.file)) await state.setPending(change.file, false);
+        } on _Unsaved {
+          // ждёт записи правки: следующий проход дочитает, ошибкой сети это не считается
+          await state.setPending(change.file, true);
         } on Object {
           await state.setPending(change.file, true);
           report.waiting++;
         }
         if (counted.contains(change.file)) _settled(change.file, change.size);
-      });
+      }
+
+      // удаления — раньше остального: переезд заметки (надгробие старого пути и новый файл)
+      // ложится в один порядок, и второй файл с тем же id не встречает живой первый
+      await _each([for (final change in page.changes) if (change.deleted) change], one);
+      await _each([for (final change in page.changes) if (!change.deleted) change], one);
       await state.setCursor(page.cursor);
     }
   }
@@ -313,6 +340,9 @@ class SyncEngine {
     final known = _known[change.file];
     if (known != null && change.rev <= known.rev) return;
     final meta = await key.openMeta(change.meta);
+    // путь из заголовка — только внутри хранилища и ровно тот, чей это номер: иначе
+    // поддельная ревизия (чужой ключ, взломанный сервер) писала бы файлы мимо папки
+    if (!safeVaultPath(meta.path) || key.fileId(meta.path) != change.file) return;
     // свежий взгляд на диск, а не снимок начала прохода: проход идёт минуты, а писатель
     // за это время мог положить правку
     final mine = await vault.stat(local[change.file]?.path ?? meta.path);
@@ -329,11 +359,25 @@ class SyncEngine {
       // надгробие: ревизия удаления. Правка здесь уйдёт поверх него, новый файл с тем же
       // именем — тоже, а не упрётся в отказ по ревизии
       await _put(SyncedFile(file: change.file, path: mine?.path ?? meta.path, rev: change.rev, hash: '', size: -1, mtime: -1));
-      await state.setShadow(change.file, null);
+      // правленый файл остался: его общая версия нужна, если удаление — это переезд и
+      // правка поедет за заметкой в новый файл
+      if (mine == null || !mineChanged) {
+        await state.setShadow(change.file, null);
+      } else if (_isNote(mine.path)) {
+        _keptDeleted.add(mine.path);
+      }
       return;
     }
 
     final path = mine?.path ?? meta.path;
+    // у заметки есть незаписанная правка — не кладём поверх, склеим в следующий проход
+    if (mine != null && _isNote(path) && await (unsaved?.call(path) ?? Future.value(false))) throw const _Unsaved();
+    // заметка с этим id уже живёт здесь под другим путём: это переезд, а не новая заметка
+    // Спрашиваем только там, где двойник возможен: путь нам знаком (мы его переложили), у
+    // ревизии есть `prev` (переезд там) или здесь остался правленый файл с удалённого пути.
+    // Новые заметки с другого телефона так не качаются дважды
+    final twinPossible = known != null || meta.prev != null || _keptDeleted.isNotEmpty;
+    if (mine == null && _isNote(path) && twinPossible && await _foldIntoTwin(change, meta, path, local, report)) return;
     if (!mineChanged) {
       // здесь не правили или файл удалён здесь: правка оттуда побеждает удаление
       await _download(change, meta, path, mine, local, report);
@@ -344,7 +388,7 @@ class SyncEngine {
       return;
     }
     if (_isNote(path) || _isMetaJson(path)) {
-      final theirs = utf8.decode(await _fetch(change, path), allowMalformed: true);
+      final theirs = utf8.decode(await _fetch(change, path, meta), allowMalformed: true);
       final ours = utf8.decode(await vault.read(path, 0, mine.size), allowMalformed: true);
       final base = await state.shadow(change.file) ?? '';
       final oursNewer = mine.mtime > meta.mtime;
@@ -375,22 +419,109 @@ class SyncEngine {
     }
   }
 
-  Future<List<int>> _fetch(RemoteChange change, String path) async {
+  Future<List<int>> _fetch(RemoteChange change, String path, FileMeta meta) async {
     final out = <int>[];
     for (final blob in change.blobs) {
       final plain = await key.openChunk(await remote.getBlob(blob));
       out.addAll(plain);
       _part(change.file, plain.length, path: path);
     }
+    _checkWhole(out.length, hash.sha256.convert(out).toString(), meta);
     return out;
+  }
+
+  /// Собранный файл — ровно тот, что в заголовке: сервер не подсунет части другого файла.
+  static void _checkWhole(int size, String contentHash, FileMeta meta) {
+    if (size != meta.size || contentHash != meta.hash) throw const _Corrupt();
+  }
+
+  /// id заметки → её файл здесь, на время прохода; собирается при первом вопросе.
+  Map<String, LocalFile>? _byNoteId;
+
+  /// Заметки этого прохода, удалённые там и оставленные здесь из-за своей правки: если
+  /// удаление — переезд, правка поедет в новый файл.
+  final _keptDeleted = <String>{};
+
+  Future<Map<String, LocalFile>> _noteIds(Map<String, LocalFile> local) async {
+    final known = _byNoteId;
+    if (known != null) return known;
+    final found = <String, LocalFile>{};
+    for (final file in local.values) {
+      if (!_isNote(file.path)) continue;
+      final id = noteIdIn(utf8.decode(await vault.read(file.path, 0, min(1024, file.size)), allowMalformed: true));
+      if (id != null) found[id] = file;
+    }
+    return _byNoteId = found;
+  }
+
+  /// Пришла заметка на путь, где у нас файла нет, а её id живёт здесь в другом файле:
+  /// это переезд, а не новая заметка. Второй файл с тем же id сверка завела бы копией.
+  /// Тексты склеиваются по трём версиям; файл остаётся на одном пути — пришедшем, если
+  /// это их переезд (у ревизии `prev` — наш путь, или наш путь там уже удалён), иначе на
+  /// нашем: это мы переложили заметку, а пришла правка её прежнего пути. false — двойника нет.
+  Future<bool> _foldIntoTwin(RemoteChange change, FileMeta meta, String path, Map<String, LocalFile> local, SyncReport report) async {
+    final theirs = utf8.decode(await _fetch(change, path, meta), allowMalformed: true);
+    final id = noteIdIn(theirs.substring(0, min(1024, theirs.length)));
+    if (id == null) return false;
+    final twin = (await _noteIds(local))[id];
+    if (twin == null || twin.path == path) return false;
+    final mine = await vault.stat(twin.path);
+    if (mine == null) return false;
+    final twinFile = key.fileId(twin.path);
+    final theirsMoved = meta.prev == twinFile || (_known[twinFile]?.hash.isEmpty ?? false);
+    final ours = utf8.decode(await vault.read(mine.path, 0, mine.size), allowMalformed: true);
+    final base = await state.shadow(change.file) ?? await state.shadow(twinFile) ?? '';
+    final result = mergeText(base, ours, theirs, oursNewer: mine.mtime > meta.mtime);
+    if (result.loser != null) loser?.call(theirsMoved ? path : mine.path, result.loser!);
+    final text = result.text;
+
+    if (theirsMoved) {
+      // заметка переехала туда: склейка ложится на новый путь, наш файл уходит — под одной
+      // арендой, чтобы сверка не застала оба
+      final staged = await vault.stage(path, Stream.value(utf8.encode(text)));
+      final done = await exclusive(() async {
+        if (!await vault.place(staged, path)) return false;
+        return vault.delete(mine.path, expect: mine);
+      });
+      if (!done) throw const _Moved();
+      local.remove(twinFile);
+      report.received
+        ..add(path)
+        ..add(mine.path);
+      await _remember(change.file, path, change.rev, meta.hash, local, differs: text != theirs);
+      _byNoteId?[id] = local[change.file]!;
+    } else {
+      // мы переложили заметку, пришла правка её прежнего пути: правка едет в наш файл, а
+      // прежний путь запоминается этой ревизией — надгробие уйдёт поверх неё
+      if (text != ours) {
+        final staged = await vault.stage(mine.path, Stream.value(utf8.encode(text)));
+        if (!await exclusive(() => vault.place(staged, mine.path, expect: mine))) throw const _Moved();
+        report.received.add(mine.path);
+        final now = await vault.stat(mine.path);
+        if (now != null) {
+          local[twinFile] = now;
+          _byNoteId?[id] = now;
+        }
+      }
+      await _put(SyncedFile(file: change.file, path: path, rev: change.rev, hash: meta.hash, size: -1, mtime: -1));
+    }
+    await state.setShadow(change.file, theirs.length <= _shadowLimit ? theirs : null);
+    report.merged++;
+    return true;
   }
 
   /// Скачать ревизию и поставить на место [path], если там всё ещё [mine].
   Future<void> _download(RemoteChange change, FileMeta meta, String path, LocalFile? mine, Map<String, LocalFile> local, SyncReport report) async {
-    // части скачиваются и открываются по одной: весь файл в памяти не держим
+    // части скачиваются и открываются по одной: весь файл в памяти не держим; отпечаток
+    // собранного считается на ходу и сверяется с заголовком до того, как файл встанет
+    final whole = _Digest();
+    final sink = hash.sha256.startChunkedConversion(whole);
+    var size = 0;
     Stream<List<int>> parts() async* {
       for (final blob in change.blobs) {
         final plain = await key.openChunk(await remote.getBlob(blob));
+        sink.add(plain);
+        size += plain.length;
         _part(change.file, plain.length, path: path);
         yield plain;
       }
@@ -398,6 +529,14 @@ class SyncEngine {
 
     // качаем без аренды, ставим на место под арендой: сверка ждёт одно переименование
     final staged = await vault.stage(path, parts());
+    sink.close();
+    try {
+      _checkWhole(size, whole.value.toString(), meta);
+    } on _Corrupt {
+      final temp = await vault.stat(staged);
+      if (temp != null) await vault.delete(staged, expect: temp);
+      rethrow;
+    }
     if (!await exclusive(() => vault.place(staged, path, expect: mine))) throw const _Moved();
     report.received.add(path);
     final written = await _remember(change.file, path, change.rev, meta.hash, local);
@@ -617,6 +756,26 @@ class _Moves {
 /// Файл поправили, пока качали: изменение откладывается, следующий проход склеит.
 class _Moved implements Exception {
   const _Moved();
+}
+
+/// Собранный файл не совпал с заголовком ревизии: не ложится, откладывается.
+class _Corrupt implements Exception {
+  const _Corrupt();
+}
+
+/// У заметки незаписанная правка: изменение ждёт следующего прохода.
+class _Unsaved implements Exception {
+  const _Unsaved();
+}
+
+/// Путь из заголовка ревизии безопасен для хранилища: относительный, без «..», без
+/// обратной косой и пустых частей.
+bool safeVaultPath(String path) {
+  if (path.isEmpty || path.startsWith('/') || path.contains('\\') || path.contains('\u0000')) return false;
+  for (final part in path.split('/')) {
+    if (part.isEmpty || part == '.' || part == '..') return false;
+  }
+  return true;
 }
 
 class _MassDelete implements Exception {
