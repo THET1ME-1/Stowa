@@ -31,3 +31,10 @@ android/app/profile/
 android/app/release/
 dist/
 __pycache__/
+
+# ключи подписи и собранные расширения — только в ~/keys (04.12.2026: extension.pem лежал в открытом репозитории)
+*.pem
+*.crx
+*.p8
+*.jks
+*.keystore
