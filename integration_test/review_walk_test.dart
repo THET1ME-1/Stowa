@@ -1,0 +1,205 @@
+// Ролик для проверяющего App Store: настоящее приложение в симуляторе iPhone проходит всё, для
+// чего просит разрешения, с подписью на кадре. Снимает прогон (.github/workflows/ios.yml, вход
+// video: true): `simctl io recordVideo` вокруг этого маршрута, системные окна разрешений нажимает
+// AXe по подписям — так в ролике видно, когда и зачем каждое окно появляется.
+//
+// Сборка: flutter build ios --simulator --debug --target=integration_test/review_walk_test.dart
+// Что прогон делает по просьбе маршрута (файл «<имя>.request» во временной папке):
+//   away — свернуть приложение, увести место за 2 км и вернуть: напоминание у места срабатывает
+//          при закрытом приложении, AXe нажимает уведомление, и приложение открывается снова.
+// Почта и код проверяющего приходят ключами запуска (STOWA_REVIEW_EMAIL, STOWA_REVIEW_CODE).
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:stowa/app.dart';
+import 'package:stowa/features/composer/line_dock.dart';
+import 'package:stowa/features/home/note_timeline.dart';
+import 'package:stowa/l10n/app_localizations.dart';
+import 'package:stowa/main.dart' as app;
+
+const _email = String.fromEnvironment('STOWA_REVIEW_EMAIL');
+const _code = String.fromEnvironment('STOWA_REVIEW_CODE');
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  testWidgets('ролик для проверки', (tester) async {
+    final folder = Directory('${Directory.systemTemp.path}/review')..createSync(recursive: true);
+    final lines = <String>[];
+    void finish() => File('${folder.path}/result.txt').writeAsStringSync([...lines, 'done', ''].join('\n'));
+
+    Future<void> wait([int seconds = 2]) async {
+      for (var frame = 0; frame < seconds * 4; frame++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    // подпись поверх приложения: верх экрана, тёмная плашка
+    final caption = ValueNotifier<String>('');
+    OverlayEntry? entry;
+    void say(String text) {
+      caption.value = text;
+      if (entry != null) return;
+      entry = OverlayEntry(
+        builder: (context) => Positioned(
+          top: MediaQuery.paddingOf(context).top + 6,
+          left: 12,
+          right: 12,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<String>(
+              valueListenable: caption,
+              builder: (context, text, _) => text.isEmpty
+                  ? const SizedBox.shrink()
+                  : DecoratedBox(
+                      decoration: BoxDecoration(color: const Color(0xE6101114), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFFD54F), width: 1.5)),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+                        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, height: 1.3, decoration: TextDecoration.none)),
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+      appNavigator.currentState!.overlay!.insert(entry!);
+    }
+
+    // просьба к прогону и ожидание, пока он её выполнит (файл исчезнет)
+    Future<bool> ask(String name, {int seconds = 180}) async {
+      final request = File('${folder.path}/$name.request')..writeAsStringSync('');
+      for (var tick = 0; tick < seconds * 4 && request.existsSync(); tick++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      return !request.existsSync();
+    }
+
+    Future<void> step(String name, Future<void> Function() body) async {
+      try {
+        await body();
+        lines.add('ok $name');
+      } catch (error) {
+        lines.add('FAIL $name: ${'$error'.split('\n').first}');
+      }
+      tester.takeException();
+    }
+
+    Future<void> home() async {
+      appNavigator.currentState?.popUntil((route) => route.isFirst);
+      await wait(1);
+    }
+
+    late L l;
+    try {
+      await app.main();
+      for (var tick = 0; tick < 240 && find.byType(LineDock).evaluate().isEmpty; tick++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      await wait();
+      l = L.of(tester.element(find.byType(LineDock).first));
+      // вход — до записи: ролик открытый, код проверяющего в кадр не попадает
+      await step('вход', () async {
+        await tester.tap(find.byTooltip(l.settingsTitle));
+        await wait();
+        await tester.tap(find.byKey(const ValueKey('settings-sign-in')));
+        await wait();
+        await tester.enterText(find.byKey(const ValueKey('sync-email')), _email);
+        await wait(1);
+        await tester.tap(find.byKey(const ValueKey('sync-get-code')));
+        await wait(3);
+        await tester.enterText(find.byKey(const ValueKey('sync-code')), _code);
+        await wait(1);
+        await tester.tap(find.byKey(const ValueKey('sync-sign-in')));
+        await wait(4);
+        await home();
+        if (!await ask('record', seconds: 60)) throw StateError('запись не началась');
+        say('Stowa — what each permission is for');
+        await wait(3);
+        say('1 · Signed in with the review account from the notes · Stowa Sync brings the demo notes');
+        for (var tick = 0; tick < 60 && find.byType(NoteCard).evaluate().isEmpty; tick++) {
+          await wait(1);
+        }
+        if (find.byType(NoteCard).evaluate().isEmpty) throw StateError('заметки не пришли');
+        await wait(3);
+      });
+
+      await step('место', () async {
+        say('2 · Location “While Using”: asked when you tap “Remind me here” on a note');
+        await tester.tap(find.byType(NoteCard).first);
+        await wait();
+        await tester.tap(find.byTooltip(l.itemRemind).first);
+        await wait();
+        await tester.tap(find.text(l.placeRemindHere));
+        await wait(5);
+        say('3 · Notifications: asked once the first reminder is set');
+        await wait(4);
+        say('4 · Location “Always”: Stowa explains first, then iOS asks — reminders fire with the app closed');
+        final allow = find.text(l.placesPermissionAllow);
+        for (var tick = 0; tick < 12 && allow.evaluate().isEmpty; tick++) {
+          await wait(1);
+        }
+        if (allow.evaluate().isNotEmpty) await tester.tap(allow.last);
+        await wait(6);
+      });
+
+      await step('у места при закрытом приложении', () async {
+        say('5 · App closed. You leave and come back — the reminder arrives at the place');
+        await wait(2);
+        if (!await ask('away')) throw StateError('прогон не вернул приложение');
+        say('6 · Tapping the reminder opens the note');
+        await wait(4);
+      });
+
+      await step('голос', () async {
+        await home();
+        say('7 · Microphone: asked when you record a voice note');
+        await tester.tap(find.byType(SendButton).last);
+        await wait(6);
+        await tester.tap(find.byType(SendButton).last);
+        await wait(3);
+      });
+
+      await step('фото', () async {
+        await home();
+        say('8 · Photos: the + tray shows recent photos to attach (asked on first open)');
+        await tester.tap(find.byTooltip(l.composerAttach).first);
+        await wait(7);
+        await tester.binding.handlePopRoute();
+        await wait(2);
+      });
+
+      await step('подписка', () async {
+        await home();
+        say('9 · Stowa Sync subscription: In-App Purchase, “Restore purchase”, terms and privacy');
+        await tester.tap(find.byTooltip(l.settingsTitle));
+        await wait();
+        final card = find.byKey(const ValueKey('settings-subscription'));
+        await tester.tap(card.evaluate().isNotEmpty ? card : find.byKey(const ValueKey('settings-subscribe')));
+        await wait(3);
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+        await wait(4);
+      });
+
+      await step('удаление аккаунта', () async {
+        await home();
+        say('10 · Delete account: Settings → account → Delete account (not confirmed here, to keep the review account)');
+        await tester.tap(find.byTooltip(l.settingsTitle));
+        await wait();
+        await tester.tap(find.byKey(const ValueKey('settings-account')));
+        await wait(2);
+        await tester.scrollUntilVisible(find.byKey(const ValueKey('account-delete')), 200, scrollable: find.byType(Scrollable).first);
+        await wait(4);
+      });
+
+      say('Face ID, camera, Share from Safari and widgets: see the review notes');
+      await wait(4);
+    } catch (error) {
+      lines.add('FAIL запуск: ${'$error'.split('\n').first}');
+    } finally {
+      entry?.remove();
+      finish();
+    }
+  });
+}
