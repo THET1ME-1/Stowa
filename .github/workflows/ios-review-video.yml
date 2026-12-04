@@ -30,7 +30,7 @@ jobs:
       - name: Подпись второй части
         run: |
           mkdir -p out/review
-          swift tool/store/caption_png.swift "9 · App closed. You leave and come back — the reminder arrives at the place. Tapping it opens the note" 416 3 assets/fonts/Onest.ttf out/review/caption9.png
+          swift tool/store/caption_png.swift "9 · App closed. You leave and come back — the reminder arrives at the place" 416 3 assets/fonts/Onest.ttf out/review/caption9.png
           sips -g pixelWidth -g pixelHeight out/review/caption9.png
 
       - uses: subosito/flutter-action@v2
@@ -205,50 +205,27 @@ jobs:
           xcrun simctl location "$DEVICE" set "$AWAY"
           sleep 20
           xcrun simctl location "$DEVICE" set "$HERE"
-          # ждём баннер с названием заметки и жмём в его середину (место берём из дерева экрана:
-          # прогон 47391442577 нажал по угаданной точке мимо, и баннер ушёл сам)
+          # ждём баннер с названием заметки (ищем в дереве экрана) и даём ему досветиться в кадре.
+          # Нажать его прогон не может: синтетическое касание AXe системный баннер не принимает ни
+          # мгновенным, ни с удержанием (прогоны 47396685725, 47401344785) — ролик кончается баннером
           ARRIVED=""
-          OPENED=""
           for second in $(seq 1 120); do
             POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || true)
             if [ -n "$TITLE" ] && [ -n "$POINT" ]; then
               ARRIVED=yes
               xcrun simctl io "$DEVICE" screenshot out/review/notification.png > /dev/null 2>&1 || true
-              # баннер в кадре пару секунд — проверяющий успевает его прочесть
-              sleep 2
-              POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || echo "$POINT")
-              echo "баннер: $POINT"
-              # мгновенное касание AXe баннер пропускает (прогон 47396685725: попало в середину, баннер
-              # ушёл сам, Stowa не открылась) — жмём как палец: опустить, подержать 0,15 с, отпустить
-              for attempt in 1 2; do
-                if [ "$attempt" = 1 ]; then
-                  axe touch -x "${POINT% *}" -y "${POINT#* }" --down --up --delay 0.15 --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
-                else
-                  axe tap -x "${POINT% *}" -y "${POINT#* }" --udid "$DEVICE" >> out/review/taps.log 2>&1 || true
-                fi
-                # открылась Stowa — на экране нет значков рабочего стола
-                for wait in $(seq 1 5); do
-                  sleep 1
-                  if ! axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then OPENED=yes; break; fi
-                done
-                [ -n "$OPENED" ] && break
-                POINT=$(axe describe-ui --udid "$DEVICE" 2>/dev/null | python3 -I tool/store/banner_point.py "$TITLE" || true)
-                [ -n "$POINT" ] || break
-              done
-              echo "касание: попытка $attempt"
               break
             fi
             sleep 1
           done
-          echo "напоминание пришло: ${ARRIVED:-нет}, заметка открылась: ${OPENED:-нет}"
-          sleep 6
+          echo "напоминание пришло: ${ARRIVED:-нет}"
+          sleep 8
           xcrun simctl io "$DEVICE" screenshot out/review/end.png > /dev/null 2>&1 || true
           stop_recording out/review/record2.pid
           kill "$PRESSER" 2>/dev/null || true
           rm -f "$DATA/tmp/review/hold.request"
           xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
           [ -n "$ARRIVED" ] || { echo "Напоминание у места не пришло"; exit 1; }
-          [ -n "$OPENED" ] || { echo "Касание напоминания не открыло Stowa"; exit 1; }
 
           # подпись второй части там же, где маршрут рисует свою: поля 12 точек, под строкой
           # состояния (62 точки у iPhone 17 Pro Max) плюс 6; масштаб — ширина кадра на 440 точек
