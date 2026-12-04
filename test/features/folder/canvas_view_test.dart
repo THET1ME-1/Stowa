@@ -550,6 +550,43 @@ void main() {
     expect(card.top, greaterThan(others.map((rect) => rect.top).reduce((a, b) => a < b ? a : b) + 40), reason: 'не в верхнем ряду');
   });
 
+  // iPad: desktop_drop там не работает, файлы приходят своим каналом `stowa/drop` (Swift,
+  // UIDropInteraction) — уже скопированными во временную папку приложения
+  testWidgets('iPad: файл из «Файлов», брошенный на холст папки, — заметка там, где отпустили, временный файл перенесён', (tester) async {
+    world.ios = true;
+    final drop = Directory('${world.files.path}/tmp/drop/abc')..createSync(recursive: true);
+    final file = File('${drop.path}/план кухни.txt')..writeAsStringSync('плитка 20×20');
+    await openCanvas(tester);
+    final before = (await world.db.select(world.db.items).get()).length;
+    const codec = StandardMethodCodec();
+    Future<void> send(String method, Object? arguments) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage('stowa/drop', codec.encodeMethodCall(MethodCall(method, arguments)), (_) {});
+    // палец с файлом над холстом — подсказка «Отпустите здесь»
+    await send('over', {'x': 200.0, 'y': 500.0});
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(const ValueKey('canvas-drop')), matching: find.byType(AnimatedOpacity)).first).opacity, 1);
+    await send('drop', {'paths': [file.path], 'x': 200.0, 'y': 500.0});
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+
+    final all = await world.db.select(world.db.items).get();
+    expect(all, hasLength(before + 1));
+    final added = all.firstWhere((item) => !['i0', 'i1', 'i2'].contains(item.id));
+    expect(added.folderId, 'ideas');
+    expect(tester.getRect(find.byKey(ValueKey(added.id))).contains(const Offset(200, 500)), isTrue);
+    // перенос, а не копия: файл временный и свой. Хранитель файлов работает в настоящем времени
+    for (var i = 0; i < 30 && (await world.db.select(world.db.attachments).get()).isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(await world.db.select(world.db.attachments).get(), hasLength(1));
+    expect(file.existsSync(), isFalse);
+    expect(find.byKey(const ValueKey('canvas-drop')), findsOneWidget);
+    expect(tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(const ValueKey('canvas-drop')), matching: find.byType(AnimatedOpacity)).first).opacity, 0);
+  });
+
   testWidgets('место брошенного файла не затирает расстановка новых карточек, когда места доходят до холста с опозданием', (tester) async {
     // так в браузере: заметка уже на холсте, а её место из базы ещё в пути. Холст считал
     // карточку неразложенной, ставил её справа от остальных и этой записью затирал место броска

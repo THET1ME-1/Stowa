@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/icons/icon_registry.dart';
+import '../core/fs/drop_source.dart';
 import '../core/fs/web_files.dart' show watchAutofill;
 import '../core/platform.dart' show aside, isAndroid, isDesktop, isIOS, isWeb;
 import '../l10n/app_language.dart';
@@ -1025,6 +1026,16 @@ final onComputerProvider = Provider((ref) => isDesktop);
 /// Сборка для iPhone и iPad (одна на оба). iPad узнаётся по размеру окна
 /// (`isTablet` в `workspace_shell.dart`). Тесты изображают Android и подменяют.
 final onAppleProvider = Provider((ref) => isIOS);
+
+/// Файлы, брошенные на окно iPad (`stowa/drop`). Вне Apple — нет: там бросок ловит
+/// `desktop_drop` (сайт, компьютер), а у телефона Android перетаскивания из других
+/// приложений на холст нет.
+final dropSourceProvider = Provider<DropSource?>((ref) {
+  if (!ref.watch(onAppleProvider)) return null;
+  final source = DropSource(folder: dropFolderIn(ref.watch(scratchRootProvider)))..start();
+  ref.onDispose(source.dispose);
+  return source;
+});
 
 /// Хранилищ может быть несколько, и между ними переключаются: Android, компьютер и браузер.
 /// На iPhone место одно — папка приложения в «Файлах».

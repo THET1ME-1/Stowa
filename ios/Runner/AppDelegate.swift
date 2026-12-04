@@ -38,6 +38,8 @@ let processingTaskId = "stowa-ai-queue"
     WidgetChannel.register(engineBridge.pluginRegistry)
     PlaceAlarms.register(engineBridge.pluginRegistry)
     WindowGuard.register(engineBridge.pluginRegistry)
+    // файлы, брошенные на окно iPad: холст их ставит карточками
+    DropChannel.register(engineBridge.pluginRegistry)
   }
 
   // MARK: уведомления, которые показывает сам Swift (напоминания у места)

@@ -12,7 +12,9 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import '../../core/clipboard/paste_router.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/platform.dart' show isAndroid, isIOS, isWeb;
-import '../../data/providers.dart' show canvasSnapProvider, settingsRepositoryProvider;
+import '../../core/fs/drop_source.dart';
+import '../../core/widgets/undo_snack.dart' show showNote;
+import '../../data/providers.dart' show canvasSnapProvider, dropSourceProvider, settingsRepositoryProvider;
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
@@ -536,25 +538,76 @@ Future<String?> askCanvasNote(BuildContext context) {
   );
 }
 
-/// Файлы из системы, брошенные мышью на холст: пока их несут — мягкая рамка с подсказкой,
+/// Файлы из системы, брошенные на холст: пока их несут — мягкая рамка с подсказкой,
 /// отпустили — [onFiles] с файлами (папки пропускаются) и точкой в координатах [child].
-class CanvasDropZone extends StatefulWidget {
+/// Сайт и компьютер ловят бросок `desktop_drop`, iPad — своим каналом (`dropSourceProvider`):
+/// бросок там один на окно, и зона берёт его, только если отпустили над ней.
+class CanvasDropZone extends ConsumerStatefulWidget {
   const CanvasDropZone({super.key, required this.onFiles, required this.child, this.enabled = true});
 
-  final void Function(List<DropItem> files, Offset at) onFiles;
+  final void Function(List<XFile> files, Offset at) onFiles;
   final Widget child;
   final bool enabled;
 
   @override
-  State<CanvasDropZone> createState() => _CanvasDropZoneState();
+  ConsumerState<CanvasDropZone> createState() => _CanvasDropZoneState();
 }
 
-class _CanvasDropZoneState extends State<CanvasDropZone> {
+class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
   bool _over = false;
+  DropSource? _source;
+  StreamSubscription<DroppedFiles>? _drops;
+  StreamSubscription<int>? _failed;
+
+  @override
+  void initState() {
+    super.initState();
+    _source = ref.read(dropSourceProvider);
+    if (_source case final source?) {
+      source.hovering.addListener(_hovering);
+      _drops = source.drops.listen(_dropped);
+      _failed = source.failed.listen(_notRead);
+    }
+  }
+
+  @override
+  void dispose() {
+    _source?.hovering.removeListener(_hovering);
+    _drops?.cancel();
+    _failed?.cancel();
+    super.dispose();
+  }
+
+  /// Точка окна над этой зоной — в её координатах; не над ней — null.
+  Offset? _local(Offset? global) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (global == null || box == null || !box.attached) return null;
+    final local = box.globalToLocal(global);
+    return (Offset.zero & box.size).contains(local) ? local : null;
+  }
+
+  void _hovering() {
+    final over = widget.enabled && _local(_source?.hovering.value) != null;
+    if (over != _over) setState(() => _over = over);
+  }
+
+  void _dropped(DroppedFiles drop) {
+    final at = _local(drop.at);
+    if (_over) setState(() => _over = false);
+    if (!widget.enabled || at == null) return;
+    widget.onFiles([for (final path in drop.paths) XFile(path)], at);
+  }
+
+  void _notRead(int count) {
+    if (!_over) return;
+    setState(() => _over = false);
+    showNote(ScaffoldMessenger.of(context), L.of(context).attachFailed);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final zone = _zone(context);
+    if (_source != null) return zone;
     return DropTarget(
       enable: widget.enabled,
       onDragEntered: (_) => setState(() => _over = true),
@@ -564,7 +617,13 @@ class _CanvasDropZoneState extends State<CanvasDropZone> {
         final files = [for (final file in details.files) if (file is! DropItemDirectory) file];
         if (files.isNotEmpty) widget.onFiles(files, details.localPosition);
       },
-      child: Stack(
+      child: zone,
+    );
+  }
+
+  Widget _zone(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Stack(
         children: [
           widget.child,
           Positioned.fill(
@@ -600,7 +659,6 @@ class _CanvasDropZoneState extends State<CanvasDropZone> {
             ),
           ),
         ],
-      ),
     );
   }
 }
