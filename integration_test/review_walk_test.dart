@@ -16,7 +16,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:stowa/app.dart';
 import 'package:stowa/features/composer/line_dock.dart';
 import 'package:stowa/features/home/note_timeline.dart';
-import 'package:stowa/features/subscription/paywall_screen.dart';
 import 'package:stowa/l10n/app_localizations.dart';
 import 'package:stowa/main.dart' as app;
 
@@ -226,20 +225,12 @@ void main() {
         await wait(2);
       });
 
-      await step('подписка', () async {
-        await home();
-        say('7 · Stowa Sync subscription: In-App Purchase, “Restore purchase”, terms and privacy');
-        await tapUntil(find.byTooltip(l.settingsTitle), find.byKey(const ValueKey('settings-account')));
-        final card = find.byKey(const ValueKey('settings-subscription'));
-        await tapUntil(card.evaluate().isNotEmpty ? card : find.byKey(const ValueKey('settings-subscribe')), find.byType(PaywallScreen));
-        await wait(1);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-        await wait(4);
-      });
+      // покупки в ролике нет: у учётки проверяющего подписка выдана, экран показал бы «Given by
+      // the Stowa team» без кнопок покупки — покупку проверяющий проверяет сам в песочнице (заметки)
 
       await step('удаление аккаунта', () async {
         await home();
-        say('8 · Delete account: Settings → account → Delete account (not confirmed here, to keep the review account)');
+        say('7 · Delete account: Settings → account → Delete account (not confirmed here, to keep the review account)');
         await tapUntil(find.byTooltip(l.settingsTitle), find.byKey(const ValueKey('settings-account')));
         await tapUntil(find.byKey(const ValueKey('settings-account')), find.byKey(const ValueKey('account-delete')));
         await tester.scrollUntilVisible(find.byKey(const ValueKey('account-delete')), 200, scrollable: find.byType(Scrollable).first);

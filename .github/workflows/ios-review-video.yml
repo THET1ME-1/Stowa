@@ -30,7 +30,7 @@ jobs:
       - name: Подпись второй части
         run: |
           mkdir -p out/review
-          swift tool/store/caption_png.swift "9 · App closed. You leave and come back — the reminder arrives at the place" 416 3 assets/fonts/Onest.ttf out/review/caption9.png
+          swift tool/store/caption_png.swift "8 · App closed. You leave and come back — the reminder arrives at the place" 416 3 assets/fonts/Onest.ttf out/review/caption9.png
           sips -g pixelWidth -g pixelHeight out/review/caption9.png
 
       - uses: subosito/flutter-action@v2
@@ -48,8 +48,10 @@ jobs:
           REVIEW_EMAIL: ${{ secrets.STOWA_REVIEW_EMAIL }}
           REVIEW_CODE: ${{ secrets.STOWA_REVIEW_CODE }}
         run: |
+          # касса App Store, как в сборке для проверки: без «Скоро» и без слова об оплате снаружи
           flutter build ios --simulator --debug --no-tree-shake-icons \
             --target=integration_test/review_walk_test.dart \
+            --dart-define=STOWA_STORE=appstore \
             --dart-define=STOWA_REVIEW_EMAIL="$REVIEW_EMAIL" \
             --dart-define=STOWA_REVIEW_CODE="$REVIEW_CODE"
 
@@ -227,11 +229,12 @@ jobs:
           xcrun simctl spawn "$DEVICE" log show --last 20m --style compact --predicate 'process == "Runner"' > out/review/system.log 2>&1 || true
           [ -n "$ARRIVED" ] || { echo "Напоминание у места не пришло"; exit 1; }
 
-          # подпись второй части там же, где маршрут рисует свою: поля 12 точек, под строкой
-          # состояния (62 точки у iPhone 17 Pro Max) плюс 6; масштаб — ширина кадра на 440 точек
+          # подпись второй части — посередине экрана, на пустых обоях: вверху она закрыла бы баннер
+          # напоминания (прогон 47405488825). Поля 12 точек, масштаб — ширина кадра на 440 точек
           WIDTH=$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 out/review/part2.mp4)
+          HEIGHT=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 out/review/part2.mp4)
           ffmpeg -v error -y -i out/review/part2.mp4 -i out/review/caption9.png \
-            -filter_complex "[1:v]scale=${WIDTH}*416/440:-1[c];[0:v][c]overlay=x=${WIDTH}*12/440:y=${WIDTH}*68/440" \
+            -filter_complex "[1:v]scale=${WIDTH}*416/440:-1[c];[0:v][c]overlay=x=${WIDTH}*12/440:y=${HEIGHT}/2" \
             -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part2-captioned.mp4
           ffmpeg -v error -y -i out/review/part1.mp4 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -r 30 out/review/part1-30.mp4
           printf "file 'part1-30.mp4'\nfile 'part2-captioned.mp4'\n" > out/review/parts.txt
