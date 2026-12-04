@@ -1739,43 +1739,93 @@ class _DeskBar extends StatelessWidget {
   final String? accentLabel;
   final VoidCallback? onAccent;
 
+  // пути папки оставляем хоть начало имени; значок действия — 36 точек
+  static const _crumbsMin = 96.0;
+  static const _icon = 36.0;
+  static const _accentText = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+
   @override
   Widget build(BuildContext context) {
     final crumb = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Tokens.muted);
+    final accent = accentLabel != null && onAccent != null;
+    // узкое окно (iPad, окно поделено пополам): сперва «Дописать» теряет подпись, потом
+    // значки справа налево переезжают в «Ещё» — последний значок. Высота строки постоянная,
+    // поэтому на кадрах клавиатуры ширина не меняется и строка не пересобирается
     return SizedBox(
       key: const ValueKey('desk-bar'),
       height: 44,
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                for (final (index, (id, name)) in path.indexed) ...[
-                  if (index > 0) Icon(symbolIcon('chevron_right'), size: 16, color: Tokens.muted),
-                  Flexible(child: _Crumb(label: name, style: crumb, onTap: () => onPath(id))),
-                ],
-              ],
-            ),
-          ),
-          for (final action in actions) _DeskIcon(action: action),
-          if (accentLabel != null && onAccent != null) ...[
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: onAccent,
-              icon: Icon(symbolIcon(accentIcon ?? 'add'), size: 18),
-              label: Text(accentLabel!),
-              style: FilledButton.styleFrom(
-                backgroundColor: Tokens.accent,
-                foregroundColor: Tokens.onAccent,
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scaler = MediaQuery.textScalerOf(context);
+          final label = !accent ? 0.0 : (TextPainter(text: TextSpan(text: accentLabel, style: _accentText), textDirection: Directionality.of(context), textScaler: scaler)..layout()).width + 14 * 2 + 18 + 8 + 8;
+          var withLabel = true;
+          var shown = actions;
+          double need() => _crumbsMin + shown.length * _icon + (!accent ? 0 : (withLabel ? label : _icon + 8));
+          if (need() > constraints.maxWidth) withLabel = false;
+          final hidden = <_DeskAction>[];
+          while (need() > constraints.maxWidth && shown.length > 1) {
+            hidden.insert(0, shown[shown.length - 2]);
+            shown = [...shown.sublist(0, shown.length - 2), shown.last];
+          }
+          final more = shown.last;
+          if (hidden.isNotEmpty) shown = [...shown.sublist(0, shown.length - 1), _DeskAction(icon: more.icon, tooltip: more.tooltip, onTap: () => _moreSheet(context, hidden, more))];
+          return Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    for (final (index, (id, name)) in path.indexed) ...[
+                      if (index > 0) Icon(symbolIcon('chevron_right'), size: 16, color: Tokens.muted),
+                      Flexible(child: _Crumb(label: name, style: crumb, onTap: () => onPath(id))),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ],
+              for (final action in shown) _DeskIcon(action: action),
+              if (accent) ...[
+                const SizedBox(width: 8),
+                if (withLabel)
+                  FilledButton.icon(
+                    onPressed: onAccent,
+                    icon: Icon(symbolIcon(accentIcon ?? 'add'), size: 18),
+                    label: Text(accentLabel!),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Tokens.accent,
+                      foregroundColor: Tokens.onAccent,
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      textStyle: _accentText,
+                    ),
+                  )
+                else
+                  Tooltip(
+                    message: accentLabel!,
+                    child: IconButton.filled(
+                      onPressed: onAccent,
+                      icon: Icon(symbolIcon(accentIcon ?? 'add'), size: 18),
+                      style: IconButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.onAccent, minimumSize: const Size.square(_icon), fixedSize: const Size.square(_icon), padding: EdgeInsets.zero),
+                    ),
+                  ),
+              ],
+            ],
+          );
+        },
       ),
     );
+  }
+
+  /// «Ещё» в узком окне: сперва спрятанные значки, последним — прежнее меню заметки.
+  Future<void> _moreSheet(BuildContext context, List<_DeskAction> hidden, _DeskAction more) async {
+    final l = L.of(context);
+    final picked = await showOptionsSheet<int>(
+      context,
+      options: [
+        for (final (index, action) in hidden.indexed) SheetChoice(value: index, title: action.tooltip, icon: action.icon),
+        SheetChoice(value: -1, title: l.itemAllActions, icon: more.icon),
+      ],
+    );
+    if (picked == null) return;
+    picked < 0 ? more.onTap() : hidden[picked].onTap();
   }
 }
 

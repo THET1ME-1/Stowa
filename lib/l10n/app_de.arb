@@ -1283,5 +1283,6 @@
   "aiConsentKeep": "Stowa erhält weder deinen Schlüssel noch deine Notizen: Anfragen gehen von diesem Gerät direkt an den Anbieter.",
   "aiConsentAllow": "Erlauben",
   "aiConsentLater": "Nicht jetzt",
-  "aiStateNeedsConsent": "Wartet auf Erlaubnis"
+  "aiStateNeedsConsent": "Wartet auf Erlaubnis",
+  "itemAllActions": "Alle Aktionen"
 }

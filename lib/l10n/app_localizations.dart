@@ -9490,6 +9490,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Waiting for permission'**
   String get aiStateNeedsConsent;
+
+  /// Последний пункт меню «Ещё» в узком окне: открывает полное меню заметки
+  ///
+  /// In en, this message translates to:
+  /// **'All actions'**
+  String get itemAllActions;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

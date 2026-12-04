@@ -1283,5 +1283,6 @@
   "aiConsentKeep": "Stowa nie dostaje ani klucza, ani notatek: zapytania idą z tego urządzenia prosto do dostawcy.",
   "aiConsentAllow": "Zezwól",
   "aiConsentLater": "Nie teraz",
-  "aiStateNeedsConsent": "Czeka na zgodę"
+  "aiStateNeedsConsent": "Czeka na zgodę",
+  "itemAllActions": "Wszystkie działania"
 }

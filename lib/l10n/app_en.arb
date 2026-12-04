@@ -6847,5 +6847,9 @@
   "aiStateNeedsConsent": "Waiting for permission",
   "@aiStateNeedsConsent": {
     "description": "Разбор с ключом, но поставщику ещё не разрешено"
+  },
+  "itemAllActions": "All actions",
+  "@itemAllActions": {
+    "description": "Последний пункт меню «Ещё» в узком окне: открывает полное меню заметки"
   }
 }

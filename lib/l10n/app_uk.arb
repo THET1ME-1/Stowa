@@ -1283,5 +1283,6 @@
   "aiConsentKeep": "Stowa не отримує ні ключа, ні нотаток: запити йдуть із цього пристрою просто до постачальника.",
   "aiConsentAllow": "Дозволити",
   "aiConsentLater": "Не зараз",
-  "aiStateNeedsConsent": "Чекає дозволу"
+  "aiStateNeedsConsent": "Чекає дозволу",
+  "itemAllActions": "Усі дії"
 }

@@ -5680,4 +5680,7 @@ class LPl extends L {
 
   @override
   String get aiStateNeedsConsent => 'Czeka na zgodę';
+
+  @override
+  String get itemAllActions => 'Wszystkie działania';
 }

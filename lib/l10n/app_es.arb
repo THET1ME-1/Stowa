@@ -1283,5 +1283,6 @@
   "aiConsentKeep": "Stowa no recibe ni tu clave ni tus notas: las solicitudes van desde este dispositivo directamente al proveedor.",
   "aiConsentAllow": "Permitir",
   "aiConsentLater": "Ahora no",
-  "aiStateNeedsConsent": "Esperando permiso"
+  "aiStateNeedsConsent": "Esperando permiso",
+  "itemAllActions": "Todas las acciones"
 }

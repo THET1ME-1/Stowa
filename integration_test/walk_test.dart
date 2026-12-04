@@ -6,8 +6,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:stowa/features/workspace/workspace_shell.dart';
 import 'package:stowa/main.dart' as app;
 
 import 'walk.dart';
@@ -52,14 +54,34 @@ void main() {
 
     try {
       await app.main();
-      // главная готова, когда на ней встала строка ввода
-      for (var tick = 0; tick < 240 && find.byType(TextField).evaluate().isEmpty; tick++) {
+      // главная готова, когда на ней встала строка ввода; в рабочем пространстве iPad — капсула строки
+      bool ready() => find.byType(TextField).evaluate().isNotEmpty || find.byKey(const ValueKey('capsule')).evaluate().isNotEmpty;
+      for (var tick = 0; tick < 240 && !ready(); tick++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
-      if (find.byType(TextField).evaluate().isEmpty) throw StateError('главная не открылась за минуту');
+      if (!ready()) throw StateError('главная не открылась за минуту');
       await wait();
 
-      final steps = await walkScreens(tester, shot: shot, wait: wait, device: true);
+      // iPad: рабочее пространство, в портрете и после поворота в пейзаже; iPhone — телефонный маршрут
+      final steps = <WalkStep>[];
+      if (find.byType(WorkspaceShell).evaluate().isNotEmpty) {
+        Future<void> rotate(String name, {required bool landscape}) async {
+          try {
+            await rotateTo(tester, landscape: landscape, wait: wait);
+            steps.add(WalkStep(name, null));
+          } catch (error) {
+            steps.add(WalkStep(name, '$error'));
+          }
+        }
+
+        await rotate('00-поворот-в-портрет', landscape: false);
+        steps.addAll(await walkWorkspace(tester, shot: shot, wait: wait, prefix: 'портрет', device: true));
+        await rotate('00-поворот-в-пейзаж', landscape: true);
+        steps.addAll(await walkWorkspace(tester, shot: shot, wait: wait, prefix: 'пейзаж', numberFrom: steps.length, fill: false, device: true));
+        await SystemChrome.setPreferredOrientations(const []);
+      } else {
+        steps.addAll(await walkScreens(tester, shot: shot, wait: wait, device: true));
+      }
       for (final step in steps) {
         final error = step.error ?? (missed.contains(step.name) ? 'снимок не сделан' : null);
         lines.add(error == null ? 'ok ${step.name}' : 'FAIL ${step.name}: ${error.split('\n').first}');

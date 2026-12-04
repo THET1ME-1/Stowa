@@ -1,9 +1,14 @@
 // Маршрут по главным экранам. Один на два места: тестовый стенд на ноутбуке
 // (test/walk_route_test.dart) и настоящее приложение в симуляторе iPhone (walk_test.dart).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
 import 'package:stowa/features/composer/attach_tray.dart';
+import 'package:stowa/features/composer/line_dock.dart';
+import 'package:stowa/features/workspace/workspace_docks.dart';
+import 'package:stowa/features/workspace/workspace_model.dart';
+import 'package:stowa/features/workspace/workspace_shell.dart';
 import 'package:stowa/features/home/note_timeline.dart';
 import 'package:stowa/features/settings/settings_blocks.dart';
 import 'package:stowa/l10n/app_localizations.dart';
@@ -163,4 +168,115 @@ Future<List<WalkStep>> walkScreens(
   });
   if (device) await step('напоминание', () => stow('Позвонить мастеру завтра в 10'));
   return steps;
+}
+
+/// Маршрут рабочего пространства (iPad, широкое окно): строка-капсула раскрывается
+/// касанием, заметки открываются вкладками, доки выезжают, окно делится. [prefix] — в
+/// имени снимков («портрет», «пейзаж»); [fill] — сперва закинуть заметки (второй проход
+/// после поворота идёт по тем же). Шаги не возвращаются на главную: раскладка копится,
+/// как у человека.
+Future<List<WalkStep>> walkWorkspace(
+  WidgetTester tester, {
+  required Future<void> Function(String name) shot,
+  required Future<void> Function() wait,
+  required String prefix,
+  int numberFrom = 1,
+  bool fill = true,
+  bool device = false,
+}) async {
+  final l = L.of(tester.element(find.byType(Scaffold).first));
+  final steps = <WalkStep>[];
+  final line = find.descendant(of: find.byType(LineDock), matching: find.byType(TextField));
+  WorkspaceController workspace() => WorkspaceScope.maybeOf(tester.element(find.byType(LineDock).first))!;
+
+  Future<void> step(String name, Future<void> Function() body) async {
+    final label = '${'${numberFrom + steps.length}'.padLeft(2, '0')}-$prefix-$name';
+    String? error;
+    try {
+      await body();
+      await wait();
+      error = tester.takeException()?.toString();
+    } catch (caught) {
+      error = '$caught';
+    }
+    await shot(label);
+    steps.add(WalkStep(label, error));
+  }
+
+  // капсула раскрывается в строку с полем; уже раскрытая — поле на месте
+  Future<void> openLine() async {
+    if (line.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('capsule')));
+      await wait();
+    }
+    if (line.evaluate().isEmpty) throw StateError('строка не раскрылась');
+  }
+
+  Future<void> stow(String text) async {
+    await openLine();
+    tester.binding.focusedEditable = null;
+    await tester.enterText(line, text);
+    await wait();
+    await tester.tap(find.text(l.actionStow).last);
+    await wait();
+  }
+
+  // док, которому нет места рядом с окнами, выезжает поверх по кнопке; стоящий в строку не трогаем
+  Future<void> showDock(Type dock, String tooltip) async {
+    if (find.byType(dock).hitTestable().evaluate().isNotEmpty) return;
+    await tester.tap(find.byTooltip(tooltip));
+    await wait();
+    if (find.byType(dock).hitTestable().evaluate().isEmpty) throw StateError('панель не выехала');
+  }
+
+  // выехавший поверх док убирает касание мимо
+  Future<void> hideDrawers() async {
+    final scrim = find.byKey(const ValueKey('drawer-scrim')).hitTestable();
+    if (scrim.evaluate().isNotEmpty) {
+      await tester.tapAt(tester.getRect(scrim).center);
+      await wait();
+    }
+  }
+
+  await step('главная', () async {});
+  if (fill) {
+    await step('закинул', () async {
+      await stow('Купить батарейки для пульта');
+      await stow('#еда Рецепт борща от бабушки');
+    });
+  }
+  await step('заметка-вкладкой', () async {
+    await tester.binding.handlePopRoute();
+    await wait();
+    await tester.tap(find.text('Купить батарейки для пульта').first);
+  });
+  await step('левая-панель', () => showDock(LeftDock, l.wsLeftDock));
+  await step('правая-панель', () async {
+    await hideDrawers();
+    await showDock(RightDock, l.wsRightDock);
+  });
+  await step('деление-окна', () async {
+    await hideDrawers();
+    final ws = workspace();
+    ws.update((layout) => layout.split(layout.focusedId, WsAxis.row));
+  });
+  await step('настройки-вкладкой', () => tester.tap(find.byTooltip(l.settingsTitle).first));
+  // касание капсулы поднимает настоящую клавиатуру: строка встаёт над ней, окна стоят
+  if (device) await step('клавиатура', openLine);
+  return steps;
+}
+
+/// Повернуть iPad и дождаться нового размера окна. Поворачивает само приложение: у simctl
+/// команды поворота нет. Не повернулось за 10 секунд — ошибка шага.
+Future<void> rotateTo(WidgetTester tester, {required bool landscape, required Future<void> Function() wait}) async {
+  await SystemChrome.setPreferredOrientations(landscape ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
+  for (var tick = 0; tick < 40; tick++) {
+    final size = tester.view.physicalSize;
+    if ((size.width > size.height) == landscape) {
+      await wait();
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 250));
+  }
+  throw StateError('окно не повернулось: ${tester.view.physicalSize}');
 }

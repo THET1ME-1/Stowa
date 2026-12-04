@@ -5669,4 +5669,7 @@ class LUk extends L {
 
   @override
   String get aiStateNeedsConsent => 'Чекає дозволу';
+
+  @override
+  String get itemAllActions => 'Усі дії';
 }

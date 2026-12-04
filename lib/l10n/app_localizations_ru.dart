@@ -5681,4 +5681,7 @@ class LRu extends L {
 
   @override
   String get aiStateNeedsConsent => 'Ждёт разрешения';
+
+  @override
+  String get itemAllActions => 'Все действия';
 }

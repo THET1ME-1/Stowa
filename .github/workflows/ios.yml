@@ -7,8 +7,16 @@ name: iPhone → собирается и запускается ли
 # Потом вторая сборка сама проходит главные экраны (integration_test/walk_test.dart),
 # а прогон снимает каждый: снимки и итог по шагам лежат в out/walk/.
 # Только вручную: прогон идёт около получаса, на каждый пуш он не нужен.
+# device=ipad — то же на самом новом iPad Pro 13": маршрут идёт по рабочему пространству
+# в портрете, потом приложение само поворачивает окно и проходит его в пейзаже.
 on:
   workflow_dispatch:
+    inputs:
+      device:
+        description: На чём гонять
+        type: choice
+        options: [iphone, ipad]
+        default: iphone
 
 jobs:
   simulator:
@@ -102,14 +110,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          # самый новый iPhone из установленных
+          # самый новый iPhone или iPad Pro 13" из установленных
+          KIND="${{ inputs.device == 'ipad' && 'iPad Pro 13-inch' || 'iPhone' }}"
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
+          kind = sys.argv[1]
           runtimes = json.load(sys.stdin)['devices']
           version = lambda name: [int(part) for part in name.split('iOS-')[1].split('-')]
           newest = sorted((name for name in runtimes if 'iOS-' in name and runtimes[name]), key=version)
-          print(next(device['udid'] for name in reversed(newest) for device in runtimes[name] if device['name'].startswith('iPhone')))
-          ")
+          print(next(device['udid'] for name in reversed(newest) for device in runtimes[name] if device['name'].startswith(kind)))
+          " "$KIND")
+          xcrun simctl list devices | grep "$DEVICE"
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           # без клавиатуры компьютера: на снимках встаёт экранная
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
@@ -339,5 +350,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-simulator
+          name: ${{ inputs.device == 'ipad' && 'ipad' || 'iphone' }}-simulator
           path: out/

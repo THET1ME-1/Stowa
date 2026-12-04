@@ -1563,5 +1563,6 @@
   "aiConsentKeep": "Stowa ключ и заметки к себе не получает: запросы уходят с этого устройства прямо поставщику.",
   "aiConsentAllow": "Разрешить",
   "aiConsentLater": "Не сейчас",
-  "aiStateNeedsConsent": "Ждёт разрешения"
+  "aiStateNeedsConsent": "Ждёт разрешения",
+  "itemAllActions": "Все действия"
 }

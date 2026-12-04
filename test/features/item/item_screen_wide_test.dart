@@ -17,6 +17,44 @@ void main() {
   setUp(() => world = TestWorld());
   tearDown(() => world.dispose());
 
+  // iPad, окно делится пополам: заметке ~370 точек. Строка не переполняется: «Дописать»
+  // теряет подпись, лишние значки переезжают в «Ещё», и оттуда работают
+  for (final size in const [Size(1032, 1376), Size(744, 1133)]) {
+    testWidgets('узкое окно ${size.width.toInt()}: строка заметки не переполняется, всё доступно', (tester) async {
+      await world.db.into(world.db.items).insert(
+        ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Купить батарейки', body: const Value('Купить батарейки'), createdAt: world.now, updatedAt: world.now),
+      );
+      world.ios = true;
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      await tester.pumpWidget(world.app());
+      await tester.pumpAndSettle();
+      final shell = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!;
+      shell.open(const WsTab.item('n'));
+      shell.update((layout) => layout.split(layout.focusedId, WsAxis.row));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final bar = find.byKey(const ValueKey('desk-bar')).first;
+      expect(tester.getRect(bar).width, lessThan(420));
+      // «Дописать» в узком окне — значком
+      expect(find.descendant(of: bar, matching: find.text('Дописать')), findsNothing);
+      expect(find.descendant(of: bar, matching: find.byTooltip('Дописать')), findsOneWidget);
+      // каждый значок — в строке или в «Ещё»
+      final tips = ['Напомнить', 'Добавить тег', 'Переложить в папку', 'Править'];
+      final missing = [for (final tip in tips) if (find.descendant(of: bar, matching: find.byTooltip(tip)).evaluate().isEmpty) tip];
+      await tester.tap(find.descendant(of: bar, matching: find.byTooltip('Ещё')));
+      await tester.pumpAndSettle();
+      for (final tip in missing) {
+        expect(find.text(tip), findsOneWidget, reason: '$tip нет ни в строке, ни в «Ещё»');
+      }
+      if (size.width < 800) expect(missing, isNotEmpty, reason: 'в 360 точек все значки не помещаются');
+      if (missing.isNotEmpty) expect(find.text('Все действия'), findsOneWidget);
+    });
+  }
+
   testWidgets('монитор: вместо телефонной шапки и панели — тонкая строка: путь папки и значки с подсказками', (tester) async {
     await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'dom', name: 'Дом', icon: 'home', shape: 'gem'));
     await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'rem', name: 'Ремонт', icon: 'build', shape: 'gem', parentId: const Value('dom')));

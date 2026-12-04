@@ -5632,4 +5632,7 @@ class LDe extends L {
 
   @override
   String get aiStateNeedsConsent => 'Wartet auf Erlaubnis';
+
+  @override
+  String get itemAllActions => 'Alle Aktionen';
 }

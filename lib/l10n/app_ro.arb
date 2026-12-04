@@ -1283,5 +1283,6 @@
   "aiConsentKeep": "Stowa nu primește nici cheia, nici notițele: cererile pleacă de pe acest dispozitiv direct la furnizor.",
   "aiConsentAllow": "Permite",
   "aiConsentLater": "Nu acum",
-  "aiStateNeedsConsent": "Așteaptă permisiunea"
+  "aiStateNeedsConsent": "Așteaptă permisiunea",
+  "itemAllActions": "Toate acțiunile"
 }

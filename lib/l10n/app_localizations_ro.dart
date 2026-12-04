@@ -5644,4 +5644,7 @@ class LRo extends L {
 
   @override
   String get aiStateNeedsConsent => 'Așteaptă permisiunea';
+
+  @override
+  String get itemAllActions => 'Toate acțiunile';
 }

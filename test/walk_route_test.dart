@@ -35,6 +35,30 @@ void main() {
     expect([for (final step in steps) if (step.error != null) '${step.name}: ${step.error}'], isEmpty);
   });
 
+  // iPad Pro 13" в портрете: рабочее пространство, тот же маршрут, что в симуляторе iPad
+  testWidgets('проход iPad: каждый шаг рабочего пространства выполняется, снимки по порядку', (tester) async {
+    world.ios = true;
+    tester.view.physicalSize = const Size(1032, 1376);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    final shots = <String>[];
+    final portrait = await walkWorkspace(tester, shot: (name) async => shots.add(name), wait: waitOf(tester), prefix: 'портрет');
+    // пейзаж: тот же маршрут по уже закинутым заметкам
+    tester.view.physicalSize = const Size(1376, 1032);
+    await waitOf(tester)();
+    final landscape = await walkWorkspace(tester, shot: (name) async => shots.add(name), wait: waitOf(tester), prefix: 'пейзаж', numberFrom: portrait.length + 1, fill: false);
+
+    expect([for (final step in [...portrait, ...landscape]) if (step.error != null) '${step.name}: ${step.error}'], isEmpty);
+    expect(portrait.length, 7);
+    expect(shots.toSet().length, shots.length);
+    for (final (index, name) in shots.indexed) {
+      expect(name, startsWith('${'${index + 1}'.padLeft(2, '0')}-'));
+    }
+  });
+
   testWidgets('проход: снимки названы по порядку', (tester) async {
     await open(tester);
     final shots = <String>[];

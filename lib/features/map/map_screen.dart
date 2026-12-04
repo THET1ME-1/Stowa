@@ -119,10 +119,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             )
           else if (cards != null)
-            // мест пока нет: сказать, откуда они возьмутся
+            // мест пока нет: сказать, откуда они возьмутся. Окно бывает низким и узким
+            // (третья часть деления на iPad) — тогда подпись листается, а не вылезает за край
             Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

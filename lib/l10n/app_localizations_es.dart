@@ -5612,4 +5612,7 @@ class LEs extends L {
 
   @override
   String get aiStateNeedsConsent => 'Esperando permiso';
+
+  @override
+  String get itemAllActions => 'Todas las acciones';
 }

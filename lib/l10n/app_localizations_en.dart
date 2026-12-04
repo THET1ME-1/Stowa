@@ -5590,4 +5590,7 @@ class LEn extends L {
 
   @override
   String get aiStateNeedsConsent => 'Waiting for permission';
+
+  @override
+  String get itemAllActions => 'All actions';
 }
