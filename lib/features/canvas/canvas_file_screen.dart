@@ -930,6 +930,10 @@ class _CanvasFileScreenState extends ConsumerState<CanvasFileScreen> with Canvas
                                         } else if (!_cardHit && (_selected.isNotEmpty || _selectedEdge != null)) {
                                           setState(_clearSelection);
                                         }
+                                      } else {
+                                        // палец (iPad): наведения нет — точки-выходы у карточки, которой коснулись
+                                        final under = _editable ? _nodeAt(event.localPosition, margin: 18)?.id : null;
+                                        if (under != _hover) setState(() => _hover = under);
                                       }
                                       _cardHit = false;
                                     },
@@ -949,10 +953,15 @@ class _CanvasFileScreenState extends ConsumerState<CanvasFileScreen> with Canvas
                                       if (_wire != null) _endWire().ignore();
                                     },
                                     child: GestureDetector(
-                                      // правый щелчок по стрелке — убрать её
+                                      // правый щелчок по стрелке — убрать её; пальцем — долгое нажатие на ней
                                       onSecondaryTapDown: (details) {
                                         final edge = _edgeAt(details.localPosition);
                                         if (edge != null && _editable) _delete(edge: _doc.edge(edge));
+                                      },
+                                      child: LinkLongPress(
+                                      hits: (at) => _editable && _edgeAt(at) != null,
+                                      onLongPress: (at) {
+                                        if (_edgeAt(at) case final edge?) _delete(edge: _doc.edge(edge));
                                       },
                                       child: SizedBox(
                                         width: _world,
@@ -1021,6 +1030,7 @@ class _CanvasFileScreenState extends ConsumerState<CanvasFileScreen> with Canvas
                                             if (_marquee case final marquee?) canvasMarquee(marquee),
                                           ],
                                         ),
+                                      ),
                                       ),
                                     ),
                                   ),

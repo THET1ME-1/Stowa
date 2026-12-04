@@ -432,6 +432,53 @@ void main() {
     expect(tester.getRect(find.byKey(const ValueKey('i0'))), from);
   });
 
+  // iPad без мыши: наведения нет, точки-выходы проявляются у карточки, которой коснулись
+  testWidgets('пальцем: коснулся карточки — точки-выходы видны, провод пальцем пишет связь', (tester) async {
+    await openCanvas(tester);
+    final from = tester.getRect(find.byKey(const ValueKey('i0')));
+    final to = tester.getRect(find.byKey(const ValueKey('i1')));
+    expect(find.byKey(const ValueKey('socket-i0-right')), findsNothing);
+    await tester.tapAt(from.center);
+    await tester.pump(const Duration(milliseconds: 400));
+    final socket = tester.getCenter(find.byKey(const ValueKey('socket-i0-right')));
+    final finger = await tester.startGesture(socket);
+    for (var step = 1; step <= 10; step++) {
+      await finger.moveTo(Offset.lerp(socket, to.center, step / 10)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(await storedLinks(), [('i0', 'i1')]);
+  });
+
+  testWidgets('пальцем: долгое нажатие на стрелке убирает связь, как правый щелчок', (tester) async {
+    await world.db.into(world.db.links).insert(LinksCompanion.insert(fromId: 'i0', toId: 'i1', source: LinkSource.manual));
+    await openCanvas(tester);
+    final painter = tester.widget<CustomPaint>(find.byKey(const ValueKey('canvas-links'))).painter! as CanvasLinksPainter;
+    final spot = (await spots()).firstWhere((spot) => spot.itemId == 'i0');
+    final onScreen = tester.getRect(find.byKey(const ValueKey('i0')));
+    final scale = onScreen.width / spot.width;
+    final middle = onScreen.topLeft + (painter.links.single.middle - Offset(10000 + spot.x, 10000 + spot.y)) * scale;
+    await tester.longPressAt(middle);
+    await tester.pumpAndSettle();
+    expect(await storedLinks(), isEmpty);
+  });
+
+  testWidgets('пальцем: долгое нажатие на пустом месте холст не трогает, двигать его можно', (tester) async {
+    await world.db.into(world.db.links).insert(LinksCompanion.insert(fromId: 'i0', toId: 'i1', source: LinkSource.manual));
+    await openCanvas(tester);
+    await tester.longPressAt(const Offset(200, 840));
+    await tester.pumpAndSettle();
+    expect(await storedLinks(), [('i0', 'i1')]);
+  });
+
+  testWidgets('пальцем: долгое нажатие на карточке — то же меню, что правый щелчок', (tester) async {
+    await openCanvas(tester);
+    await tester.longPress(find.byKey(const ValueKey('i0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Закрепить'), findsOneWidget);
+  });
+
   testWidgets('ссылка [[…]] в тексте заметки — тоже стрелка', (tester) async {
     await openCanvas(tester);
     await (world.db.update(world.db.items)..where((t) => t.id.equals('i0'))).write(const ItemsCompanion(body: Value('Кухня\nсм. [[Свет]]')));

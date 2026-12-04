@@ -11,11 +11,14 @@ import '../theme/tokens.dart';
 /// нажимают; фокус с клавиатуры виден рамкой. Подсветка и рамка идут по скруглению
 /// [radius]; без него — только подъём. Человек выключил анимацию в системе — всё без движения.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap, this.onLongPress, this.pressedScale = 0.96, this.radius, this.lift = 2});
+  const Pressable({super.key, required this.child, this.onTap, this.onLongPress, this.onSecondaryTap, this.pressedScale = 0.96, this.radius, this.lift = 2});
 
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// Правая кнопка мыши. Пусто — то же, что долгое нажатие: меню пальцем и мышью одно.
+  final VoidCallback? onSecondaryTap;
 
   /// Насколько сжимается в самой глубокой точке нажатия.
   final double pressedScale;
@@ -117,6 +120,7 @@ class _PressableState extends State<Pressable> with TickerProviderStateMixin {
           onTapCancel: widget.onTap == null ? null : () => _press.reverse(),
           onTap: widget.onTap == null ? null : _tap,
           onLongPress: widget.onLongPress,
+          onSecondaryTap: widget.onSecondaryTap ?? widget.onLongPress,
           child: animated,
         ),
       ),

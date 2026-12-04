@@ -96,6 +96,17 @@ String? chordOf(PhysicalKeyboardKey key, {bool ctrl = false, bool alt = false, b
   return [if (ctrl) 'Ctrl', if (alt) 'Alt', if (shift) 'Shift', name].join('+');
 }
 
+/// Сочетание для глаз. На iPad и Mac Ctrl работает и как ⌘ (`chordOf` берёт Meta за Ctrl),
+/// а подписи там привычны значками: «⌘+K», «⌘+⇧+\». Хранится сочетание всегда с «Ctrl».
+String shownChord(String chord, {required bool apple}) {
+  if (!apple) return chord;
+  const marks = {'Ctrl': '⌘', 'Alt': '⌥', 'Shift': '⇧'};
+  return [for (final part in chord.split('+')) marks[part] ?? part].join('+');
+}
+
+/// Подсказка одной строкой в поле поиска: «Ctrl K», на Apple — «⌘K».
+String keyHint(String chord, {required bool apple}) => apple ? shownChord(chord, apple: true).replaceAll('+', '') : chord.replaceAll('+', ' ');
+
 /// Сочетание без Ctrl и Alt (одна клавиша, с Shift) работает только вне поля ввода:
 /// иначе им нельзя было бы набрать букву.
 bool needsFreeFocus(String chord) => !chord.contains('Ctrl+') && !chord.contains('Alt+');

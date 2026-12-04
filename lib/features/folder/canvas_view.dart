@@ -520,6 +520,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
                       } else if (_cardHit && _selectedLink != null) {
                         setState(() => _selectedLink = null);
                       }
+                    } else {
+                      // палец (iPad): наведения нет — точки-выходы у карточки, которой коснулись
+                      final under = boxes.where((box) => _rectOf(box).inflate(18).contains(event.localPosition)).lastOrNull?.itemId;
+                      if (under != _hoverCard) setState(() => _hoverCard = under);
                     }
                     _cardHit = false;
                   },
@@ -544,10 +548,15 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
                       if (details.kind == PointerDeviceKind.mouse && !_cardHit) _addNote(at: details.localPosition).ignore();
                     },
                     onDoubleTap: () {},
-                    // правый щелчок по стрелке — убрать связь
+                    // правый щелчок по стрелке — убрать связь; пальцем — долгое нажатие на ней
                     onSecondaryTapDown: (details) {
                       final link = _linkAt(details.localPosition);
                       if (link != null) _unlink(link);
+                    },
+                    child: LinkLongPress(
+                    hits: (at) => _linkAt(at) != null,
+                    onLongPress: (at) {
+                      if (_linkAt(at) case final link?) _unlink(link);
                     },
                     child: SizedBox(
                   width: _world,
@@ -617,6 +626,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
                     ],
                   ),
                 ),
+                    ),
                   ),
                 ),
               ),
@@ -747,7 +757,9 @@ class _CanvasItem extends StatelessWidget {
         cursor: lifted ? SystemMouseCursors.grabbing : SystemMouseCursors.move,
         child: GestureDetector(
         onDoubleTap: onOpen,
+        // меню карточки: правой кнопкой и долгим нажатием пальца
         onSecondaryTap: onMenu,
+        onLongPress: onMenu,
         child: Stack(
           clipBehavior: Clip.none,
           children: [

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +24,7 @@ import '../item/item_screen.dart';
 import '../map/map_screen.dart';
 import '../returns/return_screen.dart';
 import '../../core/widgets/desk_mode.dart';
+import '../../core/widgets/pointer_kind.dart';
 import '../../core/widgets/undo_snack.dart';
 import '../item/edit_toggle.dart';
 import '../item/item_actions.dart';
@@ -580,7 +582,9 @@ class _BarIconState extends State<_BarIcon> {
   @override
   Widget build(BuildContext context) {
     final on = widget.on;
-    return Tooltip(
+    // пальцу — цель 44 точки (полоса 48 её вмещает), мыши — прежние 36
+    return MouseAware(
+      builder: (context, mouse) => Tooltip(
       message: widget.tooltip,
       child: GestureDetector(
         onTap: widget.onTap,
@@ -591,8 +595,8 @@ class _BarIconState extends State<_BarIcon> {
           child: AnimatedContainer(
             duration: Motion.short,
             curve: Motion.emphasized,
-            width: 36,
-            height: 36,
+            width: mouse ? 36 : touchTarget,
+            height: mouse ? 36 : touchTarget,
             decoration: BoxDecoration(
               color: on ? Tokens.containerHigh : (_hover ? Tokens.container : Tokens.container.withValues(alpha: 0)),
               borderRadius: BorderRadius.circular(12),
@@ -600,6 +604,7 @@ class _BarIconState extends State<_BarIcon> {
             child: Icon(symbolIcon(widget.icon), size: 20, color: on || _hover ? Tokens.onSurface : Tokens.onSurfaceVariant),
           ),
         ),
+      ),
       ),
     );
   }
@@ -634,28 +639,46 @@ class _SideDock extends StatelessWidget {
         ),
       ),
     );
-    final gutter = _Gutter(
-      axis: Axis.horizontal,
-      enabled: open,
-      onDrag: (delta) => onResize(width + (left ? delta : -delta)),
-    );
+    void drag(double delta) => onResize(width + (left ? delta : -delta));
     // пока док сворачивается, ширина проходит через значения меньше зазора: строка внутри
     // всегда своей полной ширины и обрезается краем, а не вылезает за него
-    return AnimatedContainer(
-      duration: Motion.long,
-      curve: Motion.emphasized,
-      width: open ? width + _gap : 0,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: left ? Alignment.centerLeft : Alignment.centerRight,
-          minWidth: width + _gap,
-          maxWidth: width + _gap,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: left ? [Expanded(child: block), gutter] : [gutter, Expanded(child: block)],
+    return MouseAware(
+      builder: (context, mouse) {
+        // мышью тянут зазор; пальцу — полоса 24 точки: зазор и край дока под ним
+        final gutter = mouse ? _Gutter(axis: Axis.horizontal, enabled: open, onDrag: drag) : const SizedBox(width: _gap);
+        final row = Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: left ? [Expanded(child: block), gutter] : [gutter, Expanded(child: block)],
+        );
+        return AnimatedContainer(
+          duration: Motion.long,
+          curve: Motion.emphasized,
+          width: open ? width + _gap : 0,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+              minWidth: width + _gap,
+              maxWidth: width + _gap,
+              child: mouse
+                  ? row
+                  : Stack(
+                      children: [
+                        Positioned.fill(child: row),
+                        Positioned(
+                          key: ValueKey(left ? 'gutter-left-dock' : 'gutter-right-dock'),
+                          left: left ? null : 0,
+                          right: left ? 0 : null,
+                          top: 0,
+                          bottom: 0,
+                          width: _touchBand,
+                          child: _Gutter(axis: Axis.horizontal, enabled: open, width: _touchBand, onDrag: drag),
+                        ),
+                      ],
+                    ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -699,13 +722,17 @@ class _Drawer extends StatelessWidget {
   }
 }
 
-/// Зазор между блоками: за него тянут границу.
+/// Полоса, которой палец ловит границу окон и дока (зазор между ними — 8 точек).
+const _touchBand = 24.0;
+
+/// Зазор между блоками: за него тянут границу. [width] — толщина полосы касания.
 class _Gutter extends StatelessWidget {
-  const _Gutter({required this.axis, required this.onDrag, this.enabled = true});
+  const _Gutter({required this.axis, required this.onDrag, this.enabled = true, this.width = _gap});
 
   final Axis axis;
   final ValueChanged<double> onDrag;
   final bool enabled;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -716,7 +743,7 @@ class _Gutter extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onHorizontalDragUpdate: enabled && horizontal ? (details) => onDrag(details.delta.dx) : null,
         onVerticalDragUpdate: enabled && !horizontal ? (details) => onDrag(details.delta.dy) : null,
-        child: SizedBox(width: horizontal ? _gap : null, height: horizontal ? null : _gap),
+        child: SizedBox(width: horizontal ? width : null, height: horizontal ? null : width),
       ),
     );
   }
@@ -753,34 +780,50 @@ class _SplitView extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = WorkspaceScope.of(context);
     final row = split.axis == WsAxis.row;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final total = (row ? constraints.maxWidth : constraints.maxHeight) - _gap * (split.children.length - 1);
-        final children = <Widget>[];
-        for (var i = 0; i < split.children.length; i++) {
-          if (i > 0) {
-            final index = i - 1;
+    return MouseAware(
+      builder: (context, mouse) => LayoutBuilder(
+        builder: (context, constraints) {
+          final axis = row ? Axis.horizontal : Axis.vertical;
+          final total = (row ? constraints.maxWidth : constraints.maxHeight) - _gap * (split.children.length - 1);
+          void drag(int index, double delta) {
+            final pair = split.ratios[index] + split.ratios[index + 1];
+            final share = (split.ratios[index] * total + delta) / (pair * total);
+            controller.update((ws) => ws.resize(split, index, share));
+          }
+
+          final flexes = [for (final ratio in split.ratios) (ratio * 1000).round()];
+          final children = <Widget>[];
+          for (var i = 0; i < split.children.length; i++) {
+            // мышью тянут сам зазор; пальцу зазор в 8 точек мал — ловит полоса поверх (ниже)
+            if (i > 0) children.add(mouse ? _Gutter(axis: axis, onDrag: (delta) => drag(i - 1, delta)) : SizedBox(width: row ? _gap : null, height: row ? null : _gap));
             children.add(
-              _Gutter(
-                axis: row ? Axis.horizontal : Axis.vertical,
-                onDrag: (delta) {
-                  final pair = split.ratios[index] + split.ratios[index + 1];
-                  final share = (split.ratios[index] * total + delta) / (pair * total);
-                  controller.update((ws) => ws.resize(split, index, share));
-                },
+              Flexible(
+                flex: flexes[i],
+                // в ряду низа касаются все, в столбце — только нижнее окно
+                child: _NodeView(node: split.children[i], navigatorFor: navigatorFor, atBottom: atBottom && (row || i == split.children.length - 1)),
               ),
             );
           }
-          children.add(
-            Flexible(
-              flex: (split.ratios[i] * 1000).round(),
-              // в ряду низа касаются все, в столбце — только нижнее окно
-              child: _NodeView(node: split.children[i], navigatorFor: navigatorFor, atBottom: atBottom && (row || i == split.children.length - 1)),
-            ),
-          );
-        }
-        return Flex(direction: row ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
-      },
+          final flex = Flex(direction: axis, crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+          if (mouse) return flex;
+          // палец: полоса 24 точки по середине каждого зазора, поверх краёв окон
+          final sum = flexes.fold(0, (a, b) => a + b);
+          var start = 0.0;
+          final bands = <Widget>[];
+          for (var i = 0; i < split.children.length - 1; i++) {
+            start += total * flexes[i] / sum;
+            final middle = start + _gap / 2 + i * _gap;
+            final index = i;
+            final band = _Gutter(axis: axis, width: _touchBand, onDrag: (delta) => drag(index, delta));
+            bands.add(
+              row
+                  ? Positioned(key: ValueKey('gutter-$index'), left: middle - _touchBand / 2, width: _touchBand, top: 0, bottom: 0, child: band)
+                  : Positioned(key: ValueKey('gutter-$index'), top: middle - _touchBand / 2, height: _touchBand, left: 0, right: 0, child: band),
+            );
+          }
+          return Stack(children: [Positioned.fill(child: flex), ...bands]);
+        },
+      ),
     );
   }
 }
@@ -1259,6 +1302,24 @@ class _TabChipState extends ConsumerState<_TabChip> {
   // мышь над закрытой вкладкой: подложка проступает, как в макете
   bool _hover = false;
 
+  // без мыши (палец на iPad) вкладки во всю высоту полосы и крестик под палец;
+  // мышь подключили или убрали — пересобраться
+  @override
+  void initState() {
+    super.initState();
+    RendererBinding.instance.mouseTracker.addListener(_mouseChanged);
+  }
+
+  @override
+  void dispose() {
+    RendererBinding.instance.mouseTracker.removeListener(_mouseChanged);
+    super.dispose();
+  }
+
+  void _mouseChanged() {
+    if (mounted) setState(() {});
+  }
+
   WsTab get tab => widget.tab;
   bool get active => widget.active;
   bool get first => widget.first;
@@ -1315,21 +1376,25 @@ class _TabChipState extends ConsumerState<_TabChip> {
     final text = Theme.of(context).textTheme;
     // сторона крестика — из настроек «Внешний вид»; по умолчанию справа
     final closeLeft = ref.watch(tabCloseLeftProvider).value ?? false;
+    final mouse = mouseConnected;
     final close = Tooltip(
       message: l.wsCloseTab,
       child: InkResponse(
         onTap: onClose,
-        radius: 14,
-        child: Padding(padding: const EdgeInsets.all(3), child: Icon(symbolIcon('close'), size: 16, color: Tokens.muted)),
+        radius: mouse ? 14 : 20,
+        child: mouse
+            ? Padding(padding: const EdgeInsets.all(3), child: Icon(symbolIcon('close'), size: 16, color: Tokens.muted))
+            : SizedBox.square(dimension: touchTarget, child: Icon(symbolIcon('close'), size: 18, color: Tokens.muted)),
       ),
     );
+    final tall = active || !mouse;
     return AnimatedContainer(
           duration: Motion.medium,
           curve: Motion.emphasized,
-          constraints: const BoxConstraints(maxWidth: 240),
-          height: active ? 44 : 36,
-          margin: EdgeInsets.only(bottom: active ? 0 : 4),
-          padding: EdgeInsets.only(left: closeLeft ? 6 : 12, right: closeLeft ? 12 : 6),
+          constraints: BoxConstraints(maxWidth: mouse ? 240 : 260),
+          height: tall ? 44 : 36,
+          margin: EdgeInsets.only(bottom: tall ? 0 : 4),
+          padding: EdgeInsets.only(left: closeLeft ? (mouse ? 6 : 0) : 12, right: closeLeft ? 12 : (mouse ? 6 : 0)),
           decoration: BoxDecoration(
             color: active ? _block : (_hover ? Tokens.container : Tokens.container.withValues(alpha: 0)),
             borderRadius: active ? const BorderRadius.vertical(top: Radius.circular(14)) : BorderRadius.circular(12),

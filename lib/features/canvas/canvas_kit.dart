@@ -181,6 +181,40 @@ CanvasSide sideFacing(Rect rect, Offset point) {
 
 /// Точки-выходы вокруг карточки под мышью. Одного размера на экране при любом масштабе.
 /// Ключ точки — `socket-<id>-<сторона>`.
+/// Долгое нажатие пальцем на стрелке холста — то же, что правый щелчок по ней. Палец
+/// берётся, только когда под ним стрелка ([hits], место на холсте): иначе долгое касание
+/// пустого места отнимало бы у холста сдвиг.
+class LinkLongPress extends StatelessWidget {
+  const LinkLongPress({super.key, required this.hits, required this.onLongPress, required this.child});
+
+  final bool Function(Offset at) hits;
+  final ValueChanged<Offset> onLongPress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    // стрелки нарисованы под карточками и касаний не ловят: слушаем всё место холста
+    behavior: HitTestBehavior.translucent,
+    gestures: {
+      _LinkPress: GestureRecognizerFactoryWithHandlers<_LinkPress>(
+        _LinkPress.new,
+        (recognizer) => recognizer
+          ..hits = hits
+          ..onLongPressStart = (details) => onLongPress(details.localPosition),
+      ),
+    },
+    child: child,
+  );
+}
+
+class _LinkPress extends LongPressGestureRecognizer {
+  bool Function(Offset at) hits = (_) => false;
+
+  // мышь стрелку убирает правой кнопкой; палец — только над стрелкой
+  @override
+  bool isPointerAllowed(PointerDownEvent event) => event.kind != PointerDeviceKind.mouse && hits(event.localPosition) && super.isPointerAllowed(event);
+}
+
 List<Widget> canvasSocketDots({required String id, required Rect rect, required ValueListenable<Matrix4> view, required void Function(CanvasSide side, Offset point, Offset normal) onStart}) => [
   for (final (side, point, normal) in canvasSockets(rect))
     Positioned(
@@ -195,10 +229,9 @@ List<Widget> canvasSocketDots({required String id, required Rect rect, required 
             key: ValueKey('socket-$id-${side.name}'),
             width: 22,
             height: 22,
+            // мышь и палец: точки видны у карточки под мышью или у той, которой коснулись
             child: Listener(
-              onPointerDown: (event) {
-                if (event.kind == PointerDeviceKind.mouse) onStart(side, point, normal);
-              },
+              onPointerDown: (event) => onStart(side, point, normal),
               child: MouseRegion(
                 cursor: SystemMouseCursors.precise,
                 child: Center(

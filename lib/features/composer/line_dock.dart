@@ -61,6 +61,7 @@ import 'picked_files.dart';
 import 'voice_session.dart';
 import 'voice_wave.dart';
 import '../workspace/desk_toast_host.dart';
+import '../workspace/workspace_keys.dart' show keyHint;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
 
 const _toastTime = Duration(milliseconds: 3400);
@@ -1452,7 +1453,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
-            child: Text('Ctrl K', style: text.labelSmall!.copyWith(color: Tokens.muted)),
+            child: Text(keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), style: text.labelSmall!.copyWith(color: Tokens.muted)),
           ),
           const SizedBox(width: 4),
           IconButton(

@@ -228,17 +228,17 @@ String groupTitle(L l, String group) => switch (group) {
   _ => l.wsGroupDocks,
 };
 
-/// Сочетание фишками клавиш: «Ctrl» «K», «G» затем «H».
-class Chord extends StatelessWidget {
+/// Сочетание фишками клавиш: «Ctrl» «K», «G» затем «H». На iPad — «⌘» «K».
+class Chord extends ConsumerWidget {
   const Chord(this.chord, {super.key});
 
   final String chord;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
-    final steps = chord.split(' ');
+    final steps = [for (final step in chord.split(' ')) shownChord(step, apple: ref.watch(onAppleProvider))];
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

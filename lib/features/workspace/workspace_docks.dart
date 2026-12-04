@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/pointer_kind.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/stowa_mark.dart';
 import '../../data/providers.dart';
@@ -15,6 +17,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/return_service.dart' show returnText;
 import '../settings/apps_sheet.dart';
 import '../vault/vault_actions.dart' show addVault, switchVault, vaultLabel;
+import 'workspace_keys.dart' show keyHint;
 import 'workspace_model.dart';
 import 'workspace_shell.dart';
 
@@ -520,7 +523,7 @@ class _FindButton extends StatelessWidget {
                 Icon(symbolIcon('search'), size: 20, color: Tokens.muted),
                 const SizedBox(width: 10),
                 Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium!.copyWith(color: Tokens.muted))),
-                const _Keycap('Ctrl K'),
+                const _Keycap('Ctrl+K'),
                 const SizedBox(width: 8),
               ],
             ),
@@ -531,17 +534,18 @@ class _FindButton extends StatelessWidget {
   }
 }
 
-class _Keycap extends StatelessWidget {
-  const _Keycap(this.label);
+/// Фишка сочетания в поле поиска: «Ctrl K», на iPad — «⌘K».
+class _Keycap extends ConsumerWidget {
+  const _Keycap(this.chord);
 
-  final String label;
+  final String chord;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(7)),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
+      child: Text(keyHint(chord, apple: ref.watch(onAppleProvider)), style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
     );
   }
 }
@@ -561,6 +565,23 @@ class _Panel extends StatefulWidget {
 class _PanelState extends State<_Panel> {
   bool _hover = false;
 
+  // мышь подключили или убрали (трекпад к iPad): кнопки панели прячутся или видны всегда
+  @override
+  void initState() {
+    super.initState();
+    RendererBinding.instance.mouseTracker.addListener(_mouseChanged);
+  }
+
+  @override
+  void dispose() {
+    RendererBinding.instance.mouseTracker.removeListener(_mouseChanged);
+    super.dispose();
+  }
+
+  void _mouseChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -569,6 +590,9 @@ class _PanelState extends State<_Panel> {
     final collapsed = ws.workspace.collapsed.contains(id);
     final text = Theme.of(context).textTheme;
     final (icon, title) = _panelLook(l, id);
+    // без мыши наведения нет: кнопки видны всегда, строка — под палец
+    final mouse = mouseConnected;
+    final shown = _hover || !mouse;
     Widget header({required bool feedback}) => Material(
       color: feedback ? Tokens.containerHigh : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
@@ -576,7 +600,7 @@ class _PanelState extends State<_Panel> {
       child: InkWell(
         onTap: () => ws.update((workspace) => collapsed ? workspace.collapsed.remove(id) : workspace.collapsed.add(id)),
         child: SizedBox(
-          height: 34,
+          height: mouse ? 34 : touchTarget,
           width: feedback ? 240 : null,
           child: Row(
             children: [
@@ -599,13 +623,13 @@ class _PanelState extends State<_Panel> {
                 ),
               ),
               if (!feedback)
-                // кнопки панели проявляются при наведении
+                // кнопки панели проявляются при наведении, без мыши видны всегда
                 AnimatedOpacity(
                   duration: Motion.short,
                   curve: Motion.emphasized,
-                  opacity: _hover ? 1 : 0,
+                  opacity: shown ? 1 : 0,
                   child: IgnorePointer(
-                    ignoring: !_hover,
+                    ignoring: !shown,
                     child: Row(
                       children: [
                         _MiniIcon(
@@ -666,12 +690,16 @@ class _MiniIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // пальцу — цель 44 точки, значок тот же
+    final mouse = mouseConnected;
     return Tooltip(
       message: tooltip,
       child: InkResponse(
         onTap: onTap,
-        radius: 14,
-        child: Padding(padding: const EdgeInsets.all(5), child: Icon(symbolIcon(icon), size: 16, color: Tokens.muted)),
+        radius: mouse ? 14 : 20,
+        child: mouse
+            ? Padding(padding: const EdgeInsets.all(5), child: Icon(symbolIcon(icon), size: 16, color: Tokens.muted))
+            : SizedBox.square(dimension: touchTarget, child: Icon(symbolIcon(icon), size: 18, color: Tokens.muted)),
       ),
     );
   }

@@ -18,6 +18,7 @@ import '../home/note_timeline.dart' show CardDepth, NoteCard, dayLabel;
 import '../folder/folder_sheets.dart' show askNewFolder;
 import '../item/item_actions.dart';
 import '../web/copy_nudge.dart';
+import 'workspace_keys.dart' show keyHint;
 import 'workspace_model.dart';
 import 'workspace_shell.dart';
 
@@ -137,7 +138,7 @@ class _DeskEmpty extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final ws = WorkspaceScope.maybeOf(context);
     final steps = [
-      _FirstStep(key: const ValueKey('ws-empty-write'), icon: 'edit', tint: 'teal', label: l.wsEmptyWrite, keys: 'Ctrl K', onTap: () => ws?.find?.call()),
+      _FirstStep(key: const ValueKey('ws-empty-write'), icon: 'edit', tint: 'teal', label: l.wsEmptyWrite, keys: keyHint('Ctrl+K', apple: ref.watch(onAppleProvider)), onTap: () => ws?.find?.call()),
       _FirstStep(
         key: const ValueKey('ws-empty-folder'),
         icon: 'create_new_folder',
@@ -309,10 +310,8 @@ class NoteMasonry extends ConsumerWidget {
           Widget tile(ItemCard card) => Padding(
             key: ValueKey('ws-card-${card.id}'),
             padding: const EdgeInsets.only(bottom: _gap),
-            // правый щелчок — то же меню, что долгое нажатие на телефоне
-            child: GestureDetector(
-              onSecondaryTap: () => showItemActions(context, ref, card),
-              child: NoteCard(
+            // правый щелчок и долгое нажатие — одно меню (`onAct`, Pressable карточки)
+            child: NoteCard(
                 item: card,
                 dated: dated,
                 filesRoot: filesRoot,
@@ -326,7 +325,6 @@ class NoteMasonry extends ConsumerWidget {
                   if (body != card.body) items.setBody(card.id, body, ref.read(clockProvider)()).ignore();
                 },
               ),
-            ),
           );
           // карточка показывает столько, сколько в заметке есть: высота у каждой своя.
           // Каждая колонка — свой ленивый список: строится и рисуется только то, что на экране,
