@@ -5576,4 +5576,40 @@ class LEs extends L {
   @override
   String get exactCardBody =>
       'Sin permiso para alarmas, el teléfono retrasa el recordatorio unos minutos.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return '¿Enviar notas a $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'La organización se hace en $host con tu propia clave.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Qué se envía';
+
+  @override
+  String get aiConsentNotes =>
+      'Texto de las notas y transcripción de notas de voz';
+
+  @override
+  String get aiConsentLinks => 'Texto de las páginas enlazadas';
+
+  @override
+  String get aiConsentImages => 'Imágenes, si el modelo puede verlas';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa no recibe ni tu clave ni tus notas: las solicitudes van desde este dispositivo directamente al proveedor.';
+
+  @override
+  String get aiConsentAllow => 'Permitir';
+
+  @override
+  String get aiConsentLater => 'Ahora no';
+
+  @override
+  String get aiStateNeedsConsent => 'Esperando permiso';
 }

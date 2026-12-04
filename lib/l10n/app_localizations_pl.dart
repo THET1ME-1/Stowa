@@ -5645,4 +5645,39 @@ class LPl extends L {
   @override
   String get exactCardBody =>
       'Bez zgody na alarmy telefon przesuwa przypomnienie o kilka minut.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Wysyłać notatki do $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Porządkowanie działa na $host z twoim kluczem.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Co zostanie wysłane';
+
+  @override
+  String get aiConsentNotes => 'Tekst notatek i transkrypcje notatek głosowych';
+
+  @override
+  String get aiConsentLinks => 'Tekst stron z linków';
+
+  @override
+  String get aiConsentImages => 'Obrazy, jeśli model je widzi';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa nie dostaje ani klucza, ani notatek: zapytania idą z tego urządzenia prosto do dostawcy.';
+
+  @override
+  String get aiConsentAllow => 'Zezwól';
+
+  @override
+  String get aiConsentLater => 'Nie teraz';
+
+  @override
+  String get aiStateNeedsConsent => 'Czeka na zgodę';
 }

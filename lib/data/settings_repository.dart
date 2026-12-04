@@ -66,6 +66,7 @@ class AiSettings {
     this.paused = false,
     this.pauseReason,
     this.retryAt,
+    this.consentHost,
   });
 
   final String baseUrl;
@@ -90,8 +91,22 @@ class AiSettings {
   /// Поставщик попросил подождать до этого времени (429).
   final DateTime? retryAt;
 
-  /// Разбор идёт: ключ есть, разбор включён и очередь не на паузе.
-  bool get active => hasKey && enabled && !paused;
+  /// Поставщик, которому человек разрешил отправлять заметки (адрес без пути).
+  /// Правило Apple 5.1.2(i): согласие даётся конкретному поставщику, поэтому смена
+  /// адреса просит его заново.
+  final String? consentHost;
+
+  /// Адрес, куда сейчас уйдут заметки.
+  String get host => Uri.tryParse(baseUrl)?.host ?? baseUrl;
+
+  /// Заметки разрешено отправлять туда, куда смотрит нынешний адрес.
+  bool get consented => consentHost != null && consentHost == host;
+
+  /// Ключ вставлен и разбор включён, а разрешения нынешнему поставщику нет: надо спросить.
+  bool get needsConsent => hasKey && enabled && !consented;
+
+  /// Разбор идёт: ключ есть, разбор включён, поставщику разрешено и очередь не на паузе.
+  bool get active => hasKey && enabled && consented && !paused;
 
   /// Пауза, о которой надо сказать: человек разбор не выключал, а он стоит.
   bool get stalled => enabled && paused;
@@ -125,6 +140,7 @@ class SettingsRepository {
   static const _paused = 'ai_paused';
   static const _pauseReason = 'ai_pause_reason';
   static const _retryAt = 'ai_retry_at';
+  static const _consentHost = 'ai_consent_host';
   static const _language = 'language';
   static const _placeEnabled = 'place_enabled';
   static const _showAdult = 'show_adult';
@@ -207,6 +223,7 @@ class SettingsRepository {
       paused: _prefs.getBool(_paused) ?? false,
       pauseReason: _prefs.getString(_pauseReason),
       retryAt: retry == null ? null : DateTime.fromMillisecondsSinceEpoch(retry),
+      consentHost: _prefs.getString(_consentHost),
     );
   }
 
@@ -221,13 +238,14 @@ class SettingsRepository {
   Future<void> reload() => _set(_prefs.reload);
 
   /// Новый ключ снимает паузу: ошибку вызывал прежний. И включает разбор: ключ
-  /// вставляют, чтобы разбирал.
-  Future<void> saveKey(String? key) async {
+  /// вставляют, чтобы разбирал. [enable] false — ключ лежит, разбор выключен:
+  /// человек не разрешил отправлять заметки поставщику.
+  Future<void> saveKey(String? key, {bool enable = true}) async {
     final cleaned = key?.trim();
     final value = cleaned == null || cleaned.isEmpty ? null : cleaned;
     await _keys.write(value);
     await _prefs.setBool(_hasKey, value != null);
-    if (value != null) await _prefs.remove(_aiEnabled);
+    if (value != null) enable ? await _prefs.remove(_aiEnabled) : await _prefs.setBool(_aiEnabled, false);
     await _prefs.remove(_paused);
     await _prefs.remove(_pauseReason);
     await _prefs.remove(_retryAt);
@@ -253,6 +271,9 @@ class SettingsRepository {
   Future<void> setSpeechModel(String? model) => _set(() => model == null || model.isEmpty ? _prefs.remove(_speechModel) : _prefs.setString(_speechModel, model));
 
   Future<void> setAiFirst(bool on) => _set(() => _prefs.setBool(_aiFirst, on));
+
+  /// Человек разрешил отправлять заметки поставщику с этим адресом; null — отозвал.
+  Future<void> saveConsent(String? host) => _set(() => host == null ? _prefs.remove(_consentHost) : _prefs.setString(_consentHost, host));
 
   /// Выключатель «Разбор ИИ». Ключ, поставщик и модели не трогаются.
   Future<void> setAiEnabled(bool on) => _set(() => _prefs.setBool(_aiEnabled, on));

@@ -1273,5 +1273,15 @@
   "syncKeyStoreFailedComputer": "Code angenommen, aber die Anmeldung wurde nicht gespeichert: Der Schlüsselbund des Systems fehlt oder ist gesperrt. Entsperre ihn und fordere einen neuen Code an.",
   "reminderNeedsExact": "Damit Erinnerungen minutengenau kommen, erlaube Stowa Wecker zu stellen",
   "exactCardTitle": "Erinnerungen können sich verspäten",
-  "exactCardBody": "Ohne Erlaubnis für Wecker verschiebt das Handy eine Erinnerung um ein paar Minuten."
+  "exactCardBody": "Ohne Erlaubnis für Wecker verschiebt das Handy eine Erinnerung um ein paar Minuten.",
+  "aiConsentTitle": "Notizen an {name} senden?",
+  "aiConsentWhere": "Die Sortierung läuft auf {host} mit deinem eigenen Schlüssel.",
+  "aiConsentWhat": "Was gesendet wird",
+  "aiConsentNotes": "Text der Notizen und Transkripte von Sprachnotizen",
+  "aiConsentLinks": "Text verlinkter Seiten",
+  "aiConsentImages": "Bilder, wenn das Modell sie sehen kann",
+  "aiConsentKeep": "Stowa erhält weder deinen Schlüssel noch deine Notizen: Anfragen gehen von diesem Gerät direkt an den Anbieter.",
+  "aiConsentAllow": "Erlauben",
+  "aiConsentLater": "Nicht jetzt",
+  "aiStateNeedsConsent": "Wartet auf Erlaubnis"
 }

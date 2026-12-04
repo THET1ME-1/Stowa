@@ -47,6 +47,7 @@ void main() {
     'работает': (settings) async {
       await settings.saveKey('sk-ant-good');
       await settings.setProvider(anthropic, model: 'claude-sonnet-5-5');
+      await settings.saveConsent(anthropic.host);
     },
     'выключен': (settings) async {
       await settings.saveKey('sk-ant-good');
@@ -55,10 +56,12 @@ void main() {
     },
     'пауза': (settings) async {
       await settings.saveKey('sk-ant-good');
+      await settings.saveConsent(openRouter.host);
       await settings.pause('payment');
     },
     'ключ-не-принят': (settings) async {
       await settings.saveKey('sk-ant-bad');
+      await settings.saveConsent(openRouter.host);
       await settings.pause('auth');
     },
     'без-ключа': (_) async {},

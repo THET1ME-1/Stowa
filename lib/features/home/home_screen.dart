@@ -44,6 +44,7 @@ import '../item/item_actions.dart';
 import '../item/item_screen.dart';
 import '../tags/tag_sheet.dart';
 import '../map/map_screen.dart';
+import '../settings/ai_consent_sheet.dart';
 import '../settings/settings_screen.dart';
 import '../web/copy_nudge.dart';
 import '../share/share_inbox.dart';
@@ -83,6 +84,9 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
+  // согласие на ИИ проверено при этом открытии: спрашиваем не больше раза
+  bool _consentChecked = false;
+
   @override
   void initState() {
     super.initState();
@@ -171,6 +175,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       _placeTimer?.cancel();
       _placeTimer = Timer(const Duration(seconds: 1), () => _syncPlaces().ignore());
     });
+    // ключ вставлен до окна согласия (старая установка): спросить один раз при открытии,
+    // до ответа очередь стоит; отказ выключает разбор, и больше главная не спрашивает
+    ref.listenManual(aiSettingsProvider, (previous, next) {
+      final ai = next.value;
+      if (ai == null || _consentChecked) return;
+      _consentChecked = true;
+      if (!ai.needsConsent) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        settleAiConsent(context, ref.read(settingsRepositoryProvider), provider: ai.provider, baseUrl: ai.baseUrl).then((yes) {
+          if (yes && mounted) ref.read(aiDrainProvider)().ignore();
+        }).ignore();
+      });
+    }, fireImmediately: true);
     // сеть вернулась: всё, что ждало ИИ без связи, уходит сразу
     ref.listenManual(onlineProvider, (previous, next) {
       if (next.value != true || previous?.value == true) return;

@@ -1273,5 +1273,15 @@
   "syncKeyStoreFailedComputer": "Codul a fost acceptat, dar autentificarea nu s-a salvat: brelocul de chei al sistemului lipsește sau e blocat. Deblochează-l și cere un cod nou.",
   "reminderNeedsExact": "Ca mementoul să vină la minut, permite-i Stowa să seteze alarme",
   "exactCardTitle": "Mementourile pot întârzia",
-  "exactCardBody": "Fără permisiunea pentru alarme, telefonul mută mementoul cu câteva minute."
+  "exactCardBody": "Fără permisiunea pentru alarme, telefonul mută mementoul cu câteva minute.",
+  "aiConsentTitle": "Trimiți notițele la {name}?",
+  "aiConsentWhere": "Sortarea rulează pe {host} cu cheia ta.",
+  "aiConsentWhat": "Ce se trimite",
+  "aiConsentNotes": "Textul notițelor și transcrierea mesajelor vocale",
+  "aiConsentLinks": "Textul paginilor din linkuri",
+  "aiConsentImages": "Imaginile, dacă modelul le poate vedea",
+  "aiConsentKeep": "Stowa nu primește nici cheia, nici notițele: cererile pleacă de pe acest dispozitiv direct la furnizor.",
+  "aiConsentAllow": "Permite",
+  "aiConsentLater": "Nu acum",
+  "aiStateNeedsConsent": "Așteaptă permisiunea"
 }

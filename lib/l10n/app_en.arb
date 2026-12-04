@@ -6797,5 +6797,55 @@
   "exactCardBody": "Without permission to set alarms, the phone shifts a reminder by a few minutes.",
   "@exactCardBody": {
     "description": "Текст карточки под заголовком, одно предложение. Кнопка — «Разрешить»."
+  },
+  "aiConsentTitle": "Send notes to {name}?",
+  "@aiConsentTitle": {
+    "description": "Заголовок окна согласия на отправку заметок поставщику ИИ",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConsentWhere": "Sorting runs on {host} with your own key.",
+  "@aiConsentWhere": {
+    "description": "Куда уходят запросы: адрес поставщика",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConsentWhat": "What gets sent",
+  "@aiConsentWhat": {
+    "description": "Подпись списка данных, которые уходят поставщику"
+  },
+  "aiConsentNotes": "Note text and voice note transcripts",
+  "@aiConsentNotes": {
+    "description": "Что уходит поставщику ИИ"
+  },
+  "aiConsentLinks": "Text of pages you link to",
+  "@aiConsentLinks": {
+    "description": "Что уходит поставщику ИИ"
+  },
+  "aiConsentImages": "Images, if the model can see them",
+  "@aiConsentImages": {
+    "description": "Что уходит поставщику ИИ"
+  },
+  "aiConsentKeep": "Stowa never receives your key or notes: requests go from this device straight to the provider.",
+  "@aiConsentKeep": {
+    "description": "Stowa не видит ключ и заметки"
+  },
+  "aiConsentAllow": "Allow",
+  "@aiConsentAllow": {
+    "description": "Кнопка согласия"
+  },
+  "aiConsentLater": "Not now",
+  "@aiConsentLater": {
+    "description": "Кнопка отказа: ключ остаётся, разбор выключен"
+  },
+  "aiStateNeedsConsent": "Waiting for permission",
+  "@aiStateNeedsConsent": {
+    "description": "Разбор с ключом, но поставщику ещё не разрешено"
   }
 }

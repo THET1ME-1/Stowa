@@ -5596,4 +5596,40 @@ class LDe extends L {
   @override
   String get exactCardBody =>
       'Ohne Erlaubnis für Wecker verschiebt das Handy eine Erinnerung um ein paar Minuten.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Notizen an $name senden?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Die Sortierung läuft auf $host mit deinem eigenen Schlüssel.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Was gesendet wird';
+
+  @override
+  String get aiConsentNotes =>
+      'Text der Notizen und Transkripte von Sprachnotizen';
+
+  @override
+  String get aiConsentLinks => 'Text verlinkter Seiten';
+
+  @override
+  String get aiConsentImages => 'Bilder, wenn das Modell sie sehen kann';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa erhält weder deinen Schlüssel noch deine Notizen: Anfragen gehen von diesem Gerät direkt an den Anbieter.';
+
+  @override
+  String get aiConsentAllow => 'Erlauben';
+
+  @override
+  String get aiConsentLater => 'Nicht jetzt';
+
+  @override
+  String get aiStateNeedsConsent => 'Wartet auf Erlaubnis';
 }

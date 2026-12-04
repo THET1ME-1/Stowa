@@ -5608,4 +5608,40 @@ class LRo extends L {
   @override
   String get exactCardBody =>
       'Fără permisiunea pentru alarme, telefonul mută mementoul cu câteva minute.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Trimiți notițele la $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Sortarea rulează pe $host cu cheia ta.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Ce se trimite';
+
+  @override
+  String get aiConsentNotes =>
+      'Textul notițelor și transcrierea mesajelor vocale';
+
+  @override
+  String get aiConsentLinks => 'Textul paginilor din linkuri';
+
+  @override
+  String get aiConsentImages => 'Imaginile, dacă modelul le poate vedea';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa nu primește nici cheia, nici notițele: cererile pleacă de pe acest dispozitiv direct la furnizor.';
+
+  @override
+  String get aiConsentAllow => 'Permite';
+
+  @override
+  String get aiConsentLater => 'Nu acum';
+
+  @override
+  String get aiStateNeedsConsent => 'Așteaptă permisiunea';
 }

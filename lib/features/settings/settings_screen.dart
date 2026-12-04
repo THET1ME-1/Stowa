@@ -24,6 +24,7 @@ import '../../domain/edge_settings.dart';
 import '../../domain/return_plan.dart';
 import '../../l10n/app_language.dart';
 import '../../l10n/app_localizations.dart';
+import 'ai_consent_sheet.dart';
 import '../../services/ai_client.dart';
 import '../../services/telegram_service.dart';
 import '../links/dead_links_screen.dart';
@@ -59,6 +60,7 @@ String aiFailureText(L l, AiFailureKind kind) => switch (kind) {
 String aiSummary(L l, AiSettings ai) => switch (ai) {
   AiSettings(enabled: false) => l.aiStateOff,
   AiSettings(paused: true) => _pauseText(l, ai),
+  AiSettings(needsConsent: true) => l.aiStateNeedsConsent,
   AiSettings(hasKey: true) => '${l.aiStateOn} · ${_modelLabel(ai.sortModel)}',
   _ => l.aiStateOff,
 };
@@ -403,7 +405,13 @@ class AiScreen extends ConsumerWidget {
                   await showSettingsSheet(context, const _KeySheet());
                   return;
                 }
-                await ref.read(settingsRepositoryProvider).setAiEnabled(on);
+                final settings = ref.read(settingsRepositoryProvider);
+                // нынешнему поставщику ещё не разрешено: сперва окно, отказ — остаётся выключенным
+                if (on && !ai.consented) {
+                  if (!await askAiConsent(context, ai.provider, ai.baseUrl)) return;
+                  await settings.saveConsent(ai.host);
+                }
+                await settings.setAiEnabled(on);
                 // включили — очередь, что ждала, идёт сразу
                 if (on) ref.read(aiDrainProvider)().ignore();
               },
@@ -465,7 +473,25 @@ Future<void> _pickProvider(BuildContext context, WidgetRef ref, AiSettings ai) a
     return;
   }
   final provider = aiProviders.firstWhere((one) => one.id == picked);
-  if (provider != current) await ref.read(settingsRepositoryProvider).setProvider(provider);
+  if (provider == current) return;
+  await _switchProvider(context, ref, ai, provider: provider, baseUrl: provider.baseUrl, apply: (settings) => settings.setProvider(provider));
+}
+
+/// Сменить поставщика: заметки пойдут на новый адрес, поэтому согласие спрашивается
+/// заново, пока разбор включён с ключом. Отказ выключает разбор до смены адреса —
+/// между ними запросов нет.
+Future<void> _switchProvider(BuildContext context, WidgetRef ref, AiSettings ai, {required AiProvider? provider, required String baseUrl, required Future<void> Function(SettingsRepository settings) apply}) async {
+  final settings = ref.read(settingsRepositoryProvider);
+  final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
+  if (ai.hasKey && ai.enabled && ai.consentHost != host) {
+    final yes = await askAiConsent(context, provider, baseUrl);
+    if (yes) {
+      await settings.saveConsent(host);
+    } else {
+      await settings.setAiEnabled(false);
+    }
+  }
+  await apply(settings);
 }
 
 /// Выключатель разбора и его состояние: работает, выключен, на паузе или ждёт поставщика.
@@ -503,6 +529,7 @@ class _AiCard extends StatelessWidget {
     final label = switch (settings) {
       _ when !on => l.aiStateOff,
       AiSettings(paused: true) => l.aiStatePaused,
+      AiSettings(needsConsent: true) => l.aiStateNeedsConsent,
       _ => l.aiStateOn,
     };
     final payment = settings.pauseReason == AiFailureKind.payment.name;
@@ -803,7 +830,17 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
         return;
       }
     }
-    await settings.saveKey(key);
+    // заметки уходят поставщику только с согласия (Apple 5.1.2(i)); тот же поставщик
+    // уже разрешён — не спрашиваем. Отказ: ключ лежит, разбор выключен
+    final ai = settings.ai;
+    final baseUrl = target?.baseUrl ?? ai.baseUrl;
+    final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
+    var allowed = ai.consentHost == host;
+    if (!allowed && mounted) {
+      allowed = await askAiConsent(context, target ?? ai.provider, baseUrl);
+      if (allowed) await settings.saveConsent(host);
+    }
+    await settings.saveKey(key, enable: allowed);
     if (target != null && target != settings.ai.provider) {
       // модель — из живого списка нового поставщика: имя по умолчанию могло устареть
       String? model;
@@ -1021,7 +1058,9 @@ class _ProviderSheetState extends ConsumerState<_ProviderSheet> {
   }
 
   Future<void> _save() async {
-    await ref.read(settingsRepositoryProvider).setBaseUrl(_field.text);
+    final url = _field.text.trim().isEmpty ? defaultAiBaseUrl : _field.text.trim();
+    final ai = ref.read(settingsRepositoryProvider).ai;
+    await _switchProvider(context, ref, ai, provider: providerOfUrl(url), baseUrl: url, apply: (settings) => settings.setBaseUrl(url));
     if (mounted) Navigator.pop(context);
   }
 

@@ -27,7 +27,7 @@ void main() {
       .insert(ItemsCompanion.insert(id: 'a', kind: ItemKind.note, title: 'Мысль', createdAt: world.now, updatedAt: world.now));
 
   testWidgets('с рабочим ключом вещь без папки подписана «разбираю»', (tester) async {
-    world.aiSettings = const AiSettings(hasKey: true);
+    world.aiSettings = const AiSettings(hasKey: true, consentHost: 'openrouter.ai');
     await addLoose();
     await open(tester);
     expect(find.text('разбираю'), findsOneWidget);

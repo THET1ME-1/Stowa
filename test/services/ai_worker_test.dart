@@ -24,6 +24,8 @@ void main() {
     db = AppDatabase.memory();
     settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
     await settings.saveKey('sk-test');
+    // человек разрешил отправлять заметки OpenRouter (окно согласия)
+    await settings.saveConsent('openrouter.ai');
     now = DateTime(2026, 11, 3, 12);
     calls = 0;
     await db.into(db.folders).insert(FoldersCompanion.insert(id: 'food', name: 'Еда', icon: 'restaurant', shape: 'pill'));

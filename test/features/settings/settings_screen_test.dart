@@ -30,6 +30,9 @@ void main() {
     world = TestWorld();
     SharedPreferences.setMockInitialValues({});
     settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    // человек уже разрешил отправлять заметки OpenRouter; другой поставщик спросит заново
+    // (окно согласия — ai_consent_test.dart)
+    await settings.saveConsent('openrouter.ai');
     asked.clear();
     answer = null;
   });
@@ -245,7 +248,14 @@ void main() {
     await tester.pump();
     expect(find.text('Поставщик: Anthropic (Claude)'), findsOneWidget);
     await tester.tap(find.text('Сохранить и проверить'));
+    // новому поставщику — окно согласия, под ним крутится проверка ключа
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('ai-consent-allow')).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('ai-consent-allow')));
     await tester.pumpAndSettle();
+    expect(settings.ai.consented, isTrue);
     expect(asked, contains('api.anthropic.com/v1/models'));
     expect(asked.where((path) => path.contains('openrouter')), isEmpty);
     expect(await settings.readKey(), 'sk-ant-api03-good');

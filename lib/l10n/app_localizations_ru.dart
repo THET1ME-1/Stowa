@@ -5646,4 +5646,39 @@ class LRu extends L {
   @override
   String get exactCardBody =>
       'Без разрешения на будильники телефон сдвигает напоминание на несколько минут.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Отправлять заметки в $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Разбор идёт по твоему ключу на сервере $host.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Что уйдёт';
+
+  @override
+  String get aiConsentNotes => 'Текст заметок и расшифровка голосовых';
+
+  @override
+  String get aiConsentLinks => 'Текст страниц по ссылкам';
+
+  @override
+  String get aiConsentImages => 'Картинки, если модель их видит';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa ключ и заметки к себе не получает: запросы уходят с этого устройства прямо поставщику.';
+
+  @override
+  String get aiConsentAllow => 'Разрешить';
+
+  @override
+  String get aiConsentLater => 'Не сейчас';
+
+  @override
+  String get aiStateNeedsConsent => 'Ждёт разрешения';
 }

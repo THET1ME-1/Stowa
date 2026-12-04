@@ -5634,4 +5634,39 @@ class LUk extends L {
   @override
   String get exactCardBody =>
       'Без дозволу на будильники телефон зсуває нагадування на кілька хвилин.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Надсилати нотатки в $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Розбір іде за твоїм ключем на сервері $host.';
+  }
+
+  @override
+  String get aiConsentWhat => 'Що буде надіслано';
+
+  @override
+  String get aiConsentNotes => 'Текст нотаток і розшифровка голосових';
+
+  @override
+  String get aiConsentLinks => 'Текст сторінок за посиланнями';
+
+  @override
+  String get aiConsentImages => 'Зображення, якщо модель їх бачить';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa не отримує ні ключа, ні нотаток: запити йдуть із цього пристрою просто до постачальника.';
+
+  @override
+  String get aiConsentAllow => 'Дозволити';
+
+  @override
+  String get aiConsentLater => 'Не зараз';
+
+  @override
+  String get aiStateNeedsConsent => 'Чекає дозволу';
 }

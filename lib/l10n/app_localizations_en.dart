@@ -5555,4 +5555,39 @@ class LEn extends L {
   @override
   String get exactCardBody =>
       'Without permission to set alarms, the phone shifts a reminder by a few minutes.';
+
+  @override
+  String aiConsentTitle(String name) {
+    return 'Send notes to $name?';
+  }
+
+  @override
+  String aiConsentWhere(String host) {
+    return 'Sorting runs on $host with your own key.';
+  }
+
+  @override
+  String get aiConsentWhat => 'What gets sent';
+
+  @override
+  String get aiConsentNotes => 'Note text and voice note transcripts';
+
+  @override
+  String get aiConsentLinks => 'Text of pages you link to';
+
+  @override
+  String get aiConsentImages => 'Images, if the model can see them';
+
+  @override
+  String get aiConsentKeep =>
+      'Stowa never receives your key or notes: requests go from this device straight to the provider.';
+
+  @override
+  String get aiConsentAllow => 'Allow';
+
+  @override
+  String get aiConsentLater => 'Not now';
+
+  @override
+  String get aiStateNeedsConsent => 'Waiting for permission';
 }

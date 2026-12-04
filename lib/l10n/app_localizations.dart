@@ -9430,6 +9430,66 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Without permission to set alarms, the phone shifts a reminder by a few minutes.'**
   String get exactCardBody;
+
+  /// Заголовок окна согласия на отправку заметок поставщику ИИ
+  ///
+  /// In en, this message translates to:
+  /// **'Send notes to {name}?'**
+  String aiConsentTitle(String name);
+
+  /// Куда уходят запросы: адрес поставщика
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting runs on {host} with your own key.'**
+  String aiConsentWhere(String host);
+
+  /// Подпись списка данных, которые уходят поставщику
+  ///
+  /// In en, this message translates to:
+  /// **'What gets sent'**
+  String get aiConsentWhat;
+
+  /// Что уходит поставщику ИИ
+  ///
+  /// In en, this message translates to:
+  /// **'Note text and voice note transcripts'**
+  String get aiConsentNotes;
+
+  /// Что уходит поставщику ИИ
+  ///
+  /// In en, this message translates to:
+  /// **'Text of pages you link to'**
+  String get aiConsentLinks;
+
+  /// Что уходит поставщику ИИ
+  ///
+  /// In en, this message translates to:
+  /// **'Images, if the model can see them'**
+  String get aiConsentImages;
+
+  /// Stowa не видит ключ и заметки
+  ///
+  /// In en, this message translates to:
+  /// **'Stowa never receives your key or notes: requests go from this device straight to the provider.'**
+  String get aiConsentKeep;
+
+  /// Кнопка согласия
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get aiConsentAllow;
+
+  /// Кнопка отказа: ключ остаётся, разбор выключен
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get aiConsentLater;
+
+  /// Разбор с ключом, но поставщику ещё не разрешено
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for permission'**
+  String get aiStateNeedsConsent;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

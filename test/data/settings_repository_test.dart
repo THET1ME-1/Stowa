@@ -15,6 +15,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     keys = MemoryKeyStore();
     settings = SettingsRepository(await SharedPreferences.getInstance(), keys);
+    // поставщику по умолчанию уже разрешено; согласие отдельно — ai_consent_test.dart
+    await settings.saveConsent('openrouter.ai');
   });
 
   test('по умолчанию OpenRouter, бесплатная модель, ключа нет, разбор не идёт', () {

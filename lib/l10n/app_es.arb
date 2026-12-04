@@ -1273,5 +1273,15 @@
   "syncKeyStoreFailedComputer": "Código aceptado, pero el inicio de sesión no se guardó: el llavero del sistema no está o está bloqueado. Desbloquéalo y pide un código nuevo.",
   "reminderNeedsExact": "Para que el recordatorio llegue al minuto, permite a Stowa poner alarmas",
   "exactCardTitle": "Los recordatorios pueden llegar tarde",
-  "exactCardBody": "Sin permiso para alarmas, el teléfono retrasa el recordatorio unos minutos."
+  "exactCardBody": "Sin permiso para alarmas, el teléfono retrasa el recordatorio unos minutos.",
+  "aiConsentTitle": "¿Enviar notas a {name}?",
+  "aiConsentWhere": "La organización se hace en {host} con tu propia clave.",
+  "aiConsentWhat": "Qué se envía",
+  "aiConsentNotes": "Texto de las notas y transcripción de notas de voz",
+  "aiConsentLinks": "Texto de las páginas enlazadas",
+  "aiConsentImages": "Imágenes, si el modelo puede verlas",
+  "aiConsentKeep": "Stowa no recibe ni tu clave ni tus notas: las solicitudes van desde este dispositivo directamente al proveedor.",
+  "aiConsentAllow": "Permitir",
+  "aiConsentLater": "Ahora no",
+  "aiStateNeedsConsent": "Esperando permiso"
 }

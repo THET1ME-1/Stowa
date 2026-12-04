@@ -1273,5 +1273,15 @@
   "syncKeyStoreFailedComputer": "Kod przyjęty, ale logowanie nie zostało zapisane: pęk kluczy systemu jest niedostępny lub zablokowany. Odblokuj go i poproś o nowy kod.",
   "reminderNeedsExact": "Aby przypomnienie przyszło co do minuty, pozwól Stowa ustawiać alarmy",
   "exactCardTitle": "Przypomnienia mogą się spóźniać",
-  "exactCardBody": "Bez zgody na alarmy telefon przesuwa przypomnienie o kilka minut."
+  "exactCardBody": "Bez zgody na alarmy telefon przesuwa przypomnienie o kilka minut.",
+  "aiConsentTitle": "Wysyłać notatki do {name}?",
+  "aiConsentWhere": "Porządkowanie działa na {host} z twoim kluczem.",
+  "aiConsentWhat": "Co zostanie wysłane",
+  "aiConsentNotes": "Tekst notatek i transkrypcje notatek głosowych",
+  "aiConsentLinks": "Tekst stron z linków",
+  "aiConsentImages": "Obrazy, jeśli model je widzi",
+  "aiConsentKeep": "Stowa nie dostaje ani klucza, ani notatek: zapytania idą z tego urządzenia prosto do dostawcy.",
+  "aiConsentAllow": "Zezwól",
+  "aiConsentLater": "Nie teraz",
+  "aiStateNeedsConsent": "Czeka na zgodę"
 }
