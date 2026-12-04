@@ -169,6 +169,40 @@ void main() {
     expect(asked, isNot(contains('Карбонара')));
   });
 
+  // ревью 04.12.2026: у папки, которую наполнял ИИ, модель видела одно имя
+  test('решение ИИ, подтверждённое тем, что заметку открыли, — образец папки', () async {
+    final confirmed = await add('Лазанья', folder: 'food', by: SortedBy.ai);
+    await (db.update(db.items)..where((t) => t.id.equals(confirmed))).write(ItemsCompanion(openedAt: Value(now)));
+    await (db.delete(db.aiJobs)..where((t) => t.itemId.equals(confirmed))).go();
+    String? asked;
+    reply = (body) {
+      asked = jsonEncode(body);
+      return answer({'folder_id': 'food'});
+    };
+    await add('Плов');
+    await worker().runOnce();
+    expect(asked, contains('«Лазанья»'));
+  });
+
+  // ревью 04.12.2026: «не знаю» закрывало заметку навсегда — появилась подходящая папка,
+  // а заметка так и лежала «Без папки»
+  test('модель не знала, куда положить, — появилась новая папка, и заметку спрашивают снова', () async {
+    reply = (_) => answer({'folder_id': null});
+    final unsure = await add('Поменять масло в машине');
+    await worker().runOnce();
+    expect((await item(unsure)).folderId, isNull);
+    expect(calls, 1);
+    // без новых папок повторного вопроса нет
+    await worker().runOnce();
+    expect(calls, 1);
+    await db.into(db.folders).insert(FoldersCompanion.insert(id: 'car', name: 'Машина', icon: 'directions_car', shape: 'pill'));
+    reply = (_) => answer({'folder_id': 'car'});
+    await worker().runOnce();
+    expect(calls, 2);
+    expect((await item(unsure)).folderId, 'car');
+    expect((await item(unsure)).sortedBy, SortedBy.ai);
+  });
+
   test('401 ставит очередь на паузу и больше не зовёт клиента', () async {
     reply = (_) => http.Response('{}', 401);
     await add('a');

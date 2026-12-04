@@ -110,6 +110,34 @@ class AiWorker {
     }
   }
 
+  /// Сколько заметок «не знаю» спросить снова после новой папки: свежие, остальным хватит
+  /// следующей новой папки — разбор платный.
+  static const unsureRetryLimit = 30;
+
+  /// Модель ответила «не знаю» — заметка лежит «Без папки» разобранной. Появилась новая
+  /// папка — свежие такие заметки спрашиваются ещё раз: может, она им и нужна. Число папок
+  /// помнится в базе (`ai:folders`), общей для окна, «Поделиться» и фона.
+  Future<void> _askUnsureAgain() async {
+    const flag = 'ai:folders';
+    final count = (await _db.customSelect('SELECT count(*) AS n FROM folders WHERE deleted_at IS NULL AND hidden = 0').getSingle()).read<int>('n');
+    final seen = int.tryParse((await (_db.select(_db.vaultFlags)..where((t) => t.name.equals(flag))).getSingleOrNull())?.value ?? '');
+    if (seen == count) return;
+    await _db.into(_db.vaultFlags).insertOnConflictUpdate(VaultFlagsCompanion.insert(name: flag, value: Value('$count')));
+    // первый раз — только запомнить: старые «не знаю» не спрашиваются все разом
+    if (seen == null || count < seen) return;
+    final unsure = await _db
+        .customSelect(
+          "SELECT id FROM items WHERE deleted_at IS NULL AND folder_id IS NULL AND sorted_by = 'none' AND sort_state = 'sorted' "
+          'AND ai_description IS NOT NULL ORDER BY created_at DESC LIMIT $unsureRetryLimit',
+        )
+        .get();
+    for (final row in unsure) {
+      final id = row.read<String>('id');
+      await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(const ItemsCompanion(sortState: Value(SortState.pending)));
+      await enqueue(id);
+    }
+  }
+
   Future<AiClient?> _client() async {
     final ai = _settings.ai;
     if (!ai.active) return null;
@@ -126,6 +154,7 @@ class AiWorker {
     try {
       final client = await _client();
       if (client == null) return const WorkerReport();
+      await _askUnsureAgain();
       final jobs = await (_db.select(_db.aiJobs)
             ..where((t) => t.nextTryAt.isSmallerOrEqualValue(_clock()) & t.kind.equals(aiSortJob))
             ..orderBy([(t) => OrderingTerm.asc(t.nextTryAt)])
@@ -298,9 +327,12 @@ class AiWorker {
           '(SELECT group_concat(name, char(31)) FROM (SELECT tags.name AS name FROM item_tags JOIN tags ON tags.id = item_tags.tag_id '
           'JOIN items ON items.id = item_tags.item_id WHERE items.folder_id = folders.id AND items.deleted_at IS NULL '
           'GROUP BY tags.name ORDER BY count(*) DESC LIMIT 3)) AS top_tags, '
-          // образцы раскладки — только решения человека и его правил (и заметки из Obsidian), не догадки
+          // образцы раскладки — решения человека и его правил (и заметки из Obsidian), а догадки
+          // ИИ и угадывателя — только подтверждённые: заметку после раскладки открыли и не
+          // переложили (как образцы угадывателя). Неподтверждённая ошибка учила бы следующие
           "(SELECT group_concat(title, char(31)) FROM (SELECT items.title AS title FROM items WHERE items.folder_id = folders.id AND items.deleted_at IS NULL "
-          "AND items.sorted_by IN ('user', 'rule') AND trim(items.title) <> '' ORDER BY items.updated_at DESC LIMIT 4)) AS samples "
+          "AND (items.sorted_by IN ('user', 'rule') OR (items.sorted_by IN ('ai', 'similar') AND items.opened_at IS NOT NULL)) "
+          "AND trim(items.title) <> '' ORDER BY items.updated_at DESC LIMIT 4)) AS samples "
           // скрытые папки ИИ не видит даже открытыми: ни имён, ни тегов
           'FROM folders WHERE folders.deleted_at IS NULL AND folders.hidden = 0 ORDER BY folders.sort_order',
         )

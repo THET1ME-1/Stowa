@@ -50,6 +50,13 @@ void main() {
     expect(decision.links.single.id, 'old-borsch');
   });
 
+  // ревью 04.12.2026: модель вместо id называет папку по имени — ответ пропадал молча
+  test('папка названа именем вместо id — узнаётся по имени, чужое имя — нет', () {
+    expect(parseSortDecision(answer({'folder_id': 'Еда'}), context)?.folderId, 'food');
+    expect(parseSortDecision(answer({'folder_id': ' машина '}), context)?.folderId, 'car');
+    expect(parseSortDecision(answer({'folder_id': 'Работа'}), context)?.folderId, isNull);
+  });
+
   test('JSON внутри ```json-ограды и с текстом вокруг тоже разбирается', () {
     final decision = parseSortDecision('Вот ответ:\n```json\n${answer({'folder_id': 'car'})}\n```\nГотово.', context);
     expect(decision?.folderId, 'car');

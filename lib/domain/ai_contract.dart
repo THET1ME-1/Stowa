@@ -287,7 +287,11 @@ SortDecision? parseSortDecision(String content, SortContext context, {bool Funct
   String icon(Object? raw) => raw is String && (isIcon?.call(raw) ?? true) ? raw : 'label';
   final folderIds = {for (final folder in context.folders) folder.id};
   final candidateIds = {for (final one in context.candidates) one.id};
-  final folderId = _text(json['folder_id']);
+  // модель иногда отвечает именем папки вместо id: узнаём по имени (или пути «Дом / Кухня»),
+  // а не теряем решение
+  final byName = {for (final folder in context.folders) folder.name.trim().toLowerCase(): folder.id};
+  final answered = _text(json['folder_id']);
+  final folderId = answered == null || folderIds.contains(answered) ? answered : byName[answered.trim().toLowerCase()];
   final newFolder = json['new_folder'];
   final parsed = DateTime.tryParse(_text(json['reminder']) ?? '');
   // модель ставит полночь, когда в тексте только день («до 1 июня»): такой день звенит в 9 утра, как в строке
