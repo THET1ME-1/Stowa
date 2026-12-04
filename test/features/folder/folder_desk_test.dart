@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
@@ -103,6 +104,29 @@ void main() {
     await tester.pumpAndSettle();
     final title = tester.widget<Text>(find.descendant(of: find.byType(ReturnScreen), matching: find.text('Посмотреть потом')));
     expect(title.style!.fontSize, greaterThanOrEqualTo(28));
+  });
+
+  // снимок iPad для App Store, 04.12: в поделённом окне кнопки выталкивали имя папки — «Рецеп…»
+  testWidgets('iPad, окно поделено: имя папки целиком, виды и кнопки строкой под ним', (tester) async {
+    world.ios = true;
+    await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'r', name: 'Рецепты', icon: 'restaurant', shape: 'pill'));
+    tester.view.physicalSize = const Size(1032, 1376);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    final shell = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!;
+    shell.update((layout) => layout.split(layout.focusedId, WsAxis.row));
+    shell.open(const WsTab.folder('r'));
+    await tester.pumpAndSettle();
+    // вкладка папки открыта в поделённом окне; шапка — последняя из открытых
+    final header = find.byKey(const ValueKey('desk-folder-header')).last;
+    final title = tester.renderObject<RenderParagraph>(find.descendant(of: header, matching: find.text('Рецепты')));
+    expect(title.didExceedMaxLines, isFalse, reason: 'имя папки обрезано');
+    final search = tester.getRect(find.descendant(of: header, matching: find.byTooltip('Искать в папке')));
+    expect(search.top, greaterThan(tester.getRect(find.descendant(of: header, matching: find.text('Рецепты'))).bottom), reason: 'кнопки под именем');
+    expect(tester.takeException(), isNull);
   });
 
   // 21.11 проход по College: 43 вложенные папки занимали две трети экрана, заметки — за краем

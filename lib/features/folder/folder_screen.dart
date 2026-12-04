@@ -764,12 +764,13 @@ class _DeskFolderHeader extends StatelessWidget {
                 child: Text(parents!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Tokens.muted)),
               ),
             ),
-          // узкое окно (iPad, окно поделено): переключатель видов — отдельной строкой под именем,
-          // иначе он с кнопками выталкивает имя за край. Ширина строки на кадрах клавиатуры
+          // узкое окно (iPad, окно поделено): имя — во всю строку, а виды и кнопки — строкой под
+          // ним, иначе они выталкивали имя за край («Рецеп…»). Ширина строки на кадрах клавиатуры
           // не меняется, поэтому LayoutBuilder здесь не пересобирает шапку
           LayoutBuilder(
             builder: (context, constraints) {
               final narrow = constraints.maxWidth < _viewsInlineFrom;
+              final buttons = [for (final (icon, tooltip, onTap) in actions) _DeskIconButton(icon: icon, tooltip: tooltip, onTap: onTap)];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -782,11 +783,23 @@ class _DeskFolderHeader extends StatelessWidget {
                       Expanded(
                         child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.headlineMedium!.copyWith(fontSize: 32, height: 1.15, letterSpacing: -0.6)),
                       ),
-                      for (final (icon, tooltip, onTap) in actions) _DeskIconButton(icon: icon, tooltip: tooltip, onTap: onTap),
+                      if (!narrow) ...buttons,
                       if (views != null && !narrow) ...[const SizedBox(width: 12), views!],
                     ],
                   ),
-                  if (views != null && narrow) ...[const SizedBox(height: 10), views!],
+                  if (narrow && (views != null || buttons.isNotEmpty)) ...[
+                    const SizedBox(height: 10),
+                    // виды и кнопки своего размера; не влезли рядом — кнопки переносятся строкой ниже
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ?views,
+                        if (buttons.isNotEmpty) Row(mainAxisSize: MainAxisSize.min, children: buttons),
+                      ],
+                    ),
+                  ],
                 ],
               );
             },

@@ -51,7 +51,9 @@ Future<void> _fill(TestWorld world, String lang) async {
     ('dune', 'reading', ru ? 'Дюна' : 'Dune', ru ? 'Читаю вторую часть, первую закончил' : 'Reading part two, finished part one', 140, null),
     (
       'greece', 'travel', ru ? 'Поездка в Грецию' : 'Trip to Greece',
-      ru ? '# Поездка в Грецию\n- [ ] паспорт\n- [ ] переходник\n- [ ] страховка\n\n**Вылет** в пятницу, *гостиница* у моря.' : '# Trip to Greece\n- [ ] passport\n- [ ] adapter\n- [ ] insurance\n\n**Departure** on Friday, *hotel* by the sea.',
+      // заголовок свой, а не первая строка текста: в правке он стоит в поле заголовка, а не
+      // пустой подсказкой «Заголовок» над текстом
+      ru ? '## Что взять\n- [ ] паспорт\n- [ ] переходник\n- [ ] страховка\n\n**Вылет** в пятницу, *гостиница* у моря.' : '## What to pack\n- [ ] passport\n- [ ] adapter\n- [ ] insurance\n\n**Departure** on Friday, *hotel* by the sea.',
       200, null,
     ),
     ('gifts', 'ideas', ru ? 'Подарки для Кати' : 'Gifts for Kate', ru ? 'Книга про керамику, тёплый плед' : 'A book on ceramics, a warm blanket', 260, 'idea'),
