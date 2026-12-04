@@ -100,7 +100,8 @@ jobs:
           press_permissions() {
             set +e
             while true; do
-              for label in "Allow While Using App" "Change to Always Allow" "Allow Full Access" "Allow" "OK"; do
+              # «Open» — iOS переспрашивает ссылку stowa://, которой прогон возвращает приложение
+              for label in "Allow While Using App" "Change to Always Allow" "Allow Full Access" "Allow" "Open" "OK"; do
                 axe tap --label "$label" --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) $label" >> out/review/permissions.log
               done
               sleep 1
@@ -131,6 +132,9 @@ jobs:
                   away)
                     # в просьбе — название заметки с напоминанием: по нему узнаётся уведомление
                     TITLE=$(cat "$request")
+                    # «Всегда» iOS даёт отложенно (окно «Change to Always Allow» приходит само, когда
+                    # Stowa понадобится место в фоне); в ролике такого не дождаться — выдаём заранее
+                    xcrun simctl privacy "$DEVICE" grant location-always app.stowa >> out/review/taps.log 2>&1
                     axe button home --udid "$DEVICE" >> out/review/taps.log 2>&1
                     sleep 3
                     xcrun simctl location "$DEVICE" set "$AWAY"
@@ -150,6 +154,12 @@ jobs:
                     sleep 3
                     # не открылось уведомлением — вернуть приложение ссылкой, маршрут ждёт
                     xcrun simctl openurl "$DEVICE" "stowa://open" >> out/review/taps.log 2>&1
+                    sleep 8
+                    # всё ещё рабочий стол (на нём «Fitness») — открыть Stowa её значком
+                    if axe describe-ui --udid "$DEVICE" 2>/dev/null | grep -q '"Fitness"'; then
+                      axe tap --label "Stowa" --udid "$DEVICE" >> out/review/taps.log 2>&1
+                      echo "$(date +%H:%M:%S) открыто значком" >> out/review/requests.log
+                    fi
                     ;;
                 esac
                 rm -f "$request"
