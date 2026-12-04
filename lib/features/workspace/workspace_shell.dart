@@ -185,7 +185,7 @@ class WorkspaceScope extends InheritedNotifier<WorkspaceController> {
 /// Рабочее пространство широкого экрана: полоса раскладок сверху, левый док, окна
 /// с вкладками, правый док; строка ввода — внизу центра, как на телефоне.
 class WorkspaceShell extends ConsumerStatefulWidget {
-  const WorkspaceShell({super.key, required this.composer, required this.onFind});
+  const WorkspaceShell({super.key, required this.composer, required this.onFind, this.controller});
 
   /// Строка ввода главной; [open] — открыть найденную заметку вкладкой.
   final Widget Function(ValueChanged<String> open) composer;
@@ -193,12 +193,17 @@ class WorkspaceShell extends ConsumerStatefulWidget {
   /// «Найти или записать»: фокус в строку.
   final VoidCallback onFind;
 
+  /// Раскладка, которая живёт дольше оболочки: iPad в Split View на трети уходит в
+  /// телефонную главную, оболочка снимается, а вкладки и деление окна должны дождаться
+  /// возврата. Нет — оболочка заводит свою.
+  final WorkspaceController? controller;
+
   @override
   ConsumerState<WorkspaceShell> createState() => _WorkspaceShellState();
 }
 
 class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
-  late final WorkspaceController _controller = WorkspaceController(_prefs());
+  late final WorkspaceController _controller = widget.controller ?? WorkspaceController(_prefs());
 
   // у каждой вкладки свой навигатор: переходы внутри неё живут, пока она открыта
   final _navigators = <String, GlobalKey<NavigatorState>>{};
@@ -256,7 +261,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     _controller.removeListener(_closeDrawerOnOpen);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _sequenceTimer?.cancel();
-    _controller.dispose();
+    // чужой контроллер (главная держит его через поворот iPad) убирает хозяин
+    if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
 

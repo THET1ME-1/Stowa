@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import '../../core/fs/paths.dart' as p;
 
 import '../../core/icons/icon_registry.dart';
@@ -249,7 +250,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _taps?.cancel().ignore();
     _browserTimer?.cancel();
     _panel?.stop();
+    _workspace.dispose();
     super.dispose();
+  }
+
+  // раскладка рабочего пространства живёт здесь, выше переключения на телефонный вид:
+  // поворот iPad и Split View на трети снимают оболочку, а вкладки и деление ждут возврата
+  late final WorkspaceController _workspace = WorkspaceController(_preferences());
+
+  SharedPreferences? _preferences() {
+    try {
+      return ref.read(preferencesProvider);
+    } on Object {
+      return null;
+    }
   }
 
   PanelBridge? _panel;
@@ -543,6 +557,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     // своего выезда, и LayoutBuilder пересобирал бы на каждом кадре всю ленту и строку (телефон:
     // «дёргается, 10 FPS»). Одни и те же виджеты Flutter второй раз не строит
     final wide = WorkspaceShell(
+      controller: _workspace,
       onFind: () => _dock.currentState?.focusLine(),
       composer: (open) => LineDock(key: _dock, onOpenItem: open, onboarding: true, maxWidth: 760),
     );
