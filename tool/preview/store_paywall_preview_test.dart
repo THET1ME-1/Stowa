@@ -42,9 +42,9 @@ void main() {
         ..storeChannel = StoreChannel.appstore
         ..storeBilling = FakeStore();
       addTearDown(world.dispose);
-      await world.syncAccount.write(SyncAccount(email: 'review@stowa.work', token: 't', key: VaultKey.generate().bytes, vaultDb: 'stowa').toJson());
+      await world.syncAccount.write(SyncAccount(email: 'you@example.com', token: 't', key: VaultKey.generate().bytes, vaultDb: 'stowa').toJson());
       world.syncHttp = MockClient((request) async {
-        if (request.url.path == '/v1/account') return http.Response(jsonEncode({'email': 'review@stowa.work', 'active': false}), 200);
+        if (request.url.path == '/v1/account') return http.Response(jsonEncode({'email': 'you@example.com', 'active': false}), 200);
         return http.Response('', 404);
       });
       Tokens.use(StowaPalette.graphiteDark);

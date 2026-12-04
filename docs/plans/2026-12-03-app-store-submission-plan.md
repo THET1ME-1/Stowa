@@ -57,14 +57,14 @@
 - Modify: `lib/config.dart` (`reviewEmail`, `reviewCode` из `STOWA_REVIEW_EMAIL`, `STOWA_REVIEW_CODE`; пусто — входа нет)
 - Modify: `lib/api.dart` (`_start`: почта проверяющего — без письма, без `mail_log` и счётчиков, в `codes` хеш постоянного кода; `_verify` без изменений)
 - Test: `test/api_test.dart`
-- Create: `~/keys/stowa-review.env` (почта `review@stowa.work`, код из шести цифр, ключ OpenRouter — когда хозяин даст)
+- Create: `~/keys/stowa-review.env` (почта проверяющего — только там, в открытом репозитории её нет; код из шести цифр, ключ OpenRouter — когда хозяин даст)
 
 **Interfaces:**
-- Produces: вход `review@stowa.work` кодом из `~/keys/stowa-review.env` на https://sync.stowa.work.
+- Produces: вход почтой и кодом из `~/keys/stowa-review.env` на https://sync.stowa.work.
 
 - [ ] **Step 1: тесты** — `почта проверяющего входит постоянным кодом без письма` (поддельная почта не вызвана), `чужая почта по-прежнему получает письмо`, `шестой запрос кода проверяющего за час не 429`, `без STOWA_REVIEW_CODE почта проверяющего — обычная`.
 - [ ] **Step 2: прогнать — падают. Step 3: сделать. Step 4: зелёные.**
-- [ ] **Step 5: выкатка** по CLAUDE.md stowa-sync (стенд, затем Timeweb), переменные в env контейнера; `admin grant review@stowa.work 365`.
+- [ ] **Step 5: выкатка** по CLAUDE.md stowa-sync (стенд, затем Timeweb), переменные в env контейнера; `admin grant почта-проверяющего 365`.
 - [ ] **Step 6: наполнить облако.** Демо-хранилище `python3 -I tool/promo/make_vault.py <папка> design/mockup/img` (из Stowa), вход этой учёткой со стенда Linux, отправка; проверить приём в пустое хранилище второго «устройства».
 - [ ] **Step 7: коммит** в stowa-sync «Вход для проверки App Store без письма».
 
