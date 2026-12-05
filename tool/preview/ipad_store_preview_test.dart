@@ -3,6 +3,8 @@
 // настоящие шрифты; подписи сверху кладёт tool/store/ipad_banners.py.
 // Запуск: TMPDIR=~/.cache/flutter-tmp flutter test tool/preview/ipad_store_preview_test.dart
 // Картинки: build/store/ipad/<en|ru>/raw-<1..8>.png.
+// Планшет Android для Google Play — те же сцены боком, 1440×900 точек (×2 = 2880×1800):
+// --dart-define=STORE_DEVICE=tablet, картинки в build/store/tablet/<en|ru>/.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -113,13 +115,16 @@ void main() {
     (8, (tester, ws) async => ws.open(const WsTab.settings('order'))),
   ];
 
+  const device = String.fromEnvironment('STORE_DEVICE', defaultValue: 'ipad');
+  // планшет Android боком: рабочее пространство с 1000 точек, как на сайте
+  const tablet = device == 'tablet';
   for (final lang in ['en', 'ru']) {
     for (final (number, scene) in scenes) {
-      testWidgets('ipad $lang $number', (tester) async {
-        final world = TestWorld()..ios = true;
+      testWidgets('$device $lang $number', (tester) async {
+        final world = TestWorld()..ios = !tablet;
         addTearDown(world.dispose);
         await _fill(world, lang);
-        tester.view.physicalSize = const Size(1032, 1376);
+        tester.view.physicalSize = tablet ? const Size(1440, 900) : const Size(1032, 1376);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         addTearDown(() => tester.pumpWidget(const SizedBox()));
@@ -138,7 +143,7 @@ void main() {
         await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: 2);
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          final folder = Directory('build/store/ipad/$lang')..createSync(recursive: true);
+          final folder = Directory('build/store/$device/$lang')..createSync(recursive: true);
           File('${folder.path}/raw-$number.png').writeAsBytesSync(png!.buffer.asUint8List());
         });
       });

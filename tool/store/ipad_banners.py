@@ -10,9 +10,15 @@ Onest, короткая цветная полоса (цвет — как у сн
 Потом:
     python3 tool/store/ipad_banners.py
 Итог: build/store/ipad/<en|ru>/banner-<1..8>.png.
+
+Планшет Android для Google Play (2880×1800, боком) — те же сцены и подписи:
+    flutter test --dart-define=STORE_DEVICE=tablet tool/preview/ipad_store_preview_test.dart
+    python3 tool/store/ipad_banners.py --device tablet
+Итог: build/store/tablet/<en|ru>/banner-<1..8>.png.
 """
 from __future__ import annotations
 
+import argparse
 import pathlib
 
 from PIL import Image, ImageDraw, ImageFont
@@ -22,6 +28,14 @@ FONTS = ROOT / 'assets' / 'fonts'
 OUT = ROOT / 'build' / 'store' / 'ipad'
 
 W, H = 2064, 2752
+
+# раскладка баннера: размер, заголовок, подзаголовок, полоса, экран (ширина, верх, скругление)
+LAYOUTS = {
+    'ipad': dict(size=(2064, 2752), title=(118, 200), subtitle=(58, 372), bar=520, screen=(1840, 600, 56)),
+    # боком: подписи ниже ростом, экран целиком — строка ввода внизу видна
+    'tablet': dict(size=(2880, 1800), title=(92, 96), subtitle=(46, 228), bar=322, screen=(2160, 380, 40)),
+}
+L = LAYOUTS['ipad']
 BACKGROUND = (20, 21, 23)
 TITLE = (245, 245, 243)
 SUBTITLE = (150, 151, 155)
@@ -69,29 +83,39 @@ def centered(draw: ImageDraw.ImageDraw, y: int, text: str, face: ImageFont.FreeT
 def banner(raw: pathlib.Path, title: str, subtitle: str, accent: tuple[int, int, int]) -> Image.Image:
     canvas = Image.new('RGB', (W, H), BACKGROUND)
     draw = ImageDraw.Draw(canvas)
-    title_face = font('Unbounded.ttf', 118, b'Bold')
+    title_size, title_y = L['title']
+    title_face = font('Unbounded.ttf', title_size, b'Bold')
     # длинный заголовок не шире поля
     while draw.textlength(title, font=title_face) > W - 200:
         title_face = font('Unbounded.ttf', title_face.size - 4, b'Bold')
-    centered(draw, 200, title, title_face, TITLE)
-    centered(draw, 372, subtitle, font('Onest.ttf', 58, b'Medium'), SUBTITLE)
+    centered(draw, title_y, title, title_face, TITLE)
+    subtitle_size, subtitle_y = L['subtitle']
+    centered(draw, subtitle_y, subtitle, font('Onest.ttf', subtitle_size, b'Medium'), SUBTITLE)
     # полоса над экраном, как у iPhone
-    draw.rounded_rectangle(((W - 120) / 2, 520, (W + 120) / 2, 534), radius=7, fill=accent)
+    bar = L['bar']
+    draw.rounded_rectangle(((W - 120) / 2, bar, (W + 120) / 2, bar + 14), radius=7, fill=accent)
 
     # экран: по ширине с полями, скругление и тонкая обводка, низ уходит за край
     screen = Image.open(raw).convert('RGB')
-    width = 1840
+    width, top, radius = L['screen']
     height = round(screen.height * width / screen.width)
     screen = screen.resize((width, height), Image.LANCZOS)
-    left, top = (W - width) // 2, 600
+    left = (W - width) // 2
     mask = Image.new('L', (width, height), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, height - 1), radius=56, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, height - 1), radius=radius, fill=255)
     canvas.paste(screen, (left, top), mask)
-    draw.rounded_rectangle((left - 2, top - 2, left + width + 1, top + height + 1), radius=58, outline=(52, 53, 57), width=3)
+    draw.rounded_rectangle((left - 2, top - 2, left + width + 1, top + height + 1), radius=radius + 2, outline=(52, 53, 57), width=3)
     return canvas
 
 
 def main() -> None:
+    global W, H, L, OUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--device', choices=sorted(LAYOUTS), default='ipad')
+    device = parser.parse_args().device
+    L = LAYOUTS[device]
+    W, H = L['size']
+    OUT = ROOT / 'build' / 'store' / device
     for lang, captions in CAPTIONS.items():
         folder = OUT / lang
         for number, ((title, subtitle), accent) in enumerate(zip(captions, ACCENTS), start=1):

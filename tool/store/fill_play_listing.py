@@ -3,6 +3,8 @@
 
 Запуск:
     python3 tool/store/fill_play_listing.py [--banners ПАПКА]
+    python3 tool/store/fill_play_listing.py --tablets build/store/tablet   только снимки планшетов
+Снимки планшетов собирает tool/store/ipad_banners.py --device tablet; одни и те же идут в 7" и 10".
 
 По умолчанию баннеры берутся из scratchpad-папки CI.
 """
@@ -96,7 +98,26 @@ def delete_all_images(edit_id: str, lang: str, image_type: str):
          f'/applications/{ПАКЕТ}/edits/{edit_id}/listings/{lang}/{image_type}')
 
 
+def tablets(folder: pathlib.Path):
+    """Только снимки планшетов, описание не трогается: одни баннеры в 7" и 10"."""
+    edit_id = call('POST', f'/applications/{ПАКЕТ}/edits')['id']
+    for lang in ['ru-RU', 'en-US']:
+        files = sorted((folder / lang[:2]).glob('banner-*.png'), key=lambda path: int(path.stem.split('-')[1]))
+        if not files:
+            raise SystemExit(f'нет баннеров в {folder / lang[:2]}')
+        for image_type in ['sevenInchScreenshots', 'tenInchScreenshots']:
+            delete_all_images(edit_id, lang, image_type)
+            for path in files:
+                if not upload_image(edit_id, lang, image_type, path):
+                    raise SystemExit(f'{lang} {image_type} {path.name}: не залилось, правка не отправлена')
+            print(f'{lang} {image_type}: {len(files)}')
+    call('POST', f'/applications/{ПАКЕТ}/edits/{edit_id}:commit')
+    print('Готово: снимки планшетов в Play, правка ушла на проверку.')
+
+
 def main():
+    if '--tablets' in sys.argv:
+        return tablets(pathlib.Path(sys.argv[sys.argv.index('--tablets') + 1]))
     banner_base = None
     for i, arg in enumerate(sys.argv[1:], 1):
         if arg == '--banners' and i < len(sys.argv) - 1:
