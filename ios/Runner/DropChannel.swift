@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 /// копируется в папку, которую назвал Dart (`start`), — внутри `tmp` приложения, откуда
 /// сохранение его переносит. Файл из iCloud, ещё не скачанный, `loadFileRepresentation`
 /// сперва докачивает. Точки — в координатах окна: вид Flutter его заполняет, это его точки.
-/// Dart получает `over {x, y}`, пока файл несут, `left`, `failed {count}` и `drop {paths, x, y}`.
+/// Dart получает `over {x, y}`, пока файл несут, `left`, `failed {count, x, y}` и
+/// `drop {paths, texts, x, y}`: текст и ссылка из Safari или Заметок идут строкой, а не файлом.
 final class DropChannel: NSObject, UIDropInteractionDelegate {
   /// Обработчик живёт, пока живёт приложение: окно держит делегата слабо.
   private static var shared: DropChannel?
@@ -51,7 +52,7 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
   // MARK: - UIDropInteractionDelegate
 
   func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {
-    folder != nil && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier])
+    folder != nil && session.hasItemsConforming(toTypeIdentifiers: [UTType.data.identifier, UTType.url.identifier, UTType.plainText.identifier])
   }
 
   func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession) -> UIDropProposal {
@@ -75,6 +76,15 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
     let group = DispatchGroup()
     for (index, item) in session.items.enumerated() {
       let provider = item.itemProvider
+      // текст и ссылка (не файл из «Файлов»): строкой — из них выйдет заметка, а не файл .txt
+      if DropChannel.isText(provider) {
+        group.enter()
+        DropChannel.loadText(provider) { text in
+          defer { group.leave() }
+          if let text, !text.isEmpty { collected.putText(text, at: index) } else { collected.fail() }
+        }
+        continue
+      }
       // первый тип, который файл: у фото это сама картинка, у документа — его формат
       guard let type = provider.registeredTypeIdentifiers.first(where: { UTType($0)?.conforms(to: .data) == true }) else {
         collected.fail()
@@ -88,8 +98,12 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
           collected.fail()
           return
         }
-        let target = DropChannel.free(batch.appendingPathComponent(DropChannel.name(provider.suggestedName, url: url, type: type)))
+        // у каждого файла своя папка: файлы читаются разом в разных потоках, и два с одним
+        // именем иначе получали один путь — второй терялся (ревью 04.12.2026)
+        let own = batch.appendingPathComponent(String(index), isDirectory: true)
+        let target = own.appendingPathComponent(DropChannel.name(provider.suggestedName, url: url, type: type))
         do {
+          try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
           try FileManager.default.copyItem(at: url, to: target)
           collected.put(target.path, at: index)
         } catch {
@@ -98,14 +112,15 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
       }
     }
     group.notify(queue: .main) { [weak self] in
-      let (paths, failed) = collected.result()
-      // сперва «не прочиталось», пока зона ещё подсвечена и знает, что бросили на неё
-      if failed > 0 { self?.channel?.invokeMethod("failed", arguments: ["count": failed]) }
-      if paths.isEmpty {
+      let (paths, texts, failed) = collected.result()
+      // «не прочиталось» — с точкой: плашку покажет зона, над которой отпустили, или главная
+      if failed > 0 { self?.channel?.invokeMethod("failed", arguments: ["count": failed, "x": point.x, "y": point.y]) }
+      if paths.isEmpty && texts.isEmpty {
         try? FileManager.default.removeItem(at: batch)
         self?.channel?.invokeMethod("left", arguments: nil)
       } else {
-        self?.channel?.invokeMethod("drop", arguments: ["paths": paths, "x": point.x, "y": point.y])
+        if paths.isEmpty { try? FileManager.default.removeItem(at: batch) }
+        self?.channel?.invokeMethod("drop", arguments: ["paths": paths, "texts": texts, "x": point.x, "y": point.y])
       }
     }
   }
@@ -119,19 +134,24 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
     return base.hasSuffix(".\(ext)") ? base : "\(base).\(ext)"
   }
 
-  /// Два файла с одним именем в одном броске: второй — «имя 2.расширение».
-  private static func free(_ url: URL) -> URL {
-    let manager = FileManager.default
-    guard manager.fileExists(atPath: url.path) else { return url }
-    let base = url.deletingPathExtension().lastPathComponent
-    let ext = url.pathExtension
-    let folder = url.deletingLastPathComponent()
-    var number = 2
-    while true {
-      let name = ext.isEmpty ? "\(base) \(number)" : "\(base) \(number).\(ext)"
-      let candidate = folder.appendingPathComponent(name)
-      if !manager.fileExists(atPath: candidate.path) { return candidate }
-      number += 1
+  /// Текст или ссылка, а не файл: у файла из «Файлов» есть адрес файла, у фото — картинка.
+  private static func isText(_ provider: NSItemProvider) -> Bool {
+    if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) { return false }
+    let types = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
+    if types.contains(where: { $0.conforms(to: .image) || $0.conforms(to: .audiovisualContent) || $0.conforms(to: .pdf) }) { return false }
+    return provider.canLoadObject(ofClass: URL.self) || provider.canLoadObject(ofClass: NSString.self)
+  }
+
+  /// Ссылка — её адрес, текст — сам текст.
+  private static func loadText(_ provider: NSItemProvider, done: @escaping (String?) -> Void) {
+    if provider.canLoadObject(ofClass: URL.self) {
+      _ = provider.loadObject(ofClass: URL.self) { url, _ in
+        if let url, !url.isFileURL { done(url.absoluteString) } else { done(nil) }
+      }
+      return
+    }
+    _ = provider.loadObject(ofClass: NSString.self) { text, _ in
+      done((text as? NSString).map { String($0) })
     }
   }
 }
@@ -141,15 +161,23 @@ final class DropChannel: NSObject, UIDropInteractionDelegate {
 private final class Collected {
   private let lock = NSLock()
   private var slots: [String?]
+  private var texts: [String?]
   private var failed = 0
 
   init(count: Int) {
     slots = Array(repeating: nil, count: count)
+    texts = Array(repeating: nil, count: count)
   }
 
   func put(_ path: String, at index: Int) {
     lock.lock()
     slots[index] = path
+    lock.unlock()
+  }
+
+  func putText(_ text: String, at index: Int) {
+    lock.lock()
+    texts[index] = text
     lock.unlock()
   }
 
@@ -159,9 +187,9 @@ private final class Collected {
     lock.unlock()
   }
 
-  func result() -> ([String], Int) {
+  func result() -> ([String], [String], Int) {
     lock.lock()
     defer { lock.unlock() }
-    return (slots.compactMap { $0 }, failed)
+    return (slots.compactMap { $0 }, texts.compactMap { $0 }, failed)
   }
 }

@@ -556,7 +556,6 @@ class CanvasDropZone extends ConsumerStatefulWidget {
 class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
   bool _over = false;
   DropSource? _source;
-  StreamSubscription<int>? _failed;
 
   @override
   void initState() {
@@ -565,7 +564,7 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
     if (_source case final source?) {
       source.hovering.addListener(_hovering);
       source.addZone(_take);
-      _failed = source.failed.listen(_notRead);
+      source.addFailZone(_notRead);
     }
   }
 
@@ -573,7 +572,7 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
   void dispose() {
     _source?.hovering.removeListener(_hovering);
     _source?.removeZone(_take);
-    _failed?.cancel();
+    _source?.removeFailZone(_notRead);
     super.dispose();
   }
 
@@ -602,10 +601,12 @@ class _CanvasDropZoneState extends ConsumerState<CanvasDropZone> {
     return true;
   }
 
-  void _notRead(int count) {
-    if (!_over) return;
-    setState(() => _over = false);
+  /// Не прочиталось то, что отпустили над этой зоной: плашка здесь; иначе — не её.
+  bool _notRead(DropFailure failure) {
+    if (!widget.enabled || _local(failure.at) == null) return false;
+    if (_over) setState(() => _over = false);
     showNote(ScaffoldMessenger.of(context), L.of(context).attachFailed);
+    return true;
   }
 
   @override

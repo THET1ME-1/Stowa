@@ -33,7 +33,7 @@ import '../../services/launch_actions.dart';
 import '../../services/notice_service.dart' show noticePrivatePref;
 import '../../services/place_alarms.dart';
 import '../../services/share_intake.dart';
-import '../../core/fs/drop_source.dart' show DroppedFiles;
+import '../../core/fs/drop_source.dart' show DropFailure, DroppedFiles;
 import '../../services/vault/vault_watch.dart';
 import '../catalog/catalog_screen.dart';
 import '../composer/line_dock.dart';
@@ -210,8 +210,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         if (mounted) receiveShared(context, ref, pieces).ignore();
       }, onError: (_) {});
       // iPad: файлы, брошенные мимо холстов, — заметка, как присланное через «Поделиться»
-      _looseDrops = ref.read(dropSourceProvider)?.loose.listen((drop) {
-        if (mounted) receiveShared(context, ref, [for (final path in drop.paths) SharedPiece(value: path, kind: SharedKind.file)]).ignore();
+      final drops = ref.read(dropSourceProvider);
+      _looseDrops = drops?.loose.listen((drop) {
+        if (!mounted) return;
+        receiveShared(context, ref, [
+          for (final path in drop.paths) SharedPiece(value: path, kind: SharedKind.file),
+          // текст и ссылка из Safari или Заметок — текстом заметки, а не файлом .txt
+          for (final text in drop.texts) SharedPiece(value: text, kind: Uri.tryParse(text.trim())?.hasScheme == true && !text.trim().contains(' ') ? SharedKind.url : SharedKind.text),
+        ]).ignore();
+      });
+      // не прочиталось мимо холста: плашка здесь
+      _failedDrops = drops?.failed.listen((_) {
+        if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).attachFailed);
       });
       // касания и кнопки уведомлений браузера: выполняет эта вкладка, фонового процесса там нет
       _taps = ref.read(notificationTapsProvider).listen((tap) => _onNotificationTap(tap).ignore());
@@ -253,6 +263,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _placeTimer?.cancel();
     _shared?.cancel().ignore();
     _looseDrops?.cancel().ignore();
+    _failedDrops?.cancel().ignore();
     _taps?.cancel().ignore();
     _browserTimer?.cancel();
     _panel?.stop();
@@ -341,6 +352,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Timer? _placeTimer;
   StreamSubscription<List<SharedPiece>>? _shared;
   StreamSubscription<DroppedFiles>? _looseDrops;
+  StreamSubscription<DropFailure>? _failedDrops;
   StreamSubscription<NotificationTap>? _taps;
   Timer? _browserTimer;
 

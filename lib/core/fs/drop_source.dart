@@ -6,12 +6,25 @@ import 'package:flutter/services.dart';
 
 import 'paths.dart' as p;
 
-/// Файлы, брошенные на окно: пути во временной папке приложения и точка броска в точках окна.
+/// Брошенное на окно: файлы (пути во временной папке приложения), текст и ссылки (из Safari,
+/// Заметок) и точка броска в точках окна.
 @immutable
 class DroppedFiles {
-  const DroppedFiles(this.paths, this.at);
+  const DroppedFiles(this.paths, this.at, {this.texts = const []});
 
   final List<String> paths;
+  final Offset at;
+
+  /// Брошенный текст и ссылки: это заметка, а не файл.
+  final List<String> texts;
+}
+
+/// Бросок не прочитался: сколько файлов и где отпустили.
+@immutable
+class DropFailure {
+  const DropFailure(this.count, this.at);
+
+  final int count;
   final Offset at;
 }
 
@@ -20,8 +33,11 @@ class DroppedFiles {
 /// `ios/Runner/DropChannel.swift`), копирует файлы в [folder] (файл из iCloud сперва
 /// докачивается) и шлёт сюда по каналу `stowa/drop`:
 /// - `over {x, y}` — файл над окном, `left` — ушёл;
-/// - `drop {paths, x, y}` — отпустили;
-/// - `failed {count}` — файлы не прочитались.
+/// - `drop {paths, texts, x, y}` — отпустили: файлы и брошенный текст;
+/// - `failed {count, x, y}` — файлы не прочитались.
+///
+/// Неудачу, как и бросок, берёт зона, над которой отпустили; не взяла — главная (ревью
+/// 04.12.2026: неудача сперва гасила подсветку, и плашки не было нигде).
 ///
 /// Папка — внутри `tmp` приложения: сохранение такие файлы переносит, а не копирует
 /// (`ownTemporaryFolders`). Что осталось от прошлых бросков (холст-файл копирует байты
@@ -35,8 +51,9 @@ class DropSource {
   /// Где сейчас файл над окном; null — не над окном.
   final hovering = ValueNotifier<Offset?>(null);
   final _loose = StreamController<DroppedFiles>.broadcast();
-  final _failed = StreamController<int>.broadcast();
+  final _failed = StreamController<DropFailure>.broadcast();
   final _zones = <bool Function(DroppedFiles drop)>[];
+  final _failZones = <bool Function(DropFailure failure)>[];
 
   /// Зона броска (холст): берёт бросок, если отпустили над ней, и отвечает true.
   /// Позже открытая спрашивается первой — она поверх.
@@ -44,11 +61,16 @@ class DropSource {
 
   void removeZone(bool Function(DroppedFiles drop) take) => _zones.remove(take);
 
+  /// Зона берёт неудачный бросок, если отпустили над ней (своя плашка), и отвечает true.
+  void addFailZone(bool Function(DropFailure failure) take) => _failZones.add(take);
+
+  void removeFailZone(bool Function(DropFailure failure) take) => _failZones.remove(take);
+
   /// Брошенное мимо зон: главная сохраняет его заметкой, как присланное через «Поделиться».
   Stream<DroppedFiles> get loose => _loose.stream;
 
-  /// Сколько файлов не удалось прочитать при последнем броске.
-  Stream<int> get failed => _failed.stream;
+  /// Неудача мимо зон: плашку показывает главная.
+  Stream<DropFailure> get failed => _failed.stream;
 
   void start() {
     _channel.setMethodCallHandler(_handle);
@@ -66,13 +88,18 @@ class DropSource {
         hovering.value = null;
       case 'drop' when arguments is Map:
         hovering.value = null;
+        final at = _point(arguments);
         final paths = [for (final path in arguments['paths'] as List? ?? const []) if (path is String) path];
+        final texts = [for (final text in arguments['texts'] as List? ?? const []) if (text is String && text.trim().isNotEmpty) text];
+        // текст и ссылка — заметкой с главной, как присланное через «Поделиться»
+        if (texts.isNotEmpty) _loose.add(DroppedFiles(const [], at, texts: texts));
         if (paths.isEmpty) return;
-        final drop = DroppedFiles(paths, _point(arguments));
+        final drop = DroppedFiles(paths, at);
         if (!_zones.reversed.toList().any((take) => take(drop))) _loose.add(drop);
       case 'failed' when arguments is Map:
+        final failure = DropFailure((arguments['count'] as num?)?.toInt() ?? 1, _point(arguments));
+        if (!_failZones.reversed.toList().any((take) => take(failure))) _failed.add(failure);
         hovering.value = null;
-        _failed.add((arguments['count'] as num?)?.toInt() ?? 1);
     }
   }
 

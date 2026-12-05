@@ -16,6 +16,7 @@ import 'package:stowa/data/repositories/canvas_repository.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/canvas/canvas_kit.dart' show CanvasLinksPainter;
 import 'package:stowa/features/home/folder_shelf.dart';
+import 'package:stowa/l10n/app_localizations.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -611,6 +612,62 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(await world.db.select(world.db.items).get(), hasLength(before + 1));
+    await tester.pumpAndSettle();
+  });
+
+  // ревью 04.12.2026: «не прочиталось» (файл iCloud не докачался) сперва гасило подсветку,
+  // и холст не знал, что бросили на него, — плашки не было ни там, ни мимо холста
+  testWidgets('iPad: файл не прочитался над холстом — плашка «не открылось»', (tester) async {
+    world.ios = true;
+    await openCanvas(tester);
+    const codec = StandardMethodCodec();
+    Future<void> send(String method, Object? arguments) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage('stowa/drop', codec.encodeMethodCall(MethodCall(method, arguments)), (_) {});
+    await send('over', {'x': 200.0, 'y': 500.0});
+    await tester.pump(const Duration(milliseconds: 400));
+    await send('failed', {'count': 1, 'x': 200.0, 'y': 500.0});
+    await send('left', null);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(L.of(tester.element(find.byType(Scaffold).first)).attachFailed), findsOneWidget);
+  });
+
+  testWidgets('iPad: файл не прочитался мимо холста — плашку показывает главная', (tester) async {
+    world.ios = true;
+    tester.view.physicalSize = const Size(400, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    const codec = StandardMethodCodec();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage('stowa/drop', codec.encodeMethodCall(const MethodCall('failed', {'count': 2, 'x': 200.0, 'y': 300.0})), (_) {});
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(L.of(tester.element(find.byType(Scaffold).first)).attachFailed), findsOneWidget);
+  });
+
+  testWidgets('iPad: текст и ссылка, брошенные из Safari, — заметка с текстом, а не файл', (tester) async {
+    world.ios = true;
+    tester.view.physicalSize = const Size(400, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    final before = (await world.db.select(world.db.items).get()).length;
+    const codec = StandardMethodCodec();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'stowa/drop',
+      codec.encodeMethodCall(const MethodCall('drop', {'paths': <String>[], 'texts': ['https://example.com/recipe'], 'x': 200.0, 'y': 300.0})),
+      (_) {},
+    );
+    for (var i = 0; i < 20 && (await world.db.select(world.db.items).get()).length == before; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    final all = await world.db.select(world.db.items).get();
+    expect(all, hasLength(before + 1));
+    expect(all.last.url ?? all.last.body, contains('example.com/recipe'));
+    expect(await world.db.select(world.db.attachments).get(), isEmpty);
     await tester.pumpAndSettle();
   });
 
