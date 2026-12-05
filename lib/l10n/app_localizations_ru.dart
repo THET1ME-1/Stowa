@@ -5751,4 +5751,19 @@ class LRu extends L {
 
   @override
   String get mdNumbered => 'Нумерованный список';
+
+  @override
+  String get mdTextColor => 'Цвет текста';
+
+  @override
+  String get mdHighlight => 'Маркер';
+
+  @override
+  String get colorNone => 'Без цвета';
+
+  @override
+  String get highlightNone => 'Без маркера';
+
+  @override
+  String get colorHint => 'Цвет подстраивается под тему, чтобы текст читался.';
 }

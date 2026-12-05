@@ -9616,6 +9616,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Numbered list'**
   String get mdNumbered;
+
+  /// mdTextColor
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get mdTextColor;
+
+  /// mdHighlight
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get mdHighlight;
+
+  /// colorNone
+  ///
+  /// In en, this message translates to:
+  /// **'No color'**
+  String get colorNone;
+
+  /// highlightNone
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get highlightNone;
+
+  /// Подсказка в окне цвета, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'The color adapts to the theme so the text stays readable.'**
+  String get colorHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

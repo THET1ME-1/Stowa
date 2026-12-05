@@ -4,20 +4,25 @@ import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/theme/text_colors.dart' show highlightDefault;
 import '../item/note_body.dart' show headingSize;
 import 'markdown_edit.dart';
+import 'text_color_sheet.dart';
 import 'math_edit.dart' show mathAround;
 
 /// Полоса разметки: заголовок, жирный, курсив, зачёркнутый, список, чек-лист, цитата, код.
 /// Одна и та же в строке на весь экран и в правке заметки. С [undo] — ещё «Отменить» и «Вернуть».
 class MarkdownBar extends StatelessWidget {
-  const MarkdownBar({super.key, required this.onAction, this.onLineFormat, this.undo, this.field});
+  const MarkdownBar({super.key, required this.onAction, this.onLineFormat, this.onTransform, this.undo, this.field});
 
   final ValueChanged<MarkdownAction> onAction;
 
   /// Значок строки на все выделенные строки: кнопка заголовка спрашивает уровень, рядом —
   /// нумерованный список. Без него заголовок — сразу первого уровня.
   final ValueChanged<LineFormat>? onLineFormat;
+
+  /// Правка выделенного по выбору в окне: цвет текста и маркер.
+  final ValueChanged<TextEditingValue Function(TextEditingValue value)>? onTransform;
   final UndoHistoryController? undo;
 
   /// Поле, которое правит полоса: курсор в формуле — первой кнопкой «к следующему полю».
@@ -67,6 +72,18 @@ class MarkdownBar extends StatelessWidget {
         button('format_bold', l.mdBold, () => onAction(MarkdownAction.bold)),
         button('format_italic', l.mdItalic, () => onAction(MarkdownAction.italic)),
         button('format_strikethrough', l.mdStrike, () => onAction(MarkdownAction.strike)),
+        if (onTransform case final transform?) ...[
+          button('format_color_text', l.mdTextColor, () async {
+            final color = await pickTextColor(context, background: false);
+            if (color != null) transform((value) => applyTextColor(value, color == colorNone ? null : color));
+          }),
+          // жёлтый маркер — просто ==…==, как в Obsidian без настроек
+          button('ink_highlighter', l.mdHighlight, () async {
+            final color = await pickTextColor(context, background: true);
+            if (color == null) return;
+            transform((value) => color == colorNone ? applyMark(value, null, remove: true) : applyMark(value, color == highlightDefault ? null : color));
+          }),
+        ],
         divider,
         button('format_list_bulleted', l.mdBullets, () => onAction(MarkdownAction.bullets)),
         if (onLineFormat case final format?) button('format_list_numbered', l.mdNumbered, () => format(LineFormat.numbered)),

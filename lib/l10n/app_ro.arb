@@ -1304,5 +1304,10 @@
   "noteOpenHint": "O notiță goală așteaptă text, una plină se citește ușor.",
   "mdParagraph": "Text obișnuit",
   "mdHeadingLevel": "Titlu {level}",
-  "mdNumbered": "Listă numerotată"
+  "mdNumbered": "Listă numerotată",
+  "mdTextColor": "Culoarea textului",
+  "mdHighlight": "Evidențiere",
+  "colorNone": "Fără culoare",
+  "highlightNone": "Fără evidențiere",
+  "colorHint": "Culoarea se adaptează temei ca textul să rămână lizibil."
 }

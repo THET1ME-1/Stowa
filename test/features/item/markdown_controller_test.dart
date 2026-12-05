@@ -178,4 +178,42 @@ void main() {
     controller.selection = const TextSelection.collapsed(offset: 2);
     expect(hiddenBrackets(children()), 'спрятаны');
   });
+
+  group('цвет и маркер в правке', () {
+    const colored = 'а <span style="color:#FFA098">цвет</span> и ==маркер== и <mark style="background:#92BFFF">фон</mark>';
+
+    Future<List<TextSpan>> at(WidgetTester tester, int caret) async {
+      late List<TextSpan> result;
+      final controller = MarkdownController(text: colored)..selection = TextSelection.collapsed(offset: caret);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              result = flat(controller.buildTextSpan(context: context, style: const TextStyle(fontSize: 16), withComposing: false));
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return result;
+    }
+
+    testWidgets('курсор снаружи: теги и знаки спрятаны, текст цветной, маркер с подложкой', (tester) async {
+      final all = await at(tester, 0);
+      expect(all.map((span) => span.text).join(), colored);
+      expect(all.firstWhere((span) => span.text == '<span style="color:#FFA098">').style!.fontSize, lessThan(1));
+      expect(all.firstWhere((span) => span.text == '</span>').style!.fontSize, lessThan(1));
+      expect(all.firstWhere((span) => span.text == 'цвет').style!.color, const Color(0xFFFFA098), reason: 'пастель на графите читается как есть');
+      expect(all.firstWhere((span) => span.text == '==').style!.fontSize, lessThan(1));
+      expect(all.firstWhere((span) => span.text == 'маркер').style!.backgroundColor, isNotNull);
+      expect(all.firstWhere((span) => span.text == 'фон').style!.backgroundColor, isNotNull);
+    });
+
+    testWidgets('курсор внутри цветного куска — его теги видны приглушённо', (tester) async {
+      final all = await at(tester, colored.indexOf('цвет') + 1);
+      final open = all.firstWhere((span) => span.text == '<span style="color:#FFA098">');
+      expect(open.style!.fontSize, isNull);
+      expect(open.style!.color, Tokens.muted);
+    });
+  });
 }

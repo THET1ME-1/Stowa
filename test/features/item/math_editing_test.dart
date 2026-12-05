@@ -81,6 +81,9 @@ void main() {
   testWidgets('кнопка «Формула» ставит пару с курсором внутри', (tester) async {
     await editing(tester);
     await put(tester, 'Физика\nСкорость |');
+    // полоса разметки листается вбок: кнопка может быть за краем
+    await tester.ensureVisible(find.byTooltip('Формула'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Формула'));
     await tester.pump();
     expect(field(tester), 'Физика\nСкорость \$|\$');

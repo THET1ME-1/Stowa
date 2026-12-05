@@ -559,6 +559,12 @@ final _leadKinds = RegExp(r'^(#{1,3} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
                 ? MarkupStyle.code
                 : MarkupStyle.italic,
           ),
+      // цвет, фон и маркер: теги и «==» уходят, текст внутри остаётся
+      for (final match in colorWraps.allMatches(line, at - from))
+        if (match.group(5) != null)
+          (match.start, match.end, match.start + 2, match.end - 2, null)
+        else
+          (match.start, match.end, match.start + match.group(0)!.indexOf('>') + 1, match.end - (match.group(2) != null ? '</span>' : '</mark>').length, null),
       // [[Заметка]] — видна без скобок, [[Заметка|подпись]] — подписью
       for (final match in wikiLink.allMatches(line, at - from))
         if (match.group(2) case final label? when label.trim().isNotEmpty)
@@ -605,8 +611,10 @@ final _leadKinds = RegExp(r'^(#{1,3} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
 }
 
 /// Кусок строки с его выделением.
-/// [math] — формула LaTeX, [text] у неё — исходник без знаков `$`.
-typedef InlinePiece = ({String text, bool bold, bool italic, bool strike, bool code, String? url, bool math});
+/// [math] — формула LaTeX, [text] у неё — исходник без знаков `$`. [color] — цвет текста
+/// (ARGB) из `<span style="color:…">`, [mark] — цвет фона из `<mark style="background:…">`,
+/// [highlight] — `==маркер==` или `<mark>` без цвета: фон цвета маркера по умолчанию.
+typedef InlinePiece = ({String text, bool bold, bool italic, bool strike, bool code, String? url, bool math, int? color, int? mark, bool highlight});
 
 // выделение только по краям слова: «snake_case» и «2*3» остаются как есть. Формула — как
 // в Obsidian: после открывающего `$` и перед закрывающим нет пробела, за закрывающим нет
@@ -618,11 +626,53 @@ final inlineMarks = RegExp(
 );
 
 InlinePiece _piece(String text, {bool bold = false, bool italic = false, bool strike = false, bool code = false, String? url, bool math = false}) =>
-    (text: text, bold: bold, italic: italic, strike: strike, code: code, url: url, math: math);
+    (text: text, bold: bold, italic: italic, strike: strike, code: code, url: url, math: math, color: null, mark: null, highlight: false);
 
-/// Строка в куски: жирный, курсив, зачёркнутый, код, ссылки и `[[заметки]]` — ссылкой
-/// `stowa-note:Заголовок`, видна подписью или заголовком без скобок.
-List<InlinePiece> parseInline(String text) {
+/// Цвет, фон и маркер — как их пишет Obsidian (теги HTML и `==…==`): 1 — `style` у `span`,
+/// 2 — текст в нём; 3 — `style` у `mark`, 4 — текст; 5 — текст в `==…==`. Внутри — обычная
+/// разметка. Вложенный `<span>` в `<span>` не поддерживается: внешний кончается на первом
+/// закрывающем.
+final colorWraps = RegExp(
+  r'<span\s+style\s*=\s*"([^"]*)"\s*>(.*?)</span>|<mark(?:\s+style\s*=\s*"([^"]*)")?\s*>(.*?)</mark>|==(?=\S)(.+?)(?<=\S)==',
+  caseSensitive: false,
+);
+
+/// Цвет свойства [property] из `style`: `#rgb` или `#rrggbb`; другое — null.
+int? cssColor(String style, String property) {
+  final match = RegExp('(?:^|;)\\s*$property(?:-color)?\\s*:\\s*#([0-9a-f]{3}|[0-9a-f]{6})\\b', caseSensitive: false).firstMatch(style);
+  if (match == null) return null;
+  var hex = match.group(1)!;
+  if (hex.length == 3) hex = [for (final digit in hex.split('')) '$digit$digit'].join();
+  return 0xFF000000 | int.parse(hex, radix: 16);
+}
+
+/// Строка в куски: жирный, курсив, зачёркнутый, код, цвет, фон, маркер, ссылки и
+/// `[[заметки]]` — ссылкой `stowa-note:Заголовок`, видна подписью или заголовком без скобок.
+List<InlinePiece> parseInline(String text) => _parseColored(text);
+
+List<InlinePiece> _parseColored(String text, {int? color, int? mark, bool highlight = false}) {
+  final pieces = <InlinePiece>[];
+  List<InlinePiece> tinted(List<InlinePiece> plain) => [
+    for (final piece in plain) (text: piece.text, bold: piece.bold, italic: piece.italic, strike: piece.strike, code: piece.code, url: piece.url, math: piece.math, color: color, mark: mark, highlight: highlight),
+  ];
+  var last = 0;
+  for (final match in colorWraps.allMatches(text)) {
+    if (match.start > last) pieces.addAll(tinted(_parseLinks(text.substring(last, match.start))));
+    if (match.group(2) case final inner?) {
+      pieces.addAll(_parseColored(inner, color: cssColor(match.group(1)!, 'color') ?? color, mark: mark, highlight: highlight));
+    } else if (match.group(4) case final inner?) {
+      final background = match.group(3) == null ? null : cssColor(match.group(3)!, 'background');
+      pieces.addAll(_parseColored(inner, color: color, mark: background ?? mark, highlight: background == null || highlight));
+    } else {
+      pieces.addAll(_parseColored(match.group(5)!, color: color, mark: mark, highlight: true));
+    }
+    last = match.end;
+  }
+  if (last < text.length) pieces.addAll(tinted(_parseLinks(text.substring(last))));
+  return pieces;
+}
+
+List<InlinePiece> _parseLinks(String text) {
   final pieces = <InlinePiece>[];
   var last = 0;
   for (final match in wikiLink.allMatches(text)) {

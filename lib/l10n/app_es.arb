@@ -1304,5 +1304,10 @@
   "noteOpenHint": "Una nota vacía espera texto; una llena se lee cómodamente.",
   "mdParagraph": "Texto normal",
   "mdHeadingLevel": "Título {level}",
-  "mdNumbered": "Lista numerada"
+  "mdNumbered": "Lista numerada",
+  "mdTextColor": "Color del texto",
+  "mdHighlight": "Resaltado",
+  "colorNone": "Sin color",
+  "highlightNone": "Sin resaltado",
+  "colorHint": "El color se adapta al tema para que el texto se lea bien."
 }

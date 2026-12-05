@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/palette.dart';
+import '../../core/theme/text_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_links.dart' show WikiPiece, wikiPieces;
@@ -96,10 +97,38 @@ class MarkdownController extends TextEditingController {
     return out;
   }
 
+  // цвет, фон и маркер: теги и «==» спрятаны, пока курсор не в куске; текст внутри — цветом
+  // под тему (как встанет в чтении), маркер — подложкой. Остальная разметка внутри — как везде
+  void _inline(String line, int start, TextStyle base, List<InlineSpan> out) {
+    final caret = start >= 0 && selection.isValid && selection.isCollapsed ? selection.baseOffset - start : -1;
+    final mark = base.merge(TextStyle(color: Tokens.muted, fontWeight: FontWeight.w400, fontStyle: FontStyle.normal));
+    var last = 0;
+    for (final match in colorWraps.allMatches(line)) {
+      if (match.start > last) _marks(line.substring(last, match.start), start < 0 ? -1 : start + last, base, out);
+      final whole = match.group(0)!;
+      final inner = match.group(2) ?? match.group(4) ?? match.group(5)!;
+      final innerStart = match.group(5) != null ? 2 : whole.indexOf('>') + 1;
+      final innerEnd = innerStart + inner.length;
+      final open = caret >= match.start && caret <= match.end;
+      final edge = open ? mark : base.merge(_hidden);
+      var style = base;
+      if (match.group(1) case final css? when cssColor(css, 'color') != null) style = style.merge(TextStyle(color: textInk(Color(cssColor(css, 'color')!), Tokens.container)));
+      if (match.group(4) != null || match.group(5) != null) {
+        final background = match.group(3) == null ? null : cssColor(match.group(3)!, 'background');
+        style = style.merge(TextStyle(backgroundColor: markFill(background == null ? highlightDefault : Color(background), Tokens.container, Tokens.onSurface)));
+      }
+      out.add(TextSpan(text: whole.substring(0, innerStart), style: edge));
+      _inline(inner, start < 0 ? -1 : start + match.start + innerStart, style, out);
+      out.add(TextSpan(text: whole.substring(innerEnd), style: edge));
+      last = match.end;
+    }
+    if (last < line.length) _marks(line.substring(last), start < 0 ? -1 : start + last, base, out);
+  }
+
   // жирный, курсив, зачёркнутый, код: знаки по краям приглушены, середина выделена.
   // [[Ссылка]] — как в Obsidian: видно только название ссылкой, скобки и «Название|» перед
   // подписью спрятаны, пока курсор не внутри; [start] — где строка начинается во всём тексте
-  void _inline(String line, int start, TextStyle base, List<InlineSpan> out) {
+  void _marks(String line, int start, TextStyle base, List<InlineSpan> out) {
     final mark = base.merge(TextStyle(color: Tokens.muted, fontWeight: FontWeight.w400, fontStyle: FontStyle.normal));
     final links = wikiPieces(line);
     // start < 0 — строка без курсора (её разметку запоминают): скобки ссылок скрыты

@@ -5739,4 +5739,19 @@ class LUk extends L {
 
   @override
   String get mdNumbered => 'Нумерований список';
+
+  @override
+  String get mdTextColor => 'Колір тексту';
+
+  @override
+  String get mdHighlight => 'Маркер';
+
+  @override
+  String get colorNone => 'Без кольору';
+
+  @override
+  String get highlightNone => 'Без маркера';
+
+  @override
+  String get colorHint => 'Колір підлаштовується під тему, щоб текст читався.';
 }

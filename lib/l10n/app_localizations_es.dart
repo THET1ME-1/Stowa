@@ -5683,4 +5683,20 @@ class LEs extends L {
 
   @override
   String get mdNumbered => 'Lista numerada';
+
+  @override
+  String get mdTextColor => 'Color del texto';
+
+  @override
+  String get mdHighlight => 'Resaltado';
+
+  @override
+  String get colorNone => 'Sin color';
+
+  @override
+  String get highlightNone => 'Sin resaltado';
+
+  @override
+  String get colorHint =>
+      'El color se adapta al tema para que el texto se lea bien.';
 }

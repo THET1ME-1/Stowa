@@ -6936,5 +6936,25 @@
   "mdNumbered": "Numbered list",
   "@mdNumbered": {
     "description": "mdNumbered"
+  },
+  "mdTextColor": "Text color",
+  "@mdTextColor": {
+    "description": "mdTextColor"
+  },
+  "mdHighlight": "Highlight",
+  "@mdHighlight": {
+    "description": "mdHighlight"
+  },
+  "colorNone": "No color",
+  "@colorNone": {
+    "description": "colorNone"
+  },
+  "highlightNone": "No highlight",
+  "@highlightNone": {
+    "description": "highlightNone"
+  },
+  "colorHint": "The color adapts to the theme so the text stays readable.",
+  "@colorHint": {
+    "description": "Подсказка в окне цвета, одно предложение"
   }
 }

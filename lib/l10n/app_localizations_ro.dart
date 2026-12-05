@@ -5715,4 +5715,20 @@ class LRo extends L {
 
   @override
   String get mdNumbered => 'Listă numerotată';
+
+  @override
+  String get mdTextColor => 'Culoarea textului';
+
+  @override
+  String get mdHighlight => 'Evidențiere';
+
+  @override
+  String get colorNone => 'Fără culoare';
+
+  @override
+  String get highlightNone => 'Fără evidențiere';
+
+  @override
+  String get colorHint =>
+      'Culoarea se adaptează temei ca textul să rămână lizibil.';
 }

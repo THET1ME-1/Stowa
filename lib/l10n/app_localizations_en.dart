@@ -5661,4 +5661,20 @@ class LEn extends L {
 
   @override
   String get mdNumbered => 'Numbered list';
+
+  @override
+  String get mdTextColor => 'Text color';
+
+  @override
+  String get mdHighlight => 'Highlight';
+
+  @override
+  String get colorNone => 'No color';
+
+  @override
+  String get highlightNone => 'No highlight';
+
+  @override
+  String get colorHint =>
+      'The color adapts to the theme so the text stays readable.';
 }

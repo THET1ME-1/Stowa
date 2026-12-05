@@ -86,4 +86,49 @@ void main() {
       expect(lineFormatAt('a\nb', 2), LineFormat.paragraph);
     });
   });
+
+  group('цвет текста и маркер на выделение', () {
+    const red = Color(0xFFFFA098);
+    const blue = Color(0xFF92BFFF);
+
+    test('цвет оборачивает выделенное, выделение остаётся на тексте', () {
+      final colored = applyTextColor(_at('купить хлеб', 7, 11), red);
+      expect(colored.text, 'купить <span style="color:#FFA098">хлеб</span>');
+      expect(colored.text.substring(colored.selection.start, colored.selection.end), 'хлеб');
+    });
+
+    test('другой цвет на то же — заменяет, а не вкладывает; «без цвета» снимает', () {
+      final colored = applyTextColor(_at('купить хлеб', 7, 11), red);
+      final again = applyTextColor(colored, blue);
+      expect(again.text, 'купить <span style="color:#92BFFF">хлеб</span>');
+      expect(applyTextColor(again, null).text, 'купить хлеб');
+    });
+
+    test('слово внутри цветной фразы — фраза делится, вложенных тегов нет', () {
+      final phrase = applyTextColor(_at('а б в', 0, 5), red);
+      final word = phrase.text.indexOf('б');
+      final split = applyTextColor(TextEditingValue(text: phrase.text, selection: TextSelection(baseOffset: word, extentOffset: word + 1)), blue);
+      expect(split.text, '<span style="color:#FFA098">а </span><span style="color:#92BFFF">б</span><span style="color:#FFA098"> в</span>');
+    });
+
+    test('цветные куски внутри выделения сливаются в один цвет', () {
+      final inner = applyTextColor(_at('а б в', 2, 3), red);
+      expect(applyTextColor(TextEditingValue(text: inner.text, selection: TextSelection(baseOffset: 0, extentOffset: inner.text.length)), blue).text, '<span style="color:#92BFFF">а б в</span>');
+    });
+
+    test('маркер без выбора цвета — ==…==, с цветом — mark с фоном, «без маркера» снимает оба', () {
+      final marked = applyMark(_at('купить хлеб', 7, 11), null);
+      expect(marked.text, 'купить ==хлеб==');
+      final colored = applyMark(marked, blue);
+      expect(colored.text, 'купить <mark style="background:#92BFFF">хлеб</mark>');
+      expect(applyMark(colored, null, remove: true).text, 'купить хлеб');
+      expect(applyMark(marked, null, remove: true).text, 'купить хлеб');
+    });
+
+    test('без выделения — пустая обёртка, курсор внутри', () {
+      final empty = applyTextColor(_at('а ', 2), red);
+      expect(empty.text, 'а <span style="color:#FFA098"></span>');
+      expect(empty.selection.baseOffset, 'а <span style="color:#FFA098">'.length);
+    });
+  });
 }

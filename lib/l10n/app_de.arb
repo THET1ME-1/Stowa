@@ -1304,5 +1304,10 @@
   "noteOpenHint": "Eine leere Notiz wartet auf Text, eine volle liest sich bequem.",
   "mdParagraph": "Normaler Text",
   "mdHeadingLevel": "Überschrift {level}",
-  "mdNumbered": "Nummerierte Liste"
+  "mdNumbered": "Nummerierte Liste",
+  "mdTextColor": "Textfarbe",
+  "mdHighlight": "Markierung",
+  "colorNone": "Keine Farbe",
+  "highlightNone": "Ohne Markierung",
+  "colorHint": "Die Farbe passt sich dem Design an, damit der Text lesbar bleibt."
 }

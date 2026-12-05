@@ -1304,5 +1304,10 @@
   "noteOpenHint": "Pusta notatka od razu czeka na tekst, pełną wygodnie czytać.",
   "mdParagraph": "Zwykły tekst",
   "mdHeadingLevel": "Nagłówek {level}",
-  "mdNumbered": "Lista numerowana"
+  "mdNumbered": "Lista numerowana",
+  "mdTextColor": "Kolor tekstu",
+  "mdHighlight": "Zakreślacz",
+  "colorNone": "Bez koloru",
+  "highlightNone": "Bez zakreślenia",
+  "colorHint": "Kolor dopasowuje się do motywu, żeby tekst był czytelny."
 }

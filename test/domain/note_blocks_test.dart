@@ -308,4 +308,43 @@ void main() {
     expect([for (final block in blocks.take(6)) (block as HeadingBlock).level], [1, 2, 3, 4, 5, 6]);
     expect(blocks.last, isA<ParagraphBlock>());
   });
+
+  group('цвет текста, фон и маркер, как пишет Obsidian', () {
+    test('==маркер== — подсветка без своего цвета', () {
+      final pieces = parseInline('купить ==хлеб== сегодня');
+      expect(pieces.map((piece) => piece.text).join(), 'купить хлеб сегодня');
+      final bread = pieces.firstWhere((piece) => piece.text == 'хлеб');
+      expect(bread.highlight, isTrue);
+      expect(bread.mark, isNull);
+    });
+
+    test('span с цветом: цвет на всех кусках внутри, жирный внутри остаётся жирным', () {
+      final pieces = parseInline('<span style="color:#FFA098">а **б**</span> в');
+      expect(pieces.map((piece) => piece.text).join(), 'а б в');
+      expect(pieces.firstWhere((piece) => piece.text == 'а ').color, 0xFFFFA098);
+      final bold = pieces.firstWhere((piece) => piece.text == 'б');
+      expect(bold.color, 0xFFFFA098);
+      expect(bold.bold, isTrue);
+      expect(pieces.last.color, isNull);
+    });
+
+    test('mark с фоном, регистр и пробелы в style не мешают, вложенный цвет держится', () {
+      final pieces = parseInline('<mark style="Background: #92bfff;">фон <span style="color: #F89EC1">и цвет</span></mark>');
+      expect(pieces.map((piece) => piece.text).join(), 'фон и цвет');
+      expect(pieces.first.mark, 0xFF92BFFF);
+      expect(pieces.last.mark, 0xFF92BFFF);
+      expect(pieces.last.color, 0xFFF89EC1);
+    });
+
+    test('незакрытый тег и кривой цвет — обычный текст', () {
+      expect(parseInline('<span style="color:#FFA098">а').map((piece) => piece.text).join(), '<span style="color:#FFA098">а');
+      final odd = parseInline('<span style="color:red">а</span>');
+      expect(odd.map((piece) => piece.text).join(), 'а');
+      expect(odd.single.color, isNull);
+    });
+  });
+
+  test('в карточке и подсказках теги цвета и знаки маркера не видны', () {
+    expect(renderMarkup('<span style="color:#FFA098">а</span> ==б== <mark style="background:#92BFFF">в</mark>', const []).text, 'а б в');
+  });
 }

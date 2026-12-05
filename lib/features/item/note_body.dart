@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
+import '../../core/theme/text_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_links.dart' show noteLinkScheme;
@@ -369,6 +370,10 @@ class _RichLineState extends State<RichLine> {
       // строчный код: поля подложки — узкий пробел основного шрифта (в моноширинном он
       // шириной в целую букву), чтобы подложка не липла к буквам
       final margin = piece.code ? TextSpan(text: _thinSpace, style: TextStyle(backgroundColor: Tokens.containerLowest)) : null;
+      // цвет и маркер — под тему: оттенок тот же, читается на любом фоне
+      final marked = piece.mark != null || piece.highlight;
+      final fill = marked ? markFill(piece.mark == null ? highlightDefault : Color(piece.mark!), Tokens.container, Tokens.onSurface) : null;
+      final ink = piece.color == null ? null : textInk(Color(piece.color!), fill ?? Tokens.container);
       spans.add(
         TextSpan(
           text: piece.text,
@@ -379,8 +384,9 @@ class _RichLineState extends State<RichLine> {
             decoration: piece.strike ? TextDecoration.lineThrough : (url != null ? TextDecoration.underline : null),
             decorationColor: url != null ? Tokens.onSurfaceVariant : null,
             fontFamily: piece.code ? 'monospace' : null,
+            color: ink,
             // та же подложка, что у блоков кода: на карточке текста она видна в обеих темах
-            backgroundColor: piece.code ? Tokens.containerLowest : null,
+            backgroundColor: piece.code ? Tokens.containerLowest : fill,
           ),
         ),
       );

@@ -132,3 +132,69 @@ String photoFileName(DateTime at, String extension, Set<String> taken) {
   }
   return name;
 }
+
+// ———————————————— цвет текста и маркер (теги, которые показывает и Obsidian)
+
+String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// Обёртка цвета или маркера в тексте: где она, где текст внутри и как обернуть так же другой текст.
+typedef _Wrapper = ({int start, int end, int innerStart, int innerEnd, String Function(String inner) again});
+
+final _spanTag = RegExp(r'<span\s+style\s*=\s*"[^"]*"\s*>(.*?)</span>', caseSensitive: false);
+final _markTag = RegExp(r'<mark(?:\s+style\s*=\s*"[^"]*")?\s*>(.*?)</mark>|==(?=\S)(.+?)(?<=\S)==', caseSensitive: false);
+
+_Wrapper _wrapperOf(RegExpMatch match) {
+  final whole = match.group(0)!;
+  if (whole.startsWith('==')) {
+    return (start: match.start, end: match.end, innerStart: match.start + 2, innerEnd: match.end - 2, again: (inner) => '==$inner==');
+  }
+  final open = whole.substring(0, whole.indexOf('>') + 1);
+  final close = whole.substring(whole.lastIndexOf('</'));
+  return (start: match.start, end: match.end, innerStart: match.start + open.length, innerEnd: match.end - close.length, again: (inner) => '$open$inner$close');
+}
+
+// сколько знаков у обёртки до текста внутри
+int _openLength(String Function(String inner) wrap) => wrap('\u0000').indexOf('\u0000');
+
+/// Обёртка [wrap] вокруг выделения (null — снять). Выделение внутри такой же обёртки делит её:
+/// до и после остаются в прежней, вложенных тегов нет. Обёртки внутри выделения снимаются.
+TextEditingValue _rewrap(TextEditingValue value, RegExp tag, String Function(String inner)? wrap) {
+  final text = value.text;
+  final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: text.length);
+  final (start, end) = (selection.start, selection.end);
+  final around = tag.allMatches(text).map(_wrapperOf).where((one) => one.innerStart <= start && end <= one.innerEnd).firstOrNull;
+  if (around != null) {
+    final inner = text.substring(around.innerStart, around.innerEnd);
+    // курсор без выделения или выделено всё внутри — меняется вся обёртка
+    final whole = start == end || (start == around.innerStart && end == around.innerEnd);
+    final (from, to) = whole ? (0, inner.length) : (start - around.innerStart, end - around.innerStart);
+    final before = inner.substring(0, from), middle = inner.substring(from, to), after = inner.substring(to);
+    final head = before.isEmpty ? '' : around.again(before);
+    final next = text.replaceRange(around.start, around.end, '$head${wrap == null ? middle : wrap(middle)}${after.isEmpty ? '' : around.again(after)}');
+    final shown = around.start + head.length + (wrap == null ? 0 : _openLength(wrap));
+    if (start == end) return TextEditingValue(text: next, selection: TextSelection.collapsed(offset: shown + start - around.innerStart));
+    return TextEditingValue(text: next, selection: TextSelection(baseOffset: shown, extentOffset: shown + middle.length));
+  }
+  // внутри выделения обёртки снимаются: цвет ложится один на всё
+  var middle = text.substring(start, end);
+  for (final inside in tag.allMatches(middle).map(_wrapperOf).toList().reversed) {
+    middle = middle.replaceRange(inside.start, inside.end, middle.substring(inside.innerStart, inside.innerEnd));
+  }
+  final shown = start + (wrap == null ? 0 : _openLength(wrap));
+  return TextEditingValue(
+    text: text.replaceRange(start, end, wrap == null ? middle : wrap(middle)),
+    selection: start == end ? TextSelection.collapsed(offset: shown) : TextSelection(baseOffset: shown, extentOffset: shown + middle.length),
+  );
+}
+
+/// Цвет текста выделенному: `<span style="color:#RRGGBB">…</span>`; null — снять цвет.
+TextEditingValue applyTextColor(TextEditingValue value, Color? color) =>
+    _rewrap(value, _spanTag, color == null ? null : (inner) => '<span style="color:${_hex(color)}">$inner</span>');
+
+/// Маркер выделенному: без цвета — `==…==`, с цветом — `<mark style="background:#RRGGBB">…</mark>`;
+/// [remove] — снять маркер.
+TextEditingValue applyMark(TextEditingValue value, Color? color, {bool remove = false}) => _rewrap(
+  value,
+  _markTag,
+  remove ? null : (color == null ? (inner) => '==$inner==' : (inner) => '<mark style="background:${_hex(color)}">$inner</mark>'),
+);

@@ -5751,4 +5751,20 @@ class LPl extends L {
 
   @override
   String get mdNumbered => 'Lista numerowana';
+
+  @override
+  String get mdTextColor => 'Kolor tekstu';
+
+  @override
+  String get mdHighlight => 'Zakreślacz';
+
+  @override
+  String get colorNone => 'Bez koloru';
+
+  @override
+  String get highlightNone => 'Bez zakreślenia';
+
+  @override
+  String get colorHint =>
+      'Kolor dopasowuje się do motywu, żeby tekst był czytelny.';
 }

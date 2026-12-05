@@ -5703,4 +5703,20 @@ class LDe extends L {
 
   @override
   String get mdNumbered => 'Nummerierte Liste';
+
+  @override
+  String get mdTextColor => 'Textfarbe';
+
+  @override
+  String get mdHighlight => 'Markierung';
+
+  @override
+  String get colorNone => 'Keine Farbe';
+
+  @override
+  String get highlightNone => 'Ohne Markierung';
+
+  @override
+  String get colorHint =>
+      'Die Farbe passt sich dem Design an, damit der Text lesbar bleibt.';
 }
