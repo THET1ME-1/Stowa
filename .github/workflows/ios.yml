@@ -129,7 +129,8 @@ jobs:
           import json, sys
           kind = sys.argv[1]
           runtimes = json.load(sys.stdin)['devices']
-          version = lambda name: [int(part) for part in name.split('iOS-')[1].split('-')]
+          # «iOS-27-2» и особые вроде «iOS-27-2-iPhone19-4» (система Duo): номер — до первой не-цифры
+          version = lambda name: [int(part) for part in __import__('itertools').takewhile(str.isdigit, name.split('iOS-')[1].split('-'))]
           newest = sorted((name for name in runtimes if 'iOS-' in name and runtimes[name]), key=version)
           print(next(device['udid'] for name in reversed(newest) for device in runtimes[name] if device['name'].startswith(kind) and 'Duo' not in device['name']))
           " "$KIND")
