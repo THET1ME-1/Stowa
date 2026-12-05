@@ -1309,5 +1309,10 @@
   "mdHighlight": "Resaltado",
   "colorNone": "Sin color",
   "highlightNone": "Sin resaltado",
-  "colorHint": "El color se adapta al tema para que el texto se lea bien."
+  "colorHint": "El color se adapta al tema para que el texto se lea bien.",
+  "mdAlign": "Alineación",
+  "alignLeft": "A la izquierda",
+  "alignCenter": "Centrado",
+  "alignRight": "A la derecha",
+  "alignHint": "Al editar la línea queda a la izquierda; la alineación se ve al leer y en el PDF."
 }

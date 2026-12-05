@@ -79,6 +79,18 @@ class MarkdownController extends TextEditingController {
       out.add(TextSpan(text: line, style: TextStyle(color: Tokens.muted, fontSize: 14)));
       return out;
     }
+    // выровненная строка: теги видны, только пока курсор в ней; в поле она слева (поле
+    // выравнивает всё разом), по центру — в чтении и PDF
+    if (alignedLine.firstMatch(line) case final aligned?) {
+      final tag = aligned.group(1)!.toLowerCase();
+      final inner = aligned.group(3)!;
+      final open = line.indexOf('>') + 1;
+      final edge = lineStart < 0 ? _hidden : TextStyle(color: Tokens.muted);
+      out.add(TextSpan(text: line.substring(0, open), style: edge));
+      _inline(inner, lineStart < 0 ? -1 : lineStart + open, tag == 'p' ? const TextStyle() : TextStyle(fontWeight: FontWeight.w700, fontSize: headingSize(int.parse(tag.substring(1)))), out);
+      out.add(TextSpan(text: line.substring(open + inner.length), style: edge));
+      return out;
+    }
     final lead = _lineMark.firstMatch(line)?.group(0) ?? '';
     final rest = line.substring(lead.length);
     var restStyle = const TextStyle();

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/domain/note_blocks.dart' show TableAlign;
 import 'package:stowa/features/composer/markdown_edit.dart';
 
 TextEditingValue _at(String text, int caret, [int? end]) =>
@@ -129,6 +130,27 @@ void main() {
       final empty = applyTextColor(_at('а ', 2), red);
       expect(empty.text, 'а <span style="color:#FFA098"></span>');
       expect(empty.selection.baseOffset, 'а <span style="color:#FFA098">'.length);
+    });
+  });
+
+  group('выравнивание', () {
+    test('абзац по центру, заголовок справа, влево — обёртка снимается', () {
+      final centered = applyAlign(_at('Вылет в пятницу', 3), TableAlign.center);
+      expect(centered.text, '<p align="center">Вылет в пятницу</p>');
+      final heading = applyAlign(_at('## План', 3), TableAlign.right);
+      expect(heading.text, '<h2 align="right">План</h2>');
+      expect(applyAlign(heading, TableAlign.left).text, '## План');
+      expect(applyAlign(centered, TableAlign.left).text, 'Вылет в пятницу');
+    });
+
+    test('две строки разом; пункты списка не выравниваются', () {
+      expect(applyAlign(_at('а\nб\n- в', 0, 7), TableAlign.center).text, '<p align="center">а</p>\n<p align="center">б</p>\n- в');
+    });
+
+    test('смена уровня заголовка сохраняет выравнивание', () {
+      expect(applyLineFormat(_at('<h2 align="center">План</h2>', 20), LineFormat.h3).text, '<h3 align="center">План</h3>');
+      expect(applyLineFormat(_at('<p align="center">План</p>', 20), LineFormat.h1).text, '<h1 align="center">План</h1>');
+      expect(lineFormatAt('<h4 align="center">План</h4>', 3), LineFormat.h4);
     });
   });
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../domain/note_blocks.dart' show embedLine;
+import '../../domain/note_blocks.dart' show TableAlign, alignNamed, alignedLine, embedLine;
 import 'math_edit.dart' show mathTabOut;
 
 /// [math] — обернуть в `$…$`, [mathNext] — к следующему полю формулы.
@@ -15,6 +15,11 @@ enum LineFormat { paragraph, h1, h2, h3, h4, h5, h6, bullets, numbered, checklis
 final _lineLead = RegExp(r'^(\s*)(#{1,6} |[-*+] \[[ xX]\] |[-*+•] |\d{1,3}[.)] |> ?)');
 
 LineFormat _formatOf(String line) {
+  // выровненная строка: <p align> — абзац, <hN align> — заголовок
+  if (alignedLine.firstMatch(line.trim()) case final aligned?) {
+    final tag = aligned.group(1)!.toLowerCase();
+    return tag == 'p' ? LineFormat.paragraph : LineFormat.values[LineFormat.h1.index + int.parse(tag.substring(1)) - 1];
+  }
   final lead = _lineLead.firstMatch(line)?.group(2);
   if (lead == null) return LineFormat.paragraph;
   if (lead.startsWith('#')) return LineFormat.values[LineFormat.h1.index + lead.trim().length - 1];
@@ -43,7 +48,62 @@ String _leadOf(LineFormat format, int number) => switch (format) {
 /// Значок строки на каждую строку, которую задевает выделение (без выделения — строку с
 /// курсором): прежний значок заменяется, у всех уже такой — снимается. Пустые строки и
 /// картинки `![[…]]` пропускаются, номера идут 1., 2., 3. по порядку.
-TextEditingValue applyLineFormat(TextEditingValue value, LineFormat format) {
+TextEditingValue applyLineFormat(TextEditingValue value, LineFormat format) => _mapLines(value, (lines) {
+  final drop = format != LineFormat.paragraph && lines.isNotEmpty && lines.every((line) => _formatOf(line) == format);
+  final target = drop ? LineFormat.paragraph : format;
+  var number = 0;
+  return [
+    for (final line in lines)
+      // выровненная строка: заголовок и абзац сохраняют выравнивание, список и цитата — нет
+      if (alignedLine.firstMatch(line.trim()) case final aligned?)
+        switch (target) {
+          LineFormat.paragraph => '<p align="${aligned.group(2)}">${aligned.group(3)}</p>',
+          LineFormat.bullets || LineFormat.numbered || LineFormat.checklist || LineFormat.quote => '${_leadOf(target, ++number)}${aligned.group(3)}',
+          _ => '<h${target.index - LineFormat.h1.index + 1} align="${aligned.group(2)}">${aligned.group(3)}</h${target.index - LineFormat.h1.index + 1}>',
+        }
+      else
+        () {
+          final lead = _lineLead.firstMatch(line);
+          final indent = lead?.group(1) ?? RegExp(r'^\s*').firstMatch(line)!.group(0)!;
+          final rest = line.substring(lead?.group(0)?.length ?? indent.length);
+          return '$indent${_leadOf(target, ++number)}$rest';
+        }(),
+  ];
+});
+
+/// Выравнивание абзаца или заголовка на каждую строку выделения: `<p align="center">…</p>`,
+/// `<h2 align="right">…</h2>`; влево — обёртка снимается (`## …`). Пункты списка, галочки и
+/// цитаты не выравниваются — Obsidian их так не покажет.
+TextEditingValue applyAlign(TextEditingValue value, TableAlign align) => _mapLines(value, (lines) => [
+  for (final line in lines)
+    () {
+      final String tag;
+      final String inner;
+      if (alignedLine.firstMatch(line.trim()) case final aligned?) {
+        (tag, inner) = (aligned.group(1)!.toLowerCase(), aligned.group(3)!);
+      } else if (RegExp(r'^(#{1,6}) (.+)$').firstMatch(line.trim()) case final heading?) {
+        (tag, inner) = ('h${heading.group(1)!.length}', heading.group(2)!);
+      } else if (_lineLead.hasMatch(line)) {
+        return line;
+      } else {
+        (tag, inner) = ('p', line.trim());
+      }
+      if (align == TableAlign.left) return tag == 'p' ? inner : '${'#' * int.parse(tag.substring(1))} $inner';
+      return '<$tag align="${align.name}">$inner</$tag>';
+    }(),
+]);
+
+/// Какое выравнивание у строки, в которой стоит [offset].
+TableAlign alignAt(String text, int offset) {
+  final start = offset <= 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+  final end = text.indexOf('\n', start);
+  final aligned = alignedLine.firstMatch(text.substring(start, end < 0 ? text.length : end).trim());
+  return aligned == null ? TableAlign.left : alignNamed(aligned.group(2)!);
+}
+
+/// Строки, которые задевает выделение (без выделения — строка с курсором), через [change]:
+/// пустые и картинки `![[…]]` ему не даются и остаются как были.
+TextEditingValue _mapLines(TextEditingValue value, List<String> Function(List<String> lines) change) {
   final text = value.text;
   final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: text.length);
   final from = selection.start == 0 ? 0 : text.lastIndexOf('\n', selection.start - 1) + 1;
@@ -53,22 +113,8 @@ TextEditingValue applyLineFormat(TextEditingValue value, LineFormat format) {
   final to = cut < 0 ? text.length : cut;
   final lines = text.substring(from, to).split('\n');
   bool counts(String line) => line.trim().isNotEmpty && !embedLine.hasMatch(line);
-  final eligible = lines.where(counts).toList();
-  final drop = format != LineFormat.paragraph && eligible.isNotEmpty && eligible.every((line) => _formatOf(line) == format);
-  var number = 0;
-  final changed = [
-    for (final line in lines)
-      if (!counts(line))
-        line
-      else
-        () {
-          final lead = _lineLead.firstMatch(line);
-          final indent = lead?.group(1) ?? RegExp(r'^\s*').firstMatch(line)!.group(0)!;
-          final rest = line.substring(lead?.group(0)?.length ?? indent.length);
-          return '$indent${drop ? '' : _leadOf(format, ++number)}$rest';
-        }(),
-  ];
-  final block = changed.join('\n');
+  final changed = change([for (final line in lines) if (counts(line)) line]).iterator;
+  final block = [for (final line in lines) counts(line) && changed.moveNext() ? changed.current : line].join('\n');
   final next = text.replaceRange(from, to, block);
   if (selection.isCollapsed) {
     // курсор остаётся у того же слова: сдвигается на разницу значка, не левее начала текста строки

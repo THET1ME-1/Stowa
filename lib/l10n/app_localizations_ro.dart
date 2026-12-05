@@ -5731,4 +5731,20 @@ class LRo extends L {
   @override
   String get colorHint =>
       'Culoarea se adaptează temei ca textul să rămână lizibil.';
+
+  @override
+  String get mdAlign => 'Aliniere';
+
+  @override
+  String get alignLeft => 'La stânga';
+
+  @override
+  String get alignCenter => 'Centrat';
+
+  @override
+  String get alignRight => 'La dreapta';
+
+  @override
+  String get alignHint =>
+      'La editare rândul rămâne la stânga; alinierea se vede la citire și în PDF.';
 }

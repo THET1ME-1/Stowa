@@ -1309,5 +1309,10 @@
   "mdHighlight": "Evidențiere",
   "colorNone": "Fără culoare",
   "highlightNone": "Fără evidențiere",
-  "colorHint": "Culoarea se adaptează temei ca textul să rămână lizibil."
+  "colorHint": "Culoarea se adaptează temei ca textul să rămână lizibil.",
+  "mdAlign": "Aliniere",
+  "alignLeft": "La stânga",
+  "alignCenter": "Centrat",
+  "alignRight": "La dreapta",
+  "alignHint": "La editare rândul rămâne la stânga; alinierea se vede la citire și în PDF."
 }

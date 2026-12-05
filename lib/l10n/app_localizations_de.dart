@@ -5719,4 +5719,20 @@ class LDe extends L {
   @override
   String get colorHint =>
       'Die Farbe passt sich dem Design an, damit der Text lesbar bleibt.';
+
+  @override
+  String get mdAlign => 'Ausrichtung';
+
+  @override
+  String get alignLeft => 'Linksbündig';
+
+  @override
+  String get alignCenter => 'Zentriert';
+
+  @override
+  String get alignRight => 'Rechtsbündig';
+
+  @override
+  String get alignHint =>
+      'Beim Bearbeiten bleibt die Zeile links, die Ausrichtung zeigt sich beim Lesen und im PDF.';
 }

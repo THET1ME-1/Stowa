@@ -5767,4 +5767,20 @@ class LPl extends L {
   @override
   String get colorHint =>
       'Kolor dopasowuje się do motywu, żeby tekst był czytelny.';
+
+  @override
+  String get mdAlign => 'Wyrównanie';
+
+  @override
+  String get alignLeft => 'Do lewej';
+
+  @override
+  String get alignCenter => 'Do środka';
+
+  @override
+  String get alignRight => 'Do prawej';
+
+  @override
+  String get alignHint =>
+      'Podczas edycji wiersz jest przy lewej krawędzi, wyrównanie widać przy czytaniu i w PDF.';
 }

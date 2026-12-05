@@ -67,4 +67,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(body.text, 'Заметка\nКупить <span style="color:#92BFFF">==хлеб==</span>');
   });
+
+  testWidgets('выравнивание: «По центру» оборачивает строку, в чтении она по центру', (tester) async {
+    await open(tester, 'Заметка\nТитульный лист');
+    await tester.tap(find.byTooltip('Править'));
+    await tester.pumpAndSettle();
+    final body = tester.widget<TextField>(find.byType(TextField).last).controller!;
+    body.selection = TextSelection.collapsed(offset: body.text.length - 2);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Выравнивание'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Выравнивание'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('По центру'));
+    await tester.pumpAndSettle();
+    expect(body.text, 'Заметка\n<p align="center">Титульный лист</p>');
+    await tester.tap(find.text('Готово'));
+    await tester.pumpAndSettle();
+    final line = tester.widget<RichText>(find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText() == 'Титульный лист'));
+    expect(line.textAlign, TextAlign.center);
+  });
 }

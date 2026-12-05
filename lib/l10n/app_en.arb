@@ -6956,5 +6956,25 @@
   "colorHint": "The color adapts to the theme so the text stays readable.",
   "@colorHint": {
     "description": "Подсказка в окне цвета, одно предложение"
+  },
+  "mdAlign": "Alignment",
+  "@mdAlign": {
+    "description": "mdAlign"
+  },
+  "alignLeft": "Left",
+  "@alignLeft": {
+    "description": "alignLeft"
+  },
+  "alignCenter": "Center",
+  "@alignCenter": {
+    "description": "alignCenter"
+  },
+  "alignRight": "Right",
+  "@alignRight": {
+    "description": "alignRight"
+  },
+  "alignHint": "While editing the line stays on the left; alignment shows when reading and in PDF.",
+  "@alignHint": {
+    "description": "Подсказка в окне выравнивания, одно предложение"
   }
 }

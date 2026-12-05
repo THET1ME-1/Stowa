@@ -5677,4 +5677,20 @@ class LEn extends L {
   @override
   String get colorHint =>
       'The color adapts to the theme so the text stays readable.';
+
+  @override
+  String get mdAlign => 'Alignment';
+
+  @override
+  String get alignLeft => 'Left';
+
+  @override
+  String get alignCenter => 'Center';
+
+  @override
+  String get alignRight => 'Right';
+
+  @override
+  String get alignHint =>
+      'While editing the line stays on the left; alignment shows when reading and in PDF.';
 }

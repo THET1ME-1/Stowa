@@ -19,6 +19,8 @@ import 'package:stowa/features/item/item_screen.dart';
 import '../../test/helpers/test_app.dart';
 
 const _body = '''Поездка в Грецию
+<h3 align="center">Маршрут</h3>
+<p align="right">Афины → Санторини</p>
 ## Что взять
 - [ ] паспорт
 - [ ] <span style="color:#FFA098">переходник</span>
@@ -40,7 +42,7 @@ void main() {
   };
 
   for (final MapEntry(key: theme, value: appearance) in themes.entries) {
-    for (final screen in ['read', 'edit', 'color', 'mark', 'heading']) {
+    for (final screen in ['read', 'edit', 'color', 'mark', 'heading', 'align']) {
       testWidgets('editor $theme $screen', (tester) async {
         final world = TestWorld()..appearance = appearance;
         addTearDown(world.dispose);
@@ -64,7 +66,8 @@ void main() {
           // курсор в конце первой строки: значки остальных строк спрятаны
           body.selection = const TextSelection.collapsed(offset: 16);
           await tester.pumpAndSettle();
-          final tool = {'color': 'Цвет текста', 'mark': 'Маркер', 'heading': 'Заголовок'}[screen];
+          final tool = {'color': 'Цвет текста', 'mark': 'Маркер', 'heading': 'Заголовок', 'align': 'Выравнивание'}[screen];
+          if (tool != null) await tester.ensureVisible(find.byTooltip(tool));
           if (tool != null) {
             await tester.tap(find.byTooltip(tool));
             await tester.pumpAndSettle();

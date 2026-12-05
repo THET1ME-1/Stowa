@@ -347,4 +347,35 @@ void main() {
   test('в карточке и подсказках теги цвета и знаки маркера не видны', () {
     expect(renderMarkup('<span style="color:#FFA098">а</span> ==б== <mark style="background:#92BFFF">в</mark>', const []).text, 'а б в');
   });
+
+  group('выравнивание, как пишет Obsidian', () {
+    test('абзац <p align> — абзац с выравниванием, разметка внутри цела', () {
+      final blocks = parseNoteBlocks('<p align="center">Вылет **в пятницу**</p>');
+      final paragraph = blocks.single as ParagraphBlock;
+      expect(paragraph.text, 'Вылет **в пятницу**');
+      expect(paragraph.align, TableAlign.center);
+    });
+
+    test('заголовок <h2 align="right"> — заголовок второго уровня справа', () {
+      final heading = parseNoteBlocks('<h2 align="right">План</h2>').single as HeadingBlock;
+      expect((heading.level, heading.text, heading.align), (2, 'План', TableAlign.right));
+    });
+
+    test('обычные абзац и заголовок — слева', () {
+      final blocks = parseNoteBlocks('# А\n\nб');
+      expect((blocks.first as HeadingBlock).align, TableAlign.left);
+      expect((blocks.last as ParagraphBlock).align, TableAlign.left);
+    });
+
+    test('выровненная строка не склеивается с соседним абзацем', () {
+      final blocks = parseNoteBlocks('до\n<p align="center">середина</p>\nпосле');
+      expect(blocks.map((block) => (block as ParagraphBlock).text), ['до', 'середина', 'после']);
+    });
+  });
+
+  test('в карточке выровненная строка — без тегов, заголовок остаётся заголовком', () {
+    final shown = renderMarkup('<h2 align="center">План</h2>\n<p align="right">текст</p>', const []);
+    expect(shown.text, 'План\nтекст');
+    expect(shown.styles.first.$3, MarkupStyle.heading);
+  });
 }

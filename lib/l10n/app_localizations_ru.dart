@@ -5766,4 +5766,20 @@ class LRu extends L {
 
   @override
   String get colorHint => 'Цвет подстраивается под тему, чтобы текст читался.';
+
+  @override
+  String get mdAlign => 'Выравнивание';
+
+  @override
+  String get alignLeft => 'По левому краю';
+
+  @override
+  String get alignCenter => 'По центру';
+
+  @override
+  String get alignRight => 'По правому краю';
+
+  @override
+  String get alignHint =>
+      'В правке строка у левого края, выравнивание видно при чтении и в PDF.';
 }

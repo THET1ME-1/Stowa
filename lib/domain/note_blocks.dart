@@ -11,14 +11,20 @@ sealed class NoteBlock {
 
 /// Строки подряд без пустой между ними: перенос внутри сохраняется.
 class ParagraphBlock extends NoteBlock {
-  const ParagraphBlock(this.text);
+  const ParagraphBlock(this.text, {this.align = TableAlign.left});
   final String text;
+
+  /// `<p align="center">…</p>` — по центру; обычный абзац — слева.
+  final TableAlign align;
 }
 
 class HeadingBlock extends NoteBlock {
-  const HeadingBlock(this.level, this.text);
+  const HeadingBlock(this.level, this.text, {this.align = TableAlign.left});
   final int level;
   final String text;
+
+  /// `<h2 align="right">…</h2>` — справа; `## …` — слева.
+  final TableAlign align;
 }
 
 class BulletBlock extends NoteBlock {
@@ -282,6 +288,16 @@ String? embedPath(String name, List<String> paths) {
 
 final checkLine = RegExp(r'^\s*[-*] \[([ xX])\] (.*)$');
 final _heading = RegExp(r'^(#{1,6}) (.+)$');
+
+/// Выровненная строка, как её пишет Obsidian: 1 — `p` или `h1`…`h6`, 2 — `left`, `center`,
+/// `right`, 3 — текст внутри (в нём обычная разметка).
+final alignedLine = RegExp(r'^<(p|h[1-6])\s+align\s*=\s*"(left|center|right)"\s*>(.*)</\1>\s*$', caseSensitive: false);
+
+TableAlign alignNamed(String name) => switch (name.toLowerCase()) {
+  'center' => TableAlign.center,
+  'right' => TableAlign.right,
+  _ => TableAlign.left,
+};
 final _bullet = RegExp(r'^\s*[-*•] (.+)$');
 final _numbered = RegExp(r'^\s*(\d{1,3})[.)] (.+)$');
 final _quote = RegExp(r'^> ?(.*)$');
@@ -330,6 +346,11 @@ List<NoteBlock> parseNoteBlocks(String body, {int lineOffset = 0}) {
     if (embedLine.firstMatch(line) case final embed?) {
       flush();
       blocks.add(ImageBlock(embed.group(1)!.trim()));
+    } else if (alignedLine.firstMatch(line) case final aligned?) {
+      flush();
+      final tag = aligned.group(1)!.toLowerCase();
+      final align = alignNamed(aligned.group(2)!);
+      blocks.add(tag == 'p' ? ParagraphBlock(aligned.group(3)!, align: align) : HeadingBlock(int.parse(tag.substring(1)), aligned.group(3)!, align: align));
     } else if (checkLine.firstMatch(line) case final check?) {
       flush();
       blocks.add(CheckBlock(text: check.group(2)!, done: check.group(1) != ' ', line: lineOffset + index));
@@ -453,7 +474,7 @@ String toggleCheckLine(String body, int index) {
 /// Оформление, которое разметка даёт тексту: значков нет, есть стиль куска.
 enum MarkupStyle { bold, italic, strike, code, heading, done }
 
-final _leadKinds = RegExp(r'^(#{1,3} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
+final _leadKinds = RegExp(r'^(#{1,6} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
 
 /// Разметка в оформление для коротких подсказок: текст без значков, рядом — где какой
 /// стиль. Галочка становится ☐ или ☑, пункт — точкой, как на странице вещи.
@@ -512,9 +533,14 @@ final _leadKinds = RegExp(r'^(#{1,3} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
       from = lineEnd + 1;
       continue;
     }
-    final lead = _leadKinds.firstMatch(line);
-    var at = from;
-    MarkupStyle? lineStyle;
+    // выровненная строка: теги уходят, текст внутри — как обычная строка (заголовок — заголовком)
+    final aligned = alignedLine.firstMatch(line);
+    final open = aligned == null ? 0 : line.indexOf('>') + 1;
+    final contentEnd = aligned == null ? lineEnd : from + open + aligned.group(3)!.length;
+    final lead = aligned == null ? _leadKinds.firstMatch(line) : null;
+    var at = from + open;
+    if (open > 0) drop(from, at);
+    MarkupStyle? lineStyle = aligned != null && aligned.group(1)!.toLowerCase() != 'p' ? MarkupStyle.heading : null;
     if (lead != null) {
       final sign = lead.group(0)!;
       drop(from, from + sign.length);
@@ -584,7 +610,8 @@ final _leadKinds = RegExp(r'^(#{1,3} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
       at = from + end;
       lastEnd = end;
     }
-    keep(at, lineEnd);
+    keep(at, contentEnd);
+    if (contentEnd < lineEnd) drop(contentEnd, lineEnd);
     if (lineStyle != null && out.length > lineStart) styles.add((lineStart, out.length - lineStart, lineStyle));
     if (lineEnd < text.length) {
       moved[lineEnd] = out.length;

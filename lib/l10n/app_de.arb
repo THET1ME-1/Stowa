@@ -1309,5 +1309,10 @@
   "mdHighlight": "Markierung",
   "colorNone": "Keine Farbe",
   "highlightNone": "Ohne Markierung",
-  "colorHint": "Die Farbe passt sich dem Design an, damit der Text lesbar bleibt."
+  "colorHint": "Die Farbe passt sich dem Design an, damit der Text lesbar bleibt.",
+  "mdAlign": "Ausrichtung",
+  "alignLeft": "Linksbündig",
+  "alignCenter": "Zentriert",
+  "alignRight": "Rechtsbündig",
+  "alignHint": "Beim Bearbeiten bleibt die Zeile links, die Ausrichtung zeigt sich beim Lesen und im PDF."
 }

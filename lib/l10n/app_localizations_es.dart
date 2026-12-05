@@ -5699,4 +5699,20 @@ class LEs extends L {
   @override
   String get colorHint =>
       'El color se adapta al tema para que el texto se lea bien.';
+
+  @override
+  String get mdAlign => 'Alineación';
+
+  @override
+  String get alignLeft => 'A la izquierda';
+
+  @override
+  String get alignCenter => 'Centrado';
+
+  @override
+  String get alignRight => 'A la derecha';
+
+  @override
+  String get alignHint =>
+      'Al editar la línea queda a la izquierda; la alineación se ve al leer y en el PDF.';
 }

@@ -9646,6 +9646,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The color adapts to the theme so the text stays readable.'**
   String get colorHint;
+
+  /// mdAlign
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment'**
+  String get mdAlign;
+
+  /// alignLeft
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get alignLeft;
+
+  /// alignCenter
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get alignCenter;
+
+  /// alignRight
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get alignRight;
+
+  /// Подсказка в окне выравнивания, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'While editing the line stays on the left; alignment shows when reading and in PDF.'**
+  String get alignHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -5,6 +5,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/text_colors.dart' show highlightDefault;
+import '../../domain/note_blocks.dart' show TableAlign;
 import '../item/note_body.dart' show headingSize;
 import 'markdown_edit.dart';
 import 'text_color_sheet.dart';
@@ -87,6 +88,12 @@ class MarkdownBar extends StatelessWidget {
         divider,
         button('format_list_bulleted', l.mdBullets, () => onAction(MarkdownAction.bullets)),
         if (onLineFormat case final format?) button('format_list_numbered', l.mdNumbered, () => format(LineFormat.numbered)),
+        if (onTransform case final transform?)
+          button('format_align_center', l.mdAlign, () async {
+            final value = field?.value;
+            final align = await pickAlign(context, value == null || !value.selection.isValid ? TableAlign.left : alignAt(value.text, value.selection.start));
+            if (align != null) transform((value) => applyAlign(value, align));
+          }),
         button('check_box', l.mdChecklist, () => onAction(MarkdownAction.checklist)),
         button('format_quote', l.mdQuote, () => onAction(MarkdownAction.quote)),
         button('code', l.mdCode, () => onAction(MarkdownAction.code)),
@@ -131,6 +138,29 @@ Future<LineFormat?> pickHeading(BuildContext context, LineFormat? current) {
             selected: current == LineFormat.values[LineFormat.h1.index + level - 1],
             onTap: () => Navigator.pop(sheet, LineFormat.values[LineFormat.h1.index + level - 1]),
           ),
+      ],
+    ),
+  );
+}
+
+/// Выравнивание строки: слева, по центру, справа; у строки с курсором её выравнивание отмечено.
+Future<TableAlign?> pickAlign(BuildContext context, TableAlign current) {
+  final l = L.of(context);
+  return showOptionsSheetWith<TableAlign>(
+    context,
+    (sheet) => SheetOptionsBody(
+      title: l.mdAlign,
+      top: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+        child: Text(l.alignHint, style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Tokens.muted)),
+      ),
+      children: [
+        for (final (align, icon, title) in [
+          (TableAlign.left, 'format_align_left', l.alignLeft),
+          (TableAlign.center, 'format_align_center', l.alignCenter),
+          (TableAlign.right, 'format_align_right', l.alignRight),
+        ])
+          SheetOption(key: ValueKey('align-${align.name}'), title: title, icon: icon, selected: current == align, onTap: () => Navigator.pop(sheet, align)),
       ],
     ),
   );

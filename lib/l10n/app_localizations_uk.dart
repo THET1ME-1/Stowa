@@ -5754,4 +5754,20 @@ class LUk extends L {
 
   @override
   String get colorHint => 'Колір підлаштовується під тему, щоб текст читався.';
+
+  @override
+  String get mdAlign => 'Вирівнювання';
+
+  @override
+  String get alignLeft => 'За лівим краєм';
+
+  @override
+  String get alignCenter => 'По центру';
+
+  @override
+  String get alignRight => 'За правим краєм';
+
+  @override
+  String get alignHint =>
+      'Під час редагування рядок біля лівого краю, вирівнювання видно під час читання і в PDF.';
 }

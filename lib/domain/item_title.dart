@@ -5,6 +5,10 @@ final _inlineTag = RegExp(r'(?<![\p{L}\p{N}_#])#[\p{L}_][\p{L}\p{N}_]*', unicode
 final _url = RegExp(r'(?:https?://|www\.)\S+', caseSensitive: false);
 final _danglingPunctuation = RegExp(r'[\s:—–-]+$');
 
+// цвет, фон, маркер и выравнивание (теги и «==», как пишет Obsidian): в заголовок идёт текст внутри
+final _styleTags = RegExp(r'</?(?:span|mark|p|h[1-6])\b[^>]*>', caseSensitive: false);
+final _highlight = RegExp(r'==(?=\S)(.+?)(?<=\S)==');
+
 // имена, которые придумала камера или телефон, а не человек; «photo_930@06-11-2026» — выгрузка Telegram
 final _machineName = RegExp(
   r'^(img|vid|pxl|dsc|dcim|mvimg|screenshot|скриншот|снимок экрана|photo|image|video|audio|signal|telegram|whatsapp|photo_|pic|wp)[\s_\-]?[\w\-\s.@]*\d{4}|^[\d_\-\s.]+$',
@@ -68,7 +72,8 @@ String? bodyWithTitleLine(String body, String title) {
 /// не длиннее [titleLimit]. Без текста — имя первого файла, если его давал человек.
 String titleFor(String text, {String? fileName}) {
   final lines = [
-    for (final raw in text.split('\n')) raw.trim().replaceFirst(_markdownLead, '').replaceAll(_inlineTag, '').replaceAll(RegExp(r'\s+'), ' ').trim(),
+    for (final raw in text.split('\n'))
+      raw.replaceAll(_styleTags, '').replaceAllMapped(_highlight, (match) => match.group(1)!).trim().replaceFirst(_markdownLead, '').replaceAll(_inlineTag, '').replaceAll(RegExp(r'\s+'), ' ').trim(),
   ];
   // ссылка в заголовке не читается: берём слова вокруг неё, а голую ссылку оставляем как есть
   final words = lines.map((line) => line.replaceAll(_url, ' ').replaceAll(RegExp(r'\s+'), ' ').replaceAll(_danglingPunctuation, '').trim());

@@ -1309,5 +1309,10 @@
   "mdHighlight": "Zakreślacz",
   "colorNone": "Bez koloru",
   "highlightNone": "Bez zakreślenia",
-  "colorHint": "Kolor dopasowuje się do motywu, żeby tekst był czytelny."
+  "colorHint": "Kolor dopasowuje się do motywu, żeby tekst był czytelny.",
+  "mdAlign": "Wyrównanie",
+  "alignLeft": "Do lewej",
+  "alignCenter": "Do środka",
+  "alignRight": "Do prawej",
+  "alignHint": "Podczas edycji wiersz jest przy lewej krawędzi, wyrównanie widać przy czytaniu i w PDF."
 }

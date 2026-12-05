@@ -60,10 +60,22 @@ class NoteBody extends StatelessWidget {
 
   Widget _block(BuildContext context, NoteBlock block, TextStyle body) {
     final text = Theme.of(context).textTheme;
-    Widget line(String value, {TextStyle? style}) => GestureDetector(
+    Widget line(String value, {TextStyle? style, TableAlign align = TableAlign.left}) => GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onEdit,
-      child: RichLine(text: value, style: style ?? body, onLink: onLink),
+      child: SizedBox(
+        width: double.infinity,
+        child: RichLine(
+          text: value,
+          style: style ?? body,
+          onLink: onLink,
+          textAlign: switch (align) {
+            TableAlign.center => TextAlign.center,
+            TableAlign.right => TextAlign.right,
+            TableAlign.left => TextAlign.start,
+          },
+        ),
+      ),
     );
     Widget marked(Widget mark, String value) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,8 +86,9 @@ class NoteBody extends StatelessWidget {
       ],
     );
     return switch (block) {
-      ParagraphBlock(:final text) => line(text),
-      HeadingBlock(:final level, text: final value) => line(
+      ParagraphBlock(:final text, :final align) => line(text, align: align),
+      HeadingBlock(:final level, text: final value, :final align) => line(
+        align: align,
         value,
         style: (level == 1 ? text.titleLarge! : text.titleMedium!).copyWith(
           fontFamily: 'Unbounded',
@@ -325,11 +338,12 @@ class MissingImage extends StatelessWidget {
 
 /// Строка со строчной разметкой: жирный, курсив, зачёркнутый, код, живые ссылки.
 class RichLine extends StatefulWidget {
-  const RichLine({super.key, required this.text, required this.style, required this.onLink});
+  const RichLine({super.key, required this.text, required this.style, required this.onLink, this.textAlign = TextAlign.start});
 
   final String text;
   final TextStyle style;
   final ValueChanged<String> onLink;
+  final TextAlign textAlign;
 
   @override
   State<RichLine> createState() => _RichLineState();
@@ -395,6 +409,6 @@ class _RichLineState extends State<RichLine> {
         spans.add(margin);
       }
     }
-    return Text.rich(TextSpan(style: widget.style, children: spans));
+    return Text.rich(TextSpan(style: widget.style, children: spans), textAlign: widget.textAlign);
   }
 }
