@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Future<void> note() => world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'a', kind: ItemKind.note, title: 'Купить кофе', createdAt: world.now, updatedAt: world.now));
+  // с текстом: пустая открывается сразу в правке, а здесь проверяют открытие для чтения
+  Future<void> note() => world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'a', kind: ItemKind.note, title: 'Купить кофе', body: const Value('Купить кофе'), createdAt: world.now, updatedAt: world.now));
 
   bool lineFocused(WidgetTester tester) => tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus;
 
