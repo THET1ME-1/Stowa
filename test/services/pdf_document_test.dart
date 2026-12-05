@@ -63,4 +63,21 @@ void main() {
       expect((page.includeName, page.widthMm, page.heightMm, page.marginMm, page.scale), (true, 210.0, 297.0, 10.0, 1.0));
     });
   });
+
+  test('чистка HTML не трогает свою разметку: галочки, цвет, маркер, выравнивание, выноска', () async {
+    final html = await notePdfDocument(
+      title: 'а',
+      body: '- [x] сделано\n\n<span style="color:#FFA098">ц</span> <mark style="background:#FEC766">м</mark>\n\n| А | Б |\n|---|--:|\n| 1 | 2 |\n\n> [!tip] Совет\n> текст\n\n<div onclick="x()">Т<script>alert(1)</script></div>',
+      attachmentPaths: const [],
+      filesRoot: vault,
+      fonts: const {},
+    );
+    expect(html, contains('<input type="checkbox" checked disabled>'));
+    expect(html, contains('<span style="color:#FFA098">ц</span>'));
+    expect(html, contains('<mark style="background:#FEC766">м</mark>'));
+    expect(html, contains('<td style="text-align:right">2</td>'));
+    expect(html, contains('<div class="callout" data-callout="tip">'));
+    expect(html, isNot(contains('<script>alert')));
+    expect(html, isNot(contains('onclick')));
+  });
 }
