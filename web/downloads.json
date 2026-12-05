@@ -1,7 +1,7 @@
 {
   "windows": null,
   "macos": null,
-  "linux": null,
+  "linux": "https://github.com/THET1ME-1/Stowa/releases/download/v0.1.4/Stowa-0.1.4-linux-x64.tar.gz",
   "android": null,
   "iphone": null
 }
