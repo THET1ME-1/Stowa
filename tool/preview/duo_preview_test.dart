@@ -77,7 +77,7 @@ void main() {
   };
 
   for (final MapEntry(key: state, value: (size, padding)) in states.entries) {
-    for (final screen in ['home', 'note']) {
+    for (final screen in ['home', 'note', 'edit', if (state == 'closed') 'folder']) {
       testWidgets('duo $state $screen', (tester) async {
         final world = TestWorld()..ios = true;
         addTearDown(world.dispose);
@@ -90,17 +90,25 @@ void main() {
         addTearDown(() => tester.pumpWidget(const SizedBox()));
         await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
         await tester.pumpAndSettle();
-        if (screen == 'note' && state == 'open-side') {
+        if (screen == 'folder') {
+          await tester.tap(find.byKey(const ValueKey('rail-travel')));
+          await tester.pumpAndSettle();
+        } else if (screen != 'home' && state == 'open-side') {
           // раскрыт боком: заметка встаёт в правую половину касанием карточки в ленте
           await tester.tap(find.text('Встреча с дизайнером в пятницу').first);
           await tester.pumpAndSettle();
-        } else if (screen == 'note') {
+        } else if (screen != 'home') {
           final shell = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock).first));
           if (shell != null) {
             shell.open(const WsTab.item('tickets'));
           } else {
             appNavigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ItemScreen(id: 'tickets')));
           }
+          await tester.pumpAndSettle();
+        }
+        // правка: «Дописать» — в полосе у Duo с полосой, у вертикального — в нижней панели
+        if (screen == 'edit') {
+          await tester.tap(find.text('Дописать').last);
           await tester.pumpAndSettle();
         }
         final errors = tester.takeException();

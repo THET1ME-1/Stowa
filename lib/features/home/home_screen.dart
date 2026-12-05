@@ -22,6 +22,7 @@ import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../domain/hints.dart' show Tip, visibleStep;
+import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../domain/item_title.dart' show linesUnderTitle;
@@ -578,17 +579,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   /// Заметка, открытая экраном поверх главной: раскрыл Duo — она встаёт в правую половину.
   ({String id, Route<void> route})? _pushed;
 
-  void _open(String id) {
+  Future<void> _open(String id) async {
     if (_panes) {
+      // холст, база и рисунок — свои экраны во всю ширину: в половине им тесно
+      final kind = (await ref.read(itemsRepositoryProvider).get(id))?.item.kind;
+      if (!mounted) return;
+      if (kind == ItemKind.canvas || kind == ItemKind.base || kind == ItemKind.drawing) {
+        Navigator.of(context).push(itemRoute(id)).ignore();
+        return;
+      }
       setState(() {
         _paneId = id;
         _paneChosen = true;
       });
       return;
     }
-    final route = itemRoute(id);
+    _paneId = id;
+    _show(itemRoute(id), id);
+  }
+
+  /// Заметка экраном поверх главной. Закрыли её — раскрытый Duo покажет справа её же, но
+  /// следующее складывание экран не откроет: человек её уже закрыл.
+  void _show(Route<void> route, String id) {
     _pushed = (id: id, route: route);
-    Navigator.of(context).push(route);
+    Navigator.of(context).push(route).then((_) {
+      if (_pushed?.route != route) return;
+      _pushed = null;
+      _paneChosen = false;
+    }).ignore();
   }
 
   /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
@@ -618,10 +636,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       return;
     }
     final id = _paneId;
-    if (!_paneChosen || id == null) return;
-    final route = itemRouteInPlace(id);
-    _pushed = (id: id, route: route);
-    navigator.push(route);
+    // поверх главной уже что-то открыто (настройки, папка) — заметку на него не кладём
+    if (!_paneChosen || id == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    _show(itemRouteInPlace(id), id);
   }
 
   @override
@@ -679,7 +696,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 : SideStrip(
                     width: strip,
                     body: _HomeRail(onAll: _feedToTop),
-                    accent: _StripMic(dock: _dock),
+                    accent: StripMic(dock: _dock),
                   ),
           ),
         ],
@@ -924,46 +941,6 @@ class _HomeRail extends ConsumerWidget {
   }
 }
 
-/// Микрофон строки ввода внизу полосы, вровень со строкой. Пока строка занята (набор,
-/// запись, лоток), у неё своя кнопка — этот уходит.
-class _StripMic extends StatefulWidget {
-  const _StripMic({required this.dock});
-
-  final GlobalKey<LineDockState> dock;
-
-  @override
-  State<_StripMic> createState() => _StripMicState();
-}
-
-class _StripMicState extends State<_StripMic> {
-  @override
-  Widget build(BuildContext context) {
-    final quiet = widget.dock.currentState?.quiet;
-    // строка ещё не построена: её состояние появится кадром позже
-    if (quiet == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() {});
-      });
-    }
-    final l = L.of(context);
-    final mic = StripAccent(key: const ValueKey('strip-mic'), icon: 'mic', tooltip: l.voiceRecord, onTap: () => widget.dock.currentState?.startVoice());
-    if (quiet == null) return mic;
-    return ValueListenableBuilder(
-      valueListenable: quiet,
-      builder: (context, quiet, child) => IgnorePointer(
-        ignoring: !quiet,
-        child: AnimatedScale(
-          scale: quiet ? 1 : 0.6,
-          duration: Motion.medium,
-          curve: Motion.emphasized,
-          child: AnimatedOpacity(opacity: quiet ? 1 : 0, duration: Motion.short, child: child),
-        ),
-      ),
-      child: mic,
-    );
-  }
-}
-
 /// Правая половина раскрытого Duo: открытая заметка со своими кнопками в полосе у часов.
 /// Заметку меняют касанием в ленте; удалили её — встаёт первая в ленте.
 class _NotePane extends ConsumerWidget {
@@ -976,8 +953,9 @@ class _NotePane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = id;
     if (chosen != null) {
+      // удалили (в корзину или насовсем) — справа встаёт первая в ленте
       final item = ref.watch(itemProvider(chosen));
-      if (item.hasValue && item.value == null) WidgetsBinding.instance.addPostFrameCallback((_) => onGone());
+      if (item.hasValue && (item.value == null || item.value!.item.deletedAt != null)) WidgetsBinding.instance.addPostFrameCallback((_) => onGone());
     }
     final shown = paneNoteOf(chosen, ref.watch(pinnedItemsProvider).value ?? const [], ref.watch(recentItemsProvider).value ?? const []);
     // половина чуть светлее ленты: видно, где кончается одна и начинается другая

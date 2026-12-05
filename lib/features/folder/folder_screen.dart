@@ -30,6 +30,7 @@ import '../../l10n/app_localizations.dart';
 import '../composer/line_dock.dart';
 import '../composer/panel_text.dart';
 import '../graph/graph_screen.dart';
+import '../home/duo_layout.dart';
 import '../home/folder_shelf.dart';
 import '../item/item_screen.dart';
 import '../sort/sort_screen.dart';
@@ -328,6 +329,15 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
     final canvas = folder != null && folder.view == FolderView.canvas && cards.isNotEmpty;
     final shownView = canvas ? FolderView.canvas : (board ? FolderView.board : FolderView.list);
 
+    // iPhone Duo: поиск, порядок и «⋮» — в полосе справа у часов, внизу полосы микрофон строки
+    final strip = WorkspaceScope.maybeOf(context) == null ? sideStripOf(context, apple: ref.watch(onAppleProvider)) : 0.0;
+    void search() {
+      final workspace = WorkspaceScope.maybeOf(context);
+      workspace == null ? _dock.currentState?.focusLine() : workspace.find?.call();
+    }
+
+    final sortable = cards.length > 1 && !canvas;
+    void sort() => _pickOrder(colored: cards.any((card) => card.mainColor != null));
     final headerRow = Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 6, Space.screen, 0),
       child: _selecting
@@ -345,16 +355,11 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
                 if (Navigator.of(context).canPop())
                   _RoundButton(icon: 'arrow_back', tooltip: MaterialLocalizations.of(context).backButtonTooltip, onTap: () => Navigator.pop(context)),
                 const Spacer(),
-                _RoundButton(
-                  icon: 'search',
-                  tooltip: l.folderSearch,
-                  onTap: () {
-                    final workspace = WorkspaceScope.maybeOf(context);
-                    workspace == null ? _dock.currentState?.focusLine() : workspace.find?.call();
-                  },
-                ),
-                if (cards.length > 1 && !canvas) ...[const SizedBox(width: 8), _RoundButton(icon: 'sort', tooltip: l.sortTooltip, onTap: () => _pickOrder(colored: cards.any((card) => card.mainColor != null)))],
-                if (folder != null) ...[const SizedBox(width: 8), _RoundButton(icon: 'more_vert', tooltip: l.folderMore, onTap: () => _menu(folder))],
+                if (strip == 0) ...[
+                  _RoundButton(icon: 'search', tooltip: l.folderSearch, onTap: search),
+                  if (sortable) ...[const SizedBox(width: 8), _RoundButton(icon: 'sort', tooltip: l.sortTooltip, onTap: sort)],
+                  if (folder != null) ...[const SizedBox(width: 8), _RoundButton(icon: 'more_vert', tooltip: l.folderMore, onTap: () => _menu(folder))],
+                ],
               ],
             ),
     );
@@ -475,7 +480,14 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
         if (!didPop) _clear();
       },
       child: Scaffold(
-        body: Stack(
+        body: _besideStrip(
+          strip,
+          [
+            (icon: 'search', tooltip: l.folderSearch, onTap: search, active: false),
+            if (sortable) (icon: 'sort', tooltip: l.sortTooltip, onTap: sort, active: false),
+            if (folder != null) (icon: 'more_vert', tooltip: l.folderMore, onTap: () => _menu(folder), active: false),
+          ],
+          Stack(
           children: [
             if (canvas)
               Column(
@@ -619,11 +631,25 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
             // на широком экране строка одна, общая, под всеми окнами
             else if (WorkspaceScope.maybeOf(context) == null)
               Positioned.fill(
-                child: LineDock(key: _dock, homeFolder: folder, onOpenItem: _open),
+                child: LineDock(key: _dock, homeFolder: folder, onOpenItem: _open, voiceOutside: strip > 0),
               ),
           ],
         ),
+        ),
       ),
+    );
+  }
+
+  /// iPhone Duo: папка слева, полоса с её кнопками и микрофоном справа. Полосы нет — как было.
+  Widget _besideStrip(double width, List<StripAction> actions, Widget page) {
+    // при выборе строки нет — и микрофона в полосе тоже
+    if (width == 0) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: BesideStrip(child: page)),
+        SideStrip(width: width, body: StripButtons(actions: actions), accent: _selecting ? null : StripMic(dock: _dock)),
+      ],
     );
   }
 }

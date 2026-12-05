@@ -4,6 +4,8 @@ import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pressable.dart';
+import '../../l10n/app_localizations.dart';
+import '../composer/line_dock.dart';
 
 /// iPhone Duo (iOS 27): сложенный (466 × 678) и раскрытый горизонтально (951 × 669) держат
 /// время и камеру в полосе 84 точки справа, слева отступа нет. У iPhone в пейзаже отступы с
@@ -42,17 +44,37 @@ class SideStrip extends StatelessWidget {
       width: width,
       child: Padding(
         padding: EdgeInsets.only(top: _stripTop, bottom: bottom + 8),
-        child: Column(
+        // главное действие всегда целиком внизу, кнопкам — что осталось: клавиатура в правке
+        // съедает высоту, и тогда кнопки листаются, а не вылезают за край
+        child: CustomMultiChildLayout(
+          delegate: _StripLayout(),
           children: [
-            Expanded(
-              child: Align(alignment: Alignment.topCenter, child: body),
-            ),
-            if (accent case final accent?) ...[const SizedBox(height: 12), accent],
+            LayoutId(id: _StripSlot.body, child: body),
+            if (accent case final accent?) LayoutId(id: _StripSlot.accent, child: accent),
           ],
         ),
       ),
     );
   }
+}
+
+enum _StripSlot { body, accent }
+
+class _StripLayout extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    var room = size.height;
+    if (hasChild(_StripSlot.accent)) {
+      final accent = layoutChild(_StripSlot.accent, BoxConstraints.loose(size));
+      positionChild(_StripSlot.accent, Offset((size.width - accent.width) / 2, size.height - accent.height));
+      room = size.height - accent.height - 12;
+    }
+    final body = layoutChild(_StripSlot.body, BoxConstraints(maxWidth: size.width, maxHeight: room < 0 ? 0 : room));
+    positionChild(_StripSlot.body, Offset((size.width - body.width) / 2, 0));
+  }
+
+  @override
+  bool shouldRelayout(_StripLayout oldDelegate) => false;
 }
 
 typedef StripAction = ({String icon, String tooltip, VoidCallback? onTap, bool active});
@@ -188,4 +210,44 @@ class NotePanePage extends Page<void> {
     pageBuilder: (context, _, _) => builder(context),
     transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Motion.emphasized), child: child),
   );
+}
+
+/// Микрофон строки ввода внизу полосы, вровень со строкой. Пока строка занята (набор,
+/// запись, лоток), у неё своя кнопка — этот уходит.
+class StripMic extends StatefulWidget {
+  const StripMic({super.key, required this.dock});
+
+  final GlobalKey<LineDockState> dock;
+
+  @override
+  State<StripMic> createState() => _StripMicState();
+}
+
+class _StripMicState extends State<StripMic> {
+  @override
+  Widget build(BuildContext context) {
+    final quiet = widget.dock.currentState?.quiet;
+    // строка ещё не построена: её состояние появится кадром позже
+    if (quiet == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+    final l = L.of(context);
+    final mic = StripAccent(key: const ValueKey('strip-mic'), icon: 'mic', tooltip: l.voiceRecord, onTap: () => widget.dock.currentState?.startVoice());
+    if (quiet == null) return mic;
+    return ValueListenableBuilder(
+      valueListenable: quiet,
+      builder: (context, quiet, child) => IgnorePointer(
+        ignoring: !quiet,
+        child: AnimatedScale(
+          scale: quiet ? 1 : 0.6,
+          duration: Motion.medium,
+          curve: Motion.emphasized,
+          child: AnimatedOpacity(opacity: quiet ? 1 : 0, duration: Motion.short, child: child),
+        ),
+      ),
+      child: mic,
+    );
+  }
 }
