@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -45,7 +46,8 @@ def main() -> None:
     правка = call('POST', база, {})['id']
     номер = залить(правка, файл)
     print(f'залит номер {номер}')
-    имя = файл.stem.removeprefix('Stowa-').removesuffix('-play')
+    # «Stowa-0.1.4-18-play.aab» → «0.1.4»: номер сборки допишется в скобках, как в консоли
+    имя = re.sub(r'-\d+$', '', файл.stem.removeprefix('Stowa-').removesuffix('-play'))
     call('PUT', f'{база}/{правка}/tracks/{дорожка}', {
         'track': дорожка,
         'releases': [{
