@@ -196,7 +196,8 @@ class CaptureService {
   /// тысячи сообщений по одной шёл бы минутами. Хранитель файлов, разбор и место запускаются
   /// после неё: изнутри они работали бы с транзакцией, которая уже закрылась.
   Future<List<String>> captureAll(List<CaptureInput> inputs) async {
-    if (inputs.any((input) => input.text.trim().isEmpty && input.files.isEmpty)) throw ArgumentError('пустую вещь сохранять нечего');
+    // пустой текст годится, только когда заголовок дан: заметка из связи пишется потом
+    if (inputs.any((input) => input.text.trim().isEmpty && input.files.isEmpty && (input.title ?? '').trim().isEmpty)) throw ArgumentError('пустую вещь сохранять нечего');
     final ids = <String>[];
     // угадыватель папок — до транзакции: внутри неё он ждал бы идущую постройку, а та ждёт
     // конца транзакции, и встали бы оба

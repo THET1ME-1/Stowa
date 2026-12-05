@@ -333,6 +333,19 @@ void main() {
     expect(find.text('Закинуть заметку'), findsOneWidget);
   });
 
+  testWidgets('«Открывать заметки»: по умолчанию пустые в правке, выбор сохраняется', (tester) async {
+    await open(tester, keyStatus: 200);
+    await tester.scrollUntilVisible(find.text('Открывать заметки'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Пустые — в правке'), findsOneWidget);
+    await tester.tap(find.text('Открывать заметки'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Всегда для чтения'));
+    await tester.pumpAndSettle();
+    expect(settings.noteOpenMode, NoteOpenMode.read);
+    expect(find.text('Всегда для чтения'), findsOneWidget);
+  });
+
   testWidgets('«Запуск»: по умолчанию главная, выбор из листа сохраняется', (tester) async {
     await open(tester, keyStatus: 200);
     await tester.scrollUntilVisible(find.text('Открывать'), 200);

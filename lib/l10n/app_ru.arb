@@ -1575,5 +1575,11 @@
   "syncDeviceSignOut": "Выйти на этом устройстве",
   "syncDevicesSignOutOthers": "Выйти на всех, кроме этого",
   "syncDevicesRelogin": "Там придётся снова войти кодом с почты",
-  "duoPaneEmpty": "Заметка откроется здесь"
+  "duoPaneEmpty": "Заметка откроется здесь",
+  "settingsNotes": "Заметки",
+  "noteOpenTitle": "Открывать заметки",
+  "noteOpenEmpty": "Пустые — в правке",
+  "noteOpenEdit": "Всегда в правке",
+  "noteOpenRead": "Всегда для чтения",
+  "noteOpenHint": "Пустая заметка сразу ждёт текста, заполненную удобно читать."
 }

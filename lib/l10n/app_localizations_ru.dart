@@ -5721,4 +5721,23 @@ class LRu extends L {
 
   @override
   String get duoPaneEmpty => 'Заметка откроется здесь';
+
+  @override
+  String get settingsNotes => 'Заметки';
+
+  @override
+  String get noteOpenTitle => 'Открывать заметки';
+
+  @override
+  String get noteOpenEmpty => 'Пустые — в правке';
+
+  @override
+  String get noteOpenEdit => 'Всегда в правке';
+
+  @override
+  String get noteOpenRead => 'Всегда для чтения';
+
+  @override
+  String get noteOpenHint =>
+      'Пустая заметка сразу ждёт текста, заполненную удобно читать.';
 }

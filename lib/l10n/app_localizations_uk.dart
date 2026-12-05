@@ -5709,4 +5709,23 @@ class LUk extends L {
 
   @override
   String get duoPaneEmpty => 'Нотатка відкриється тут';
+
+  @override
+  String get settingsNotes => 'Нотатки';
+
+  @override
+  String get noteOpenTitle => 'Відкривати нотатки';
+
+  @override
+  String get noteOpenEmpty => 'Порожні — для редагування';
+
+  @override
+  String get noteOpenEdit => 'Завжди для редагування';
+
+  @override
+  String get noteOpenRead => 'Завжди для читання';
+
+  @override
+  String get noteOpenHint =>
+      'Порожня нотатка одразу чекає тексту, заповнену зручно читати.';
 }

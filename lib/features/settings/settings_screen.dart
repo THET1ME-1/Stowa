@@ -264,6 +264,22 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             ],
+            if (show('notes')) ...[
+            SettingsSection(l.settingsNotes),
+            SettingsGroup(
+              tint: settingsTint('rose'),
+              children: [
+                SettingsRow(
+                  key: const ValueKey('settings-note-open'),
+                  icon: 'edit_note',
+                  title: l.noteOpenTitle,
+                  value: noteOpenLabel(l, ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty),
+                  onTap: () => showSettingsSheet(context, const _NoteOpenSheet()),
+                ),
+              ],
+            ),
+            SettingsHint(l.noteOpenHint),
+            ],
             if (show('line')) ...[
             SettingsSection(l.settingsLine),
             SettingsGroup(
@@ -1284,6 +1300,35 @@ String startLabel(L l, StartScreen start) => switch (start) {
   StartScreen.last => l.startLast,
   StartScreen.random => l.startRandom,
 };
+
+String noteOpenLabel(L l, NoteOpenMode mode) => switch (mode) {
+  NoteOpenMode.empty => l.noteOpenEmpty,
+  NoteOpenMode.edit => l.noteOpenEdit,
+  NoteOpenMode.read => l.noteOpenRead,
+};
+
+/// Как открывать заметки: пустые в правке (по умолчанию), всегда в правке, всегда для чтения.
+class _NoteOpenSheet extends ConsumerWidget {
+  const _NoteOpenSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final current = ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty;
+    Future<void> pick(NoteOpenMode mode) async {
+      await ref.read(settingsRepositoryProvider).setNoteOpenMode(mode);
+      if (context.mounted) Navigator.pop(context);
+    }
+
+    return SheetOptionsBody(
+      title: l.noteOpenTitle,
+      children: [
+        for (final (mode, icon) in [(NoteOpenMode.empty, 'note_add'), (NoteOpenMode.edit, 'edit'), (NoteOpenMode.read, 'chrome_reader_mode')])
+          SheetOption(key: ValueKey('note-open-${mode.name}'), title: noteOpenLabel(l, mode), icon: icon, selected: current == mode, onTap: () => pick(mode)),
+      ],
+    );
+  }
+}
 
 /// Что делает Enter в строке: новая строка (по умолчанию) или «Закинуть».
 class _EnterSheet extends ConsumerWidget {

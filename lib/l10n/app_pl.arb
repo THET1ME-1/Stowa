@@ -1295,5 +1295,11 @@
   "syncDeviceSignOut": "Wyloguj to urządzenie",
   "syncDevicesSignOutOthers": "Wyloguj pozostałe urządzenia",
   "syncDevicesRelogin": "Tam trzeba będzie znów zalogować się kodem z e-maila",
-  "duoPaneEmpty": "Notatka otworzy się tutaj"
+  "duoPaneEmpty": "Notatka otworzy się tutaj",
+  "settingsNotes": "Notatki",
+  "noteOpenTitle": "Otwieraj notatki",
+  "noteOpenEmpty": "Puste do edycji",
+  "noteOpenEdit": "Zawsze do edycji",
+  "noteOpenRead": "Zawsze do czytania",
+  "noteOpenHint": "Pusta notatka od razu czeka na tekst, pełną wygodnie czytać."
 }

@@ -9562,6 +9562,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your note opens here'**
   String get duoPaneEmpty;
+
+  /// Раздел настроек: как открываются заметки
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get settingsNotes;
+
+  /// Строка настройки: в правке или для чтения
+  ///
+  /// In en, this message translates to:
+  /// **'Open notes'**
+  String get noteOpenTitle;
+
+  /// Пустая заметка в правке, заполненная — для чтения
+  ///
+  /// In en, this message translates to:
+  /// **'Empty ones for editing'**
+  String get noteOpenEmpty;
+
+  /// noteOpenEdit
+  ///
+  /// In en, this message translates to:
+  /// **'Always for editing'**
+  String get noteOpenEdit;
+
+  /// noteOpenRead
+  ///
+  /// In en, this message translates to:
+  /// **'Always for reading'**
+  String get noteOpenRead;
+
+  /// Подсказка под строкой, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'An empty note is ready for typing, a full one is easy to read.'**
+  String get noteOpenHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

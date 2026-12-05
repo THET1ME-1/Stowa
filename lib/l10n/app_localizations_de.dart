@@ -5673,4 +5673,23 @@ class LDe extends L {
 
   @override
   String get duoPaneEmpty => 'Die Notiz öffnet sich hier';
+
+  @override
+  String get settingsNotes => 'Notizen';
+
+  @override
+  String get noteOpenTitle => 'Notizen öffnen';
+
+  @override
+  String get noteOpenEmpty => 'Leere zum Bearbeiten';
+
+  @override
+  String get noteOpenEdit => 'Immer zum Bearbeiten';
+
+  @override
+  String get noteOpenRead => 'Immer zum Lesen';
+
+  @override
+  String get noteOpenHint =>
+      'Eine leere Notiz wartet auf Text, eine volle liest sich bequem.';
 }

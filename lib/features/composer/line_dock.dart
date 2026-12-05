@@ -410,9 +410,10 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   /// «Создать заметку «…»»: заметка с этим заголовком заводится сразу, ссылка в строке закрывается.
   Future<void> _createWiki(String title) async {
-    final id = await ref.read(captureServiceProvider).capture(CaptureInput(text: title, detectReminder: false, detectPlace: false, here: false));
+    // название — заголовком, текст пустой: как заметка из связи на странице заметки
+    final id = await ref.read(captureServiceProvider).capture(CaptureInput(title: title, detectReminder: false, detectPlace: false, here: false));
     if (!mounted) return;
-    _linkTargets = [...?_linkTargets, (id: id, title: title, text: title, at: ref.read(clockProvider)(), kind: ItemKind.note)];
+    _linkTargets = [...?_linkTargets, (id: id, title: title, text: '', at: ref.read(clockProvider)(), kind: ItemKind.note)];
     _line.value = completeWikiLink(_line.value, title);
     _focus.requestFocus();
   }

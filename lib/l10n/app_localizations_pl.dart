@@ -5721,4 +5721,23 @@ class LPl extends L {
 
   @override
   String get duoPaneEmpty => 'Notatka otworzy się tutaj';
+
+  @override
+  String get settingsNotes => 'Notatki';
+
+  @override
+  String get noteOpenTitle => 'Otwieraj notatki';
+
+  @override
+  String get noteOpenEmpty => 'Puste do edycji';
+
+  @override
+  String get noteOpenEdit => 'Zawsze do edycji';
+
+  @override
+  String get noteOpenRead => 'Zawsze do czytania';
+
+  @override
+  String get noteOpenHint =>
+      'Pusta notatka od razu czeka na tekst, pełną wygodnie czytać.';
 }

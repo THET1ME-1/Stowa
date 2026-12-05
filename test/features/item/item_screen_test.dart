@@ -1164,7 +1164,8 @@ void main() {
       expect(tester.getTopLeft(panel).dy, greaterThan(0));
     });
 
-    testWidgets('правка: заметки с набранным названием нет — «Создать заметку» заводит её и ставит ссылку', (tester) async {
+    // Саня 05.12.2026: «должна сразу открываться вот эта страница… и заголовок сюда писаться»
+    testWidgets('правка: «Создать заметку» заводит её с заголовком и пустым текстом, ставит ссылку и сразу открывает новую в правке', (tester) async {
       await other('beer', 'Пиво я очень люблю');
       await open(tester, body: 'Пятница', title: 'Пятница');
       await tester.tap(find.byTooltip('Править'));
@@ -1182,7 +1183,16 @@ void main() {
       expect(controller.text, 'Пятница: [[Список покупок]]');
       final created = await (world.db.select(world.db.items)..where((t) => t.title.equals('Список покупок'))).get();
       expect(created, hasLength(1));
-      expect(find.byKey(const ValueKey('wiki-suggestions')), findsNothing);
+      expect(created.single.body, '', reason: 'название — заголовком, а не первой строкой текста');
+      // новая заметка поверх: в правке, заголовок на своём месте, курсор в пустом тексте
+      final opened = find.byWidgetPredicate((widget) => widget is ItemScreen && widget.id == created.single.id);
+      expect(opened, findsOneWidget);
+      expect(find.descendant(of: opened, matching: find.text('Готово')), findsOneWidget);
+      final fields = tester.widgetList<TextField>(find.descendant(of: opened, matching: find.byType(TextField))).toList();
+      expect(fields.first.controller!.text, 'Список покупок');
+      // прежняя заметка сохранила ссылку
+      final source = await (world.db.select(world.db.items)..where((t) => t.id.equals('a'))).getSingle();
+      expect(source.body, 'Пятница: [[Список покупок]]');
     });
 
     testWidgets('правка: «[[» дописывает «]]», над клавиатурой заметки по словам, касание ставит заголовок', (tester) async {

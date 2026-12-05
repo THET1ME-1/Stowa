@@ -5685,4 +5685,23 @@ class LRo extends L {
 
   @override
   String get duoPaneEmpty => 'Notița se deschide aici';
+
+  @override
+  String get settingsNotes => 'Notițe';
+
+  @override
+  String get noteOpenTitle => 'Deschide notițele';
+
+  @override
+  String get noteOpenEmpty => 'Cele goale pentru editare';
+
+  @override
+  String get noteOpenEdit => 'Mereu pentru editare';
+
+  @override
+  String get noteOpenRead => 'Mereu pentru citire';
+
+  @override
+  String get noteOpenHint =>
+      'O notiță goală așteaptă text, una plină se citește ușor.';
 }

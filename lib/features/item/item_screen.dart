@@ -34,6 +34,7 @@ import '../../data/db/database.dart';
 import '../../core/clipboard/paste_router.dart';
 import '../../core/platform.dart' show isDesktop, isWeb;
 import '../../data/providers.dart';
+import '../../data/settings_repository.dart' show NoteOpenMode;
 import '../home/duo_layout.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../domain/place_cue.dart' show KnownPlace, parsePlaceCue;
@@ -89,7 +90,7 @@ import '../places/no_fix_text.dart';
 
 /// Страница вырастает из нажатой карточки и складывается в неё (переход темы);
 /// открытая уведомлением или ссылкой — въезжает справа.
-Route<void> itemRoute(String id) => MaterialPageRoute(builder: (_) => ItemScreen(id: id));
+Route<void> itemRoute(String id, {bool startEditing = false}) => MaterialPageRoute(builder: (_) => ItemScreen(id: id, startEditing: startEditing));
 
 /// Без перехода: Duo сложили с открытой в правой половине заметкой — она уже на экране и
 /// просто занимает его целиком. «Назад» складывает её как обычно.
@@ -104,12 +105,14 @@ class _InPlaceRoute extends MaterialPageRoute<void> {
 
 /// Открыть заметку. На компьютере — своей вкладкой рабочего пространства: экран поверх
 /// вкладки был бы тупиком, кнопки «назад» там нет. На телефоне — экраном.
-Future<void> openItem(BuildContext context, String id) async {
+/// [startEditing] — заметку только что завели, чтобы писать: на телефоне она открывается в
+/// правке при любом выборе в настройках; во вкладке и в половине Duo — по выбору (пустая — в правке).
+Future<void> openItem(BuildContext context, String id, {bool startEditing = false}) async {
   final workspace = WorkspaceScope.maybeOf(context);
   if (workspace != null) return workspace.open(WsTab.item(id));
   // раскрытый iPhone Duo: в правой половине
   if (NotePaneScope.maybeOf(context) case final pane?) return pane.open(id);
-  await Navigator.of(context).push(itemRoute(id));
+  await Navigator.of(context).push(itemRoute(id, startEditing: startEditing));
 }
 
 /// То же, что [openItem], но куда открывать, запоминается сейчас: открыть можно и после
@@ -149,9 +152,13 @@ enum _MenuAction { pin, notice, copy, shareLink, date, place, property, history,
 /// панель действий и «Дописать». Карандаш или касание по тексту открывают правку
 /// на месте, тогда панель становится панелью разметки.
 class ItemScreen extends ConsumerStatefulWidget {
-  const ItemScreen({super.key, required this.id});
+  const ItemScreen({super.key, required this.id, this.startEditing = false});
 
   final String id;
+
+  /// Открыть сразу в правке, что бы ни стояло в настройках: заметку только что создали,
+  /// чтобы писать (заметка из связи).
+  final bool startEditing;
 
   @override
   ConsumerState<ItemScreen> createState() => _ItemScreenState();
@@ -168,6 +175,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
   // «Отменить» и «Вернуть» в правке: и набранное, и кнопки разметки
   final _undo = UndoHistoryController();
   bool _editing = false;
+
+  // правка или чтение при открытии уже решены
+  var _openDecided = false;
 
   /// Для какой ссылки заметки превью уже просили: не просить на каждой перестройке экрана.
   String? _previewAsked;
@@ -441,19 +451,24 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     _bodyFocus.requestFocus();
   }
 
-  /// «Создать заметку «…»» из подсказки: заметка заводится в той же папке, ссылка закрывается.
+  /// «Создать заметку «…»» из подсказки: заметка заводится в той же папке, ссылка закрывается,
+  /// и новая сразу открывается в правке — её заводят, чтобы писать (Саня 05.12.2026: «должна
+  /// сразу открываться вот эта страница»).
   Future<void> _createWiki(String title) async {
     final id = await _createNote(title);
     if (!mounted) return;
-    _linkTargets = [...?_linkTargets, (id: id, title: title, text: title, at: _clock(), kind: ItemKind.note)];
+    _linkTargets = [...?_linkTargets, (id: id, title: title, text: '', at: _clock(), kind: ItemKind.note)];
     _body.value = completeWikiLink(_body.value, title);
-    _bodyFocus.requestFocus();
+    // ссылка ложится в файл до перехода: эта заметка остаётся под новой
+    await _saveText();
+    if (!mounted) return;
+    await openItem(context, id, startEditing: true);
   }
 
-  /// Новая заметка по ссылке: только заголовок, рядом с этой, без поиска времени и места в нём.
+  /// Новая заметка по ссылке: название — заголовком, текст пустой, рядом с этой.
   Future<String> _createNote(String title) async {
     final folderId = (await _items.watchItem(_id).first)?.item.folderId;
-    return ref.read(captureServiceProvider).capture(CaptureInput(text: title, forcedFolderId: folderId, detectReminder: false, detectPlace: false, here: false));
+    return ref.read(captureServiceProvider).capture(CaptureInput(title: title, forcedFolderId: folderId, detectReminder: false, detectPlace: false, here: false));
   }
 
   // где строка с курсором — в координатах [_stackKey]: подсказка «[[» встаёт над ней
@@ -779,7 +794,6 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       if (target == null) {
         // как в Obsidian: ссылка на то, чего ещё нет, заводит заметку
         final l = L.of(context);
-        final open = itemOpener(context);
         showUndo(
           messenger,
           message: l.linkMissing(title),
@@ -787,7 +801,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           overDock: true,
           onUndo: () async {
             final id = await _createNote(title);
-            if (mounted) open(id);
+            if (!mounted) return;
+            await openItem(context, id, startEditing: true);
           },
         );
         return;
@@ -941,6 +956,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       if (request?.itemId == _id) _toggleEditing();
     });
     final full = ref.watch(itemProvider(_id)).value;
+    // слушается с первого кадра: к приходу заметки выбор уже прочитан
+    final openMode = ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty;
     final facts = ref.watch(itemFactsProvider(_id)).value ?? const <Fact>[];
     final highlights = ref.watch(highlightsProvider(_id)).value ?? const <Highlight>[];
     // история держится живой, пока заметка открыта: меню «⋮» решает по ней сразу. Вошли в
@@ -956,6 +973,22 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (item.kind == ItemKind.canvas) return CanvasFileScreen(item: item);
     if (item.kind == ItemKind.base) return BaseFileScreen(item: item);
     if (item.kind == ItemKind.drawing) return DrawingScreen(item: item);
+    // в правке или для чтения — решается один раз, когда заметка пришла
+    if (!_openDecided) {
+      _openDecided = true;
+      // пустая — совсем ничего: ни текста, ни файлов, ни ссылки
+      final empty = item.kind == ItemKind.note && item.body.trim().isEmpty && full.attachments.isEmpty && item.url == null;
+      final edit = widget.startEditing || switch (openMode) {
+        NoteOpenMode.edit => true,
+        NoteOpenMode.read => false,
+        NoteOpenMode.empty => empty,
+      };
+      if (edit) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_editing) _startEditing(item);
+        });
+      }
+    }
     final folder = folders.where((one) => one.id == item.folderId).firstOrNull;
     // картинка — только то, что умеем показать; макет Photoshop или TIFF — файл с карточкой
     final images = full.attachments.where((file) => showsAsImage(file.mime)).toList();

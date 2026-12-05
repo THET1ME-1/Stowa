@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/data/settings_repository.dart' show NoteOpenMode;
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/composer/line_dock.dart';
@@ -214,7 +215,9 @@ void main() {
     expect(find.text('Дописать текст…'), findsNothing);
   });
 
-  testWidgets('монитор: заметка без текста — приглашение дописать, щелчок открывает правку', (tester) async {
+  testWidgets('монитор: заметка без текста при «Всегда для чтения» — приглашение дописать, щелчок открывает правку', (tester) async {
+    // по умолчанию пустая открывается сразу в правке (Саня 05.12.2026); приглашение — у выбравших чтение
+    world.noteOpenMode = NoteOpenMode.read;
     await world.db.into(world.db.items).insert(
       ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Купить молоко', body: const Value(''), createdAt: world.now, updatedAt: world.now),
     );
@@ -227,6 +230,21 @@ void main() {
     WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!.open(const WsTab.item('n'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Дописать текст…'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('desk-edit-bar')), findsOneWidget);
+  });
+
+  testWidgets('монитор: заметка без текста по умолчанию открывается вкладкой сразу в правке', (tester) async {
+    await world.db.into(world.db.items).insert(
+      ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Купить молоко', body: const Value(''), createdAt: world.now, updatedAt: world.now),
+    );
+    tester.view.physicalSize = const Size(1600, 960);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    WorkspaceScope.maybeOf(tester.element(find.byType(LineDock)))!.open(const WsTab.item('n'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('desk-edit-bar')), findsOneWidget);
   });

@@ -1295,5 +1295,11 @@
   "syncDeviceSignOut": "Cerrar sesión en este dispositivo",
   "syncDevicesSignOutOthers": "Cerrar sesión en los demás",
   "syncDevicesRelogin": "Allí tendrás que volver a entrar con un código del correo",
-  "duoPaneEmpty": "La nota se abre aquí"
+  "duoPaneEmpty": "La nota se abre aquí",
+  "settingsNotes": "Notas",
+  "noteOpenTitle": "Abrir notas",
+  "noteOpenEmpty": "Las vacías para editar",
+  "noteOpenEdit": "Siempre para editar",
+  "noteOpenRead": "Siempre para leer",
+  "noteOpenHint": "Una nota vacía espera texto; una llena se lee cómodamente."
 }

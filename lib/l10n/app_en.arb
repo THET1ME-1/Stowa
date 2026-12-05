@@ -6895,5 +6895,29 @@
   "duoPaneEmpty": "Your note opens here",
   "@duoPaneEmpty": {
     "description": "Пустая правая половина раскрытого iPhone Duo: заметок ещё нет"
+  },
+  "settingsNotes": "Notes",
+  "@settingsNotes": {
+    "description": "Раздел настроек: как открываются заметки"
+  },
+  "noteOpenTitle": "Open notes",
+  "@noteOpenTitle": {
+    "description": "Строка настройки: в правке или для чтения"
+  },
+  "noteOpenEmpty": "Empty ones for editing",
+  "@noteOpenEmpty": {
+    "description": "Пустая заметка в правке, заполненная — для чтения"
+  },
+  "noteOpenEdit": "Always for editing",
+  "@noteOpenEdit": {
+    "description": "noteOpenEdit"
+  },
+  "noteOpenRead": "Always for reading",
+  "@noteOpenRead": {
+    "description": "noteOpenRead"
+  },
+  "noteOpenHint": "An empty note is ready for typing, a full one is easy to read.",
+  "@noteOpenHint": {
+    "description": "Подсказка под строкой, одно предложение"
   }
 }

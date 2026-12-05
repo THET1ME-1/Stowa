@@ -187,6 +187,15 @@ final enterSendsProvider = StreamProvider<bool>((ref) {
   }
 });
 
+/// Как открывать страницу заметки. Без настроек (окна без базы, тесты) — пустые в правке.
+final noteOpenModeProvider = StreamProvider<NoteOpenMode>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchNoteOpenMode();
+  } on Object {
+    return Stream.value(NoteOpenMode.empty);
+  }
+});
+
 /// Привязка карточек холста к сетке. Без настроек (окна без базы, тесты без настроек) —
 /// выключена: карточка встаёт ровно там, где отпустили.
 final canvasSnapProvider = StreamProvider<bool>((ref) {

@@ -1295,5 +1295,11 @@
   "syncDeviceSignOut": "Вийти на цьому пристрої",
   "syncDevicesSignOutOthers": "Вийти на всіх, крім цього",
   "syncDevicesRelogin": "Там доведеться знову увійти кодом з пошти",
-  "duoPaneEmpty": "Нотатка відкриється тут"
+  "duoPaneEmpty": "Нотатка відкриється тут",
+  "settingsNotes": "Нотатки",
+  "noteOpenTitle": "Відкривати нотатки",
+  "noteOpenEmpty": "Порожні — для редагування",
+  "noteOpenEdit": "Завжди для редагування",
+  "noteOpenRead": "Завжди для читання",
+  "noteOpenHint": "Порожня нотатка одразу чекає тексту, заповнену зручно читати."
 }

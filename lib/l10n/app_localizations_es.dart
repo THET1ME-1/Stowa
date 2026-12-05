@@ -5653,4 +5653,23 @@ class LEs extends L {
 
   @override
   String get duoPaneEmpty => 'La nota se abre aquí';
+
+  @override
+  String get settingsNotes => 'Notas';
+
+  @override
+  String get noteOpenTitle => 'Abrir notas';
+
+  @override
+  String get noteOpenEmpty => 'Las vacías para editar';
+
+  @override
+  String get noteOpenEdit => 'Siempre para editar';
+
+  @override
+  String get noteOpenRead => 'Siempre para leer';
+
+  @override
+  String get noteOpenHint =>
+      'Una nota vacía espera texto; una llena se lee cómodamente.';
 }

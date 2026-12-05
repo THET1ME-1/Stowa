@@ -1295,5 +1295,11 @@
   "syncDeviceSignOut": "Auf diesem Gerät abmelden",
   "syncDevicesSignOutOthers": "Auf allen anderen Geräten abmelden",
   "syncDevicesRelogin": "Dort meldest du dich danach wieder mit einem Code per E-Mail an",
-  "duoPaneEmpty": "Die Notiz öffnet sich hier"
+  "duoPaneEmpty": "Die Notiz öffnet sich hier",
+  "settingsNotes": "Notizen",
+  "noteOpenTitle": "Notizen öffnen",
+  "noteOpenEmpty": "Leere zum Bearbeiten",
+  "noteOpenEdit": "Immer zum Bearbeiten",
+  "noteOpenRead": "Immer zum Lesen",
+  "noteOpenHint": "Eine leere Notiz wartet auf Text, eine volle liest sich bequem."
 }

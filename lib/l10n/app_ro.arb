@@ -1295,5 +1295,11 @@
   "syncDeviceSignOut": "Deconectează acest dispozitiv",
   "syncDevicesSignOutOthers": "Deconectează celelalte dispozitive",
   "syncDevicesRelogin": "Acolo va trebui să te conectezi din nou cu un cod pe e-mail",
-  "duoPaneEmpty": "Notița se deschide aici"
+  "duoPaneEmpty": "Notița se deschide aici",
+  "settingsNotes": "Notițe",
+  "noteOpenTitle": "Deschide notițele",
+  "noteOpenEmpty": "Cele goale pentru editare",
+  "noteOpenEdit": "Mereu pentru editare",
+  "noteOpenRead": "Mereu pentru citire",
+  "noteOpenHint": "O notiță goală așteaptă text, una plină se citește ușor."
 }

@@ -5631,4 +5631,23 @@ class LEn extends L {
 
   @override
   String get duoPaneEmpty => 'Your note opens here';
+
+  @override
+  String get settingsNotes => 'Notes';
+
+  @override
+  String get noteOpenTitle => 'Open notes';
+
+  @override
+  String get noteOpenEmpty => 'Empty ones for editing';
+
+  @override
+  String get noteOpenEdit => 'Always for editing';
+
+  @override
+  String get noteOpenRead => 'Always for reading';
+
+  @override
+  String get noteOpenHint =>
+      'An empty note is ready for typing, a full one is easy to read.';
 }

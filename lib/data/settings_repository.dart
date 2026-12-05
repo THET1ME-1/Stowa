@@ -55,6 +55,11 @@ enum StartScreen { home, last, random }
 /// или когда сохранено.
 enum TitleDate { shot, saved }
 
+/// Как открывается страница заметки: пустая — в правке, заполненная — для чтения (по
+/// умолчанию, Саня 05.12.2026); всегда в правке; всегда для чтения (хозяин: «не зависимо
+/// новая или нет»).
+enum NoteOpenMode { empty, edit, read }
+
 class AiSettings {
   const AiSettings({
     this.baseUrl = defaultAiBaseUrl,
@@ -433,6 +438,15 @@ class SettingsRepository {
   }
 
   Future<void> setEnterSends(bool value) => _set(() => _prefs.setBool('enter_sends', value));
+
+  NoteOpenMode get noteOpenMode => NoteOpenMode.values.asNameMap()[_prefs.getString('note_open_mode')] ?? NoteOpenMode.empty;
+
+  Stream<NoteOpenMode> watchNoteOpenMode() async* {
+    yield noteOpenMode;
+    yield* _changes.stream.map((_) => noteOpenMode).distinct();
+  }
+
+  Future<void> setNoteOpenMode(NoteOpenMode value) => _set(() => _prefs.setString('note_open_mode', value.name));
 
   /// Карточки холста встают на точки сетки (хозяин 22.11: «привязка к сетке»). По умолчанию
   /// включено, как в Obsidian; выключает кнопка в столбике холста, Alt — свободно на время.

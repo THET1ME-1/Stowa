@@ -35,6 +35,7 @@ final List<_Section> _sections = [
   (id: 'order', icon: 'label', tint: 'amber', title: (l) => l.settingsTooltip),
   (id: 'data', icon: 'delete', tint: 'teal', title: (l) => l.settingsData),
   (id: 'import', icon: 'move_down', tint: 'sky', title: (l) => l.settingsImport),
+  (id: 'notes', icon: 'edit_note', tint: 'rose', title: (l) => l.settingsNotes),
   (id: 'line', icon: 'keyboard_return', tint: 'teal', title: (l) => l.settingsLine),
   (id: 'keys', icon: 'keyboard', tint: 'blue', title: (l) => l.wsKeys),
   (id: 'start', icon: 'start', tint: 'lime', title: (l) => l.settingsStart),
