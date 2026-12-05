@@ -36,4 +36,9 @@ void main() {
       expect(htmlDocument('<b onclick="x()">а</b>', theme: theme, css: const []), isNot(contains('onclick')));
     });
   });
+
+  test('шрифты приложения — внутри документа: у браузера системы их нет', () {
+    expect(fontFaces({'Onest': [0, 1, 2]}), "@font-face { font-family: 'Onest'; src: url(data:font/ttf;base64,AAEC) format('truetype'); font-weight: 100 900; }");
+    expect(fontFaces(const {}), isEmpty);
+  });
 }

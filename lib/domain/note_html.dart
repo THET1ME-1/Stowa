@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // HTML заметки для движка браузера системы: блок HTML в чтении и вся заметка для PDF.
 // Как в Obsidian: разметка и CSS хранилища работают, скрипты нет.
 
@@ -40,6 +42,14 @@ String sanitizeHtml(String html) {
 /// Документ целиком: переменные Obsidian от [theme] (сниппеты на них опираются), свои правила
 /// оформления, потом [css] хранилища — его правила главнее, как в Obsidian. Скрипты запрещены
 /// и правилом безопасности страницы.
+/// `@font-face` для шрифтов, вшитых в документ ([fonts]: семейство → байты TTF). Движок браузера
+/// системы (WebView, WebKitGTK, печать в PDF) шрифтов Stowa не знает — без них текст шёл бы
+/// запасным шрифтом.
+String fontFaces(Map<String, List<int>> fonts) => [
+  for (final MapEntry(key: name, value: bytes) in fonts.entries)
+    "@font-face { font-family: '$name'; src: url(data:font/ttf;base64,${base64Encode(bytes)}) format('truetype'); font-weight: 100 900; }",
+].join('\n');
+
 String htmlDocument(String body, {required HtmlTheme theme, required List<String> css, String extraCss = ''}) {
   final font = "'${theme.font}', -apple-system, 'Segoe UI', Roboto, 'Inter', sans-serif";
   return '''<!DOCTYPE html>

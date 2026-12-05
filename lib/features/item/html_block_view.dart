@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -13,7 +14,12 @@ import 'code_block_view.dart';
 import 'html_frame.dart' if (dart.library.js_interop) 'html_frame_web.dart';
 
 /// Сниппеты CSS хранилища, включённые в Obsidian: читаются один раз на хранилище.
-final cssSnippetsProvider = FutureProvider<List<String>>((ref) => enabledSnippets(ref.watch(filesRootProvider)));
+final cssSnippetsProvider = FutureProvider<List<String>>((ref) async => [
+      // шрифт приложения: тема документа называет Onest, а браузер системы его не знает
+      fontFaces({'Onest': (await rootBundle.load('assets/fonts/Onest.ttf')).buffer.asUint8List()}),
+      // файлы сниппетов (шрифты `snippets/fonts/…`) — внутрь: у документа нет папки, от которой их искать
+      ...await enabledSnippets(ref.watch(filesRootProvider), inlineFiles: true),
+    ]);
 
 /// Есть ли на Linux WebKitGTK: им HTML рисуется снимком. Не Linux и тесты — нет.
 final linuxHtmlProvider = FutureProvider<bool>((ref) => isDesktop && !isWeb ? const LinuxHtml().available() : Future.value(false));

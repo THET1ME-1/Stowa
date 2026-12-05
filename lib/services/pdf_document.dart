@@ -111,10 +111,7 @@ Future<String> notePdfDocument({
     if (file.existsSync()) images[name] = 'data:$type;base64,${base64Encode(await file.readAsBytes())}';
   }
   final family = text.font ?? 'Onest';
-  final faces = [
-    for (final MapEntry(key: name, value: bytes) in fonts.entries)
-      "@font-face { font-family: '$name'; src: url(data:font/ttf;base64,${base64Encode(bytes)}) format('truetype'); font-weight: 100 900; }",
-  ].join('\n');
+  final faces = fontFaces(fonts);
   final theme = HtmlTheme(
     background: HtmlTheme.obsidianLight.background,
     text: HtmlTheme.obsidianLight.text,
