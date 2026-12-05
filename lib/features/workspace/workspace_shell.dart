@@ -957,8 +957,9 @@ class _PaneView extends StatelessWidget {
                       viewPadding: under,
                       viewInsets: EdgeInsets.zero,
                     );
-                    return MediaQuery(
-                      data: media,
+                    return _PaneKeyboard(
+                      media: media,
+                      atBottom: atBottom,
                       child: Theme(
                         data: Theme.of(context).copyWith(scaffoldBackgroundColor: _block),
                         child: _PaneDrop(
@@ -984,6 +985,59 @@ class _PaneView extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Клавиатура для окна вкладки. Окна под ней не сжимаются (их кадры выезда не пересобирают),
+/// поэтому экранам внутри отступ клавиатуры не виден. Но когда пишут прямо в этом окне —
+/// правят заметку, — экран должен о клавиатуре знать, иначе текст и курсор уходят под неё
+/// (ревью 04.12.2026). Окну с фокусом ввода — отступ клавиатуры и место под общую строку,
+/// поднятую над ней; остальным — ноль, как раньше.
+class _PaneKeyboard extends StatefulWidget {
+  const _PaneKeyboard({required this.media, required this.atBottom, required this.child});
+
+  final MediaQueryData media;
+  final bool atBottom;
+  final Widget child;
+
+  @override
+  State<_PaneKeyboard> createState() => _PaneKeyboardState();
+}
+
+class _PaneKeyboardState extends State<_PaneKeyboard> {
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    // фокус ввода — в этом окне; клавиатура без поля ввода не выезжает, кнопке отступ не мешает
+    final inside = focus != null && focus.mounted && focus.findAncestorStateOfType<_PaneKeyboardState>() == this;
+    if (inside != _focused && mounted) setState(() => _focused = inside);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var media = widget.media;
+    if (_focused) {
+      // как подъём строки (`_KeyboardLift`): клавиатура за вычетом полосы «домой» и зазора;
+      // у нижнего окна сверху ещё общая строка
+      final keyboard = math.max(0.0, MediaQuery.viewInsetsOf(context).bottom - MediaQuery.viewPaddingOf(context).bottom - _gap);
+      if (keyboard > 0) {
+        media = media.copyWith(viewInsets: EdgeInsets.only(bottom: keyboard + (widget.atBottom ? _lineSpace : 0)), padding: EdgeInsets.zero);
+      }
+    }
+    return MediaQuery(data: media, child: widget.child);
   }
 }
 

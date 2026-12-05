@@ -1,6 +1,10 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/features/item/edit_toggle.dart';
+import 'package:stowa/features/workspace/workspace_model.dart';
+import 'package:stowa/features/workspace/workspace_shell.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/json_canvas.dart';
 import 'package:stowa/domain/models.dart';
@@ -148,6 +152,46 @@ void main() {
     // строка целиком над клавиатурой
     expect(tester.getRect(find.byType(LineDock).first).bottom, lessThanOrEqualTo((1640 - ipadKeyboard) / 2));
     expect(tester.getBottomLeft(field()).dy, lessThan((1640 - ipadKeyboard) / 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  // ревью 04.12.2026: рабочее пространство под клавиатурой не сжимается, и правка заметки во
+  // вкладке шла под клавиатурой — курсор на 654–678 при верхе клавиатуры на 420
+  testWidgets('рабочее пространство iPad: правка во вкладке — курсор над клавиатурой и общей строкой', (tester) async {
+    world.ios = true;
+    final body = ['Длинная заметка', for (var line = 1; line <= 80; line++) 'строка $line'].join('\n');
+    await world.db.into(world.db.items).insert(
+      ItemsCompanion.insert(id: 'long', kind: ItemKind.note, title: 'Длинная заметка', body: Value(body), sortState: const Value(SortState.sorted), createdAt: world.now, updatedAt: world.now),
+    );
+    const keyboard = 400.0;
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 20);
+    tester.view.padding = const FakeViewPadding(bottom: 20);
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    final shell = WorkspaceScope.maybeOf(tester.element(find.byType(LineDock).first))!;
+    shell.open(const WsTab.item('long'));
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(LineDock).first)).read(editToggleProvider.notifier).toggle('long');
+    await tester.pumpAndSettle();
+    // курсор в конец текста, как после «Дописать»
+    final editable = find.descendant(of: find.byType(ItemScreen), matching: find.byType(EditableText)).last;
+    await tester.tap(editable);
+    final state = tester.state<EditableTextState>(editable);
+    state.userUpdateTextEditingValue(state.textEditingValue.copyWith(selection: TextSelection.collapsed(offset: state.textEditingValue.text.length)), SelectionChangedCause.tap);
+    await tester.pump();
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboard);
+    tester.view.padding = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    final caret = state.renderEditable.getLocalRectForCaret(state.textEditingValue.selection.extent);
+    final bottom = state.renderEditable.localToGlobal(caret.bottomLeft).dy;
+    // над клавиатурой и над общей строкой, которая поднялась над ней
+    final lines = [for (final element in find.byType(LineDock).evaluate()) tester.getRect(find.byWidget(element.widget)).top].where((top) => top > 200);
+    final limit = lines.isEmpty ? 820 - keyboard : lines.reduce((a, b) => a < b ? a : b);
+    expect(bottom, lessThanOrEqualTo(limit), reason: 'курсор под общей строкой или клавиатурой (граница $limit)');
     expect(tester.takeException(), isNull);
   });
 
