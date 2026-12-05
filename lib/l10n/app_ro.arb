@@ -1314,5 +1314,10 @@
   "alignLeft": "La stânga",
   "alignCenter": "Centrat",
   "alignRight": "La dreapta",
-  "alignHint": "La editare rândul rămâne la stânga; alinierea se vede la citire și în PDF."
+  "alignHint": "La editare rândul rămâne la stânga; alinierea se vede la citire și în PDF.",
+  "itemExportPdf": "Exportă în PDF",
+  "pdfSaved": "PDF salvat",
+  "pdfExportFailed": "PDF-ul nu a putut fi creat",
+  "pdfNeedsWebkit": "Pentru PDF e nevoie de WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Exportă notița în PDF"
 }

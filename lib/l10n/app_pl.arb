@@ -1314,5 +1314,10 @@
   "alignLeft": "Do lewej",
   "alignCenter": "Do środka",
   "alignRight": "Do prawej",
-  "alignHint": "Podczas edycji wiersz jest przy lewej krawędzi, wyrównanie widać przy czytaniu i w PDF."
+  "alignHint": "Podczas edycji wiersz jest przy lewej krawędzi, wyrównanie widać przy czytaniu i w PDF.",
+  "itemExportPdf": "Eksportuj do PDF",
+  "pdfSaved": "PDF zapisany",
+  "pdfExportFailed": "Nie udało się utworzyć PDF",
+  "pdfNeedsWebkit": "PDF wymaga WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Eksportuj notatkę do PDF"
 }

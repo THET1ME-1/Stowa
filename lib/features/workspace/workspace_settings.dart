@@ -206,6 +206,7 @@ String commandTitle(L l, String id) => switch (id) {
   'pin' => l.wsCmdPin,
   'move' => l.wsCmdMove,
   'edit' => l.wsCmdEdit,
+  'exportPdf' => l.wsCmdExportPdf,
   'close' => l.wsCloseTab,
   'reopen' => l.wsCmdReopen,
   'next' => l.wsCmdNext,

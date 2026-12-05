@@ -29,10 +29,10 @@ class LinuxHtml {
     }
   }
 
-  /// Документ в PDF по пути [path]: лист A4, поля [margin] мм. Ложь — не вышло.
-  Future<bool> pdf(String html, {required String path, double margin = 10}) async {
+  /// Документ в PDF по пути [path]: лист [widthMm] × [heightMm], поля [margin] мм. Ложь — не вышло.
+  Future<bool> pdf(String html, {required String path, double widthMm = 210, double heightMm = 297, double margin = 10}) async {
     try {
-      return await _channel.invokeMethod<bool>('pdf', {'html': html, 'path': path, 'margin': margin}) ?? false;
+      return await _channel.invokeMethod<bool>('pdf', {'html': html, 'path': path, 'width_mm': widthMm, 'height_mm': heightMm, 'margin': margin}) ?? false;
     } on Object {
       return false;
     }

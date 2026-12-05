@@ -5715,4 +5715,20 @@ class LEs extends L {
   @override
   String get alignHint =>
       'Al editar la línea queda a la izquierda; la alineación se ve al leer y en el PDF.';
+
+  @override
+  String get itemExportPdf => 'Exportar a PDF';
+
+  @override
+  String get pdfSaved => 'PDF guardado';
+
+  @override
+  String get pdfExportFailed => 'No se pudo crear el PDF';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'Para el PDF hace falta WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Exportar nota a PDF';
 }

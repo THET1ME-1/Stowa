@@ -6976,5 +6976,25 @@
   "alignHint": "While editing the line stays on the left; alignment shows when reading and in PDF.",
   "@alignHint": {
     "description": "Подсказка в окне выравнивания, одно предложение"
+  },
+  "itemExportPdf": "Export to PDF",
+  "@itemExportPdf": {
+    "description": "itemExportPdf"
+  },
+  "pdfSaved": "PDF saved",
+  "@pdfSaved": {
+    "description": "pdfSaved"
+  },
+  "pdfExportFailed": "Couldn't make the PDF",
+  "@pdfExportFailed": {
+    "description": "pdfExportFailed"
+  },
+  "pdfNeedsWebkit": "PDF needs WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "@pdfNeedsWebkit": {
+    "description": "pdfNeedsWebkit"
+  },
+  "wsCmdExportPdf": "Export note to PDF",
+  "@wsCmdExportPdf": {
+    "description": "wsCmdExportPdf"
   }
 }

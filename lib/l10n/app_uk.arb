@@ -1314,5 +1314,10 @@
   "alignLeft": "За лівим краєм",
   "alignCenter": "По центру",
   "alignRight": "За правим краєм",
-  "alignHint": "Під час редагування рядок біля лівого краю, вирівнювання видно під час читання і в PDF."
+  "alignHint": "Під час редагування рядок біля лівого краю, вирівнювання видно під час читання і в PDF.",
+  "itemExportPdf": "Експорт у PDF",
+  "pdfSaved": "PDF збережено",
+  "pdfExportFailed": "Не вдалося зробити PDF",
+  "pdfNeedsWebkit": "Для PDF потрібен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Експорт нотатки в PDF"
 }

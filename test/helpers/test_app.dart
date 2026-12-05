@@ -10,6 +10,7 @@ import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:stowa/services/pdf_export.dart' show PdfOutcome, notePdfExporterProvider;
 import 'package:stowa/app.dart';
 import 'package:stowa/core/fs/import_pick.dart' show BrowserImport;
 import 'package:stowa/core/clipboard/clipboard_images.dart';
@@ -166,11 +167,19 @@ class TestWorld {
   EdgeSettings edgeSettings = const EdgeSettings();
   final _edgeChanges = StreamController<EdgeSettings>.broadcast();
 
+  /// Выгрузки в PDF (id заметок) и чем они кончаются.
+  final pdfExports = <String>[];
+  PdfOutcome pdfOutcome = PdfOutcome.saved;
+
   /// Ключ отпечатка и сам палец: по умолчанию датчика нет.
   final fingerprintKey = MemoryKeyStore();
   final biometrics = FakeBiometrics();
 
   List<Override> get overrides => [
+        notePdfExporterProvider.overrideWithValue((note, {origin}) async {
+          pdfExports.add(note.item.id);
+          return pdfOutcome;
+        }),
         storedInBrowserProvider.overrideWithValue(inBrowser),
         onComputerProvider.overrideWithValue(onComputer),
         onAppleProvider.overrideWithValue(ios),

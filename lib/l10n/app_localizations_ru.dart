@@ -5782,4 +5782,20 @@ class LRu extends L {
   @override
   String get alignHint =>
       'В правке строка у левого края, выравнивание видно при чтении и в PDF.';
+
+  @override
+  String get itemExportPdf => 'Экспорт в PDF';
+
+  @override
+  String get pdfSaved => 'PDF сохранён';
+
+  @override
+  String get pdfExportFailed => 'Не получилось сделать PDF';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'Для PDF нужен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Экспорт заметки в PDF';
 }

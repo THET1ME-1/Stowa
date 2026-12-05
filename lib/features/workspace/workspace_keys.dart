@@ -27,6 +27,8 @@ const wsCommands = [
   WsCommand('move', 'notes', 'drive_file_move', ['M', 'Alt+M']),
   // просмотр ↔ правка открытой заметки, как в Obsidian (хозяин 22.11)
   WsCommand('edit', 'notes', 'edit', ['Ctrl+E']),
+  // заметка в PDF, как экспорт Obsidian (хозяин 05.12.2026)
+  WsCommand('exportPdf', 'notes', 'picture_as_pdf', ['Ctrl+Shift+E']),
   WsCommand('close', 'tabs', 'close', ['Alt+W']),
   WsCommand('reopen', 'tabs', 'undo', ['Alt+Shift+T']),
   WsCommand('next', 'tabs', 'arrow_forward', ['Alt+]']),

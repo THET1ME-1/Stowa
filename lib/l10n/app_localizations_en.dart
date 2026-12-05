@@ -5693,4 +5693,20 @@ class LEn extends L {
   @override
   String get alignHint =>
       'While editing the line stays on the left; alignment shows when reading and in PDF.';
+
+  @override
+  String get itemExportPdf => 'Export to PDF';
+
+  @override
+  String get pdfSaved => 'PDF saved';
+
+  @override
+  String get pdfExportFailed => 'Couldn\'t make the PDF';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'PDF needs WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Export note to PDF';
 }

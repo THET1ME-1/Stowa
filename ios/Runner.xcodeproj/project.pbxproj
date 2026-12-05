@@ -24,6 +24,7 @@
 		5701A0012EF0000000000122 /* PlaceAlarms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000022 /* PlaceAlarms.swift */; };
 		5701A0012EF0000000000123 /* PlaceRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000023 /* PlaceRules.swift */; };
 		5701A0012EF0000000000128 /* DropChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000028 /* DropChannel.swift */; };
+		5701A0012EF0000000000129 /* PdfChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000029 /* PdfChannel.swift */; };
 		5701A0012EF0000000000124 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000024 /* InfoPlist.xcstrings */; };
 		5701A0012EF0000000000125 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000025 /* PrivacyInfo.xcprivacy */; };
 		5701A0012EF0000000000126 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5701A0012EF0000000000026 /* PrivacyInfo.xcprivacy */; };
@@ -118,6 +119,7 @@
 		5701A0012EF0000000000022 /* PlaceAlarms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceAlarms.swift; sourceTree = "<group>"; };
 		5701A0012EF0000000000023 /* PlaceRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceRules.swift; sourceTree = "<group>"; };
 		5701A0012EF0000000000028 /* DropChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropChannel.swift; sourceTree = "<group>"; };
+		5701A0012EF0000000000029 /* PdfChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfChannel.swift; sourceTree = "<group>"; };
 		5701A0012EF0000000000024 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		5701A0012EF0000000000025 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5701A0012EF0000000000026 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -252,6 +254,7 @@
 				5701A0012EF0000000000022 /* PlaceAlarms.swift */,
 				5701A0012EF0000000000023 /* PlaceRules.swift */,
 				5701A0012EF0000000000028 /* DropChannel.swift */,
+				5701A0012EF0000000000029 /* PdfChannel.swift */,
 				5701A0012EF0000000000024 /* InfoPlist.xcstrings */,
 				5701A0012EF0000000000025 /* PrivacyInfo.xcprivacy */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -515,6 +518,7 @@
 				5701A0012EF0000000000122 /* PlaceAlarms.swift in Sources */,
 				5701A0012EF0000000000123 /* PlaceRules.swift in Sources */,
 				5701A0012EF0000000000128 /* DropChannel.swift in Sources */,
+				5701A0012EF0000000000129 /* PdfChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1594,5 +1594,10 @@
   "alignLeft": "По левому краю",
   "alignCenter": "По центру",
   "alignRight": "По правому краю",
-  "alignHint": "В правке строка у левого края, выравнивание видно при чтении и в PDF."
+  "alignHint": "В правке строка у левого края, выравнивание видно при чтении и в PDF.",
+  "itemExportPdf": "Экспорт в PDF",
+  "pdfSaved": "PDF сохранён",
+  "pdfExportFailed": "Не получилось сделать PDF",
+  "pdfNeedsWebkit": "Для PDF нужен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Экспорт заметки в PDF"
 }

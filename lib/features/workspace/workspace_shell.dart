@@ -27,6 +27,7 @@ import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pointer_kind.dart';
 import '../../core/widgets/undo_snack.dart';
 import '../item/edit_toggle.dart';
+import '../../services/pdf_export.dart' show pdfRequestProvider;
 import '../item/item_actions.dart';
 import 'workspace_docks.dart';
 import 'workspace_home.dart';
@@ -348,6 +349,10 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         final noteId = _noteId;
         if (noteId == null) return _say(l.wsOpenNoteFirst);
         ref.read(editToggleProvider.notifier).toggle(noteId);
+      case 'exportPdf':
+        final noteId = _noteId;
+        if (noteId == null) return _say(l.wsOpenNoteFirst);
+        ref.read(pdfRequestProvider.notifier).ask(noteId);
       case 'trash' || 'pin' || 'move':
         final noteId = _noteId;
         if (noteId == null) return _say(l.wsOpenNoteFirst);

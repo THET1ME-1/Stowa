@@ -5770,4 +5770,20 @@ class LUk extends L {
   @override
   String get alignHint =>
       'Під час редагування рядок біля лівого краю, вирівнювання видно під час читання і в PDF.';
+
+  @override
+  String get itemExportPdf => 'Експорт у PDF';
+
+  @override
+  String get pdfSaved => 'PDF збережено';
+
+  @override
+  String get pdfExportFailed => 'Не вдалося зробити PDF';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'Для PDF потрібен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Експорт нотатки в PDF';
 }

@@ -9676,6 +9676,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'While editing the line stays on the left; alignment shows when reading and in PDF.'**
   String get alignHint;
+
+  /// itemExportPdf
+  ///
+  /// In en, this message translates to:
+  /// **'Export to PDF'**
+  String get itemExportPdf;
+
+  /// pdfSaved
+  ///
+  /// In en, this message translates to:
+  /// **'PDF saved'**
+  String get pdfSaved;
+
+  /// pdfExportFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the PDF'**
+  String get pdfExportFailed;
+
+  /// pdfNeedsWebkit
+  ///
+  /// In en, this message translates to:
+  /// **'PDF needs WebKitGTK: sudo apt install libwebkit2gtk-4.1-0'**
+  String get pdfNeedsWebkit;
+
+  /// wsCmdExportPdf
+  ///
+  /// In en, this message translates to:
+  /// **'Export note to PDF'**
+  String get wsCmdExportPdf;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

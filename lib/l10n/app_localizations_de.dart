@@ -5735,4 +5735,20 @@ class LDe extends L {
   @override
   String get alignHint =>
       'Beim Bearbeiten bleibt die Zeile links, die Ausrichtung zeigt sich beim Lesen und im PDF.';
+
+  @override
+  String get itemExportPdf => 'Als PDF exportieren';
+
+  @override
+  String get pdfSaved => 'PDF gespeichert';
+
+  @override
+  String get pdfExportFailed => 'PDF konnte nicht erstellt werden';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'Für PDF wird WebKitGTK gebraucht: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Notiz als PDF exportieren';
 }

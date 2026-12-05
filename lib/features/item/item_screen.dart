@@ -87,6 +87,7 @@ import 'related_block.dart';
 import '../workspace/workspace_model.dart' show WsTab;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
 import '../places/no_fix_text.dart';
+import '../../services/pdf_export.dart';
 
 /// Страница вырастает из нажатой карточки и складывается в неё (переход темы);
 /// открытая уведомлением или ссылкой — въезжает справа.
@@ -145,7 +146,7 @@ const _wikiMax = 232.0;
 /// а пустая строка в конце сохраняться не должна.
 final _trailingSpace = RegExp(r'\s+$');
 
-enum _MenuAction { pin, notice, copy, shareLink, date, place, property, history, delete }
+enum _MenuAction { pin, notice, copy, shareLink, pdf, date, place, property, history, delete }
 
 /// Вещь целиком, по образцу поста Togetherly: шапка с пилюлей папки, заголовок,
 /// теги и напоминание отдельными блоками, текст своей карточкой, внизу плавающая
@@ -882,6 +883,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         ),
         SheetChoice(value: _MenuAction.copy, title: l.itemCopy, icon: 'content_copy'),
         SheetChoice(value: _MenuAction.shareLink, title: l.shareByLink, icon: 'link'),
+        SheetChoice(value: _MenuAction.pdf, title: l.itemExportPdf, icon: 'picture_as_pdf'),
         SheetChoice(value: _MenuAction.date, title: l.itemDateChange, icon: 'calendar_today'),
         SheetChoice(value: _MenuAction.place, title: item.latitude == null ? l.itemPlaceAdd : l.itemPlaceTitle, icon: 'location_on'),
         SheetChoice(value: _MenuAction.property, title: l.propertyAdd, icon: 'list_alt'),
@@ -899,6 +901,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await _copy(item);
       case _MenuAction.shareLink:
         await showShareLinkSheet(context, NoteTarget(_id), title: shownTitle(item.title));
+      case _MenuAction.pdf:
+        await _exportPdf();
       case _MenuAction.date:
         await _changeDate(item);
       case _MenuAction.place:
@@ -909,6 +913,35 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await _history();
       case _MenuAction.delete:
         await _delete();
+    }
+  }
+
+  /// Заметка в PDF, как экспорт Obsidian (Ctrl+Shift+E). В правке сперва сохраняется набранное.
+  bool _exporting = false;
+
+  Future<void> _exportPdf() async {
+    if (_exporting) return;
+    if (_editing) await _finish();
+    if (!mounted) return;
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final box = context.findRenderObject() as RenderBox?;
+    final note = ref.read(itemProvider(_id)).value;
+    if (note == null) return;
+    _exporting = true;
+    try {
+      final outcome = await ref.read(notePdfExporterProvider)(note, origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+      final message = switch (outcome) {
+        PdfOutcome.saved => l.pdfSaved,
+        PdfOutcome.failed => l.pdfExportFailed,
+        PdfOutcome.needsWebkit => l.pdfNeedsWebkit,
+        PdfOutcome.handedOver || PdfOutcome.cancelled => null,
+      };
+      if (message != null) showNote(messenger, message);
+    } on Object {
+      showNote(messenger, l.pdfExportFailed);
+    } finally {
+      _exporting = false;
     }
   }
 
@@ -948,12 +981,17 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
   }
 
   // телефон и планшет с клавиатурой: рабочего пространства с его сочетаниями там нет
+  // Ctrl+E — правка и просмотр, Ctrl+Shift+E — PDF
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || !mounted || event.physicalKey != PhysicalKeyboardKey.keyE) return false;
     final keyboard = HardwareKeyboard.instance;
-    if (!(keyboard.isControlPressed || keyboard.isMetaPressed) || keyboard.isAltPressed || keyboard.isShiftPressed) return false;
+    if (!(keyboard.isControlPressed || keyboard.isMetaPressed) || keyboard.isAltPressed) return false;
     if (WorkspaceScope.maybeOf(context) != null || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
-    _toggleEditing();
+    if (keyboard.isShiftPressed) {
+      _exportPdf().ignore();
+    } else {
+      _toggleEditing();
+    }
     return true;
   }
 
@@ -964,6 +1002,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     // монитор: сочетание «Правка и просмотр» (Ctrl+E) ведёт рабочее пространство
     ref.listen(editToggleProvider, (_, request) {
       if (request?.itemId == _id) _toggleEditing();
+    });
+    ref.listen(pdfRequestProvider, (_, request) {
+      if (request?.itemId == _id) _exportPdf().ignore();
     });
     final full = ref.watch(itemProvider(_id)).value;
     // слушается с первого кадра: к приходу заметки выбор уже прочитан

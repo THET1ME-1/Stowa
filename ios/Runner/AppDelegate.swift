@@ -40,6 +40,8 @@ let processingTaskId = "stowa-ai-queue"
     WindowGuard.register(engineBridge.pluginRegistry)
     // файлы, брошенные на окно iPad: холст их ставит карточками
     DropChannel.register(engineBridge.pluginRegistry)
+    // заметка в PDF: печать WKWebView в файл
+    PdfChannel.register(engineBridge.pluginRegistry)
   }
 
   // MARK: уведомления, которые показывает сам Swift (напоминания у места)

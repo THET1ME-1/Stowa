@@ -5783,4 +5783,20 @@ class LPl extends L {
   @override
   String get alignHint =>
       'Podczas edycji wiersz jest przy lewej krawędzi, wyrównanie widać przy czytaniu i w PDF.';
+
+  @override
+  String get itemExportPdf => 'Eksportuj do PDF';
+
+  @override
+  String get pdfSaved => 'PDF zapisany';
+
+  @override
+  String get pdfExportFailed => 'Nie udało się utworzyć PDF';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'PDF wymaga WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Eksportuj notatkę do PDF';
 }

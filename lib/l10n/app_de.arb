@@ -1314,5 +1314,10 @@
   "alignLeft": "Linksbündig",
   "alignCenter": "Zentriert",
   "alignRight": "Rechtsbündig",
-  "alignHint": "Beim Bearbeiten bleibt die Zeile links, die Ausrichtung zeigt sich beim Lesen und im PDF."
+  "alignHint": "Beim Bearbeiten bleibt die Zeile links, die Ausrichtung zeigt sich beim Lesen und im PDF.",
+  "itemExportPdf": "Als PDF exportieren",
+  "pdfSaved": "PDF gespeichert",
+  "pdfExportFailed": "PDF konnte nicht erstellt werden",
+  "pdfNeedsWebkit": "Für PDF wird WebKitGTK gebraucht: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Notiz als PDF exportieren"
 }

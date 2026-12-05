@@ -1314,5 +1314,10 @@
   "alignLeft": "A la izquierda",
   "alignCenter": "Centrado",
   "alignRight": "A la derecha",
-  "alignHint": "Al editar la línea queda a la izquierda; la alineación se ve al leer y en el PDF."
+  "alignHint": "Al editar la línea queda a la izquierda; la alineación se ve al leer y en el PDF.",
+  "itemExportPdf": "Exportar a PDF",
+  "pdfSaved": "PDF guardado",
+  "pdfExportFailed": "No se pudo crear el PDF",
+  "pdfNeedsWebkit": "Para el PDF hace falta WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
+  "wsCmdExportPdf": "Exportar nota a PDF"
 }

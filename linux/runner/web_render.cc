@@ -83,9 +83,11 @@ struct Job {
   GtkWidget* window;
   GtkWidget* view;
   double width;
-  // печать в PDF: куда и с какими полями листа (мм); null — снимок
+  // печать в PDF: куда, лист и поля (мм); null — снимок
   gchar* pdf_path;
   double margin;
+  double paper_width;
+  double paper_height;
 };
 
 void finish(Job* job, FlMethodResponse* response) {
@@ -159,11 +161,12 @@ void print_pdf(Job* job) {
   gtk_print_settings_set(settings, GTK_PRINT_SETTINGS_OUTPUT_FILE_FORMAT, "pdf");
   g_autofree gchar* uri = g_filename_to_uri(job->pdf_path, nullptr, nullptr);
   gtk_print_settings_set(settings, GTK_PRINT_SETTINGS_OUTPUT_URI, uri);
-  // лист A4, поля — как у PDF из Obsidian
+  // лист и поля — как в экспорте Obsidian хранилища (WebKit полей из @page не берёт)
   g_autoptr(GtkPageSetup) setup = gtk_page_setup_new();
-  GtkPaperSize* a4 = gtk_paper_size_new(GTK_PAPER_NAME_A4);
-  gtk_page_setup_set_paper_size(setup, a4);
-  gtk_paper_size_free(a4);
+  GtkPaperSize* paper = gtk_paper_size_new_custom("stowa", "Stowa", job->paper_width, job->paper_height, GTK_UNIT_MM);
+  gtk_page_setup_set_paper_size(setup, paper);
+  gtk_page_setup_set_orientation(setup, GTK_PAGE_ORIENTATION_PORTRAIT);
+  gtk_paper_size_free(paper);
   gtk_page_setup_set_top_margin(setup, job->margin, GTK_UNIT_MM);
   gtk_page_setup_set_bottom_margin(setup, job->margin, GTK_UNIT_MM);
   gtk_page_setup_set_left_margin(setup, job->margin, GTK_UNIT_MM);
@@ -189,8 +192,9 @@ void load_changed(GtkWidget* view, int event, gpointer data) {
 
 // страница в окне вне экрана: [width] точек при масштабе [ratio], скрипты выключены;
 // с [pdf_path] после загрузки печатается в PDF, без него — снимается картинкой
-void open_page(FlMethodCall* call, const gchar* html, double width, double ratio, const gchar* pdf_path, double margin) {
-  auto* job = new Job{FL_METHOD_CALL(g_object_ref(call)), gtk_offscreen_window_new(), webkit.view_new(), width, g_strdup(pdf_path), margin};
+void open_page(FlMethodCall* call, const gchar* html, double width, double ratio, const gchar* pdf_path, double margin, double paper_width,
+               double paper_height) {
+  auto* job = new Job{FL_METHOD_CALL(g_object_ref(call)), gtk_offscreen_window_new(), webkit.view_new(), width, g_strdup(pdf_path), margin, paper_width, paper_height};
   webkit.set_javascript(webkit.get_settings(job->view), FALSE);
   const GdkRGBA clear = {0, 0, 0, 0};
   webkit.set_background(job->view, &clear);
@@ -232,7 +236,7 @@ void call_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
     return;
   }
   if (strcmp(method, "snapshot") == 0) {
-    open_page(call, fl_value_get_string(html), number(args, "width", 600), number(args, "ratio", 1), nullptr, 0);
+    open_page(call, fl_value_get_string(html), number(args, "width", 600), number(args, "ratio", 1), nullptr, 0, 0, 0);
     return;
   }
   FlValue* path = fl_value_lookup_string(args, "path");
@@ -241,8 +245,10 @@ void call_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
     fl_method_call_respond(call, response, nullptr);
     return;
   }
-  // PDF — по ширине листа A4 в точках CSS (794 при 96 точках на дюйм), без масштаба
-  open_page(call, fl_value_get_string(html), 794, 1, fl_value_get_string(path), number(args, "margin", 10));
+  // PDF — по ширине листа в точках CSS (96 на дюйм), без масштаба
+  const double paper_width = number(args, "width_mm", 210);
+  const double paper_height = number(args, "height_mm", 297);
+  open_page(call, fl_value_get_string(html), paper_width / 25.4 * 96, 1, fl_value_get_string(path), number(args, "margin", 10), paper_width, paper_height);
 }
 
 }  // namespace

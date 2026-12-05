@@ -5747,4 +5747,20 @@ class LRo extends L {
   @override
   String get alignHint =>
       'La editare rândul rămâne la stânga; alinierea se vede la citire și în PDF.';
+
+  @override
+  String get itemExportPdf => 'Exportă în PDF';
+
+  @override
+  String get pdfSaved => 'PDF salvat';
+
+  @override
+  String get pdfExportFailed => 'PDF-ul nu a putut fi creat';
+
+  @override
+  String get pdfNeedsWebkit =>
+      'Pentru PDF e nevoie de WebKitGTK: sudo apt install libwebkit2gtk-4.1-0';
+
+  @override
+  String get wsCmdExportPdf => 'Exportă notița în PDF';
 }

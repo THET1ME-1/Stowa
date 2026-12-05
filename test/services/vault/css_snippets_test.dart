@@ -23,4 +23,25 @@ void main() {
     File('${vault.path}/.obsidian/appearance.json').writeAsStringSync('{не json');
     expect(await enabledSnippets(vault), isEmpty);
   });
+
+  test('для PDF файлы рядом со сниппетом (шрифты, картинки) уходят внутрь документа', () async {
+    Directory('${vault.path}/.obsidian/snippets/fonts').createSync(recursive: true);
+    File('${vault.path}/.obsidian/appearance.json').writeAsStringSync('{"enabledCssSnippets": ["fonts"]}');
+    File('${vault.path}/.obsidian/snippets/fonts/Onest.ttf').writeAsBytesSync([0, 1, 2]);
+    File('${vault.path}/secret.md').writeAsStringSync('нельзя');
+    File('${vault.path}/.obsidian/snippets/fonts.css').writeAsStringSync(
+      '@font-face{src:url("fonts/Onest.ttf") format("truetype")} '
+      ".a{background:url('https://x.y/a.png')} .b{background:url(data:image/png;base64,AA)} "
+      '.c{background:url(fonts/none.png)} .d{background:url("../../secret.md")}',
+    );
+    final css = (await enabledSnippets(vault, inlineFiles: true)).single;
+    expect(css, contains('url("data:font/ttf;base64,AAEC")'));
+    expect(css, contains("url('https://x.y/a.png')"));
+    expect(css, contains('url(data:image/png;base64,AA)'));
+    expect(css, contains('url(fonts/none.png)'));
+    // за пределы хранилища не выходит; внутри — только картинки и шрифты
+    expect(css, contains('url("../../secret.md")'));
+    // для чтения в приложении — как есть
+    expect((await enabledSnippets(vault)).single, contains('url("fonts/Onest.ttf")'));
+  });
 }
