@@ -21,7 +21,8 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-latest
+    # Xcode 27 (iOS 27 SDK): с апреля 2027 Apple принимает только такие сборки (ITMS-90725)
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
