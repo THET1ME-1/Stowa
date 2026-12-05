@@ -9,13 +9,15 @@ name: iPhone → собирается и запускается ли
 # Только вручную: прогон идёт около получаса, на каждый пуш он не нужен.
 # device=ipad — то же на самом новом iPad Pro 13": маршрут идёт по рабочему пространству
 # в портрете, потом приложение само поворачивает окно и проходит его в пейзаже.
+# device=duo — iPhone Duo (iOS 27.2): запуск, заметки и снимки обоих экранов (внешний 466×678
+# и внутренний 669×951) на настоящих отступах системы; «Поделиться» и проход не идут.
 on:
   workflow_dispatch:
     inputs:
       device:
         description: На чём гонять
         type: choice
-        options: [iphone, ipad]
+        options: [iphone, ipad, duo]
         default: iphone
 
 jobs:
@@ -111,7 +113,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          # самый новый iPhone или iPad Pro 13" из установленных
+          if [ "${{ inputs.device }}" = duo ]; then
+            # Duo заводится сам: его знает только система, где он есть (iOS-27-2-iPhone19-4)
+            TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+            RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          ok = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and any(t.get('identifier') == sys.argv[1] for t in r.get('supportedDeviceTypes', []))]
+          print(ok[-1]['identifier'])
+          " "$TYPE")
+            DEVICE=$(xcrun simctl create duo "$TYPE" "$RUNTIME")
+          else
+          # самый новый iPhone или iPad Pro 13" из установленных (Duo — только по выбору)
           KIND="${{ inputs.device == 'ipad' && 'iPad Pro 13-inch' || 'iPhone' }}"
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
@@ -119,8 +131,9 @@ jobs:
           runtimes = json.load(sys.stdin)['devices']
           version = lambda name: [int(part) for part in name.split('iOS-')[1].split('-')]
           newest = sorted((name for name in runtimes if 'iOS-' in name and runtimes[name]), key=version)
-          print(next(device['udid'] for name in reversed(newest) for device in runtimes[name] if device['name'].startswith(kind)))
+          print(next(device['udid'] for name in reversed(newest) for device in runtimes[name] if device['name'].startswith(kind) and 'Duo' not in device['name']))
           " "$KIND")
+          fi
           xcrun simctl list devices | grep "$DEVICE"
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           # без клавиатуры компьютера: на снимках встаёт экранная
@@ -148,10 +161,19 @@ jobs:
             xcrun simctl launch --console-pty "$DEVICE" app.stowa -AppleLanguages "(ru)" -AppleLocale ru_RU >> out/app.log 2>&1 &
             sleep 60
           }
+          # у Duo два экрана, снимок — с каждого: 1 внешний, 3 внутренний
+          shot() {
+            if [ "${{ inputs.device }}" = duo ]; then
+              xcrun simctl io "$DEVICE" screenshot --display=1 "out/$1-outer.png" || true
+              xcrun simctl io "$DEVICE" screenshot --display=3 "out/$1-inner.png" || true
+            else
+              xcrun simctl io "$DEVICE" screenshot "out/$1.png"
+            fi
+          }
 
           # первый запуск: пустое приложение
           open_app
-          xcrun simctl io "$DEVICE" screenshot out/1-first-launch.png
+          shot 1-first-launch
 
           # заметки кладутся в «Документы» мимо приложения, как это сделал бы человек через «Файлы»
           xcrun simctl terminate "$DEVICE" app.stowa
@@ -162,7 +184,17 @@ jobs:
 
           # второй запуск: обе заметки должны появиться на главной
           open_app
-          xcrun simctl io "$DEVICE" screenshot out/2-notes-from-files.png
+          shot 2-notes-from-files
+          if [ "${{ inputs.device }}" = duo ]; then
+            # как сложить и раскрыть из командной строки — в справке screenConfig
+            xcrun simctl io "$DEVICE" enumerate > out/duo-displays.txt 2>&1 || true
+            xcrun simctl io "$DEVICE" screenConfig help >> out/duo-displays.txt 2>&1 || true
+            # открыть заметку касанием её карточки: справа полоса с её кнопками
+            brew install cameroncooke/axe/axe > out/axe-install.log 2>&1 || true
+            axe tap --label "Заметка из «Файлов»" --udid "$DEVICE" > out/duo-tap.log 2>&1 || axe describe-ui --udid "$DEVICE" > out/duo-ui.json 2>&1 || true
+            sleep 5
+            shot 3-note
+          fi
 
           {
             echo "== Документы"
@@ -185,6 +217,7 @@ jobs:
 
       # присланное лежит в папке группы так, как его кладёт расширение, приложение открывается ссылкой расширения
       - name: Присланное через «Поделиться»
+        if: inputs.device != 'duo'
         run: |
           set -euo pipefail
           mkdir -p out/shared
@@ -266,9 +299,11 @@ jobs:
 
       # та же программа, но вместо человека по ней идёт маршрут
       - name: Сборка прохода
+        if: inputs.device != 'duo'
         run: flutter build ios --simulator --debug --no-tree-shake-icons --target=integration_test/walk_test.dart
 
       - name: Проход по экранам
+        if: inputs.device != 'duo'
         run: |
           set -euo pipefail
           mkdir -p out/walk
@@ -352,5 +387,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ inputs.device == 'ipad' && 'ipad' || 'iphone' }}-simulator
+          name: ${{ inputs.device }}-simulator
           path: out/
