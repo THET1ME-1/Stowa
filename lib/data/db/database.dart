@@ -125,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Версия схемы. Её же сверяют вкладка и боковая панель браузера: разные сборки к одной
   /// базе не подключаются.
-  static const schema = 25;
+  static const schema = 26;
 
   @override
   int get schemaVersion => schema;
@@ -210,6 +210,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 24) await customStatement('DROP TABLE IF EXISTS share_links');
       // 25: новая просьба в очереди хранилища больше не снимает аренду писателя
       if (from >= 7 && from < 25) await _keepWriterLease();
+      // 26: короткий заголовок придумало приложение — модель может его заменить. Старым заметкам
+      // ложь: открытие не переименовывает файлы
+      if (from < 26 && !await _hasColumn('items', 'title_short')) await migrator.addColumn(items, items.titleShort);
       // 7: хранилище файлами — очередь записи, карта файлов; всё уже накопленное ждёт выгрузки
       if (from < 7) {
         // до очереди: файлы хранилища сразу пишутся с целым текстом
@@ -393,6 +396,11 @@ class AppDatabase extends _$AppDatabase {
   // любую правку, кто бы её ни сделал, ловит сама база: семьдесят мест записи в коде не трогаются
   /// Триггеры очереди, снимавшие аренду при новой просьбе, — те же, только без этого.
   /// Текст берётся из самой базы: триггеров два десятка, и у старых баз они разные.
+  /// Есть ли уже поле: тесты старых миграций собирают базу нынешней схемой и убирают только
+  /// свои поля, новое поле в ней уже есть.
+  Future<bool> _hasColumn(String table, String column) async =>
+      (await customSelect("SELECT 1 FROM pragma_table_info('$table') WHERE name = ?", variables: [Variable.withString(column)]).get()).isNotEmpty;
+
   Future<void> _keepWriterLease() async {
     final rows = await customSelect("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%claimed_until = NULL%'").get();
     for (final row in rows) {

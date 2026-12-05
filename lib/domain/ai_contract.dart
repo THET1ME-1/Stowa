@@ -8,7 +8,10 @@ const aiTextLimit = 6000;
 
 /// Вещь для модели: текст, адрес, заголовок и описание страницы, картинка.
 class ItemForAi {
-  const ItemForAi({required this.id, required this.kind, required this.text, this.url, this.pageTitle, this.pageDescription, this.imageBase64Jpeg, this.writtenAt});
+  const ItemForAi({required this.id, required this.kind, required this.text, this.url, this.pageTitle, this.pageDescription, this.imageBase64Jpeg, this.writtenAt, this.wantsTitle = false});
+
+  /// Заголовка нет, он из адреса или его придумало приложение: модель пишет свой.
+  final bool wantsTitle;
 
   final String id;
   final ItemKind kind;
@@ -137,7 +140,7 @@ const _sortSystem = '''
 - Не клади наугад: статья про программирование не идёт в «Рецепты» только потому, что других папок нет. Сомневаешься — folder_id null и new_folder null, вещь останется «Без папки».
 - Теги короткие, в нижнем регистре, 1–3 штуки, по возможности из списка тегов.
 - description — что это за вещь и весь текст с картинки, если он есть. Оно нужно для поиска.
-- title — короткий заголовок, только если у вещи его нет или он из одного адреса.
+- title — только если у вещи сказано «Нужен заголовок»: 2–5 слов на языке заметки, общая суть, а не первая строка дословно. Иначе title null.
 - reminder — только если в тексте явно названо время. Формат ГГГГ-ММ-ДДTчч:мм:сс по поясу человека. «Завтра», «в пятницу», дату без года считай от дня, когда заметка написана, а не от сегодня. Время уже прошло — reminder null.
 - links — только на кандидатов из списка, с причиной в два-три слова.
 - Иконки — имена Material Symbols, например restaurant, directions_car, book.
@@ -167,7 +170,7 @@ List<Map<String, Object?>> buildSortMessages(SortContext context) {
     if (context.examples.isNotEmpty) ...['', 'Примеры, как раскладывает хозяин:', for (final example in context.examples) '- «${_cut(example.text, 100)}» → ${example.folderName}'],
     if (context.candidates.isNotEmpty) ...['', 'Кандидаты для связей:', for (final one in context.candidates) '- ${one.id}: ${one.title} — ${_cut(one.snippet, 120)}'],
     '',
-    'Вещь (${item.kind.name}):',
+    'Вещь (${item.kind.name}):${item.wantsTitle ? ' Нужен заголовок.' : ''}',
     _cut(item.text, aiTextLimit),
     if (item.url != null) 'Адрес: ${item.url}',
     if (item.pageTitle != null) 'Заголовок страницы: ${item.pageTitle}',

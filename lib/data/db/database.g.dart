@@ -319,6 +319,21 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _titleShortMeta = const VerificationMeta(
+    'titleShort',
+  );
+  @override
+  late final GeneratedColumn<bool> titleShort = GeneratedColumn<bool>(
+    'title_short',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("title_short" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _noticeAtMeta = const VerificationMeta(
     'noticeAt',
   );
@@ -475,6 +490,7 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     pinnedAt,
     document,
     titleAuto,
+    titleShort,
     noticeAt,
     openedAt,
     goneAt,
@@ -678,6 +694,12 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
       context.handle(
         _titleAutoMeta,
         titleAuto.isAcceptableOrUnknown(data['title_auto']!, _titleAutoMeta),
+      );
+    }
+    if (data.containsKey('title_short')) {
+      context.handle(
+        _titleShortMeta,
+        titleShort.isAcceptableOrUnknown(data['title_short']!, _titleShortMeta),
       );
     }
     if (data.containsKey('notice_at')) {
@@ -889,6 +911,10 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
         DriftSqlType.bool,
         data['${effectivePrefix}title_auto'],
       )!,
+      titleShort: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}title_short'],
+      )!,
       noticeAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}notice_at'],
@@ -1013,6 +1039,11 @@ class Item extends DataClass implements Insertable<Item> {
   /// В файл не идёт.
   final bool titleAuto;
 
+  /// Короткий заголовок придумало приложение из текста (v26, Саня 05.12.2026: «общий, в пару
+  /// слов»): модель по ключу ИИ может написать его лучше. Человек переименовал — ложь навсегда.
+  /// В файл не идёт: заголовок и так имя файла.
+  final bool titleShort;
+
   /// С какого времени заметка закреплена в уведомлениях: тихое уведомление в строке состояния
   /// и на экране блокировки, пока не уберут. Своё у каждого телефона — в файл не идёт.
   final DateTime? noticeAt;
@@ -1070,6 +1101,7 @@ class Item extends DataClass implements Insertable<Item> {
     this.pinnedAt,
     this.document,
     required this.titleAuto,
+    required this.titleShort,
     this.noticeAt,
     this.openedAt,
     this.goneAt,
@@ -1170,6 +1202,7 @@ class Item extends DataClass implements Insertable<Item> {
       map['document'] = Variable<String>(document);
     }
     map['title_auto'] = Variable<bool>(titleAuto);
+    map['title_short'] = Variable<bool>(titleShort);
     if (!nullToAbsent || noticeAt != null) {
       map['notice_at'] = Variable<DateTime>(noticeAt);
     }
@@ -1271,6 +1304,7 @@ class Item extends DataClass implements Insertable<Item> {
           ? const Value.absent()
           : Value(document),
       titleAuto: Value(titleAuto),
+      titleShort: Value(titleShort),
       noticeAt: noticeAt == null && nullToAbsent
           ? const Value.absent()
           : Value(noticeAt),
@@ -1342,6 +1376,7 @@ class Item extends DataClass implements Insertable<Item> {
       pinnedAt: serializer.fromJson<DateTime?>(json['pinnedAt']),
       document: serializer.fromJson<String?>(json['document']),
       titleAuto: serializer.fromJson<bool>(json['titleAuto']),
+      titleShort: serializer.fromJson<bool>(json['titleShort']),
       noticeAt: serializer.fromJson<DateTime?>(json['noticeAt']),
       openedAt: serializer.fromJson<DateTime?>(json['openedAt']),
       goneAt: serializer.fromJson<DateTime?>(json['goneAt']),
@@ -1396,6 +1431,7 @@ class Item extends DataClass implements Insertable<Item> {
       'pinnedAt': serializer.toJson<DateTime?>(pinnedAt),
       'document': serializer.toJson<String?>(document),
       'titleAuto': serializer.toJson<bool>(titleAuto),
+      'titleShort': serializer.toJson<bool>(titleShort),
       'noticeAt': serializer.toJson<DateTime?>(noticeAt),
       'openedAt': serializer.toJson<DateTime?>(openedAt),
       'goneAt': serializer.toJson<DateTime?>(goneAt),
@@ -1440,6 +1476,7 @@ class Item extends DataClass implements Insertable<Item> {
     Value<DateTime?> pinnedAt = const Value.absent(),
     Value<String?> document = const Value.absent(),
     bool? titleAuto,
+    bool? titleShort,
     Value<DateTime?> noticeAt = const Value.absent(),
     Value<DateTime?> openedAt = const Value.absent(),
     Value<DateTime?> goneAt = const Value.absent(),
@@ -1497,6 +1534,7 @@ class Item extends DataClass implements Insertable<Item> {
     pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
     document: document.present ? document.value : this.document,
     titleAuto: titleAuto ?? this.titleAuto,
+    titleShort: titleShort ?? this.titleShort,
     noticeAt: noticeAt.present ? noticeAt.value : this.noticeAt,
     openedAt: openedAt.present ? openedAt.value : this.openedAt,
     goneAt: goneAt.present ? goneAt.value : this.goneAt,
@@ -1568,6 +1606,9 @@ class Item extends DataClass implements Insertable<Item> {
       pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
       document: data.document.present ? data.document.value : this.document,
       titleAuto: data.titleAuto.present ? data.titleAuto.value : this.titleAuto,
+      titleShort: data.titleShort.present
+          ? data.titleShort.value
+          : this.titleShort,
       noticeAt: data.noticeAt.present ? data.noticeAt.value : this.noticeAt,
       openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
       goneAt: data.goneAt.present ? data.goneAt.value : this.goneAt,
@@ -1620,6 +1661,7 @@ class Item extends DataClass implements Insertable<Item> {
           ..write('pinnedAt: $pinnedAt, ')
           ..write('document: $document, ')
           ..write('titleAuto: $titleAuto, ')
+          ..write('titleShort: $titleShort, ')
           ..write('noticeAt: $noticeAt, ')
           ..write('openedAt: $openedAt, ')
           ..write('goneAt: $goneAt, ')
@@ -1666,6 +1708,7 @@ class Item extends DataClass implements Insertable<Item> {
     pinnedAt,
     document,
     titleAuto,
+    titleShort,
     noticeAt,
     openedAt,
     goneAt,
@@ -1711,6 +1754,7 @@ class Item extends DataClass implements Insertable<Item> {
           other.pinnedAt == this.pinnedAt &&
           other.document == this.document &&
           other.titleAuto == this.titleAuto &&
+          other.titleShort == this.titleShort &&
           other.noticeAt == this.noticeAt &&
           other.openedAt == this.openedAt &&
           other.goneAt == this.goneAt &&
@@ -1754,6 +1798,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
   final Value<DateTime?> pinnedAt;
   final Value<String?> document;
   final Value<bool> titleAuto;
+  final Value<bool> titleShort;
   final Value<DateTime?> noticeAt;
   final Value<DateTime?> openedAt;
   final Value<DateTime?> goneAt;
@@ -1796,6 +1841,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.pinnedAt = const Value.absent(),
     this.document = const Value.absent(),
     this.titleAuto = const Value.absent(),
+    this.titleShort = const Value.absent(),
     this.noticeAt = const Value.absent(),
     this.openedAt = const Value.absent(),
     this.goneAt = const Value.absent(),
@@ -1839,6 +1885,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.pinnedAt = const Value.absent(),
     this.document = const Value.absent(),
     this.titleAuto = const Value.absent(),
+    this.titleShort = const Value.absent(),
     this.noticeAt = const Value.absent(),
     this.openedAt = const Value.absent(),
     this.goneAt = const Value.absent(),
@@ -1886,6 +1933,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Expression<DateTime>? pinnedAt,
     Expression<String>? document,
     Expression<bool>? titleAuto,
+    Expression<bool>? titleShort,
     Expression<DateTime>? noticeAt,
     Expression<DateTime>? openedAt,
     Expression<DateTime>? goneAt,
@@ -1929,6 +1977,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       if (pinnedAt != null) 'pinned_at': pinnedAt,
       if (document != null) 'document': document,
       if (titleAuto != null) 'title_auto': titleAuto,
+      if (titleShort != null) 'title_short': titleShort,
       if (noticeAt != null) 'notice_at': noticeAt,
       if (openedAt != null) 'opened_at': openedAt,
       if (goneAt != null) 'gone_at': goneAt,
@@ -1974,6 +2023,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Value<DateTime?>? pinnedAt,
     Value<String?>? document,
     Value<bool>? titleAuto,
+    Value<bool>? titleShort,
     Value<DateTime?>? noticeAt,
     Value<DateTime?>? openedAt,
     Value<DateTime?>? goneAt,
@@ -2017,6 +2067,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       pinnedAt: pinnedAt ?? this.pinnedAt,
       document: document ?? this.document,
       titleAuto: titleAuto ?? this.titleAuto,
+      titleShort: titleShort ?? this.titleShort,
       noticeAt: noticeAt ?? this.noticeAt,
       openedAt: openedAt ?? this.openedAt,
       goneAt: goneAt ?? this.goneAt,
@@ -2130,6 +2181,9 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     if (titleAuto.present) {
       map['title_auto'] = Variable<bool>(titleAuto.value);
     }
+    if (titleShort.present) {
+      map['title_short'] = Variable<bool>(titleShort.value);
+    }
     if (noticeAt.present) {
       map['notice_at'] = Variable<DateTime>(noticeAt.value);
     }
@@ -2201,6 +2255,7 @@ class ItemsCompanion extends UpdateCompanion<Item> {
           ..write('pinnedAt: $pinnedAt, ')
           ..write('document: $document, ')
           ..write('titleAuto: $titleAuto, ')
+          ..write('titleShort: $titleShort, ')
           ..write('noticeAt: $noticeAt, ')
           ..write('openedAt: $openedAt, ')
           ..write('goneAt: $goneAt, ')
@@ -12002,6 +12057,7 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<DateTime?> pinnedAt,
   Value<String?> document,
   Value<bool> titleAuto,
+  Value<bool> titleShort,
   Value<DateTime?> noticeAt,
   Value<DateTime?> openedAt,
   Value<DateTime?> goneAt,
@@ -12045,6 +12101,7 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<DateTime?> pinnedAt,
   Value<String?> document,
   Value<bool> titleAuto,
+  Value<bool> titleShort,
   Value<DateTime?> noticeAt,
   Value<DateTime?> openedAt,
   Value<DateTime?> goneAt,
@@ -12213,6 +12270,11 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<bool> get titleAuto => $composableBuilder(
     column: $table.titleAuto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get titleShort => $composableBuilder(
+    column: $table.titleShort,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12426,6 +12488,11 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get titleShort => $composableBuilder(
+    column: $table.titleShort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get noticeAt => $composableBuilder(
     column: $table.noticeAt,
     builder: (column) => ColumnOrderings(column),
@@ -12605,6 +12672,11 @@ class $$ItemsTableAnnotationComposer
   GeneratedColumn<bool> get titleAuto =>
       $composableBuilder(column: $table.titleAuto, builder: (column) => column);
 
+  GeneratedColumn<bool> get titleShort => $composableBuilder(
+    column: $table.titleShort,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get noticeAt =>
       $composableBuilder(column: $table.noticeAt, builder: (column) => column);
 
@@ -12702,6 +12774,7 @@ class $$ItemsTableTableManager
                 Value<DateTime?> pinnedAt = const Value.absent(),
                 Value<String?> document = const Value.absent(),
                 Value<bool> titleAuto = const Value.absent(),
+                Value<bool> titleShort = const Value.absent(),
                 Value<DateTime?> noticeAt = const Value.absent(),
                 Value<DateTime?> openedAt = const Value.absent(),
                 Value<DateTime?> goneAt = const Value.absent(),
@@ -12744,6 +12817,7 @@ class $$ItemsTableTableManager
                 pinnedAt: pinnedAt,
                 document: document,
                 titleAuto: titleAuto,
+                titleShort: titleShort,
                 noticeAt: noticeAt,
                 openedAt: openedAt,
                 goneAt: goneAt,
@@ -12788,6 +12862,7 @@ class $$ItemsTableTableManager
                 Value<DateTime?> pinnedAt = const Value.absent(),
                 Value<String?> document = const Value.absent(),
                 Value<bool> titleAuto = const Value.absent(),
+                Value<bool> titleShort = const Value.absent(),
                 Value<DateTime?> noticeAt = const Value.absent(),
                 Value<DateTime?> openedAt = const Value.absent(),
                 Value<DateTime?> goneAt = const Value.absent(),
@@ -12830,6 +12905,7 @@ class $$ItemsTableTableManager
                 pinnedAt: pinnedAt,
                 document: document,
                 titleAuto: titleAuto,
+                titleShort: titleShort,
                 noticeAt: noticeAt,
                 openedAt: openedAt,
                 goneAt: goneAt,

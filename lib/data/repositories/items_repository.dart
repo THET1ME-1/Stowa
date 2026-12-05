@@ -903,6 +903,8 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
         title: Value(title),
         // человек сменил название — оно его, файл на диске пойдёт следом
         titleAuto: before != null && before.title != title ? const Value(false) : const Value.absent(),
+        // и короткий от приложения: модель его больше не заменит
+        titleShort: before != null && before.title != title ? const Value(false) : const Value.absent(),
         body: Value(body),
         updatedAt: Value(at),
         kind: files.isEmpty ? Value(detectKind(text: text)) : const Value.absent(),

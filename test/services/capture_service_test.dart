@@ -591,4 +591,29 @@ void main() {
     expect(saved.item.updatedAt, DateTime(2026, 11, 3));
     expect(await db.searchIds('небо'), [id]);
   });
+
+  group('короткий заголовок', () {
+    Future<Item> saved(CaptureInput input) async {
+      final id = await capture.capture(input);
+      return (db.select(db.items)..where((t) => t.id.equals(id))).getSingle();
+    }
+
+    test('без своего заголовка — короткий, время ушло, приложение помечает его своим', () async {
+      final item = await saved(CaptureInput(text: 'Напомни позвонить маме завтра в 10'));
+      expect(item.title, 'Позвонить маме');
+      expect(item.titleShort, isTrue);
+    });
+
+    test('первая строка длиннее пяти слов — первые слова до служебного, текст целиком', () async {
+      final item = await saved(CaptureInput(text: 'Встреча с дизайнером. Обсудить новый логотип и мудборд'));
+      expect(item.title, 'Встреча с дизайнером');
+      expect(item.body, 'Встреча с дизайнером. Обсудить новый логотип и мудборд');
+    });
+
+    test('заголовок дан (из связи, перенос из Obsidian) — он и стоит, своим не помечен', () async {
+      final item = await saved(CaptureInput(title: 'Список покупок', text: 'молоко\nхлеб\nяйца'));
+      expect(item.title, 'Список покупок');
+      expect(item.titleShort, isFalse);
+    });
+  });
 }

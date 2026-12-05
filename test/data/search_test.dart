@@ -336,6 +336,7 @@ void main() {
     for (var start = 0; start < 500; start += 50) {
       await capture.captureAll([for (var index = start; index < start + 50; index++) CaptureInput(text: 'Заметка номер $index', at: now)]);
     }
-    expect((await find('talossa')).map((found) => found.card.title), [finnish]);
+    // нашлась по слову из текста; заголовок у длинной строки короткий (Саня 05.12.2026)
+    expect((await find('talossa')).map((found) => found.card.body), [finnish]);
   });
 }

@@ -61,6 +61,11 @@ class Items extends Table {
   /// В файл не идёт.
   BoolColumn get titleAuto => boolean().withDefault(const Constant(false))();
 
+  /// Короткий заголовок придумало приложение из текста (v26, Саня 05.12.2026: «общий, в пару
+  /// слов»): модель по ключу ИИ может написать его лучше. Человек переименовал — ложь навсегда.
+  /// В файл не идёт: заголовок и так имя файла.
+  BoolColumn get titleShort => boolean().withDefault(const Constant(false))();
+
   /// С какого времени заметка закреплена в уведомлениях: тихое уведомление в строке состояния
   /// и на экране блокировки, пока не уберут. Своё у каждого телефона — в файл не идёт.
   DateTimeColumn get noticeAt => dateTime().nullable()();

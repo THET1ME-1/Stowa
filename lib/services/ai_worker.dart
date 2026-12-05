@@ -313,8 +313,13 @@ class AiWorker {
       pageDescription: item.previewText,
       imageBase64Jpeg: image,
       writtenAt: item.createdAt,
+      wantsTitle: _wantsTitle(item),
     );
   }
+
+  /// Заголовка нет, он из адреса или его придумало приложение — модель может написать свой;
+  /// заголовок человека не трогается.
+  static bool _wantsTitle(Item item) => item.title.trim().isEmpty || item.title.startsWith('http') || item.title == item.url || item.titleShort;
 
   Future<bool> _hidden(String? folderId) async =>
       folderId != null &&
@@ -423,7 +428,7 @@ class AiWorker {
       }
       // модель не уверена — догадка остаётся на месте
       final keptGuess = folderId == null && guessed;
-      final autoTitle = item.title.trim().isEmpty || item.title.startsWith('http') || item.title == item.url;
+      final autoTitle = _wantsTitle(item);
       await (_db.update(_db.items)..where((t) => t.id.equals(item.id))).write(
         ItemsCompanion(
           folderId: keptGuess ? const Value.absent() : Value(folderId),

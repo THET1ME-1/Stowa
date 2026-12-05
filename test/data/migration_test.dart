@@ -350,6 +350,26 @@ void main() {
     expect((item.title, item.titleAuto), ('закат', false));
   });
 
+  test('v25 → v26: заметки на месте, короткого заголовка у старых нет — их файлы не переименуются', () async {
+    final dir = Directory.systemTemp.createTempSync('stowa_migration');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/stowa.sqlite');
+    final now = DateTime(2026, 12, 5);
+
+    final fresh = AppDatabase(NativeDatabase(file));
+    await fresh.into(fresh.items).insert(ItemsCompanion.insert(id: 'old', kind: ItemKind.note, title: 'Купить хлеб', body: const Value('Купить хлеб'), createdAt: now, updatedAt: now));
+    await fresh.close();
+    final raw = sqlite3.open(file.path);
+    raw.execute('ALTER TABLE items DROP COLUMN title_short');
+    raw.execute('PRAGMA user_version = 25');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    final item = await upgraded.select(upgraded.items).getSingle();
+    expect((item.title, item.titleShort), ('Купить хлеб', false));
+  });
+
   test('v18 → v19: заметки на месте без файла-холста, правка холста ставит заметку в очередь', () async {
     final dir = Directory.systemTemp.createTempSync('stowa_migration');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -609,4 +629,5 @@ void _dropSearch(Database raw) {
   raw.execute('DROP TABLE IF EXISTS facts');
   raw.execute('DROP TABLE IF EXISTS extractor_runs');
   raw.execute('ALTER TABLE items DROP COLUMN facts_text');
+
 }

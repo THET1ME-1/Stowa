@@ -13,6 +13,7 @@ import '../domain/folder_guess.dart';
 import '../domain/inline_tags.dart';
 import '../domain/item_kind.dart';
 import '../domain/item_title.dart';
+import '../domain/short_title.dart';
 import '../domain/models.dart';
 import '../domain/photo_facts.dart' show photoFactsOf;
 import '../data/repositories/places_repository.dart';
@@ -250,11 +251,14 @@ class CaptureService {
     final remindAt = input.forcedReminder ?? (placeDay != null ? null : found?.at);
     final place = input.forcedPlace ?? (cue == null ? null : PlaceReminder(cue.kind, ref: cue.placeId, name: cue.placeName, day: placeDay));
     if (cue != null && cue.restOf(titleSource).isNotEmpty) titleSource = cue.restOf(titleSource);
-    final fromContent = titleFor(titleSource, fileName: firstFile == null ? null : p.basename(firstFile.path));
+    final kind = detectKind(text: text, mime: firstFile?.mime);
+    // заметка — короткий общий заголовок, а не первая строка целиком (Саня 05.12.2026); у ссылки,
+    // фото и файла — как было: их заголовок дадут страница и имя файла
+    final short = kind == ItemKind.note && input.title == null ? shortTitle(titleSource) : '';
+    final fromContent = short.isNotEmpty ? short : titleFor(titleSource, fileName: firstFile == null ? null : p.basename(firstFile.path));
     final untitled = input.untitled;
     final shot = fromContent.isEmpty && untitled != null && _titleByShot() ? await shotDateOf(firstFile) : null;
     final title = fromContent.isNotEmpty || untitled == null ? fromContent : untitled(shot ?? input.at ?? now);
-    final kind = detectKind(text: text, mime: firstFile?.mime);
     final url = firstUrl(text);
     final ownTags = [...input.forcedTagNames.map(normalizeTagName), ...extractInlineTags(text)];
 
@@ -277,6 +281,7 @@ class CaptureService {
             title: input.title ?? title,
             // без текста заголовок дало приложение — имя файла или «Фото от …»: файл на диске им не переименовывается
             titleAuto: Value(input.title == null && titleSource.trim().isEmpty),
+            titleShort: Value(short.isNotEmpty),
             body: Value(text),
             url: Value(url?.toString()),
             folderId: Value(input.forcedFolderId ?? rules.folderId ?? guess?.folderId),

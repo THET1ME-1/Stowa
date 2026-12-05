@@ -16,6 +16,7 @@ Item _item(String body, {String title = 'Борщ'}) => Item(
   sortState: SortState.sorted,
   sortedBy: SortedBy.user,
   titleAuto: false,
+  titleShort: false,
   goneKept: false,
   factsText: '',
   createdAt: DateTime(2026, 11, 28),

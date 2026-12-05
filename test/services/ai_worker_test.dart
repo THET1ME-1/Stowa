@@ -435,4 +435,31 @@ void main() {
     expect((await item(ids[0])).folderId, garden.id);
     expect((await item(ids[3])).folderId, isNull);
   });
+
+  group('короткий заголовок от модели', () {
+    test('заголовок придумало приложение — модель пишет свой, в запросе об этом сказано', () async {
+      final id = await add('Встреча с дизайнером. Обсудить новый логотип');
+      await (db.update(db.items)..where((t) => t.id.equals(id))).write(const ItemsCompanion(title: Value('Встреча с дизайнером'), titleShort: Value(true)));
+      String? sent;
+      reply = (body) {
+        sent = jsonEncode(body);
+        return answer({'title': 'Логотип с дизайнером'});
+      };
+      await worker().runOnce();
+      expect((await item(id)).title, 'Логотип с дизайнером');
+      expect(sent, contains('(note): Нужен заголовок'));
+    });
+
+    test('заголовок дал человек — модель его не трогает и не просит', () async {
+      final id = await add('Встреча с дизайнером');
+      String? sent;
+      reply = (body) {
+        sent = jsonEncode(body);
+        return answer({'title': 'Совсем другое'});
+      };
+      await worker().runOnce();
+      expect((await item(id)).title, 'Встреча с дизайнером');
+      expect(sent, isNot(contains('(note): Нужен заголовок')));
+    });
+  });
 }
