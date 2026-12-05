@@ -60,6 +60,9 @@ final notePdfExporterProvider = Provider<Future<PdfOutcome> Function(ItemFull no
 
 const _pdf = MethodChannel('stowa/pdf');
 
+/// Печатает ли PDF движок WebKit: iPhone, iPad и Linux (сайт и Android — Chromium).
+bool get pdfOnWebKit => !pdfPrintInBrowser && !isAndroid;
+
 /// Заметка в PDF один в один как из Obsidian: документ HTML (`pdf_document.dart`) печатает
 /// движок браузера системы — Chromium на сайте и Android, WebKit на iPhone, iPad и Linux.
 /// [origin] — откуда открыть окно «Поделиться» на iPad.
@@ -81,6 +84,7 @@ Future<PdfOutcome> exportNotePdf(ItemFull note, {required Directory filesRoot, R
     filesRoot: filesRoot,
     fonts: fonts,
     math: (tex, display) => formulas['${display ? 'd' : 'i'}$tex'],
+    engineZoom: pdfOnWebKit ? webkitPrintZoom : 1,
   );
   if (pdfPrintInBrowser) return await printInBrowser(html) ? PdfOutcome.handedOver : PdfOutcome.failed;
   if (isDesktop) {

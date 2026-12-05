@@ -89,4 +89,11 @@ void main() {
     final own = await notePdfDocument(title: 'Покупки', body: 'Купить хлеб', attachmentPaths: const [], filesRoot: vault, fonts: const {});
     expect(own, contains('<h1 class="inline-title">Покупки</h1>'));
   });
+
+  test('печать WebKit (iPhone, Linux) — с поправкой масштаба: WebKit вёрстывает лист на ширине ×1,25', () async {
+    final webkit = await notePdfDocument(title: 'а', body: 'б', attachmentPaths: const [], filesRoot: vault, fonts: const {}, engineZoom: webkitPrintZoom);
+    expect(webkit, contains('html { zoom: 0.9375; }'));
+    final chromium = await notePdfDocument(title: 'а', body: 'б', attachmentPaths: const [], filesRoot: vault, fonts: const {});
+    expect(chromium, isNot(contains('zoom: 0.9375')));
+  });
 }

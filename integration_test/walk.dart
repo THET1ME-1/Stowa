@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
 import 'package:stowa/core/fs/paths.dart' as p;
 import 'package:stowa/data/providers.dart' show filesRootProvider;
-import 'package:stowa/services/pdf_document.dart' show notePdfDocument;
+import 'package:stowa/services/pdf_document.dart' show notePdfDocument, webkitPrintZoom;
 import 'package:stowa/features/item/html_block_view.dart' show cssSnippetsProvider;
 import 'package:stowa/features/composer/attach_tray.dart';
 import 'package:stowa/features/composer/line_dock.dart';
@@ -184,6 +184,7 @@ Future<List<WalkStep>> walkScreens(
         attachmentPaths: const [],
         filesRoot: container.read(filesRootProvider),
         fonts: {'Onest': (await rootBundle.load('assets/fonts/Onest.ttf')).buffer.asUint8List()},
+        engineZoom: webkitPrintZoom,
       );
       File(p.join(folder.path, 'lab.html')).writeAsStringSync(html);
       final started = DateTime.now();

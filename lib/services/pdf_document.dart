@@ -59,6 +59,12 @@ Future<({String? font, double? size})> obsidianText(Directory vault) async {
   }
 }
 
+/// Поправка для печати WebKit (iPhone, Linux). WebKit вёрстывает лист на ширине и высоте ×1,25
+/// (`printingMinimumShrinkFactor`) и сжимает обратно: точка CSS выходит 0,8 пункта листа, а у
+/// Chromium (Obsidian, сайт, Android) — 0,75. `zoom` у корня возвращает те же переносы, разрывы
+/// и кегль, что у Chromium (сверено на лабе: 7 листов против 7, слово ±0,5 %).
+const webkitPrintZoom = 0.75 / 0.8;
+
 const _imageTypes = {'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'gif': 'image/gif', 'webp': 'image/webp', 'svg': 'image/svg+xml', 'bmp': 'image/bmp', 'avif': 'image/avif'};
 
 /// Печать как у Obsidian: светлый лист, текст колонкой во всю ширину листа, заголовок-имя,
@@ -100,6 +106,7 @@ Future<String> notePdfDocument({
   required Directory filesRoot,
   required Map<String, List<int>> fonts,
   String? Function(String tex, bool display)? math,
+  double engineZoom = 1,
 }) async {
   final text = await obsidianText(filesRoot);
   final page = await obsidianPdfPage(filesRoot);
@@ -121,7 +128,11 @@ Future<String> notePdfDocument({
     font: family,
     fontSize: text.size ?? 16,
   );
-  final sheet = '@page { size: ${page.widthMm}mm ${page.heightMm}mm; margin: ${page.marginMm}mm; }${page.scale == 1 ? '' : '\nbody { zoom: ${page.scale}; }'}';
+  final sheet = [
+    '@page { size: ${page.widthMm}mm ${page.heightMm}mm; margin: ${page.marginMm}mm; }',
+    if (engineZoom != 1) 'html { zoom: $engineZoom; }',
+    if (page.scale != 1) 'body { zoom: ${page.scale}; }',
+  ].join('\n');
   var content = notePdfBody(title, parseNoteBlocks(body), image: (name) => images[name], math: math);
   // имя заметки заголовком — только если так выбрано в Obsidian и заголовок не первая строка
   // текста (тогда он над ней не повторяется, как на странице заметки)
