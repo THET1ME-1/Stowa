@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -6,6 +7,7 @@ import '../../core/platform.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/providers.dart';
 import '../../domain/note_html.dart';
+import '../../services/html_render.dart';
 import '../../services/vault/css_snippets.dart';
 import 'code_block_view.dart';
 import 'html_frame.dart' if (dart.library.js_interop) 'html_frame_web.dart';
@@ -13,8 +15,11 @@ import 'html_frame.dart' if (dart.library.js_interop) 'html_frame_web.dart';
 /// Сниппеты CSS хранилища, включённые в Obsidian: читаются один раз на хранилище.
 final cssSnippetsProvider = FutureProvider<List<String>>((ref) => enabledSnippets(ref.watch(filesRootProvider)));
 
+/// Есть ли на Linux WebKitGTK: им HTML рисуется снимком. Не Linux и тесты — нет.
+final linuxHtmlProvider = FutureProvider<bool>((ref) => isDesktop && !isWeb ? const LinuxHtml().available() : Future.value(false));
+
 /// Где HTML рисует движок браузера: телефон и iPad (встроенный браузер системы), сайт (`iframe`).
-/// Остальное (компьютер без него, тесты) показывает исходник.
+/// Linux — снимком WebKitGTK, если он есть. Остальное (тесты) показывает исходник.
 bool get htmlEngine => htmlFrameInBrowser || isAndroid || isIOS;
 
 String _hex(Color color) => '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
@@ -66,12 +71,18 @@ class _HtmlBlockViewState extends ConsumerState<HtmlBlockView> {
     if (height != null && height > 0) _onHeight(height);
   }
 
+  // Linux: снимок под ширину и масштаб экрана; ширина или текст другие — снимается заново
+  Future<({Uint8List png, double height})?>? _shot;
+  String? _shotKey;
+
   @override
   Widget build(BuildContext context) {
-    if (!htmlEngine) return CodeBlockView(code: widget.source, language: 'html', onTap: widget.onTap);
+    final linux = ref.watch(linuxHtmlProvider).value ?? false;
+    if (!htmlEngine && !linux) return CodeBlockView(code: widget.source, language: 'html', onTap: widget.onTap);
     final css = ref.watch(cssSnippetsProvider).value ?? const <String>[];
     final theme = HtmlTheme(background: _hex(Tokens.container), text: _hex(Tokens.onSurface), muted: _hex(Tokens.muted), accent: _hex(Tokens.accent), font: 'Onest');
     final document = htmlDocument(widget.source, theme: theme, css: css);
+    if (linux) return _linux(document);
     final height = _height ?? 160;
     if (htmlFrameInBrowser) {
       return htmlFrame(document: document, onHeight: _onHeight, height: height, onTap: widget.onTap, onLink: (uri) => ref.read(urlOpenerProvider)(uri).ignore());
@@ -85,6 +96,35 @@ class _HtmlBlockViewState extends ConsumerState<HtmlBlockView> {
           _webView().loadHtmlString(document).ignore();
         }
         return SizedBox(height: height, child: WebViewWidget(controller: _webView()));
+      },
+    );
+  }
+
+  Widget _linux(String document) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final key = '${box.maxWidth.round()}|$ratio|$document';
+        if (_shotKey != key) {
+          _shotKey = key;
+          _shot = const LinuxHtml().snapshot(document, width: box.maxWidth, ratio: ratio);
+        }
+        return FutureBuilder(
+          future: _shot,
+          builder: (context, snapshot) {
+            final shot = snapshot.data;
+            // снимка нет (WebKit не справился) — исходник, а не пустое место
+            if (snapshot.connectionState == ConnectionState.done && shot == null) {
+              return CodeBlockView(code: widget.source, language: 'html', onTap: widget.onTap);
+            }
+            if (shot == null) return SizedBox(height: _height ?? 160);
+            _height = shot.height;
+            return GestureDetector(
+              onTap: widget.onTap,
+              child: Image.memory(shot.png, width: box.maxWidth, height: shot.height, fit: BoxFit.fill, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+            );
+          },
+        );
       },
     );
   }

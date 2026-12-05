@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "web_render.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -16,6 +17,8 @@ struct _MyApplication {
   GtkWindow* window;
   // stowa/clipboard: картинка и файлы из буфера, тот же договор, что у Android
   FlMethodChannel* clipboard;
+  // stowa/html: HTML заметки — снимком и в PDF через WebKitGTK
+  FlMethodChannel* html;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -199,6 +202,7 @@ static void my_application_activate(GApplication* application) {
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->clipboard = fl_method_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(view)), "stowa/clipboard", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->clipboard, clipboard_call_cb, self, nullptr);
+  self->html = web_render_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(view)));
   // окно слышит клавишу раньше поля ввода Flutter
   g_signal_connect(window, "key-press-event", G_CALLBACK(key_press_cb), self);
 
@@ -242,6 +246,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->clipboard);
+  g_clear_object(&self->html);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
