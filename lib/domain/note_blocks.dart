@@ -176,11 +176,16 @@ final _quoteSign = RegExp(r'^> ?');
 final _calloutMark = RegExp(r'^\[!([^\]\s]+)\][+-]?\s*');
 
 /// Картинка между абзацами: строка `![[имя]]`, как пишет Obsidian. [name] — короткое
-/// имя файла вложения или путь от корня хранилища.
+/// имя файла вложения или путь от корня хранилища; [width] и [height] — размер из `|300` или
+/// `|300x200`, как у Obsidian (иначе null).
 class ImageBlock extends NoteBlock {
-  const ImageBlock(this.name);
+  const ImageBlock(this.name, {this.width, this.height});
   final String name;
+  final int? width;
+  final int? height;
 }
+
+final _imageSize = RegExp(r'^\|\s*(\d+)(?:\s*x\s*(\d+))?\s*$');
 
 /// Блок кода между ``` или ~~~: строки внутри как есть, без разметки. [language] — слово
 /// после открывающих кавычек («python», «dataviewjs»), без него — null.
@@ -271,7 +276,7 @@ Set<int> codeLines(List<String> lines) => {
 };
 
 /// Строка-картинка целиком; размер Obsidian (`|300`) отбрасывается.
-final embedLine = RegExp(r'^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$');
+final embedLine = RegExp(r'^\s*!\[\[([^\]|]+)(\|[^\]]*)?\]\]\s*$');
 
 /// Имена картинок в тексте заметки по порядку; `![[…]]` внутри блока кода — не картинка.
 List<String> embedNames(String body) {
@@ -359,7 +364,8 @@ List<NoteBlock> parseNoteBlocks(String body, {int lineOffset = 0}) {
     }
     if (embedLine.firstMatch(line) case final embed?) {
       flush();
-      blocks.add(ImageBlock(embed.group(1)!.trim()));
+      final size = _imageSize.firstMatch(embed.group(2) ?? '');
+      blocks.add(ImageBlock(embed.group(1)!.trim(), width: int.tryParse(size?.group(1) ?? ''), height: int.tryParse(size?.group(2) ?? '')));
     } else if (!alignedLine.hasMatch(line) && _htmlBlockStart.hasMatch(line)) {
       // блок HTML до пустой строки
       flush();

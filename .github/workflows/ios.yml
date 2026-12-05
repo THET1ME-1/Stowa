@@ -365,6 +365,8 @@ jobs:
             sleep 1
           done
           kill "$SHOTS" 2>/dev/null || true
+          # PDF из шага «pdf-печать»: лист, его HTML и время печати
+          if [ -n "$RESULT" ]; then cp "$(dirname "$RESULT")"/lab.pdf "$(dirname "$RESULT")"/lab.html "$(dirname "$RESULT")"/pdf.txt out/walk/ 2>/dev/null || true; fi
 
           xcrun simctl io "$DEVICE" screenshot out/walk/99-конец.png > /dev/null 2>&1 || true
           permissions 3-finished

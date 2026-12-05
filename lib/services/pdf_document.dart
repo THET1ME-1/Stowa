@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/fs/paths.dart' as p;
+import '../domain/item_title.dart' show titleIsFirstLine;
 import '../domain/note_blocks.dart';
 import '../domain/note_html.dart';
 import '../domain/note_pdf_html.dart';
@@ -122,8 +123,9 @@ Future<String> notePdfDocument({
   );
   final sheet = '@page { size: ${page.widthMm}mm ${page.heightMm}mm; margin: ${page.marginMm}mm; }${page.scale == 1 ? '' : '\nbody { zoom: ${page.scale}; }'}';
   var content = notePdfBody(title, parseNoteBlocks(body), image: (name) => images[name], math: math);
-  // имя заметки заголовком — только если так выбрано в Obsidian
-  if (!page.includeName) content = content.replaceFirst(RegExp(r'^<h1 class="inline-title">.*?</h1>'), '');
+  // имя заметки заголовком — только если так выбрано в Obsidian и заголовок не первая строка
+  // текста (тогда он над ней не повторяется, как на странице заметки)
+  if (!page.includeName || titleIsFirstLine(body, title)) content = content.replaceFirst(RegExp(r'^<h1 class="inline-title">.*?</h1>'), '');
   final document = htmlDocument(content, theme: theme, css: await enabledSnippets(filesRoot, inlineFiles: true), extraCss: '$faces\n$sheet\n$_printCss');
   // имя файла PDF по умолчанию браузер берёт из заголовка страницы
   return document.replaceFirst('<meta charset="utf-8">', '<meta charset="utf-8"><title>${title.replaceAll('<', '&lt;')}</title>');

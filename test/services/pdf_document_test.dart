@@ -16,7 +16,7 @@ void main() {
     File('${vault.path}/.obsidian/snippets/a4.css').writeAsStringSync('.a4{height:1000px}');
     final html = await notePdfDocument(
       title: 'Отчёт',
-      body: 'Отчёт\n![[фото.png]]\n\n<div class="a4"><h1>Т</h1></div>',
+      body: 'Ход работы\n![[фото.png]]\n\n<div class="a4"><h1>Т</h1></div>',
       attachmentPaths: const ['Вложения/фото.png'],
       filesRoot: vault,
       fonts: const {'Onest': [0, 1, 2]},
@@ -79,5 +79,14 @@ void main() {
     expect(html, contains('<div class="callout" data-callout="tip">'));
     expect(html, isNot(contains('<script>alert')));
     expect(html, isNot(contains('onclick')));
+  });
+
+  test('заголовок из первой строки не повторяется над ней, как на странице заметки', () async {
+    final html = await notePdfDocument(title: 'Купить хлеб', body: 'Купить хлеб\nи молоко', attachmentPaths: const [], filesRoot: vault, fonts: const {});
+    expect(RegExp('Купить хлеб').allMatches(html.split('<body').last).length, 1);
+    expect(html, isNot(contains('<h1 class="inline-title">')));
+    // свой заголовок — над текстом
+    final own = await notePdfDocument(title: 'Покупки', body: 'Купить хлеб', attachmentPaths: const [], filesRoot: vault, fonts: const {});
+    expect(own, contains('<h1 class="inline-title">Покупки</h1>'));
   });
 }

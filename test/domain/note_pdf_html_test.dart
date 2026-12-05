@@ -54,4 +54,11 @@ void main() {
     expect(body('![[фото.png]]', image: (name) => 'data:image/png;base64,AAA'), contains('<img src="data:image/png;base64,AAA" alt="фото.png">'));
     expect(body('![[нет.png]]'), contains('<p class="missing">нет.png</p>'));
   });
+
+  test('размер картинки как в Obsidian: |300 — ширина, |300x200 — ширина и высота', () {
+    String? image(String name) => 'data:image/png;base64,AAA';
+    expect(body('![[фото.png|300]]', image: image), contains('<img src="data:image/png;base64,AAA" alt="фото.png" width="300">'));
+    expect(body('![[фото.png|300x200]]', image: image), contains('alt="фото.png" width="300" height="200">'));
+    expect(body('![[фото.png|подпись]]', image: image), contains('alt="фото.png">'));
+  });
 }

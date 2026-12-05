@@ -28,7 +28,7 @@ final class PdfChannel: NSObject, WKNavigationDelegate {
     let configuration = WKWebViewConfiguration()
     configuration.defaultWebpagePreferences.allowsContentJavaScript = false
     // ширина окна — ширина листа без полей в точках CSS: текст переносится так же, как на листе
-    let (width, _, margin) = sheet(args)
+    let (width, _, margin) = sheet(args, unit: 96)
     // за краем экрана, но в окне: без окна WebKit не раскладывает страницу для печати
     let view = WKWebView(frame: CGRect(x: -20000, y: 0, width: width - 2 * margin, height: 800), configuration: configuration)
     view.navigationDelegate = self
@@ -38,9 +38,9 @@ final class PdfChannel: NSObject, WKNavigationDelegate {
     view.loadHTMLString(html, baseURL: nil)
   }
 
-  // лист и поля в точках PDF (1/72 дюйма) из миллиметров
-  private func sheet(_ args: [String: Any]) -> (CGFloat, CGFloat, CGFloat) {
-    func points(_ key: String, _ fallback: Double) -> CGFloat { CGFloat(((args[key] as? Double) ?? fallback) / 25.4 * 72) }
+  // лист и поля из миллиметров: [unit] точек на дюйм — 96 у CSS, 72 у PDF
+  private func sheet(_ args: [String: Any], unit: CGFloat) -> (CGFloat, CGFloat, CGFloat) {
+    func points(_ key: String, _ fallback: Double) -> CGFloat { CGFloat((args[key] as? Double) ?? fallback) / 25.4 * unit }
     return (points("width_mm", 210), points("height_mm", 297), points("margin", 10))
   }
 
@@ -68,18 +68,23 @@ final class PdfChannel: NSObject, WKNavigationDelegate {
       result(false)
       return
     }
-    let (width, height, margin) = sheet(args)
+    // WebKit печатает точку CSS одной точкой листа, а в PDF точка — 1/72 дюйма, в CSS — 1/96:
+    // без поправки текст выходил в 1,33 раза крупнее, чем у Chromium и Obsidian. Поэтому листы
+    // режутся в точках CSS, а рисуются с масштабом 72/96 на лист настоящего размера
+    let (width, height, margin) = sheet(args, unit: 96)
     let paper = CGRect(x: 0, y: 0, width: width, height: height)
+    let (pdfWidth, pdfHeight, _) = sheet(args, unit: 72)
     let renderer = UIPrintPageRenderer()
     renderer.addPrintFormatter(view.viewPrintFormatter(), startingAtPageAt: 0)
     renderer.setValue(NSValue(cgRect: paper), forKey: "paperRect")
     renderer.setValue(NSValue(cgRect: paper.insetBy(dx: margin, dy: margin)), forKey: "printableRect")
     let data = NSMutableData()
-    UIGraphicsBeginPDFContextToData(data, paper, nil)
+    UIGraphicsBeginPDFContextToData(data, CGRect(x: 0, y: 0, width: pdfWidth, height: pdfHeight), nil)
     renderer.prepare(forDrawingPages: NSRange(location: 0, length: renderer.numberOfPages))
     for page in 0..<renderer.numberOfPages {
       UIGraphicsBeginPDFPage()
-      renderer.drawPage(at: page, in: UIGraphicsGetPDFContextBounds())
+      UIGraphicsGetCurrentContext()?.scaleBy(x: 72 / 96, y: 72 / 96)
+      renderer.drawPage(at: page, in: paper)
     }
     UIGraphicsEndPDFContext()
     view.removeFromSuperview()

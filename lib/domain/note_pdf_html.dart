@@ -62,9 +62,10 @@ void _blocks(StringBuffer out, List<NoteBlock> blocks, String? Function(String n
             out.write('<div class="callout" data-callout="${_escape(type)}"><div class="callout-title">${inline(title ?? calloutTypeTitle(type))}</div><div class="callout-content">');
             _blocks(out, inner, image, math);
             out.write('</div></div>');
-          case ImageBlock(:final name):
+          case ImageBlock(:final name, :final width, :final height):
             final source = image(name);
-            out.write(source == null ? '<p class="missing">${_escape(name)}</p>' : '<img src="$source" alt="${_escape(name)}">');
+            final size = '${width == null ? '' : ' width="$width"'}${height == null ? '' : ' height="$height"'}';
+            out.write(source == null ? '<p class="missing">${_escape(name)}</p>' : '<img src="$source" alt="${_escape(name)}"$size>');
           case CodeBlock(:final code, :final language):
             out.write('<pre><code${language == null ? '' : ' class="language-${_escape(language)}"'}>${_escape(code)}</code></pre>');
           case MathBlock(:final tex):

@@ -81,13 +81,29 @@ class _HtmlBlockViewState extends ConsumerState<HtmlBlockView> {
   Future<({Uint8List png, double height})?>? _shot;
   String? _shotKey;
 
+  // документ весит мегабайты (шрифты внутри): собирается заново, только когда сменились текст,
+  // цвета темы или сниппеты, а ключи перезагрузки держат номер версии, а не сам документ
+  Object? _inputs;
+  String _document = '';
+  int _version = 0;
+
+  String _documentFor(List<String> css, HtmlTheme theme) {
+    final inputs = (widget.source, css, theme.background, theme.text, theme.muted, theme.accent);
+    if (inputs != _inputs) {
+      _inputs = inputs;
+      _document = htmlDocument(widget.source, theme: theme, css: css);
+      _version++;
+    }
+    return _document;
+  }
+
   @override
   Widget build(BuildContext context) {
     final linux = ref.watch(linuxHtmlProvider).value ?? false;
     if (!htmlEngine && !linux) return CodeBlockView(code: widget.source, language: 'html', onTap: widget.onTap);
     final css = ref.watch(cssSnippetsProvider).value ?? const <String>[];
     final theme = HtmlTheme(background: _hex(Tokens.container), text: _hex(Tokens.onSurface), muted: _hex(Tokens.muted), accent: _hex(Tokens.accent), font: 'Onest');
-    final document = htmlDocument(widget.source, theme: theme, css: css);
+    final document = _documentFor(css, theme);
     if (linux) return _linux(document);
     final height = _height ?? 160;
     if (htmlFrameInBrowser) {
@@ -96,7 +112,7 @@ class _HtmlBlockViewState extends ConsumerState<HtmlBlockView> {
     // ширина поменялась (поворот, окно) — текст переносится иначе: замерить заново
     return LayoutBuilder(
       builder: (context, box) {
-        final key = '${box.maxWidth.round()}|$document';
+        final key = '${box.maxWidth.round()}|$_version';
         if (_loaded != key) {
           _loaded = key;
           _webView().loadHtmlString(document).ignore();
@@ -110,7 +126,7 @@ class _HtmlBlockViewState extends ConsumerState<HtmlBlockView> {
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, box) {
-        final key = '${box.maxWidth.round()}|$ratio|$document';
+        final key = '${box.maxWidth.round()}|$ratio|$_version';
         if (_shotKey != key) {
           _shotKey = key;
           _shot = const LinuxHtml().snapshot(document, width: box.maxWidth, ratio: ratio);

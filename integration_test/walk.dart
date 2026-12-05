@@ -3,11 +3,13 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
 import 'package:stowa/core/fs/paths.dart' as p;
 import 'package:stowa/data/providers.dart' show filesRootProvider;
+import 'package:stowa/services/pdf_document.dart' show notePdfDocument;
 import 'package:stowa/features/item/html_block_view.dart' show cssSnippetsProvider;
 import 'package:stowa/features/composer/attach_tray.dart';
 import 'package:stowa/features/composer/line_dock.dart';
@@ -170,6 +172,32 @@ Future<List<WalkStep>> walkScreens(
     await stow(_titlePage);
     await openNote('ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ');
   });
+  // заметка в PDF настоящей печатью iPhone: PDF, его HTML и время лягут в артефакт прогона —
+  // их сверяют с печатью того же HTML в Chromium (лист, кегль, число страниц)
+  if (device) {
+    await step('pdf-печать', () async {
+      final container = ProviderScope.containerOf(tester.element(line.first));
+      final folder = Directory(p.join(Directory.systemTemp.path, 'walk'))..createSync(recursive: true);
+      final html = await notePdfDocument(
+        title: 'Отчёт',
+        body: '$_titlePage\n\n## Ход работы\n\nАбзац текста **жирным** и `кодом`, чтобы сверить кегль с Chromium.\n\n| Поле | Значение |\n|---|--:|\n| id | 12345 |\n\n```json\n{"id": 12345}\n```',
+        attachmentPaths: const [],
+        filesRoot: container.read(filesRootProvider),
+        fonts: {'Onest': (await rootBundle.load('assets/fonts/Onest.ttf')).buffer.asUint8List()},
+      );
+      File(p.join(folder.path, 'lab.html')).writeAsStringSync(html);
+      final started = DateTime.now();
+      final ok = await const MethodChannel('stowa/pdf').invokeMethod<bool>('print', {
+        'html': html,
+        'path': p.join(folder.path, 'lab.pdf'),
+        'name': 'Отчёт',
+        'width_mm': 210.0,
+        'height_mm': 297.0,
+        'margin': 10.0,
+      });
+      File(p.join(folder.path, 'pdf.txt')).writeAsStringSync('ok=$ok ms=${DateTime.now().difference(started).inMilliseconds}\n');
+    });
+  }
   // касание строки поднимает настоящую клавиатуру: видно, как строка встаёт над ней
   if (device) await step('клавиатура', () => tester.tap(line));
   // дальше шаги, на которых система может спросить разрешение: её окно тест закрыть не может
