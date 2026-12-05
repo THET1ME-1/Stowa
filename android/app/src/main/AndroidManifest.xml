@@ -40,9 +40,14 @@
          карточке на главной или плашке после постановки напоминания (ExactAlarms). Без него —
          неточный будильник, система сдвигает на несколько минут -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- allowBackup="false": база заметок, настройки и вход Stowa Sync не уезжают в резервную
+         копию Google Drive и не достаются через adb backup (ревью безопасности 04.12.2026).
+         Заметки живут файлами в хранилище человека, база из них собирается заново -->
     <application
         android:label="Stowa"
         android:name=".StowaApplication"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,3 +1,4 @@
+import '../core/fs/paths.dart' as p;
 import '../features/composer/picked_files.dart';
 
 /// Что прислали через «Поделиться».
@@ -10,6 +11,23 @@ class SharedPiece {
   final String value;
   final SharedKind kind;
   final String? mime;
+}
+
+/// Присланное без закрытых файлов самой Stowa. Чужое приложение может «поделиться» адресом
+/// `file://` её базы, настроек или ключей — Stowa перенесла бы файл к себе и в хранилище,
+/// а хранилище лежит в общей памяти и уезжает в синхронизацию (ревью безопасности
+/// 04.12.2026). Внутри [privateRoot] годятся только свои временные папки [allowed]: туда
+/// кладут присланное система и окно «Поделиться». Путь сравнивается после разбора «..».
+List<SharedPiece> withoutPrivateFiles(List<SharedPiece> pieces, {required String privateRoot, required List<String> allowed}) {
+  String clean(String path) => p.normalize(path.startsWith('file://') ? Uri.parse(path).toFilePath() : path);
+  bool within(String path, String folder) => path == folder || p.isWithin(folder, path);
+  final root = clean(privateRoot);
+  final open = [for (final folder in allowed) clean(folder)];
+  return [
+    for (final piece in pieces)
+      if (piece.kind == SharedKind.text || piece.kind == SharedKind.url) piece
+      else if (!within(clean(piece.value), root) || open.any((folder) => within(clean(piece.value), folder))) piece,
+  ];
 }
 
 /// Присланное в один заход становится одной вещью: текст и ссылки — её текстом,

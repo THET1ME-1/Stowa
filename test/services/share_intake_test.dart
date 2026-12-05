@@ -24,4 +24,38 @@ void main() {
   test('пустое и пробелы не сохраняются', () {
     expect(sharedToCapture(const [SharedPiece(value: '   ', kind: SharedKind.text)]).isEmpty, isTrue);
   });
+
+  // ревью безопасности 04.12.2026: чужое приложение «делилось» адресом file:// закрытого
+  // файла Stowa — базы, настроек, ключей; Stowa переносила его к себе и в хранилище
+  group('закрытые файлы самой Stowa не принимаются', () {
+    const root = '/data/user/0/app.stowa';
+    const allowed = ['/data/user/0/app.stowa/files/tmp', '/data/user/0/app.stowa/cache'];
+    SharedPiece file(String path) => SharedPiece(value: path, kind: SharedKind.file);
+
+    test('база и настройки — нет, свои временные папки и чужие файлы — да', () {
+      final kept = withoutPrivateFiles([
+        file('$root/app_flutter/stowa.sqlite'),
+        file('$root/shared_prefs/FlutterSharedPreferences.xml'),
+        file('$root/cache/share/фото.jpg'),
+        file('$root/files/tmp/drop/abc/0/план.pdf'),
+        file('/storage/emulated/0/Download/чек.pdf'),
+        const SharedPiece(value: 'просто текст', kind: SharedKind.text),
+      ], privateRoot: root, allowed: allowed);
+      expect([for (final piece in kept) piece.value], [
+        '$root/cache/share/фото.jpg',
+        '$root/files/tmp/drop/abc/0/план.pdf',
+        '/storage/emulated/0/Download/чек.pdf',
+        'просто текст',
+      ]);
+    });
+
+    test('обход через «..», двойную косую и адрес file:// не помогает', () {
+      final kept = withoutPrivateFiles([
+        file('$root/cache/../app_flutter/stowa.sqlite'),
+        file('/data/user/0//app.stowa/app_flutter/stowa.sqlite'),
+        file('file://$root/app_flutter/stowa.sqlite'),
+      ], privateRoot: root, allowed: allowed);
+      expect(kept, isEmpty);
+    });
+  });
 }

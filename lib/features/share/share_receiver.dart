@@ -120,10 +120,24 @@ final sharedInboxProvider = Provider<Stream<List<SharedPiece>>>(
   (ref) => isIOS ? incomingShared().asBroadcastStream() : const Stream.empty(),
 );
 
+/// Присланное без закрытых файлов самой Stowa (`withoutPrivateFiles`). Закрытая папка —
+/// на Android папка приложения целиком (база, настройки, ключи), на iPhone — `Library`;
+/// свои временные папки (бросок, голосовые, кэш «Поделиться») годятся.
+List<SharedPiece> sharedSafely(WidgetRef ref, List<SharedPiece> pieces) {
+  if (isWeb) return pieces;
+  final support = ref.read(appSupportProvider);
+  final scratch = ref.read(scratchRootProvider);
+  return withoutPrivateFiles(
+    pieces,
+    privateRoot: support.parent.path,
+    allowed: [for (final folder in ownTemporaryFolders(scratch, ref.read(cacheRootProvider))) folder.path],
+  );
+}
+
 /// Сохранить присланное одной вещью. Вернёт её id или null, если сохранять нечего.
 /// [l] даёт подпись «Фото от 3 ноября» вместо имени файла с камеры.
 Future<String?> saveShared(WidgetRef ref, List<SharedPiece> pieces, {L? l}) async {
-  final shared = sharedToCapture(pieces);
+  final shared = sharedToCapture(sharedSafely(ref, pieces));
   if (shared.isEmpty) return null;
   final files = <PickedFile>[];
   for (final file in shared.files) {

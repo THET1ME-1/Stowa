@@ -57,7 +57,8 @@ String _freePath(Directory folder, String name) {
 Future<void> receiveShared(BuildContext context, WidgetRef ref, List<SharedPiece> pieces) async {
   if (pieces.isEmpty) return;
   final l = L.of(context);
-  final adopted = await adoptShared(pieces, Directory(p.join(ref.read(scratchRootProvider).path, 'tmp')));
+  // сперва без закрытых файлов Stowa: перенос ниже их не копирует, а переносит
+  final adopted = await adoptShared(sharedSafely(ref, pieces), Directory(p.join(ref.read(scratchRootProvider).path, 'tmp')));
   final id = await saveShared(ref, adopted, l: l);
   if (!context.mounted) return;
   // под замком заметка уже сохранена, а лист и плашка ждут кода
