@@ -4,6 +4,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_links.dart' show WikiPiece, wikiPieces;
+import 'note_body.dart' show headingSize;
 
 final _lineMark = RegExp(r'^(#{1,6} |\s*[-*] \[[ xX]\] |\s*[-*•] |\s*\d{1,3}[.)] |> ?)');
 
@@ -32,8 +33,10 @@ TextEditingValue continueLists(TextEditingValue old, TextEditingValue next) {
   return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: caret + prefix.length));
 }
 
-/// Поле правки с живой разметкой: значки приглушены, жирное жирным, заголовок
-/// крупнее, сделанное зачёркнуто. Текст в поле тот же до буквы, меняется только вид.
+/// Поле правки с живой разметкой, как в Obsidian: жирное жирным, заголовок крупно, сделанное
+/// зачёркнуто, а значки (`**`, `_`, `~~`, `` ` ``, `# `) видны приглушённо, только пока курсор в
+/// этом куске (для решёток — в этой строке); иначе спрятаны. Значки списков, галочек, номеров и
+/// цитаты видны всегда: по ним видно, что это список. Текст в поле тот же до буквы.
 class MarkdownController extends TextEditingController {
   MarkdownController({super.text});
 
@@ -78,14 +81,17 @@ class MarkdownController extends TextEditingController {
     final lead = _lineMark.firstMatch(line)?.group(0) ?? '';
     final rest = line.substring(lead.length);
     var restStyle = const TextStyle();
+    var leadStyle = TextStyle(color: Tokens.muted);
     if (lead.startsWith('#')) {
-      restStyle = const TextStyle(fontWeight: FontWeight.w700, fontSize: 19);
+      restStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: headingSize(lead.trim().length));
+      // решётки — только пока курсор в этой строке
+      if (lineStart < 0) leadStyle = _hidden;
     } else if (lead.contains('[x]') || lead.contains('[X]')) {
       restStyle = TextStyle(color: Tokens.muted, decoration: TextDecoration.lineThrough, decorationColor: Tokens.muted);
     } else if (lead.startsWith('>')) {
       restStyle = TextStyle(color: Tokens.onSurfaceVariant);
     }
-    if (lead.isNotEmpty) out.add(TextSpan(text: lead, style: TextStyle(color: Tokens.muted)));
+    if (lead.isNotEmpty) out.add(TextSpan(text: lead, style: leadStyle));
     _inline(rest, lineStart < 0 ? -1 : lineStart + lead.length, restStyle, out);
     return out;
   }
@@ -122,10 +128,12 @@ class MarkdownController extends TextEditingController {
         _ => (1, TextStyle(fontFamily: 'monospace', backgroundColor: Tokens.containerLowest)),
       };
       final whole = match.group(0)!;
+      // знаки видны, пока курсор в куске или у его края: видно, куда ляжет буква
+      final edge = caret >= match.start && caret <= match.end ? mark : base.merge(_hidden);
       out
-        ..add(TextSpan(text: whole.substring(0, width), style: mark))
+        ..add(TextSpan(text: whole.substring(0, width), style: edge))
         ..add(TextSpan(text: whole.substring(width, whole.length - width), style: base.merge(inner)))
-        ..add(TextSpan(text: whole.substring(whole.length - width), style: mark));
+        ..add(TextSpan(text: whole.substring(whole.length - width), style: edge));
       last = match.end;
     }
     if (last < line.length) out.add(TextSpan(text: line.substring(last), style: base));

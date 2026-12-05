@@ -102,7 +102,7 @@ void main() {
           if (shell != null) {
             shell.open(const WsTab.item('tickets'));
           } else {
-            appNavigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ItemScreen(id: 'tickets')));
+            appNavigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => ItemScreen(id: screen == 'edit' ? 'greece' : 'tickets')));
           }
           await tester.pumpAndSettle();
         }

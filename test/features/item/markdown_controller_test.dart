@@ -57,15 +57,63 @@ void main() {
     expect((await spans(tester)).map((span) => span.text).join(), source);
   });
 
-  testWidgets('значки разметки приглушены, жирное жирным, сделанное зачёркнуто', (tester) async {
+  // Саня 05.12.2026: «зачем он показывает то, что не должно быть показано… ставлю H1 — зачем
+  // это ставится?» — значки видны, только пока курсор в этом месте, как в Obsidian
+  testWidgets('курсора нет: значки спрятаны, жирное жирным, заголовок крупно; значки списков видны', (tester) async {
     final all = await spans(tester);
     TextSpan piece(String text) => all.firstWhere((span) => span.text == text);
-    expect(piece('**').style!.color, Tokens.muted);
+    expect(piece('**').style!.fontSize, lessThan(1));
+    expect(piece('_').style!.fontSize, lessThan(1));
+    expect(piece('## ').style!.fontSize, lessThan(1));
     expect(piece('важно').style!.fontWeight, FontWeight.w700);
     expect(piece('тихо').style!.fontStyle, FontStyle.italic);
-    expect(piece('- [x] ').style!.color, Tokens.muted);
-    expect(piece('сделано').style!.decoration, TextDecoration.lineThrough);
     expect(piece('План').style!.fontWeight, FontWeight.w700);
+    expect(piece('План').style!.fontSize, 20, reason: 'заголовок второго уровня — размер чтения');
+    expect(piece('- [x] ').style!.color, Tokens.muted);
+    expect(piece('- [x] ').style!.fontSize, isNull, reason: 'галочка видна всегда');
+    expect(piece('- ').style!.fontSize, isNull);
+    expect(piece('сделано').style!.decoration, TextDecoration.lineThrough);
+  });
+
+  group('значки у курсора', () {
+    Future<List<TextSpan>> at(WidgetTester tester, int caret) async {
+      late List<TextSpan> result;
+      final controller = MarkdownController(text: source)..selection = TextSelection.collapsed(offset: caret);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              result = flat(controller.buildTextSpan(context: context, style: const TextStyle(fontSize: 16), withComposing: false));
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return result;
+    }
+
+    testWidgets('курсор внутри жирного — его звёздочки видны приглушённо, курсив в той же строке спрятан', (tester) async {
+      final all = await at(tester, source.indexOf('важно') + 2);
+      expect(all.map((span) => span.text).join(), source);
+      final stars = all.where((span) => span.text == '**').toList();
+      expect(stars, hasLength(2));
+      for (final star in stars) {
+        expect(star.style!.fontSize, isNull);
+        expect(star.style!.color, Tokens.muted);
+      }
+      expect(all.firstWhere((span) => span.text == '_').style!.fontSize, lessThan(1));
+    });
+
+    testWidgets('курсор сразу за закрывающими звёздочками — они видны: видно, куда ляжет буква', (tester) async {
+      final all = await at(tester, source.indexOf('**', source.indexOf('важно')) + 2);
+      expect(all.where((span) => span.text == '**').every((span) => span.style!.fontSize == null), isTrue);
+    });
+
+    testWidgets('курсор в строке заголовка — решётки видны', (tester) async {
+      final all = await at(tester, 4);
+      expect(all.firstWhere((span) => span.text == '## ').style!.fontSize, isNull);
+      expect(all.firstWhere((span) => span.text == '## ').style!.color, Tokens.muted);
+    });
   });
 
   group('ссылка [[…]] как в Obsidian', () {
