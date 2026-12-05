@@ -1301,5 +1301,8 @@
   "noteOpenEmpty": "Puste do edycji",
   "noteOpenEdit": "Zawsze do edycji",
   "noteOpenRead": "Zawsze do czytania",
-  "noteOpenHint": "Pusta notatka od razu czeka na tekst, pełną wygodnie czytać."
+  "noteOpenHint": "Pusta notatka od razu czeka na tekst, pełną wygodnie czytać.",
+  "mdParagraph": "Zwykły tekst",
+  "mdHeadingLevel": "Nagłówek {level}",
+  "mdNumbered": "Lista numerowana"
 }

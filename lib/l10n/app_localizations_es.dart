@@ -5672,4 +5672,15 @@ class LEs extends L {
   @override
   String get noteOpenHint =>
       'Una nota vacía espera texto; una llena se lee cómodamente.';
+
+  @override
+  String get mdParagraph => 'Texto normal';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Título $level';
+  }
+
+  @override
+  String get mdNumbered => 'Lista numerada';
 }

@@ -5704,4 +5704,15 @@ class LRo extends L {
   @override
   String get noteOpenHint =>
       'O notiță goală așteaptă text, una plină se citește ușor.';
+
+  @override
+  String get mdParagraph => 'Text obișnuit';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Titlu $level';
+  }
+
+  @override
+  String get mdNumbered => 'Listă numerotată';
 }

@@ -1029,6 +1029,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     _line.value = applyMarkdown(_line.value, action);
   }
 
+  void _lineFormat(LineFormat format) {
+    _line.value = applyLineFormat(_line.value, format);
+    _focus.requestFocus();
+  }
+
   void _insertGlyph(String glyph) {
     if (glyph == '/') {
       // команда живёт только в начале строки
@@ -1396,7 +1401,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                 child: AnimatedOpacity(
                   opacity: _full && !_morph.isAnimating ? 1 : 0,
                   duration: const Duration(milliseconds: 250),
-                  child: _full && !_morph.isAnimating ? MarkdownBar(onAction: _markdown, undo: _undo, field: _line) : const SizedBox(width: double.infinity),
+                  child: _full && !_morph.isAnimating ? MarkdownBar(onAction: _markdown, onLineFormat: _lineFormat, undo: _undo, field: _line) : const SizedBox(width: double.infinity),
                 ),
               ),
               // рост под чипы ведёт рамка всей строки; край не маской (она перерисовывает слой

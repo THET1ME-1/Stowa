@@ -1301,5 +1301,8 @@
   "noteOpenEmpty": "Leere zum Bearbeiten",
   "noteOpenEdit": "Immer zum Bearbeiten",
   "noteOpenRead": "Immer zum Lesen",
-  "noteOpenHint": "Eine leere Notiz wartet auf Text, eine volle liest sich bequem."
+  "noteOpenHint": "Eine leere Notiz wartet auf Text, eine volle liest sich bequem.",
+  "mdParagraph": "Normaler Text",
+  "mdHeadingLevel": "Überschrift {level}",
+  "mdNumbered": "Nummerierte Liste"
 }

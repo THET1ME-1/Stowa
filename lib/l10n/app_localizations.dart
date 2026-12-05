@@ -9598,6 +9598,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'An empty note is ready for typing, a full one is easy to read.'**
   String get noteOpenHint;
+
+  /// mdParagraph
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get mdParagraph;
+
+  /// Пункт выбора уровня заголовка 1–6
+  ///
+  /// In en, this message translates to:
+  /// **'Heading {level}'**
+  String mdHeadingLevel(int level);
+
+  /// mdNumbered
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get mdNumbered;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

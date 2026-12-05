@@ -5692,4 +5692,15 @@ class LDe extends L {
   @override
   String get noteOpenHint =>
       'Eine leere Notiz wartet auf Text, eine volle liest sich bequem.';
+
+  @override
+  String get mdParagraph => 'Normaler Text';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Überschrift $level';
+  }
+
+  @override
+  String get mdNumbered => 'Nummerierte Liste';
 }

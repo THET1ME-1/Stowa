@@ -302,4 +302,10 @@ void main() {
     expect(restLines, filled(body) - filled(head));
     expect(textHead('коротко'), (head: 'коротко', restLines: 0));
   });
+
+  test('заголовки всех шести уровней, семь решёток — обычный текст', () {
+    final blocks = parseNoteBlocks('# 1\n## 2\n### 3\n#### 4\n##### 5\n###### 6\n####### 7');
+    expect([for (final block in blocks.take(6)) (block as HeadingBlock).level], [1, 2, 3, 4, 5, 6]);
+    expect(blocks.last, isA<ParagraphBlock>());
+  });
 }

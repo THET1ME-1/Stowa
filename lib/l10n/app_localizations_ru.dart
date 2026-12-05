@@ -5740,4 +5740,15 @@ class LRu extends L {
   @override
   String get noteOpenHint =>
       'Пустая заметка сразу ждёт текста, заполненную удобно читать.';
+
+  @override
+  String get mdParagraph => 'Обычный текст';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Заголовок $level';
+  }
+
+  @override
+  String get mdNumbered => 'Нумерованный список';
 }

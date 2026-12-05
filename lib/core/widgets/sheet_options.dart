@@ -134,10 +134,14 @@ class SheetOption extends StatelessWidget {
     this.selected = false,
     this.danger = false,
     this.radius = const BorderRadius.all(_inner),
+    this.titleSize = 16,
     required this.onTap,
   });
 
   final String title;
+
+  /// Размер подписи: выбор уровня заголовка показывает каждый своим размером.
+  final double titleSize;
   final String? icon;
   final String? mark;
 
@@ -156,6 +160,7 @@ class SheetOption extends StatelessWidget {
   SheetOption withRadius(BorderRadius radius) => SheetOption(
     key: key,
     title: title,
+    titleSize: titleSize,
     icon: icon,
     mark: mark,
     leading: leading,
@@ -199,7 +204,7 @@ class SheetOption extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
+                    Text(title, style: TextStyle(fontSize: titleSize, fontWeight: FontWeight.w600, color: ink)),
                     if (subtitle case final subtitle?)
                       Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodySmall!.copyWith(color: Tokens.muted)),
                     if (badges.isNotEmpty) ...[

@@ -481,6 +481,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Заголовок'));
     await tester.pumpAndSettle();
+    // уровень спрашивается
+    await tester.tap(find.text('Заголовок 1'));
+    await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '# Поездка в Грецию');
     expect(find.text('Папку подберу'), findsOneWidget);
   });

@@ -1301,5 +1301,8 @@
   "noteOpenEmpty": "Las vacías para editar",
   "noteOpenEdit": "Siempre para editar",
   "noteOpenRead": "Siempre para leer",
-  "noteOpenHint": "Una nota vacía espera texto; una llena se lee cómodamente."
+  "noteOpenHint": "Una nota vacía espera texto; una llena se lee cómodamente.",
+  "mdParagraph": "Texto normal",
+  "mdHeadingLevel": "Título {level}",
+  "mdNumbered": "Lista numerada"
 }

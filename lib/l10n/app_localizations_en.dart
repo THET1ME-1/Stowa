@@ -5650,4 +5650,15 @@ class LEn extends L {
   @override
   String get noteOpenHint =>
       'An empty note is ready for typing, a full one is easy to read.';
+
+  @override
+  String get mdParagraph => 'Normal text';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Heading $level';
+  }
+
+  @override
+  String get mdNumbered => 'Numbered list';
 }

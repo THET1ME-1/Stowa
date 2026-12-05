@@ -1,11 +1,83 @@
 import 'package:flutter/widgets.dart';
 
+import '../../domain/note_blocks.dart' show embedLine;
 import 'math_edit.dart' show mathTabOut;
 
 /// [math] — обернуть в `$…$`, [mathNext] — к следующему полю формулы.
 enum MarkdownAction { heading, bold, italic, strike, bullets, checklist, quote, code, link, math, mathNext }
 
-const _prefixes = {MarkdownAction.heading: '# ', MarkdownAction.bullets: '- ', MarkdownAction.checklist: '- [ ] ', MarkdownAction.quote: '> '};
+const _lineActions = {MarkdownAction.heading: LineFormat.h1, MarkdownAction.bullets: LineFormat.bullets, MarkdownAction.checklist: LineFormat.checklist, MarkdownAction.quote: LineFormat.quote};
+
+/// Значок строки: обычный текст, заголовки 1–6, списки, цитата.
+enum LineFormat { paragraph, h1, h2, h3, h4, h5, h6, bullets, numbered, checklist, quote }
+
+// значок в начале строки после отступа: заголовок, галочка, пункт, номер, цитата
+final _lineLead = RegExp(r'^(\s*)(#{1,6} |[-*+] \[[ xX]\] |[-*+•] |\d{1,3}[.)] |> ?)');
+
+LineFormat _formatOf(String line) {
+  final lead = _lineLead.firstMatch(line)?.group(2);
+  if (lead == null) return LineFormat.paragraph;
+  if (lead.startsWith('#')) return LineFormat.values[LineFormat.h1.index + lead.trim().length - 1];
+  if (lead.contains('[')) return LineFormat.checklist;
+  if (lead.startsWith('>')) return LineFormat.quote;
+  if (RegExp(r'^\d').hasMatch(lead)) return LineFormat.numbered;
+  return LineFormat.bullets;
+}
+
+/// Значок строки, в которой стоит [offset].
+LineFormat lineFormatAt(String text, int offset) {
+  final start = offset <= 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+  final end = text.indexOf('\n', start);
+  return _formatOf(text.substring(start, end < 0 ? text.length : end));
+}
+
+String _leadOf(LineFormat format, int number) => switch (format) {
+  LineFormat.paragraph => '',
+  LineFormat.bullets => '- ',
+  LineFormat.numbered => '$number. ',
+  LineFormat.checklist => '- [ ] ',
+  LineFormat.quote => '> ',
+  _ => '${'#' * (format.index - LineFormat.h1.index + 1)} ',
+};
+
+/// Значок строки на каждую строку, которую задевает выделение (без выделения — строку с
+/// курсором): прежний значок заменяется, у всех уже такой — снимается. Пустые строки и
+/// картинки `![[…]]` пропускаются, номера идут 1., 2., 3. по порядку.
+TextEditingValue applyLineFormat(TextEditingValue value, LineFormat format) {
+  final text = value.text;
+  final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: text.length);
+  final from = selection.start == 0 ? 0 : text.lastIndexOf('\n', selection.start - 1) + 1;
+  // выделение, кончившееся в начале строки, её не задевает
+  final last = selection.end > selection.start && text[selection.end - 1] == '\n' ? selection.end - 1 : selection.end;
+  final cut = text.indexOf('\n', last);
+  final to = cut < 0 ? text.length : cut;
+  final lines = text.substring(from, to).split('\n');
+  bool counts(String line) => line.trim().isNotEmpty && !embedLine.hasMatch(line);
+  final eligible = lines.where(counts).toList();
+  final drop = format != LineFormat.paragraph && eligible.isNotEmpty && eligible.every((line) => _formatOf(line) == format);
+  var number = 0;
+  final changed = [
+    for (final line in lines)
+      if (!counts(line))
+        line
+      else
+        () {
+          final lead = _lineLead.firstMatch(line);
+          final indent = lead?.group(1) ?? RegExp(r'^\s*').firstMatch(line)!.group(0)!;
+          final rest = line.substring(lead?.group(0)?.length ?? indent.length);
+          return '$indent${drop ? '' : _leadOf(format, ++number)}$rest';
+        }(),
+  ];
+  final block = changed.join('\n');
+  final next = text.replaceRange(from, to, block);
+  if (selection.isCollapsed) {
+    // курсор остаётся у того же слова: сдвигается на разницу значка, не левее начала текста строки
+    final shift = block.length - (to - from);
+    final caret = (selection.baseOffset + shift).clamp(from, from + block.length);
+    return TextEditingValue(text: next, selection: TextSelection.collapsed(offset: caret));
+  }
+  return TextEditingValue(text: next, selection: TextSelection(baseOffset: from, extentOffset: from + block.length));
+}
 
 const _wraps = {MarkdownAction.bold: '**', MarkdownAction.italic: '_', MarkdownAction.strike: '~~', MarkdownAction.code: '`', MarkdownAction.math: r'$'};
 
@@ -22,14 +94,7 @@ TextEditingValue applyMarkdown(TextEditingValue value, MarkdownAction action) {
       selection: TextSelection.collapsed(offset: selection.start + 2 + selected.length),
     );
   }
-  final prefix = _prefixes[action];
-  if (prefix != null) {
-    final lineStart = selection.start == 0 ? 0 : text.lastIndexOf('\n', selection.start - 1) + 1;
-    return TextEditingValue(
-      text: text.replaceRange(lineStart, lineStart, prefix),
-      selection: TextSelection.collapsed(offset: selection.extentOffset + prefix.length),
-    );
-  }
+  if (_lineActions[action] case final format?) return applyLineFormat(value, format);
   final wrap = _wraps[action]!;
   final start = selection.start;
   final end = selection.end;

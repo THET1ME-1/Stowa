@@ -42,4 +42,48 @@ void main() {
     expect(photoFileName(at, 'jpg', const {}), 'IMG-20261108-101500.jpg');
     expect(photoFileName(at, 'png', const {'img-20261108-101500.png'}), 'IMG-20261108-101500-2.png');
   });
+
+  // Саня 05.12.2026: «нельзя выделить абзацы и сделать из них список, заголовки — только 1 строчка»
+  group('значок строки на все выделенные строки', () {
+    const three = 'хлеб\nмолоко\nяйца';
+
+    test('список на три строки, повтор снимает', () {
+      final listed = applyLineFormat(_at(three, 1, 13), LineFormat.bullets);
+      expect(listed.text, '- хлеб\n- молоко\n- яйца');
+      expect((listed.selection.start, listed.selection.end), (0, listed.text.length));
+      expect(applyLineFormat(listed, LineFormat.bullets).text, three);
+    });
+
+    test('нумерованный — 1., 2., 3. по порядку', () {
+      expect(applyLineFormat(_at(three, 0, three.length), LineFormat.numbered).text, '1. хлеб\n2. молоко\n3. яйца');
+    });
+
+    test('чек-лист заменяет значок списка, а не добавляется к нему', () {
+      expect(applyLineFormat(_at('- хлеб\n- молоко', 0, 10), LineFormat.checklist).text, '- [ ] хлеб\n- [ ] молоко');
+    });
+
+    test('уровень заголовка меняется, «обычный текст» снимает любой значок', () {
+      expect(applyLineFormat(_at('## Поездка', 4), LineFormat.h3).text, '### Поездка');
+      expect(applyLineFormat(_at('### Поездка', 4), LineFormat.paragraph).text, 'Поездка');
+      expect(applyLineFormat(_at('- [ ] паспорт\n> цитата', 0, 20), LineFormat.paragraph).text, 'паспорт\nцитата');
+    });
+
+    test('у части строк уже есть — ставится всем, а не снимается', () {
+      expect(applyLineFormat(_at('> а\nб', 0, 5), LineFormat.quote).text, '> а\n> б');
+    });
+
+    test('пустые строки и картинки пропускаются', () {
+      expect(applyLineFormat(_at('хлеб\n\n![[x.png]]\nяйца', 0, 21), LineFormat.bullets).text, '- хлеб\n\n![[x.png]]\n- яйца');
+    });
+
+    test('без выделения — одна строка с курсором', () {
+      expect(applyLineFormat(_at(three, 7), LineFormat.h1).text, 'хлеб\n# молоко\nяйца');
+    });
+
+    test('какой значок у строки с курсором', () {
+      expect(lineFormatAt('a\n#### b', 4), LineFormat.h4);
+      expect(lineFormatAt('a\n- [x] b', 4), LineFormat.checklist);
+      expect(lineFormatAt('a\nb', 2), LineFormat.paragraph);
+    });
+  });
 }

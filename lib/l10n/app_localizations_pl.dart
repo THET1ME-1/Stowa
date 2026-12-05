@@ -5740,4 +5740,15 @@ class LPl extends L {
   @override
   String get noteOpenHint =>
       'Pusta notatka od razu czeka na tekst, pełną wygodnie czytać.';
+
+  @override
+  String get mdParagraph => 'Zwykły tekst';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Nagłówek $level';
+  }
+
+  @override
+  String get mdNumbered => 'Lista numerowana';
 }

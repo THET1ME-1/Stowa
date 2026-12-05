@@ -435,6 +435,11 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     _bodyFocus.requestFocus();
   }
 
+  void _lineFormat(LineFormat format) {
+    _body.value = applyLineFormat(_body.value, format);
+    _bodyFocus.requestFocus();
+  }
+
   /// Заметки для подсказки `[[…`: читаются один раз, когда курсор впервые встал в скобки.
   List<LinkTarget>? _linkTargets;
 
@@ -1085,7 +1090,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                       decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(_markdownStrip / 2)),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       alignment: Alignment.center,
-                      child: MarkdownBar(onAction: _markdown, field: _bodyWindow),
+                      child: MarkdownBar(onAction: _markdown, onLineFormat: _lineFormat, field: _bodyWindow),
                     )
                   : const SizedBox(key: ValueKey('strip-no-dock'), width: double.infinity))
             : _editing
@@ -1099,7 +1104,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                     decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(_markdownStrip / 2)),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     alignment: Alignment.center,
-                    child: MarkdownBar(onAction: _markdown, field: _bodyWindow),
+                    child: MarkdownBar(onAction: _markdown, onLineFormat: _lineFormat, field: _bodyWindow),
                   ),
                   const SizedBox(height: 8),
                   ValueListenableBuilder(
@@ -1229,7 +1234,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                     decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
-                        Expanded(child: MarkdownBar(onAction: _markdown, undo: _undo, field: _bodyWindow)),
+                        Expanded(child: MarkdownBar(onAction: _markdown, onLineFormat: _lineFormat, undo: _undo, field: _bodyWindow)),
                         SizedBox(height: 22, child: VerticalDivider(width: 9, thickness: 1, color: Tokens.outline)),
                         _DeskIcon(action: _DeskAction(icon: 'add_photo_alternate', tooltip: l.itemAddPhoto, onTap: _addPhotos)),
                       ],

@@ -281,7 +281,7 @@ String? embedPath(String name, List<String> paths) {
 }
 
 final checkLine = RegExp(r'^\s*[-*] \[([ xX])\] (.*)$');
-final _heading = RegExp(r'^(#{1,3}) (.+)$');
+final _heading = RegExp(r'^(#{1,6}) (.+)$');
 final _bullet = RegExp(r'^\s*[-*•] (.+)$');
 final _numbered = RegExp(r'^\s*(\d{1,3})[.)] (.+)$');
 final _quote = RegExp(r'^> ?(.*)$');

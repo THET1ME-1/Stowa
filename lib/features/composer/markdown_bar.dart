@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/sheet_options.dart';
 import '../../l10n/app_localizations.dart';
+import '../item/note_body.dart' show headingSize;
 import 'markdown_edit.dart';
 import 'math_edit.dart' show mathAround;
 
 /// Полоса разметки: заголовок, жирный, курсив, зачёркнутый, список, чек-лист, цитата, код.
 /// Одна и та же в строке на весь экран и в правке заметки. С [undo] — ещё «Отменить» и «Вернуть».
 class MarkdownBar extends StatelessWidget {
-  const MarkdownBar({super.key, required this.onAction, this.undo, this.field});
+  const MarkdownBar({super.key, required this.onAction, this.onLineFormat, this.undo, this.field});
 
   final ValueChanged<MarkdownAction> onAction;
+
+  /// Значок строки на все выделенные строки: кнопка заголовка спрашивает уровень, рядом —
+  /// нумерованный список. Без него заголовок — сразу первого уровня.
+  final ValueChanged<LineFormat>? onLineFormat;
   final UndoHistoryController? undo;
 
   /// Поле, которое правит полоса: курсор в формуле — первой кнопкой «к следующему полю».
@@ -51,12 +57,19 @@ class MarkdownBar extends StatelessWidget {
       children: [
         // в формуле нужнее всего «дальше»: из числителя в знаменатель, из скобки — за неё
         if (inMath) ...[button('keyboard_tab', l.mdMathNext, () => onAction(MarkdownAction.mathNext)), divider],
-        button('format_h1', l.mdHeading, () => onAction(MarkdownAction.heading)),
+        button('format_h1', l.mdHeading, () async {
+          final format = onLineFormat;
+          if (format == null) return onAction(MarkdownAction.heading);
+          final value = field?.value;
+          final picked = await pickHeading(context, value == null || !value.selection.isValid ? null : lineFormatAt(value.text, value.selection.start));
+          if (picked != null) format(picked);
+        }),
         button('format_bold', l.mdBold, () => onAction(MarkdownAction.bold)),
         button('format_italic', l.mdItalic, () => onAction(MarkdownAction.italic)),
         button('format_strikethrough', l.mdStrike, () => onAction(MarkdownAction.strike)),
         divider,
         button('format_list_bulleted', l.mdBullets, () => onAction(MarkdownAction.bullets)),
+        if (onLineFormat case final format?) button('format_list_numbered', l.mdNumbered, () => format(LineFormat.numbered)),
         button('check_box', l.mdChecklist, () => onAction(MarkdownAction.checklist)),
         button('format_quote', l.mdQuote, () => onAction(MarkdownAction.quote)),
         button('code', l.mdCode, () => onAction(MarkdownAction.code)),
@@ -80,4 +93,28 @@ class MarkdownBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Уровень заголовка: «Обычный текст» и «Заголовок 1»…«Заголовок 6», каждый своим размером;
+/// у строки с курсором её уровень отмечен.
+Future<LineFormat?> pickHeading(BuildContext context, LineFormat? current) {
+  final l = L.of(context);
+  return showOptionsSheetWith<LineFormat>(
+    context,
+    (sheet) => SheetOptionsBody(
+      title: l.mdHeading,
+      children: [
+        SheetOption(key: const ValueKey('heading-0'), title: l.mdParagraph, mark: 'Aa', selected: current == LineFormat.paragraph, onTap: () => Navigator.pop(sheet, LineFormat.paragraph)),
+        for (var level = 1; level <= 6; level++)
+          SheetOption(
+            key: ValueKey('heading-$level'),
+            title: l.mdHeadingLevel(level),
+            titleSize: headingSize(level),
+            mark: 'H$level',
+            selected: current == LineFormat.values[LineFormat.h1.index + level - 1],
+            onTap: () => Navigator.pop(sheet, LineFormat.values[LineFormat.h1.index + level - 1]),
+          ),
+      ],
+    ),
+  );
 }

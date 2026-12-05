@@ -14,6 +14,10 @@ const _markWidth = 32.0;
 // узкий пробел: поля подложки строчного кода
 const _thinSpace = '\u2009';
 
+/// Размер заголовка уровня 1–6: по убыванию, первый — чуть меньше заголовка самой заметки
+/// (25). Тот же размер у заголовка в правке и в выборе уровня.
+double headingSize(int level) => const [22.0, 20.0, 18.0, 17.0, 16.0, 15.0][(level - 1).clamp(0, 5)];
+
 /// Текст заметки на странице вещи: абзацы, заголовки, списки, галочки, цитаты.
 /// Касание по тексту открывает правку, по галочке — отмечает дело, по ссылке — открывает её.
 class NoteBody extends StatelessWidget {
@@ -75,7 +79,7 @@ class NoteBody extends StatelessWidget {
         style: (level == 1 ? text.titleLarge! : text.titleMedium!).copyWith(
           fontFamily: 'Unbounded',
           fontWeight: FontWeight.w700,
-          fontSize: switch (level) { 1 => 21, 2 => 18, _ => 16 },
+          fontSize: headingSize(level),
           height: 1.3,
           color: Tokens.onSurface,
         ),

@@ -1301,5 +1301,8 @@
   "noteOpenEmpty": "Cele goale pentru editare",
   "noteOpenEdit": "Mereu pentru editare",
   "noteOpenRead": "Mereu pentru citire",
-  "noteOpenHint": "O notiță goală așteaptă text, una plină se citește ușor."
+  "noteOpenHint": "O notiță goală așteaptă text, una plină se citește ușor.",
+  "mdParagraph": "Text obișnuit",
+  "mdHeadingLevel": "Titlu {level}",
+  "mdNumbered": "Listă numerotată"
 }

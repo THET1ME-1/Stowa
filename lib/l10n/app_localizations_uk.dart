@@ -5728,4 +5728,15 @@ class LUk extends L {
   @override
   String get noteOpenHint =>
       'Порожня нотатка одразу чекає тексту, заповнену зручно читати.';
+
+  @override
+  String get mdParagraph => 'Звичайний текст';
+
+  @override
+  String mdHeadingLevel(int level) {
+    return 'Заголовок $level';
+  }
+
+  @override
+  String get mdNumbered => 'Нумерований список';
 }

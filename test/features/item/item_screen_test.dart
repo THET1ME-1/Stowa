@@ -522,7 +522,9 @@ void main() {
     await tester.pump();
     expect(tester.widget<TextField>(body).controller!.text, 'купить хлеб');
     await tester.tap(find.byTooltip('Заголовок'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Заголовок 1'));
+    await tester.pumpAndSettle();
     expect(tester.widget<TextField>(body).controller!.text, '# купить хлеб');
   });
 

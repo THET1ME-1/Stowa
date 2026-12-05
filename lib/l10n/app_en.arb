@@ -6919,5 +6919,22 @@
   "noteOpenHint": "An empty note is ready for typing, a full one is easy to read.",
   "@noteOpenHint": {
     "description": "Подсказка под строкой, одно предложение"
+  },
+  "mdParagraph": "Normal text",
+  "@mdParagraph": {
+    "description": "mdParagraph"
+  },
+  "mdHeadingLevel": "Heading {level}",
+  "@mdHeadingLevel": {
+    "description": "Пункт выбора уровня заголовка 1–6",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "mdNumbered": "Numbered list",
+  "@mdNumbered": {
+    "description": "mdNumbered"
   }
 }

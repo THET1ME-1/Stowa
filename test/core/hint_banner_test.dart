@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/core/widgets/hint_banner.dart';
@@ -42,7 +43,8 @@ void main() {
   });
 
   testWidgets('заметка: первое открытие — подсказка над нижней панелью', (tester) async {
-    await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Купить молоко', createdAt: world.now, updatedAt: world.now));
+    // с текстом: пустая открывается сразу в правке, а подсказка — у панели чтения
+    await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Купить молоко', body: const Value('Купить молоко'), createdAt: world.now, updatedAt: world.now));
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(world.app());
     await tester.pumpAndSettle();
