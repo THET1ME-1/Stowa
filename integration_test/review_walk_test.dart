@@ -92,10 +92,14 @@ void main() {
     }
 
     // пока висит системное окно разрешения, приложение не «resumed», и касание ушло бы в окно:
-    // ждём, пока прогон его нажмёт
+    // ждём, пока прогон его нажмёт. Окна уведомлений в дереве экрана AXe временами нет вовсе
+    // (прогоны 47379643415, 47430857354: висело минутами) — тогда раз в 8 с просим прогон
+    // нажать по месту его кнопки «Allow» (просьба nudge)
     Future<void> whenFree({int seconds = 40}) async {
+      var covered = 0;
       for (var tick = 0; tick < seconds * 4 && tester.binding.lifecycleState != AppLifecycleState.resumed; tick++) {
         await tester.pump(const Duration(milliseconds: 250));
+        if (++covered % 32 == 0) await ask('nudge', seconds: 10);
       }
     }
 

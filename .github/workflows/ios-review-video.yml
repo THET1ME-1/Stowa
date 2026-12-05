@@ -172,6 +172,12 @@ jobs:
                     # маршрут держит приложение открытым до конца второй части: просьбу снимет прогон
                     continue
                     ;;
+                  nudge)
+                    # системное окно висит, а в дереве экрана его нет: нажать по месту кнопки «Allow»
+                    # окна уведомлений на iPhone 17 Pro Max (точка из удачных прогонов). В окне места
+                    # там «Allow While Using App», в окнах микрофона и фото — текст: вреда нет
+                    axe tap -x 294 -y 559 --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) по месту Allow" >> out/review/permissions.log
+                    ;;
                 esac
                 rm -f "$request"
               done
