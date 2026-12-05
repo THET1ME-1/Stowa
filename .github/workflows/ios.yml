@@ -250,6 +250,12 @@ jobs:
               plistlib.dump({"ShareKey": json.dumps(pieces, ensure_ascii=False).encode()}, file, fmt=plistlib.FMT_BINARY)
           PY
 
+          # AXe читает экран, только когда симулятор отдал свои экраны: раньше он отвечает «still
+          # starting» / «inconsistent screen layout», и кнопку вопроса не нажать (05.12.2026 — два прогона подряд)
+          for attempt in $(seq 1 90); do
+            axe displays --udid "$DEVICE" >> out/shared/displays.log 2>&1 && break
+            sleep 2
+          done
           xcrun simctl io "$DEVICE" recordVideo --codec h264 --force out/shared/screen.mp4 > out/shared/record.log 2>&1 &
           RECORD=$!
           sleep 2
