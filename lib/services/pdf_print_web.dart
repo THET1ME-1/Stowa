@@ -36,7 +36,7 @@ Future<bool> printInBrowser(String html) {
       done.complete(false);
     }
     // окно печати модальное: когда оно закрылось, кадр уже не нужен
-    Timer(const Duration(seconds: 1), frame.remove);
+    Timer(const Duration(seconds: 1), () => frame.remove());
   });
   frame.srcdoc = html.toJS;
   web.document.body?.append(frame);
