@@ -94,12 +94,13 @@ void main() {
     // пока висит системное окно разрешения, приложение не «resumed», и касание ушло бы в окно:
     // ждём, пока прогон его нажмёт. Окна уведомлений в дереве экрана AXe временами нет вовсе
     // (прогоны 47379643415, 47430857354: висело минутами) — тогда раз в 8 с просим прогон
-    // нажать по месту его кнопки «Allow» (просьба nudge)
-    Future<void> whenFree({int seconds = 40}) async {
+    // нажать по месту его кнопки (просьба nudge). [alert] — какое окно ждём: у окон уведомлений,
+    // микрофона и фото кнопки в разных местах (прогон 47500783467: окно микрофона висело 80 с)
+    Future<void> whenFree({int seconds = 40, String alert = 'notifications'}) async {
       var covered = 0;
       for (var tick = 0; tick < seconds * 4 && tester.binding.lifecycleState != AppLifecycleState.resumed; tick++) {
         await tester.pump(const Duration(milliseconds: 250));
-        if (++covered % 32 == 0) await ask('nudge', seconds: 10);
+        if (++covered % 20 == 0) await ask('nudge', seconds: 10, text: alert);
       }
     }
 
@@ -184,7 +185,7 @@ void main() {
         await tester.tap(find.text(l.placeRemindHere));
         // каждое окно разрешения держим в кадре, пока прогон его не нажмёт
         await wait(3);
-        await whenFree();
+        await whenFree(alert: 'location');
         say('3 · Notifications: asked once the first reminder is set');
         await wait(3);
         await whenFree();
@@ -199,7 +200,7 @@ void main() {
         await wait(2);
         if (allow.evaluate().isNotEmpty) await tester.tap(allow.last);
         await wait(3);
-        await whenFree();
+        await whenFree(alert: 'always');
         await wait(2);
       });
 
@@ -211,7 +212,7 @@ void main() {
         say('5 · Microphone: asked when you record a voice note');
         await tester.tap(find.byType(SendButton).last);
         await wait(3);
-        await whenFree();
+        await whenFree(alert: 'microphone');
         // запись идёт — несколько секунд голоса и «стоп»
         await wait(4);
         await tester.tap(find.byType(SendButton).last);
@@ -223,7 +224,7 @@ void main() {
         say('6 · Photos: the + tray shows recent photos to attach (asked on first open)');
         await tester.tap(find.byTooltip(l.composerAttach).first);
         await wait(3);
-        await whenFree();
+        await whenFree(alert: 'photos');
         await wait(4);
         await tester.binding.handlePopRoute();
         await wait(2);

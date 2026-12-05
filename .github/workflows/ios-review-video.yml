@@ -173,10 +173,19 @@ jobs:
                     continue
                     ;;
                   nudge)
-                    # системное окно висит, а в дереве экрана его нет: нажать по месту кнопки «Allow»
-                    # окна уведомлений на iPhone 17 Pro Max (точка из удачных прогонов). В окне места
-                    # там «Allow While Using App», в окнах микрофона и фото — текст: вреда нет
-                    axe tap -x 294 -y 559 --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) по месту Allow" >> out/review/permissions.log
+                    # системное окно висит, а в дереве экрана его нет: нажать по месту его кнопки на
+                    # iPhone 17 Pro Max (точки из удачных нажатий по подписи). «Всегда» вслепую не
+                    # жмём: там рядом «Keep Only While Using»
+                    POINT=""
+                    case "$(cat "$request")" in
+                      notifications) POINT="294 559" ;;
+                      location) POINT="220 549" ;;
+                      microphone) POINT="294 593" ;;
+                      photos) POINT="220 687" ;;
+                    esac
+                    if [ -n "$POINT" ]; then
+                      axe tap -x "${POINT% *}" -y "${POINT#* }" --udid "$DEVICE" >> out/review/taps.log 2>&1 && echo "$(date +%H:%M:%S) по месту: $(cat "$request")" >> out/review/permissions.log
+                    fi
                     ;;
                 esac
                 rm -f "$request"
