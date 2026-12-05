@@ -1,0 +1,58 @@
+name: iPhone — устройства симулятора
+
+# Точные размеры экранов из профилей симулятора Xcode: точки, масштаб, вырезы, сгиб.
+# Нужно для вёрстки под новые iPhone (iPhone Duo, 05.12.2026), когда Apple не публикует точки.
+# Только вручную.
+on:
+  workflow_dispatch:
+    inputs:
+      match:
+        description: Какие устройства (часть имени)
+        default: 'Duo'
+
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Профили устройств
+        run: |
+          set -euo pipefail
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1 || true)
+          [ -z "$NEWEST" ] && NEWEST=/Applications/Xcode.app
+          sudo xcode-select -s "$NEWEST"
+          xcodebuild -version
+          xcrun simctl list devicetypes | grep -i "${{ inputs.match }}" || true
+          find "$NEWEST" /Library/Developer/CoreSimulator -name "*${{ inputs.match }}*.simdevicetype" -maxdepth 12 2>/dev/null | while read -r type; do
+            echo "== $type"
+            plutil -p "$type/Contents/Resources/profile.plist" | grep -iE "mainScreen|Scale|Width|Height|fold|display|screen|safe|corner|sensor|notch|island" || true
+            ls "$type/Contents/Resources" | head -40
+          done
+          echo "== simctl: команды про сгиб и экраны"
+          xcrun simctl help 2>&1 | grep -iE "fold|posture|hinge|display|screen" || true
+          xcrun simctl io help 2>&1 | grep -iE "fold|posture|display|screen" || true
+
+      - name: Запуск Duo и экраны
+        run: |
+          set -uo pipefail
+          TYPE=$(xcrun simctl list devicetypes | grep -i "${{ inputs.match }}" | head -1 | sed -E 's/.*\((com\.apple[^)]*)\).*/\1/')
+          RUNTIME=$(xcrun simctl list runtimes | grep -i "iOS 27" | tail -1 | sed -E 's/.* - (com\.apple[^ ]*).*/\1/')
+          echo "тип $TYPE, система $RUNTIME"
+          [ -n "$TYPE" ] && [ -n "$RUNTIME" ] || exit 0
+          DEVICE=$(xcrun simctl create probe "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl io "$DEVICE" enumerate 2>&1 | head -60 || true
+          mkdir -p out
+          xcrun simctl io "$DEVICE" screenshot out/duo.png || true
+          sips -g pixelWidth -g pixelHeight out/duo.png || true
+          # сложить и раскрыть, если simctl умеет
+          for command in "fold" "unfold" "posture folded" "posture open"; do
+            xcrun simctl $command "$DEVICE" 2>&1 | head -3 || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-probe
+          path: out/
