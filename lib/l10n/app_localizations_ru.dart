@@ -5691,4 +5691,34 @@ class LRu extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Нужен адрес сервера, например https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Устройства';
+
+  @override
+  String get syncDevicesHint =>
+      'Здесь видно, где открыт вход в Stowa Sync, и можно выйти там, где он больше не нужен.';
+
+  @override
+  String get syncDeviceThis => 'Это устройство';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'В сети $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Устройство без имени';
+
+  @override
+  String get syncDeviceSignOut => 'Выйти на этом устройстве';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Выйти на всех, кроме этого';
+
+  @override
+  String get syncDevicesRelogin => 'Там придётся снова войти кодом с почты';
+
+  @override
+  String get duoPaneEmpty => 'Заметка откроется здесь';
 }

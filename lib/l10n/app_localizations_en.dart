@@ -5600,4 +5600,35 @@ class LEn extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Enter a server address, for example https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Devices';
+
+  @override
+  String get syncDevicesHint =>
+      'See where you\'re signed in to Stowa Sync and sign out where you no longer need it.';
+
+  @override
+  String get syncDeviceThis => 'This device';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'Last active $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Unnamed device';
+
+  @override
+  String get syncDeviceSignOut => 'Sign out on this device';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Sign out everywhere else';
+
+  @override
+  String get syncDevicesRelogin =>
+      'You\'ll need an email code to sign in there again';
+
+  @override
+  String get duoPaneEmpty => 'Your note opens here';
 }

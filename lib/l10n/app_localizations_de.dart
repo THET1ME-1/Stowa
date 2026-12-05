@@ -5642,4 +5642,35 @@ class LDe extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Gib eine Serveradresse ein, zum Beispiel https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Geräte';
+
+  @override
+  String get syncDevicesHint =>
+      'Hier siehst du, wo du bei Stowa Sync angemeldet bist, und kannst dich abmelden, wo es nicht mehr nötig ist.';
+
+  @override
+  String get syncDeviceThis => 'Dieses Gerät';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'Zuletzt aktiv am $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Gerät ohne Namen';
+
+  @override
+  String get syncDeviceSignOut => 'Auf diesem Gerät abmelden';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Auf allen anderen Geräten abmelden';
+
+  @override
+  String get syncDevicesRelogin =>
+      'Dort meldest du dich danach wieder mit einem Code per E-Mail an';
+
+  @override
+  String get duoPaneEmpty => 'Die Notiz öffnet sich hier';
 }

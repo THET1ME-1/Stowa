@@ -363,6 +363,28 @@ class SyncService {
     if (_woken case final woken? when !woken.isCompleted) woken.complete();
   }
 
+  /// Где открыт вход в аккаунт; null — вход здесь не открыт. Токен погашен с другого
+  /// устройства — выход и здесь. Сети нет — бросает.
+  Future<List<SyncDevice>?> devices() => _withToken((token) => _api.devices(token));
+
+  /// Выйти на устройстве [id]. false — такого входа уже нет.
+  Future<bool> signOutDevice(String id) async => await _withToken((token) => _api.signOutDevice(token, id)) ?? false;
+
+  /// Выйти везде, кроме этого устройства.
+  Future<void> signOutOthers() => _withToken((token) => _api.signOutOthers(token));
+
+  Future<T?> _withToken<T>(Future<T> Function(String token) call) async {
+    final account = await this.account();
+    if (account == null) return null;
+    try {
+      return await call(account.token);
+    } on SyncHttpError catch (error) {
+      // вход погасили на другом устройстве: здесь он тоже закрыт
+      if (error.status == 401) await signOut();
+      rethrow;
+    }
+  }
+
   Future<void> signOut() async {
     final account = await this.account();
     if (account != null) {

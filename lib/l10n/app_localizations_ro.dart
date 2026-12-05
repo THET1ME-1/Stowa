@@ -5654,4 +5654,35 @@ class LRo extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Introdu adresa serverului, de exemplu https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Dispozitive';
+
+  @override
+  String get syncDevicesHint =>
+      'Aici vezi unde ești conectat la Stowa Sync și te poți deconecta unde nu mai ai nevoie.';
+
+  @override
+  String get syncDeviceThis => 'Acest dispozitiv';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'Activ pe $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Dispozitiv fără nume';
+
+  @override
+  String get syncDeviceSignOut => 'Deconectează acest dispozitiv';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Deconectează celelalte dispozitive';
+
+  @override
+  String get syncDevicesRelogin =>
+      'Acolo va trebui să te conectezi din nou cu un cod pe e-mail';
+
+  @override
+  String get duoPaneEmpty => 'Notița se deschide aici';
 }

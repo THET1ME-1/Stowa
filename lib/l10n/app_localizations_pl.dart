@@ -5690,4 +5690,35 @@ class LPl extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Podaj adres serwera, na przykład https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Urządzenia';
+
+  @override
+  String get syncDevicesHint =>
+      'Tu widać, gdzie jesteś zalogowany w Stowa Sync, i możesz wylogować się tam, gdzie już nie trzeba.';
+
+  @override
+  String get syncDeviceThis => 'To urządzenie';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'Aktywne $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Urządzenie bez nazwy';
+
+  @override
+  String get syncDeviceSignOut => 'Wyloguj to urządzenie';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Wyloguj pozostałe urządzenia';
+
+  @override
+  String get syncDevicesRelogin =>
+      'Tam trzeba będzie znów zalogować się kodem z e-maila';
+
+  @override
+  String get duoPaneEmpty => 'Notatka otworzy się tutaj';
 }

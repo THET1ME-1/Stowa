@@ -1286,5 +1286,14 @@
   "aiStateNeedsConsent": "Чекає дозволу",
   "itemAllActions": "Усі дії",
   "wsNoRoomToSplit": "Замало місця для ще одного вікна",
-  "aiProviderUrlInvalid": "Потрібна адреса сервера, наприклад https://api.example.com/v1"
+  "aiProviderUrlInvalid": "Потрібна адреса сервера, наприклад https://api.example.com/v1",
+  "syncDevices": "Пристрої",
+  "syncDevicesHint": "Тут видно, де відкрито вхід у Stowa Sync, і можна вийти там, де він більше не потрібен.",
+  "syncDeviceThis": "Цей пристрій",
+  "syncDeviceSeen": "У мережі {date}",
+  "syncDeviceUnnamed": "Пристрій без назви",
+  "syncDeviceSignOut": "Вийти на цьому пристрої",
+  "syncDevicesSignOutOthers": "Вийти на всіх, крім цього",
+  "syncDevicesRelogin": "Там доведеться знову увійти кодом з пошти",
+  "duoPaneEmpty": "Нотатка відкриється тут"
 }

@@ -1286,5 +1286,14 @@
   "aiStateNeedsConsent": "Czeka na zgodę",
   "itemAllActions": "Wszystkie działania",
   "wsNoRoomToSplit": "Za mało miejsca na kolejne okno",
-  "aiProviderUrlInvalid": "Podaj adres serwera, na przykład https://api.example.com/v1"
+  "aiProviderUrlInvalid": "Podaj adres serwera, na przykład https://api.example.com/v1",
+  "syncDevices": "Urządzenia",
+  "syncDevicesHint": "Tu widać, gdzie jesteś zalogowany w Stowa Sync, i możesz wylogować się tam, gdzie już nie trzeba.",
+  "syncDeviceThis": "To urządzenie",
+  "syncDeviceSeen": "Aktywne {date}",
+  "syncDeviceUnnamed": "Urządzenie bez nazwy",
+  "syncDeviceSignOut": "Wyloguj to urządzenie",
+  "syncDevicesSignOutOthers": "Wyloguj pozostałe urządzenia",
+  "syncDevicesRelogin": "Tam trzeba będzie znów zalogować się kodem z e-maila",
+  "duoPaneEmpty": "Notatka otworzy się tutaj"
 }

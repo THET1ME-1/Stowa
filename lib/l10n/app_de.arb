@@ -1286,5 +1286,14 @@
   "aiStateNeedsConsent": "Wartet auf Erlaubnis",
   "itemAllActions": "Alle Aktionen",
   "wsNoRoomToSplit": "Zu wenig Platz für ein weiteres Fenster",
-  "aiProviderUrlInvalid": "Gib eine Serveradresse ein, zum Beispiel https://api.example.com/v1"
+  "aiProviderUrlInvalid": "Gib eine Serveradresse ein, zum Beispiel https://api.example.com/v1",
+  "syncDevices": "Geräte",
+  "syncDevicesHint": "Hier siehst du, wo du bei Stowa Sync angemeldet bist, und kannst dich abmelden, wo es nicht mehr nötig ist.",
+  "syncDeviceThis": "Dieses Gerät",
+  "syncDeviceSeen": "Zuletzt aktiv am {date}",
+  "syncDeviceUnnamed": "Gerät ohne Namen",
+  "syncDeviceSignOut": "Auf diesem Gerät abmelden",
+  "syncDevicesSignOutOthers": "Auf allen anderen Geräten abmelden",
+  "syncDevicesRelogin": "Dort meldest du dich danach wieder mit einem Code per E-Mail an",
+  "duoPaneEmpty": "Die Notiz öffnet sich hier"
 }

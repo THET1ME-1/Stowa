@@ -1286,5 +1286,14 @@
   "aiStateNeedsConsent": "Esperando permiso",
   "itemAllActions": "Todas las acciones",
   "wsNoRoomToSplit": "No hay sitio para otra ventana",
-  "aiProviderUrlInvalid": "Escribe la dirección del servidor, por ejemplo https://api.example.com/v1"
+  "aiProviderUrlInvalid": "Escribe la dirección del servidor, por ejemplo https://api.example.com/v1",
+  "syncDevices": "Dispositivos",
+  "syncDevicesHint": "Aquí ves dónde tienes la sesión de Stowa Sync abierta y puedes cerrarla donde ya no la necesites.",
+  "syncDeviceThis": "Este dispositivo",
+  "syncDeviceSeen": "Activo el {date}",
+  "syncDeviceUnnamed": "Dispositivo sin nombre",
+  "syncDeviceSignOut": "Cerrar sesión en este dispositivo",
+  "syncDevicesSignOutOthers": "Cerrar sesión en los demás",
+  "syncDevicesRelogin": "Allí tendrás que volver a entrar con un código del correo",
+  "duoPaneEmpty": "La nota se abre aquí"
 }

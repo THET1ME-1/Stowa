@@ -5622,4 +5622,35 @@ class LEs extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Escribe la dirección del servidor, por ejemplo https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Dispositivos';
+
+  @override
+  String get syncDevicesHint =>
+      'Aquí ves dónde tienes la sesión de Stowa Sync abierta y puedes cerrarla donde ya no la necesites.';
+
+  @override
+  String get syncDeviceThis => 'Este dispositivo';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'Activo el $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Dispositivo sin nombre';
+
+  @override
+  String get syncDeviceSignOut => 'Cerrar sesión en este dispositivo';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Cerrar sesión en los demás';
+
+  @override
+  String get syncDevicesRelogin =>
+      'Allí tendrás que volver a entrar con un código del correo';
+
+  @override
+  String get duoPaneEmpty => 'La nota se abre aquí';
 }

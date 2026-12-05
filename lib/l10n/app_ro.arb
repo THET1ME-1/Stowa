@@ -1286,5 +1286,14 @@
   "aiStateNeedsConsent": "Așteaptă permisiunea",
   "itemAllActions": "Toate acțiunile",
   "wsNoRoomToSplit": "Nu e loc pentru încă o fereastră",
-  "aiProviderUrlInvalid": "Introdu adresa serverului, de exemplu https://api.example.com/v1"
+  "aiProviderUrlInvalid": "Introdu adresa serverului, de exemplu https://api.example.com/v1",
+  "syncDevices": "Dispozitive",
+  "syncDevicesHint": "Aici vezi unde ești conectat la Stowa Sync și te poți deconecta unde nu mai ai nevoie.",
+  "syncDeviceThis": "Acest dispozitiv",
+  "syncDeviceSeen": "Activ pe {date}",
+  "syncDeviceUnnamed": "Dispozitiv fără nume",
+  "syncDeviceSignOut": "Deconectează acest dispozitiv",
+  "syncDevicesSignOutOthers": "Deconectează celelalte dispozitive",
+  "syncDevicesRelogin": "Acolo va trebui să te conectezi din nou cu un cod pe e-mail",
+  "duoPaneEmpty": "Notița se deschide aici"
 }

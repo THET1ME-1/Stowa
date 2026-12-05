@@ -5679,4 +5679,34 @@ class LUk extends L {
   @override
   String get aiProviderUrlInvalid =>
       'Потрібна адреса сервера, наприклад https://api.example.com/v1';
+
+  @override
+  String get syncDevices => 'Пристрої';
+
+  @override
+  String get syncDevicesHint =>
+      'Тут видно, де відкрито вхід у Stowa Sync, і можна вийти там, де він більше не потрібен.';
+
+  @override
+  String get syncDeviceThis => 'Цей пристрій';
+
+  @override
+  String syncDeviceSeen(Object date) {
+    return 'У мережі $date';
+  }
+
+  @override
+  String get syncDeviceUnnamed => 'Пристрій без назви';
+
+  @override
+  String get syncDeviceSignOut => 'Вийти на цьому пристрої';
+
+  @override
+  String get syncDevicesSignOutOthers => 'Вийти на всіх, крім цього';
+
+  @override
+  String get syncDevicesRelogin => 'Там доведеться знову увійти кодом з пошти';
+
+  @override
+  String get duoPaneEmpty => 'Нотатка відкриється тут';
 }

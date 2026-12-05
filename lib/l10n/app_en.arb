@@ -6859,5 +6859,41 @@
   "aiProviderUrlInvalid": "Enter a server address, for example https://api.example.com/v1",
   "@aiProviderUrlInvalid": {
     "description": "Ошибка под полем своего адреса поставщика ИИ: адрес пустой или кривой"
+  },
+  "syncDevices": "Devices",
+  "@syncDevices": {
+    "description": "Строка в Stowa Sync и заголовок экрана входов"
+  },
+  "syncDevicesHint": "See where you're signed in to Stowa Sync and sign out where you no longer need it.",
+  "@syncDevicesHint": {
+    "description": "Подсказка под заголовком экрана устройств, одно предложение"
+  },
+  "syncDeviceThis": "This device",
+  "@syncDeviceThis": {
+    "description": "Подпись входа, через который открыт экран"
+  },
+  "syncDeviceSeen": "Last active {date}",
+  "@syncDeviceSeen": {
+    "description": "Когда устройство последний раз ходило в Stowa Sync"
+  },
+  "syncDeviceUnnamed": "Unnamed device",
+  "@syncDeviceUnnamed": {
+    "description": "Вход, у которого нет имени устройства"
+  },
+  "syncDeviceSignOut": "Sign out on this device",
+  "@syncDeviceSignOut": {
+    "description": "Пункт листа выбранного устройства"
+  },
+  "syncDevicesSignOutOthers": "Sign out everywhere else",
+  "@syncDevicesSignOutOthers": {
+    "description": "Кнопка внизу экрана устройств и подтверждение в листе"
+  },
+  "syncDevicesRelogin": "You'll need an email code to sign in there again",
+  "@syncDevicesRelogin": {
+    "description": "Пояснение под пунктом выхода в листе подтверждения"
+  },
+  "duoPaneEmpty": "Your note opens here",
+  "@duoPaneEmpty": {
+    "description": "Пустая правая половина раскрытого iPhone Duo: заметок ещё нет"
   }
 }

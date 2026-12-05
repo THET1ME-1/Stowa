@@ -127,6 +127,50 @@ class SyncAccountApi {
   Future<void> signOut(String token) async {
     await _client.delete(Uri.parse('$base/v1/session'), headers: _headers(token)).timeout(_timeout);
   }
+
+  /// Где открыт вход в аккаунт: недавние первыми. Токен не принят — [SyncHttpError] 401.
+  Future<List<SyncDevice>> devices(String token) async {
+    final response = await _client.get(Uri.parse('$base/v1/sessions'), headers: _headers(token)).timeout(_timeout);
+    if (response.statusCode != 200) throw SyncHttpError(response.statusCode);
+    final list = (jsonDecode(response.body) as Map)['sessions'] as List;
+    return [
+      for (final raw in list.cast<Map<String, Object?>>())
+        SyncDevice(
+          id: raw['id'] as String,
+          name: (raw['device'] as String?)?.trim() ?? '',
+          lastSeen: DateTime.parse(raw['last_seen'] as String),
+          current: raw['current'] == true,
+        ),
+    ];
+  }
+
+  /// Выйти на устройстве [id]. false — такого входа уже нет.
+  Future<bool> signOutDevice(String token, String id) async {
+    final response = await _client.delete(Uri.parse('$base/v1/sessions/$id'), headers: _headers(token)).timeout(_timeout);
+    if (response.statusCode == 404) return false;
+    if (response.statusCode != 204) throw SyncHttpError(response.statusCode);
+    return true;
+  }
+
+  /// Выйти везде, кроме этого устройства.
+  Future<void> signOutOthers(String token) async {
+    final response = await _client.delete(Uri.parse('$base/v1/sessions'), headers: _headers(token)).timeout(_timeout);
+    if (response.statusCode != 204) throw SyncHttpError(response.statusCode);
+  }
+}
+
+/// Вход в аккаунт на одном устройстве.
+class SyncDevice {
+  const SyncDevice({required this.id, required this.name, required this.lastSeen, required this.current});
+
+  final String id;
+
+  /// Как устройство назвало себя при входе: «Xiaomi 2510ERA8BG», «Chrome, Linux». Бывает пустым.
+  final String name;
+  final DateTime lastSeen;
+
+  /// Вход, через который смотрят сейчас.
+  final bool current;
 }
 
 /// Сколько ждать ответа на часть: сервер ждёт бакет до 155 секунд, плюс сама передача.

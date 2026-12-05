@@ -15,6 +15,7 @@ import '../subscription/subscribe_card.dart';
 import 'own_password_sheet.dart';
 import 'sync_log_screen.dart';
 import 'settings_blocks.dart';
+import 'sync_devices_screen.dart';
 import '../share/share_links_screen.dart';
 import 'sync_progress_card.dart';
 
@@ -218,6 +219,13 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                     icon: 'link',
                     title: l.shareLinks,
                     onTap: () => Navigator.of(context).push(shareLinksRoute()),
+                  ),
+                  // где открыт вход и выход там, где он больше не нужен
+                  SettingsRow(
+                    key: const ValueKey('sync-devices'),
+                    icon: 'devices',
+                    title: l.syncDevices,
+                    onTap: () => Navigator.of(context).push(syncDevicesRoute()),
                   ),
                 ],
               ),

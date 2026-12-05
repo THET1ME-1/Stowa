@@ -9508,6 +9508,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Enter a server address, for example https://api.example.com/v1'**
   String get aiProviderUrlInvalid;
+
+  /// Строка в Stowa Sync и заголовок экрана входов
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get syncDevices;
+
+  /// Подсказка под заголовком экрана устройств, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'See where you\'re signed in to Stowa Sync and sign out where you no longer need it.'**
+  String get syncDevicesHint;
+
+  /// Подпись входа, через который открыт экран
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncDeviceThis;
+
+  /// Когда устройство последний раз ходило в Stowa Sync
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {date}'**
+  String syncDeviceSeen(Object date);
+
+  /// Вход, у которого нет имени устройства
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed device'**
+  String get syncDeviceUnnamed;
+
+  /// Пункт листа выбранного устройства
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this device'**
+  String get syncDeviceSignOut;
+
+  /// Кнопка внизу экрана устройств и подтверждение в листе
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere else'**
+  String get syncDevicesSignOutOthers;
+
+  /// Пояснение под пунктом выхода в листе подтверждения
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll need an email code to sign in there again'**
+  String get syncDevicesRelogin;
+
+  /// Пустая правая половина раскрытого iPhone Duo: заметок ещё нет
+  ///
+  /// In en, this message translates to:
+  /// **'Your note opens here'**
+  String get duoPaneEmpty;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
