@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,7 +139,12 @@ class LineDock extends ConsumerStatefulWidget {
     this.onboarding = false,
     this.maxWidth = double.infinity,
     this.onSaved,
+    this.voiceOutside = false,
   });
+
+  /// Микрофон стоит снаружи, в полосе справа (iPhone Duo): строка в покое — одна полоса
+  /// «+ · подсказка · раскрыть», без своей кнопки. Набор и запись — как обычно.
+  final bool voiceOutside;
 
   /// Заметки сохранены (строкой с файлами без текста — по одной на файл): холст кладёт их
   /// карточками. Без него строка спрашивает рабочее пространство, не ждёт ли их открытый экран.
@@ -265,6 +270,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   @override
   void dispose() {
     _paste.release(this);
+    _quiet.dispose();
     deskToasts.removeListener(_onDeskToast);
     _searchTimer?.cancel();
     _settleTimer?.cancel();
@@ -315,6 +321,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   bool get _rested => !_active && _toast == null && _voice == null && !_sending && !_hasContent;
   bool _wasRested = true;
+
+  /// Строка в покое: закрыта, пуста, голос не пишет. Микрофону снаружи строки ([LineDock.voiceOutside])
+  /// пока она занята, места нет — у неё своя кнопка.
+  ValueListenable<bool> get quiet => _quiet;
+  final _quiet = ValueNotifier(true);
 
   // сама по пробелу встаёт только папка с точно таким именем; по началу имени выбирают в панели,
   // иначе «@Беспроводные » схватит «Беспроводные наушники» и новую папку не создать
@@ -1140,6 +1151,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       });
     }
     _wasRested = rested;
+    final quiet = !_active && _voice == null && !_hasContent && !_full && !_tray;
+    if (_quiet.value != quiet) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _quiet.value = quiet;
+      });
+    }
 
     // всё, что показывает строка, собирается здесь, а не в LayoutBuilder ниже: высота у строки
     // меняется на каждом кадре выезда клавиатуры, и LayoutBuilder пересобирал бы поле, кнопки и
@@ -1345,6 +1362,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
     // широкий экран в покое: капсула в одну строку, как в макете; касание раскрывает строку
     final capsule = widget.maxWidth.isFinite && !_active && !_hasContent && _voice == null && !_full && !_tray;
+    // микрофон снаружи: в покое строка в одну полосу
+    final row = widget.voiceOutside && !capsule && !_active && !_hasContent && _voice == null && !_full && !_tray;
 
     // фон со скруглёнными углами снаружи, рамка роста внутри: растёт сама карточка, как height
     // в макете (0,46 с пружинкой), а не обрезанная рамкой копия с плоскими углами
@@ -1353,7 +1372,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       duration: widget.maxWidth.isFinite ? Motion.long : const Duration(milliseconds: 250),
       curve: Motion.emphasized,
       transform: Matrix4.translationValues(0, _drag * 0.35, 0),
-      decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(capsule ? 100 : Radii.card)),
+      decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(capsule || row ? 100 : Radii.card)),
       clipBehavior: Clip.antiAlias,
       child: AnimatedSize(
         // во время раскрытия высоту ведёт сама анимация раскрытия; ноль Flutter не принимает.
@@ -1361,7 +1380,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         duration: _full || _morph.isAnimating ? const Duration(milliseconds: 1) : const Duration(milliseconds: 460),
         curve: widget.maxWidth.isFinite ? Motion.emphasized : Motion.spatial,
         alignment: Alignment.bottomCenter,
-        child: capsule ? _capsule(l) : Padding(
+        child: capsule ? _capsule(l) : row ? _row(l) : Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: Column(
             mainAxisSize: _full ? MainAxisSize.max : MainAxisSize.min,
@@ -1490,6 +1509,56 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             ),
           ),
           const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+
+  /// Строка в одну полосу, когда микрофон снаружи: «+», подсказка, «раскрыть». Касание подсказки
+  /// открывает строку с клавиатурой.
+  Widget _row(L l) {
+    return SizedBox(
+      key: const ValueKey('line-row'),
+      height: 56,
+      child: Row(
+        children: [
+          const SizedBox(width: 6),
+          _AddButton(
+            open: false,
+            tooltip: l.composerAttach,
+            onTap: () {
+              _activate();
+              _toggleTray();
+            },
+          ),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: focusLine,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    widget.homeFolder != null ? l.dropHere : (widget.writeOnly ? l.composerHintNoSearch : l.composerHint),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 16, color: Tokens.muted),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l.fullExpand,
+            onPressed: () {
+              _activate();
+              _setFull(true);
+            },
+            style: IconButton.styleFrom(fixedSize: const Size.square(44), foregroundColor: Tokens.onSurfaceVariant),
+            icon: Icon(symbolIcon('open_in_full'), size: 20),
+          ),
+          const SizedBox(width: 6),
         ],
       ),
     );

@@ -105,7 +105,7 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
 /// Край, который тает в цвет фона: наложенный градиент вместо маски. Маска
 /// перерисовывает слой на каждом кадре и рвёт анимацию, градиент почти бесплатен.
 class EdgeFade extends StatelessWidget {
-  const EdgeFade({super.key, required this.color, this.toRight = false, this.toTop = false});
+  const EdgeFade({super.key, required this.color, this.toRight = false, this.toTop = false, this.toBottom = false});
 
   final Color color;
 
@@ -115,9 +115,16 @@ class EdgeFade extends StatelessWidget {
   /// Тает к верху: список листается вверх.
   final bool toTop;
 
+  /// Тает к низу: столбик листается вниз.
+  final bool toBottom;
+
   @override
   Widget build(BuildContext context) {
-    final (begin, end) = toTop ? (Alignment.bottomCenter, Alignment.topCenter) : (Alignment.centerLeft, Alignment.centerRight);
+    final (begin, end) = toTop
+        ? (Alignment.bottomCenter, Alignment.topCenter)
+        : toBottom
+        ? (Alignment.topCenter, Alignment.bottomCenter)
+        : (Alignment.centerLeft, Alignment.centerRight);
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stowa на iPhone Duo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block">
+<style>
+/* VOICE: макет приложения перед кодом, спокойно и по делу.
+   IDEA: Stowa в трёх положениях iPhone Duo, по точкам и отступам из Xcode 27.1, как стенд с устройствами.
+   PICTURE: экраны Stowa на настоящих токенах: графит #141517, контейнеры #1F2023/#26272B, цвета папок, белый акцент.
+   COLOUR and TYPE: Unbounded заголовки, Onest текст, Material Symbols Rounded значки, как в приложении.
+   LAYOUT: главное положение крупно с описанием справа, ниже вертикальное и сложенное, потом сгиб и числа. */
+@font-face{font-family:Onest;src:url(data:font/woff2;base64,{{ONEST}}) format("woff2");font-weight:100 900}
+@font-face{font-family:Unbounded;src:url(data:font/woff2;base64,{{UNBOUNDED}}) format("woff2");font-weight:200 900}
+:root{color-scheme:dark;--bg:#0c0d0e;--page:#141517;--low:#1a1b1e;--c:#1f2023;--hi:#26272b;--hst:#2e2f33;--ink:#f2f2f0;--ink2:#b0b1b6;--mut:#96979d;--acc:#f4f4f2;--onacc:#141517}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,46px)/1.05 Unbounded,sans-serif;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h2{font:700 22px/1.2 Unbounded,sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--ink2);max-width:66ch;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:center;margin-top:22px}
+.pair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px;align-items:end;margin-top:22px}
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+figcaption{color:var(--ink2);font-size:15px;max-width:60ch}
+figcaption b{color:var(--ink);font-weight:600}
+.notes{display:flex;flex-direction:column;gap:14px;font-size:15px;color:var(--ink2)}
+.notes b{display:block;color:var(--ink);font-weight:600}
+.dev{position:relative;border-radius:34px;background:#000;padding:6px;outline:1px solid #2b2c30}
+.dev>.scr{position:absolute;left:6px;top:6px;transform-origin:0 0;overflow:hidden;background:var(--page);font-family:Onest;color:var(--ink)}
+.fold{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px}
+.fold figure{flex:1 1 220px}.fold figure.wide{flex:2.4 1 420px}
+.arrow{font:700 26px Unbounded;color:var(--mut)}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.tw{overflow-x:auto}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #26272b;vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:14px}
+td:first-child{color:var(--ink);font-weight:600}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.refs{color:var(--ink2);font-size:15px;margin-top:14px}
+.refs a{color:var(--ink)}
+.small{color:var(--mut);font-size:13px;margin-top:10px}
+/* экран в точках: всё ниже в размерах как в приложении */
+.ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;line-height:1;display:inline-block;font-variation-settings:"opsz" 24}
+.abs{position:absolute}
+.strip{position:absolute;top:0;right:0;width:84px;bottom:34px;display:flex;flex-direction:column;align-items:center}
+.cam{width:12px;height:12px;border-radius:50%;background:#000;outline:3px solid #0a0a0a;margin-top:22px}
+.clock{font:600 16px Onest;margin-top:18px}
+.stat{font-size:20px;color:var(--ink);margin-top:6px}
+.vbtns{margin-top:20px;display:flex;flex-direction:column;gap:4px;background:var(--hi);border-radius:26px;padding:4px}
+/* полоса: папки столбиком, как полка на главной */
+.frail{margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fi{display:flex;flex-direction:column;align-items:center;gap:4px;width:78px}
+.fc{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#1b1c1e}
+.fc em{position:absolute;right:-6px;top:-4px;min-width:19px;height:19px;border-radius:10px;background:var(--page);color:var(--ink2);font:600 11px/19px Onest;font-style:normal;text-align:center;padding:0 5px}
+.fl{font-size:11px;font-weight:600;line-height:14px;color:var(--ink2);max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi.on .fc{background:var(--acc);color:var(--onacc)}.fi.on .fl{color:var(--ink)}
+.sbot{margin-top:auto;margin-bottom:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gc{width:56px;height:56px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center}
+.sl{font-size:11px;font-weight:600;line-height:14px;color:var(--ink)}
+.line1{position:absolute;height:56px;display:flex;align-items:center;gap:4px;background:var(--hi);border-radius:28px;padding:0 14px 0 8px;box-shadow:0 -20px 24px var(--page)}
+.line1 .ph{flex:1;color:var(--mut);font-size:16px;white-space:nowrap;overflow:hidden}
+.line1 .ms{color:var(--ink2)}
+.hbtns{display:flex;gap:4px}
+.b44{width:44px;height:44px;border-radius:20px;display:grid;place-items:center;background:var(--hi);color:var(--ink2);font-size:22px}
+.vbtns .b44{background:transparent}
+.home{position:absolute;bottom:9px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:#ffffff55}
+.foldv{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #ffffff22}
+.foldh{position:absolute;left:0;right:0;height:0;border-top:1px dashed #ffffff22}
+.logo{font:800 26px/1 Unbounded;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:13px;margin-top:6px}
+.pills{display:flex;gap:8px;overflow:hidden;margin-top:16px}
+.pill{flex:none;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;color:#1b1c1e;font-weight:600;font-size:15px}
+.pill .ms{font-size:18px}.pill small{font-weight:500;opacity:.6;font-size:14px}
+.more{background:var(--hi);color:var(--ink)}
+.day{font:700 18px Unbounded;margin:22px 0 12px}.day small{font:400 13px Onest;color:var(--mut);margin-left:8px}
+.feed{position:relative}
+.rail{position:absolute;left:21px;top:18px;bottom:0;border-left:1.5px dotted #ffffff30}
+.row{position:relative;padding-left:38px;margin-bottom:10px}
+.dot{position:absolute;left:16px;bottom:22px;width:11px;height:11px;border-radius:50%;outline:3px solid var(--page)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border-radius:24px;padding:14px 16px 16px;display:flex;flex-direction:column;justify-content:space-between;height:100%}
+.card.sel{outline:2px solid var(--acc);outline-offset:-2px}
+.card b{font-size:17px;font-weight:600;line-height:1.3;display:block}
+.card p{margin:5px 0 0;font-size:15px;line-height:1.45;color:var(--ink2)}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink2);margin-top:2px}
+.chk .ms{font-size:20px}
+.ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}
+.lab{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;font-size:13px;font-weight:600}
+.lab .ms{font-size:15px}
+.tm{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;margin-bottom:6px}
+.line{position:absolute;background:var(--hi);border-radius:28px;padding:16px 10px 10px 18px;box-shadow:0 -20px 24px var(--page)}
+.line .ph{color:var(--mut);font-size:16px}
+.line .bar{display:flex;align-items:center;margin-top:12px}
+.line .plus{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:var(--ink);margin-left:-6px}
+.line .exp{margin-left:auto;font-size:22px;color:var(--ink2);margin-right:14px}
+.line .mic{width:48px;height:48px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-size:24px}
+.nh{display:flex;gap:8px;align-items:center}
+.np{flex:1;display:flex;align-items:center;gap:10px;height:52px;padding:0 6px;border-radius:26px;background:var(--c)}
+.np .ic{width:40px;height:40px;border-radius:50%;background:var(--hi);display:grid;place-items:center;font-size:20px}
+.np b{display:block;font-size:15px;font-weight:600;line-height:1.2}.np span{font-size:12px;color:var(--mut)}
+.nt{font:800 26px/1.15 Unbounded;margin:22px 0 10px;letter-spacing:-.01em}
+.nd{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:14px}.nd .ms{font-size:17px}
+.chips{display:flex;gap:8px;margin:16px 0}
+.chips span{display:flex;align-items:center;gap:4px;height:36px;padding:0 14px;border-radius:18px;background:var(--c);color:var(--ink2);font-size:14px}
+.nb{background:var(--c);border-radius:28px;padding:18px 20px;font-size:16px;line-height:1.5}
+.nb .chk{color:var(--ink);font-size:16px;margin-top:10px}
+.rel{margin-top:18px;color:var(--ink2);font-size:13px}
+.relc{display:flex;align-items:center;gap:12px;background:var(--c);border-radius:20px;padding:12px 14px;margin-top:8px}
+.relc .ic{width:38px;height:38px;border-radius:12px;background:var(--hi);display:grid;place-items:center}
+.relc b{font-size:15px;font-weight:600;display:block}.relc span{font-size:13px;color:var(--ink2)}
+.acts{position:absolute;display:flex;gap:10px;align-items:center}
+.acts .pl{flex:1;display:flex;justify-content:space-around;align-items:center;height:64px;border-radius:32px;background:var(--hi);font-size:24px;color:var(--ink2)}
+.acts .go{height:64px;padding:0 24px;border-radius:32px;background:var(--acc);color:var(--onacc);display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+@media(max-width:900px){.hero,.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band">
+  <h1>Stowa на iPhone Duo</h1>
+  <p class="lead">Раскладка по образцу Slack и Fantastical на Duo: раскрытый экран делится ровно по сгибу, в полосу у камеры уходят кнопки соседнего экрана: у ленты папки и микрофон, у заметки её действия. Размеры и отступы взяты из Xcode 27.1, все экраны нарисованы в точках, в одном масштабе.</p>
+  <div class="hero">
+    <figure><div class="dev" data-w="951" data-h="669" data-max=".8"><div class="scr" id="land"></div></div>
+      <figcaption><b>Раскрыт горизонтально, 951 × 669.</b> Так Duo держат чаще всего, и так он стоит на всех снимках Apple. Пунктиром отмечен сгиб.</figcaption></figure>
+    <div class="notes">
+      <div><b>Слева от сгиба лента</b>Главная как на телефоне: шапка с графом, картой и настройками, папки, заметки по дням, строка «Закинь что угодно» внизу.</div>
+      <div><b>Справа открытая заметка</b>Касание карточки открывает заметку справа и обводит карточку. Лента остаётся на месте, назад возвращаться не нужно.</div>
+      <div><b>Справа полоса 84 точки</b>Сверху камера и часы, ниже все кнопки открытой заметки, внизу белая «Дописать» под большим пальцем. Так у Slack: в полосе кнопки открытого чата. Нижней пилюли у заметки больше нет, и текст идёт до низа.</div>
+      <div><b>На сгибе ничего не стоит</b>Строка ввода, «Дописать» и кнопки заметки кончаются до сгиба.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="pair">
+    <figure><div class="dev" data-w="669" data-h="951" data-max=".62"><div class="scr" id="tall"></div></div>
+      <figcaption><b>Раскрыт вертикально, 669 × 951.</b> Время сверху, 82 точки. Только в этом положении шапка остаётся строкой, как на телефоне. Заметки идут по две в ряд, у ряда одна высота и одна точка на оси. Сгиб проходит поперёк, по ленте его можно листать.</figcaption></figure>
+    <figure><div class="dev" data-w="466" data-h="678" data-max=".62"><div class="scr" id="shut"></div></div>
+      <figcaption><b>Сложен, 466 × 678.</b> Полка папок встала в полосу столбиком, со счётом заметок, папок больше шести листаются в ней. Внизу микрофон вровень со строкой ввода, строка стала в одну полосу, а лента начинается сразу под шапкой.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Сложил и раскрыл, место не теряется</h2>
+  <p class="lead">Открытая на внешнем экране заметка после раскрытия встаёт справа, кнопки остаются в той же полосе на том же месте, лента слева прокручена туда же. Набранный текст в строке и в правке сохраняется, при складывании заметка снова занимает весь экран.</p>
+  <div class="fold">
+    <figure><div class="dev" data-w="466" data-h="678" data-max=".45"><div class="scr" id="shutNote"></div></div><figcaption><b>Сложен:</b> открыта заметка</figcaption></figure>
+    <span class="arrow">→</span>
+    <figure class="wide"><div class="dev" data-w="951" data-h="669" data-max=".45"><div class="scr" id="land2"></div></div><figcaption><b>Раскрыл:</b> та же заметка справа, лента слева</figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Размеры и отступы</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Положение</th><th>Экран</th><th>Остаётся приложению</th><th>Отступы</th><th>Раскладка Stowa</th></tr></thead>
+    <tbody>
+      <tr><td>Раскрыт горизонтально</td><td class="n">951 × 669</td><td class="n">867 × 635</td><td>справа 84, снизу 34</td><td>лента | заметка по сгибу (x 475), в полосе кнопки заметки и «Дописать»</td></tr>
+      <tr><td>Раскрыт вертикально</td><td class="n">669 × 951</td><td class="n">669 × 835</td><td>сверху 82, снизу 34</td><td>лента в две колонки, шапка строкой</td></tr>
+      <tr><td>Сложен</td><td class="n">466 × 678</td><td class="n">382 × 644</td><td>справа 84, снизу 34</td><td>лента в одну колонку, в полосе папки и микрофон; у открытой заметки её кнопки</td></tr>
+    </tbody>
+  </table></div>
+  <p class="refs">Образцы: <a href="https://www.apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo/">приложения на Duo в новостях Apple</a> (Slack, Fantastical, NYT Cooking), <a href="https://developer.apple.com/iphone-duo/prepare/">как Apple советует готовить приложение</a>, <a href="https://safearea.info/iphone-duo">таблица отступов по Xcode 27.1</a>.</p>
+  <p class="small">Заметки на макете те же, что в снимках для магазинов.</p>
+</section>
+
+<script>
+{
+const F = {
+  rec:['Рецепты','restaurant','#FFA098',2], work:['Работа','work','#F7A974',1], trav:['Поездки','flight','#FEC766',2],
+  idea:['Идеи','lightbulb','#E1D569',1], read:['Чтение','menu_book','#B5E285',1],
+};
+const N = [
+  ['Билеты в Стамбул','trav','10:00',null],
+  ['Встреча с дизайнером в пятницу','work','09:30','Обсудить новый логотип<br>Показать мудборд'],
+  ['Паста с тыквой и шалфеем','rec','09:00','Тыква, шалфей, сливочное масло, пармезан. 20 минут'],
+  ['Шакшука','rec','08:30','Помидоры, перец, зира, 4 яйца.<br>Под крышкой 6 минут.'],
+  ['Дюна','read','07:40','Читаю вторую часть, первую закончил'],
+  ['Поездка в Грецию','trav','06:40','Что взять: паспорт, переходник. Вылет в пятницу'],
+];
+const ic = (n, s = 22, fill = 0) => `<i class="ms" style="font-size:${s}px;font-variation-settings:'FILL' ${fill}">${n}</i>`;
+const tint = c => `color-mix(in srgb, ${c} 10%, var(--c))`;
+const body = n => n[3] ? `<p>${n[3]}</p>` :
+  `<p>Вылет 15 декабря в 06:40</p><div class="chk">${ic('check_box_outline_blank', 20)}Паспорт<span style="margin-left:auto;font-size:13px;color:var(--mut)">ещё 2 строки</span></div>`;
+const card = (n, sel) => { const f = F[n[1]];
+  return `<div class="card${sel ? ' sel' : ''}" style="background:${tint(f[2])}"><div><b>${n[0]}</b>${body(n)}</div>
+  <div class="ft"><span class="lab" style="background:color-mix(in srgb, ${f[2]} 22%, var(--c));color:${f[2]}">${ic(f[1], 15, 1)}${f[0]}</span><span class="tm">${n[2]}</span></div></div>`; };
+const dot = n => `<span class="dot" style="background:${F[n[1]][2]}"></span>`;
+const feed = (items, two, sel = -1) => {
+  let rows = '';
+  if (two) for (let i = 0; i < items.length; i += 2)
+    rows += `<div class="row">${dot(items[i])}<div class="cols">${card(items[i], sel == i)}${items[i + 1] ? card(items[i + 1], sel == i + 1) : '<div></div>'}</div></div>`;
+  else rows = items.map((n, i) => `<div class="row">${dot(n)}${card(n, sel == i)}</div>`).join('');
+  return `<div class="day">Сегодня<small>2 ноября</small></div><div class="feed"><span class="rail"></span>${rows}</div>`;
+};
+const pills = k => Object.values(F).slice(0, k).map(f => `<span class="pill" style="background:${f[2]}">${ic(f[1], 18, 1)}${f[0]}<small>${f[3]}</small></span>`).join('')
+  + (k < 5 ? `<span class="pill more"><span style="display:flex">${Object.values(F).slice(k).map((f, i) => `<i style="width:14px;height:14px;border-radius:50%;background:${f[2]};margin-left:${i ? -5 : 0}px;outline:2px solid var(--hi)"></i>`).join('')}</span>+${5 - k}</span>` : '');
+const head = (buttons) => `<div style="display:flex;align-items:flex-start"><div style="flex:1"><div class="logo">Stowa</div><div class="sub">7 заметок · 5 папок</div></div>
+  ${buttons ? `<div class="hbtns">${['hub', 'map', 'tune'].map(n => `<span class="b44">${ic(n)}</span>`).join('')}</div>` : ''}</div>`;
+// полоса 84 справа: время и камера сверху, ниже то, что относится к соседнему экрану
+const sys = `<span class="cam"></span><span class="clock">9:41</span><span class="stat">${ic('wifi', 20)}</span>`;
+// у ленты: полка папок столбиком, внизу микрофон вровень со строкой ввода
+const stripHome = `<div class="strip">${sys}<div class="frail">${[['Все', 'apps', null, 7], ...Object.values(F)].map((f, i) =>
+  `<div class="fi${i ? '' : ' on'}"><span class="fc" style="${i ? `background:${f[2]}` : ''}">${ic(f[1], 22, 1)}<em>${f[3]}</em></span><span class="fl">${f[0]}</span></div>`).join('')}</div>
+  <div class="sbot"><span class="gc">${ic('mic', 26, 1)}</span></div></div>`;
+// у заметки: её кнопки столбиком, внизу «Дописать»
+const stripNote = `<div class="strip">${sys}<div class="vbtns">${['edit', 'alarm_add', 'tag', 'drive_file_move', 'push_pin', 'history', 'ios_share', 'more_vert'].map(n => `<span class="b44">${ic(n)}</span>`).join('')}</div>
+  <div class="sbot"><span class="gc">${ic('edit_note', 26)}</span><span class="sl">Дописать</span></div></div>`;
+const line = (x, w, bottom) => `<div class="line" style="left:${x}px;width:${w}px;bottom:${bottom}px"><div class="ph">Закинь что угодно или найди</div>
+  <div class="bar"><span class="plus">${ic('add', 26)}</span><span class="exp">${ic('open_in_full', 20)}</span><span class="mic">${ic('mic', 24, 1)}</span></div></div>`;
+// строка в одну полосу: микрофон уехал в полосу справа
+const line1 = (x, w, bottom) => `<div class="line1" style="left:${x}px;width:${w}px;bottom:${bottom}px"><span class="plus" style="width:40px;height:40px;display:grid;place-items:center">${ic('add', 26)}</span>
+  <span class="ph">Закинь что угодно или найди</span>${ic('open_in_full', 20)}</div>`;
+const LINE = 110, LINE1 = 56;
+const note = (x, w, top, bottom, back) => `<div class="abs" style="left:${x}px;width:${w}px;top:${top}px">
+  <div class="nh">${back ? `<span class="b44" style="border-radius:50%">${ic('arrow_back')}</span>` : ''}<div class="np"><span class="ic">${ic('flight', 20, 1)}</span><div><b>Поездки</b><span>Заметка · 2 ноября</span></div></div></div>
+  <div class="nt">Билеты в Стамбул</div><div class="nd">${ic('calendar_today')}Понедельник, 2 ноября, 10:00</div>
+  <div class="chips"><span>${ic('add', 18)}Тег</span><span>${ic('add', 18)}Связь</span><span>${ic('add', 18)}Место</span></div>
+  <div class="nb">Вылет 15 декабря в 06:40${['Паспорт', 'Переходник для розетки', 'Страховка'].map(t => `<div class="chk">${ic('check_box_outline_blank', 22)}${t}</div>`).join('')}</div>
+  <div class="rel">Связано</div><div class="relc"><span class="ic">${ic('notes', 20)}</span><div><b>Поездка в Грецию</b><span>общее: вылет, паспорт, переходник</span></div></div></div>`;
+// лента обрезается под строкой ввода, ниже неё ничего не видно
+const clip = h => 34 + 8 + h - 16;
+
+// раскрыт горизонтально: слева главная как на телефоне до сгиба, справа заметка, её кнопки в полосе
+const land = () => `<div class="abs" style="left:16px;top:22px;bottom:${clip(LINE)}px;overflow:hidden;width:${475 - 12 - 16}px">${head(true)}<div class="pills">${pills(2)}</div>${feed(N, false, 0)}</div>
+  ${line(10, 475 - 10 - 12, 34 + 8)}<span class="foldv" style="left:475.5px"></span>
+  <div class="abs" style="left:475.5px;top:0;bottom:0;width:${867 - 475.5}px;background:var(--low)"></div>
+  <div class="abs" style="left:475.5px;top:0;bottom:34px;width:${867 - 475.5}px;overflow:hidden">${note(18, 867 - 475.5 - 18 - 14, 22, 0, false)}</div>${stripNote}<span class="home"></span>`;
+// раскрыт вертикально: время сверху 82, шапка строкой, две колонки
+const tall = () => `<div class="abs" style="left:0;right:0;top:0;height:82px;display:flex;align-items:center;padding:0 34px;font:600 16px Onest">9:41
+  <span style="margin-left:auto;display:flex;gap:10px;align-items:center">${ic('wifi', 20)}<span class="cam" style="margin:0"></span></span></div>
+  <div class="abs" style="left:16px;right:16px;top:${82 + 12}px;bottom:${clip(LINE)}px;overflow:hidden">${head(true)}<div class="pills">${pills(5)}</div>${feed(N, true)}</div>
+  <span class="foldh" style="top:475.5px"></span>${line(10, 669 - 20, 34 + 8)}<span class="home"></span>`;
+// сложен: лента 382 точки, папки и микрофон в полосе
+const shut = () => `<div class="abs" style="left:16px;top:22px;bottom:${clip(LINE1)}px;overflow:hidden;width:${382 - 32}px">${head(true)}${feed(N, false)}</div>
+  ${line1(10, 382 - 10 - 4, 34 + 8)}${stripHome}<span class="home"></span>`;
+const shutNote = () => `<div class="abs" style="left:0;top:0;bottom:34px;width:382px;overflow:hidden">${note(16, 382 - 32, 22, 0, true)}</div>${stripNote}<span class="home"></span>`;
+
+const fill = (id, html, w, h) => { const s = document.getElementById(id); s.style.width = w + 'px'; s.style.height = h + 'px'; s.innerHTML = html; };
+fill('land', land(), 951, 669); fill('land2', land(), 951, 669);
+fill('tall', tall(), 669, 951); fill('shut', shut(), 466, 678); fill('shutNote', shutNote(), 466, 678);
+
+const fit = () => { for (const d of document.querySelectorAll('.dev')) {
+  const w = +d.dataset.w, h = +d.dataset.h, max = +d.dataset.max;
+  const room = d.parentElement.clientWidth - 12;
+  const s = Math.min(max, room / w);
+  d.style.width = (w * s + 12) + 'px'; d.style.height = (h * s + 12) + 'px';
+  d.firstElementChild.style.transform = `scale(${s})`;
+} };
+const sizes = new ResizeObserver(fit); sizes.observe(document.body); fit();
+}
+</script>
+</body>
+</html>

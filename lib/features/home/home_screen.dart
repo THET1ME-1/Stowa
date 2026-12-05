@@ -11,6 +11,7 @@ import '../../core/fs/paths.dart' as p;
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/platform.dart';
+import '../../core/theme/motion.dart';
 import '../../core/theme/shapes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/above_system_bar.dart';
@@ -19,6 +20,7 @@ import '../../core/widgets/shape_badge.dart';
 import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
+import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../domain/hints.dart' show Tip, visibleStep;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
@@ -53,6 +55,7 @@ import '../web/copy_nudge.dart';
 import '../share/share_inbox.dart';
 import '../share/share_receiver.dart';
 import '../../domain/note_blocks.dart';
+import 'duo_layout.dart';
 import 'folder_shelf.dart';
 import 'reminder_carousel.dart';
 import 'note_timeline.dart';
@@ -562,7 +565,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   final _dock = GlobalKey<LineDockState>();
 
-  void _open(String id) => Navigator.of(context).push(itemRoute(id));
+  // лента со строкой — одним ключом: сложил и раскрыл Duo, и она переезжает на новое место
+  // с прокруткой и набранным, а не собирается заново
+  final _phoneKey = GlobalKey();
+
+  /// Раскрытый Duo: заметка в правой половине. Выбрал человек — [_paneChosen]; не выбирал —
+  /// там первая заметка ленты.
+  String? _paneId;
+  var _paneChosen = false;
+  var _panes = false;
+
+  /// Заметка, открытая экраном поверх главной: раскрыл Duo — она встаёт в правую половину.
+  ({String id, Route<void> route})? _pushed;
+
+  void _open(String id) {
+    if (_panes) {
+      setState(() {
+        _paneId = id;
+        _paneChosen = true;
+      });
+      return;
+    }
+    final route = itemRoute(id);
+    _pushed = (id: id, route: route);
+    Navigator.of(context).push(route);
+  }
+
+  /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
+  /// что везёт её к началу касанием часов на iPhone.
+  void _feedToTop() {
+    for (final position in [...?PrimaryScrollController.maybeOf(context)?.positions]) {
+      position.animateTo(0, duration: Motion.long, curve: Motion.emphasized).ignore();
+    }
+  }
+
+  /// Duo сложили или раскрыли: открытая заметка не теряется. Экран поверх главной уходит
+  /// в правую половину; заметка из правой половины встаёт экраном. Что набрано в правке,
+  /// сохраняется при уходе со страницы заметки, строка ввода переезжает со своим текстом.
+  void _switchPanes(bool panes) {
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (panes) {
+      final pushed = _pushed;
+      _pushed = null;
+      // поверх заметки открыто ещё что-то (история, фото) — не трогаем
+      if (pushed == null || !pushed.route.isCurrent) return;
+      navigator.removeRoute(pushed.route);
+      setState(() {
+        _paneId = pushed.id;
+        _paneChosen = true;
+      });
+      return;
+    }
+    final id = _paneId;
+    if (!_paneChosen || id == null) return;
+    final route = itemRouteInPlace(id);
+    _pushed = (id: id, route: route);
+    navigator.push(route);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -580,34 +640,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       onFind: () => _dock.currentState?.focusLine(),
       composer: (open) => LineDock(key: _dock, onOpenItem: open, onboarding: true, maxWidth: 760),
     );
-    final phone = Stack(
-      children: [
-        _Feed(onOpen: _open, onTag: (name) => _dock.currentState?.searchTag(name)),
-        Positioned.fill(
-          child: LineDock(key: _dock, onOpenItem: _open, onboarding: true),
-        ),
-      ],
+    // iPhone Duo: время и камера в полосе справа. Сложен — в полосе папки и микрофон, раскрыт
+    // горизонтально — экран делится по сгибу: лента слева, заметка справа. Отступы окна и его
+    // ширина от клавиатуры не меняются: главная от неё не пересобирается
+    final apple = ref.read(onAppleProvider);
+    final strip = sideStripOf(context, apple: apple);
+    final size = MediaQuery.sizeOf(context);
+    final panes = duoPanes(size, strip);
+    if (panes != _panes) {
+      final now = panes;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _switchPanes(now));
+    }
+    _panes = panes;
+    final railed = strip > 0 && !panes;
+    final phone = KeyedSubtree(
+      key: _phoneKey,
+      child: Stack(
+        children: [
+          _Feed(onOpen: _open, onTag: (name) => _dock.currentState?.searchTag(name), shelf: !railed, paneId: panes ? _paneId : null, panes: panes),
+          Positioned.fill(
+            child: LineDock(key: _dock, onOpenItem: _open, onboarding: true, voiceOutside: railed),
+          ),
+        ],
+      ),
     );
+    final Widget body;
+    if (strip == 0) {
+      body = phone;
+    } else {
+      body = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // раскрыт — ровно до сгиба посередине экрана, сложен — всё левее полосы
+          SizedBox(width: panes ? size.width / 2 : size.width - strip, child: BesideStrip(child: phone)),
+          Expanded(
+            child: panes
+                ? _NotePane(id: _paneId, onGone: () => setState(() => _paneId = null))
+                : SideStrip(
+                    width: strip,
+                    body: _HomeRail(onAll: _feedToTop),
+                    accent: _StripMic(dock: _dock),
+                  ),
+          ),
+        ],
+      );
+    }
     // ширина экрана от клавиатуры не меняется: это решение не пересобирает главную при её выезде
-    final wideNow = MediaQuery.sizeOf(context).width >= workspaceWidth(context, apple: ref.read(onAppleProvider));
+    final wideNow = strip == 0 && size.width >= workspaceWidth(context, apple: apple);
     return Scaffold(
       // рабочее пространство под клавиатурой не сжимается: иначе окна, доки и карточки
       // меняли бы высоту на каждом кадре её выезда (iPad). Строку поднимает оболочка сама
       resizeToAvoidBottomInset: !wideNow,
       // широкое окно (браузер, компьютер) — рабочее пространство с доками и вкладками;
       // обходы, слежка за хранилищем и синхронизация остаются здесь, при любой ширине
-      // iPad включает его раньше, с 744 точек (`workspaceWidth`)
-      body: LayoutBuilder(builder: (context, constraints) => constraints.maxWidth >= workspaceWidth(context, apple: ref.read(onAppleProvider)) ? wide : phone),
+      // iPad включает его раньше, с 744 точек (`workspaceWidth`); у Duo с полосой его нет
+      body: LayoutBuilder(
+        builder: (context, constraints) => strip == 0 && constraints.maxWidth >= workspaceWidth(context, apple: apple)
+            ? wide
+            : panes
+            ? NotePaneScope(open: _open, child: body)
+            : body,
+      ),
     );
   }
 }
 
 /// Лента главной. Читает базу потоками: закинул — вещь въезжает сама.
 class _Feed extends ConsumerWidget {
-  const _Feed({required this.onOpen, required this.onTag});
+  const _Feed({required this.onOpen, required this.onTag, this.shelf = true, this.paneId, this.panes = false});
 
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onTag;
+
+  /// Папки пилюлями наверху. Сложенный Duo держит их столбиком в полосе справа.
+  final bool shelf;
+
+  /// Раскрытый Duo: заметка, открытая в правой половине, — её карточка обведена.
+  final String? paneId;
+  final bool panes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -686,7 +796,7 @@ class _Feed extends ConsumerWidget {
             ),
           ),
         // папки первыми: куда что лежит, видно сразу при открытии
-        if (folders.isNotEmpty || smart.isNotEmpty || inbox)
+        if (shelf && (folders.isNotEmpty || smart.isNotEmpty || inbox))
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 16),
@@ -751,6 +861,7 @@ class _Feed extends ConsumerWidget {
             child: NoteTimeline(
               // точки заметок держатся над строкой ввода, как аватарки в чате
               bottomInset: lift,
+              selectedId: panes ? paneNoteOf(paneId, pinnedNotes, recent) : null,
               items: recent,
               pinned: pinnedNotes,
               filesRoot: filesRoot,
@@ -781,6 +892,123 @@ class _Feed extends ConsumerWidget {
         else
           SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
       ],
+    );
+  }
+}
+
+/// Заметка правой половины раскрытого Duo: выбранная или, пока не выбирали, первая в ленте.
+String? paneNoteOf(String? chosen, List<ItemCard> pinned, List<ItemCard> recent) => chosen ?? [...pinned, ...recent].firstOrNull?.id;
+
+/// Полоса справа сложенного Duo: папки столбиком, как полка главной.
+class _HomeRail extends ConsumerWidget {
+  const _HomeRail({required this.onAll});
+
+  final VoidCallback onAll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final folders = ref.watch(foldersProvider).value ?? const [];
+    final smart = ref.watch(smartFoldersProvider).value ?? const [];
+    final recent = ref.watch(recentItemsProvider).value ?? const [];
+    final pinned = ref.watch(pinnedItemsProvider).value ?? const [];
+    final inbox = [...pinned, ...recent].any((card) => card.folderId == null);
+    return FolderRail(
+      // только верхние: вложенные видны внутри своей папки
+      folders: [for (final folder in folders) if (folder.parentId == null) folder],
+      onOpen: (folder) => Navigator.of(context).push(folderRoute(folder.id)),
+      onAll: onAll,
+      smart: smart,
+      onSmart: (one) => Navigator.of(context).push(smartFolderRoute(one.id)),
+      onInbox: inbox ? () => Navigator.of(context).push(folderRoute(null)) : null,
+    );
+  }
+}
+
+/// Микрофон строки ввода внизу полосы, вровень со строкой. Пока строка занята (набор,
+/// запись, лоток), у неё своя кнопка — этот уходит.
+class _StripMic extends StatefulWidget {
+  const _StripMic({required this.dock});
+
+  final GlobalKey<LineDockState> dock;
+
+  @override
+  State<_StripMic> createState() => _StripMicState();
+}
+
+class _StripMicState extends State<_StripMic> {
+  @override
+  Widget build(BuildContext context) {
+    final quiet = widget.dock.currentState?.quiet;
+    // строка ещё не построена: её состояние появится кадром позже
+    if (quiet == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+    final l = L.of(context);
+    final mic = StripAccent(key: const ValueKey('strip-mic'), icon: 'mic', tooltip: l.voiceRecord, onTap: () => widget.dock.currentState?.startVoice());
+    if (quiet == null) return mic;
+    return ValueListenableBuilder(
+      valueListenable: quiet,
+      builder: (context, quiet, child) => IgnorePointer(
+        ignoring: !quiet,
+        child: AnimatedScale(
+          scale: quiet ? 1 : 0.6,
+          duration: Motion.medium,
+          curve: Motion.emphasized,
+          child: AnimatedOpacity(opacity: quiet ? 1 : 0, duration: Motion.short, child: child),
+        ),
+      ),
+      child: mic,
+    );
+  }
+}
+
+/// Правая половина раскрытого Duo: открытая заметка со своими кнопками в полосе у часов.
+/// Заметку меняют касанием в ленте; удалили её — встаёт первая в ленте.
+class _NotePane extends ConsumerWidget {
+  const _NotePane({required this.id, required this.onGone});
+
+  final String? id;
+  final VoidCallback onGone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = id;
+    if (chosen != null) {
+      final item = ref.watch(itemProvider(chosen));
+      if (item.hasValue && item.value == null) WidgetsBinding.instance.addPostFrameCallback((_) => onGone());
+    }
+    final shown = paneNoteOf(chosen, ref.watch(pinnedItemsProvider).value ?? const [], ref.watch(recentItemsProvider).value ?? const []);
+    // половина чуть светлее ленты: видно, где кончается одна и начинается другая
+    return Theme(
+      data: Theme.of(context).copyWith(scaffoldBackgroundColor: Tokens.containerLow),
+      child: ColoredBox(
+        color: Tokens.containerLow,
+        child: shown == null
+            ? _PaneEmpty(message: L.of(context).duoPaneEmpty)
+            : Navigator(
+                key: const ValueKey('note-pane'),
+                pages: [NotePanePage(name: shown, builder: (_) => ItemScreen(id: shown))],
+                onDidRemovePage: (_) {},
+              ),
+      ),
+    );
+  }
+}
+
+/// Заметок ещё нет: в правой половине — куда встанет первая.
+class _PaneEmpty extends StatelessWidget {
+  const _PaneEmpty({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final strip = sideStripOf(context, apple: true);
+    return Padding(
+      padding: EdgeInsets.only(right: strip),
+      child: _Empty(message: message),
     );
   }
 }

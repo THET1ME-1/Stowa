@@ -34,6 +34,7 @@ import '../../data/db/database.dart';
 import '../../core/clipboard/paste_router.dart';
 import '../../core/platform.dart' show isDesktop, isWeb;
 import '../../data/providers.dart';
+import '../home/duo_layout.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../domain/place_cue.dart' show KnownPlace, parsePlaceCue;
 import '../../domain/reminder_parser.dart' show parseReminder, reminderPhraseOf;
@@ -90,11 +91,24 @@ import '../places/no_fix_text.dart';
 /// открытая уведомлением или ссылкой — въезжает справа.
 Route<void> itemRoute(String id) => MaterialPageRoute(builder: (_) => ItemScreen(id: id));
 
+/// Без перехода: Duo сложили с открытой в правой половине заметкой — она уже на экране и
+/// просто занимает его целиком. «Назад» складывает её как обычно.
+Route<void> itemRouteInPlace(String id) => _InPlaceRoute(builder: (_) => ItemScreen(id: id));
+
+class _InPlaceRoute extends MaterialPageRoute<void> {
+  _InPlaceRoute({required super.builder});
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+}
+
 /// Открыть заметку. На компьютере — своей вкладкой рабочего пространства: экран поверх
 /// вкладки был бы тупиком, кнопки «назад» там нет. На телефоне — экраном.
 Future<void> openItem(BuildContext context, String id) async {
   final workspace = WorkspaceScope.maybeOf(context);
   if (workspace != null) return workspace.open(WsTab.item(id));
+  // раскрытый iPhone Duo: в правой половине
+  if (NotePaneScope.maybeOf(context) case final pane?) return pane.open(id);
   await Navigator.of(context).push(itemRoute(id));
 }
 
@@ -102,8 +116,13 @@ Future<void> openItem(BuildContext context, String id) async {
 /// ожидания, когда спросивший экран уже закрылся.
 void Function(String id) itemOpener(BuildContext context) {
   final workspace = WorkspaceScope.maybeOf(context);
+  final pane = NotePaneScope.maybeOf(context);
   final navigator = Navigator.of(context);
-  return (id) => workspace != null ? workspace.open(WsTab.item(id)) : navigator.push(itemRoute(id)).ignore();
+  return (id) => workspace != null
+      ? workspace.open(WsTab.item(id))
+      : pane != null
+      ? pane.open(id)
+      : navigator.push(itemRoute(id)).ignore();
 }
 
 /// Пауза в наборе, после которой правка сохраняется сама.
@@ -988,9 +1007,15 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         : text.headlineSmall!.copyWith(fontSize: 25, height: 1.2, letterSpacing: -0.4);
     final bodyStyle = text.bodyLarge!.copyWith(fontSize: 16, height: 1.5, color: Tokens.onSurface);
     final bottom = MediaQuery.paddingOf(context).bottom;
+    // iPhone Duo: кнопки заметки и «Дописать» стоят в полосе справа, у часов; нижней панели нет
+    final strip = desk ? 0.0 : sideStripOf(context, apple: ref.watch(onAppleProvider));
     final side = desk ? math.max(12.0, (MediaQuery.sizeOf(context).width - _deskColumn) / 2) : 12.0;
     // поля прокрутки; в правке панель выше: конец текста должен прокручиваться над полосой разметки
-    final listPadding = desk ? EdgeInsets.fromLTRB(side, 6, side, bottom + 24) : EdgeInsets.fromLTRB(12, 6, 12, (_editing ? _editDockHeight : _dockHeight) + _dockGap * 2 + bottom);
+    final listPadding = desk
+        ? EdgeInsets.fromLTRB(side, 6, side, bottom + 24)
+        : strip > 0
+        ? EdgeInsets.fromLTRB(12, 6, 12, (_editing ? _markdownStrip + _dockGap * 2 : 24) + bottom)
+        : EdgeInsets.fromLTRB(12, 6, 12, (_editing ? _editDockHeight : _dockHeight) + _dockGap * 2 + bottom);
     final cover = gallery.isEmpty ? null : gallery[_cover.clamp(0, gallery.length - 1)];
     // картинка из текста по имени; касание открывает просмотр всех фото заметки на ней
     Widget inlineImage(String name) {
@@ -1018,7 +1043,19 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
     final Widget dock = AnimatedSwitcher(
         duration: Motion.medium,
-        child: _editing
+        // iPhone Duo: в правке внизу только полоса разметки, кнопки — в полосе справа
+        child: strip > 0
+            ? (_editing
+                  ? Container(
+                      key: const ValueKey('strip-edit-dock'),
+                      height: _markdownStrip,
+                      decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(_markdownStrip / 2)),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      alignment: Alignment.center,
+                      child: MarkdownBar(onAction: _markdown, field: _bodyWindow),
+                    )
+                  : const SizedBox(key: ValueKey('strip-no-dock'), width: double.infinity))
+            : _editing
             ? Column(
                 key: const ValueKey('edit-dock'),
                 mainAxisSize: MainAxisSize.min,
@@ -1096,7 +1133,10 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       child: Listener(
         onPointerDown: (_) => _claimPaste(),
         child: Scaffold(
-        body: SafeArea(
+        body: _besideStrip(
+          strip,
+          strip > 0 ? _stripOf(item, full.attachments, folders, filesRoot, linkLike: linkLike, playable: videoLink || videoFile != null, openMain: openMain) : null,
+          SafeArea(
           bottom: false,
           child: Column(
             children: [
@@ -1144,6 +1184,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                   onFolder: () => _move(item, folders),
                   onEdit: () => _startEditing(item),
                   onMore: () => _menu(item),
+                  actionsInStrip: strip > 0,
                 ),
               // на мониторе в правке — одна тонкая полоса разметки под строкой; в чтении панели нет
               if (desk && _editing)
@@ -1554,7 +1595,91 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
             ],
           ),
         ),
+        ),
       ),
+      ),
+    );
+  }
+
+  /// iPhone Duo: заметка слева, полоса с её кнопками справа. Полосы нет — как было.
+  Widget _besideStrip(double width, ({Widget body, Widget accent})? strip, Widget page) {
+    if (strip == null) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // отступ полосы уже занят ей самой: заметка его второй раз не вычитает
+        Expanded(child: BesideStrip(child: page)),
+        SideStrip(width: width, body: strip.body, accent: strip.accent),
+      ],
+    );
+  }
+
+  /// Кнопки заметки в полосе справа, сверху вниз: правка, напомнить, тег, переложить, закрепить,
+  /// история, поделиться, «⋮»; внизу «Дописать» (у ссылки «Открыть», у ролика «Смотреть»).
+  /// В правке — фото, отменить, вернуть, «⋮» и «Готово».
+  ({Widget body, Widget accent}) _stripOf(
+    Item item,
+    List<Attachment> attachments,
+    List<FolderCard> folders,
+    Directory filesRoot, {
+    required bool linkLike,
+    required bool playable,
+    required Future<void> Function() openMain,
+  }) {
+    final l = L.of(context);
+    if (_editing) {
+      return (
+        accent: StripAccent(icon: 'check', tooltip: l.itemEditDone, label: l.itemEditDone, onTap: _finish),
+        body: ValueListenableBuilder(
+          valueListenable: _undo,
+          builder: (context, history, _) => StripButtons(
+            actions: [
+              (icon: 'add_photo_alternate', tooltip: l.itemAddPhoto, onTap: _addPhotos, active: false),
+              (icon: 'undo', tooltip: l.mdUndo, onTap: history.canUndo ? _undo.undo : null, active: false),
+              (icon: 'redo', tooltip: l.mdRedo, onTap: history.canRedo ? _undo.redo : null, active: false),
+              (icon: 'more_vert', tooltip: l.itemMore, onTap: () => _menu(item), active: false),
+            ],
+          ),
+        ),
+      );
+    }
+    final reminded = item.reminderAt != null || item.remindPlace != null;
+    // история есть, когда есть снимки или вход в Stowa Sync — как в меню «⋮»
+    final hasHistory = (ref.watch(noteVersionsProvider(_id)).value ?? const []).isNotEmpty || (ref.watch(syncSignedInProvider).value ?? false);
+    final main = playable ? l.itemWatch : (linkLike ? l.itemOpenLink : l.itemAppend);
+    return (
+      accent: StripAccent(
+        icon: playable ? 'play_arrow' : (linkLike ? 'open_in_new' : 'edit_note'),
+        tooltip: main,
+        label: main,
+        onTap: linkLike || playable ? openMain : () => _startEditing(item, append: true),
+      ),
+      body: StripButtons(
+        actions: [
+          (icon: 'edit', tooltip: l.itemEdit, onTap: () => _startEditing(item), active: false),
+          (
+            icon: reminded ? 'alarm' : 'add_alarm',
+            tooltip: l.itemRemind,
+            active: reminded,
+            onTap: () => item.reminderAt != null
+                ? _reminderMenu(item.reminderAt!)
+                : item.remindPlace != null
+                ? _placeMenu(_placeOf(item)!)
+                : _remindSheet(),
+          ),
+          (icon: 'tag', tooltip: l.tagAdd, onTap: _addTag, active: false),
+          (icon: 'drive_file_move', tooltip: l.itemMove, onTap: () => _move(item, folders), active: false),
+          (
+            icon: 'keep',
+            tooltip: item.pinnedAt != null ? l.itemUnpin : l.itemPin,
+            active: item.pinnedAt != null,
+            onTap: () => togglePinned(context, ref, id: _id, pinned: item.pinnedAt != null, overDock: false),
+          ),
+          if (hasHistory) (icon: 'history', tooltip: l.historyTitle, onTap: _history, active: false),
+          // «Поделиться» файлами нет ни у браузера, ни у Linux
+          if (!isWeb && !isDesktop) (icon: 'share', tooltip: l.itemShare, onTap: () => _share(item, attachments, filesRoot), active: false),
+          (icon: 'more_vert', tooltip: l.itemMore, onTap: () => _menu(item), active: false),
+        ],
       ),
     );
   }
@@ -1889,7 +2014,11 @@ class _Header extends StatelessWidget {
     required this.onFolder,
     required this.onEdit,
     required this.onMore,
+    this.actionsInStrip = false,
   });
+
+  /// «Править» и «⋮» стоят в полосе справа (iPhone Duo): в шапке только пилюля папки.
+  final bool actionsInStrip;
 
   final FolderCard? folder;
   final String folderName;
@@ -1959,10 +2088,13 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          if (editing)
-            _RoundButton(icon: 'more_vert', tooltip: l.itemMore, onTap: onMore)
-          else ...[
+          if (actionsInStrip)
+            const SizedBox.shrink()
+          else if (editing) ...[
+            const SizedBox(width: 8),
+            _RoundButton(icon: 'more_vert', tooltip: l.itemMore, onTap: onMore),
+          ] else ...[
+            const SizedBox(width: 8),
             _RoundButton(
               icon: 'edit',
               tooltip: l.itemEdit,
@@ -2004,8 +2136,10 @@ class _TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: add ? Tokens.muted : Tokens.onSurfaceVariant);
+    // «добавить» — ступенью выше страницы: правая половина Duo сама залита containerLow
+    final page = Theme.of(context).scaffoldBackgroundColor;
     final pill = Material(
-      color: add ? Tokens.containerLow : Tokens.containerHigh,
+      color: add ? (page == Tokens.containerLow ? Tokens.container : Tokens.containerLow) : Tokens.containerHigh,
       borderRadius: BorderRadius.circular(17),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

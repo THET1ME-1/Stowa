@@ -34,8 +34,10 @@ void main() {
     expect(settingsPageRoute(const SizedBox()), isA<MaterialPageRoute<void>>());
   });
 
-  test('своих сдвигов экранов в lib нет: кроме просмотра фото и полки', () {
-    const allowed = {'lib/features/item/photo_viewer.dart', 'lib/features/edge/edge_host.dart'};
+  test('своих сдвигов экранов в lib нет: кроме просмотра фото, полки и правой половины Duo', () {
+    // правая половина раскрытого iPhone Duo меняет заметку проявлением на месте: карточка,
+    // из которой рос бы экран, в другой половине
+    const allowed = {'lib/features/item/photo_viewer.dart', 'lib/features/edge/edge_host.dart', 'lib/features/home/duo_layout.dart'};
     final offenders = [
       for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
         if (file.path.endsWith('.dart') && !allowed.contains(file.path) && file.readAsStringSync().contains('PageRouteBuilder')) file.path,

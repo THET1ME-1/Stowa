@@ -38,3 +38,4 @@ __pycache__/
 *.p8
 *.jks
 *.keystore
+design/duo/refs/

@@ -27,8 +27,8 @@ void main() {
     createdAt: world.now.subtract(Duration(minutes: minutes)),
   );
 
-  Future<ScrollController> open(WidgetTester tester, List<ItemCard> items, {double before = 0}) async {
-    tester.view.physicalSize = screen;
+  Future<ScrollController> open(WidgetTester tester, List<ItemCard> items, {double before = 0, Size size = screen}) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final scroll = ScrollController();
@@ -153,5 +153,35 @@ void main() {
     await open(tester, [note('low', 'Внизу экрана', 1)], before: screen.height - inset - 30);
     final card = cardOf(tester, 'low');
     expect(dotY(tester, 'low'), closeTo(card.top + 18, 1));
+  });
+
+  Rect noteCard(WidgetTester tester, String id) =>
+      tester.getRect(find.ancestor(of: find.text(id), matching: find.byType(NoteCard)).first);
+
+  // хозяин 05.12.2026 со снимка раскрытого iPhone Duo (669×951): «по 2 заметки в строке вмещаются»
+  testWidgets('раскрытый Duo, 669 точек: заметки по две в строке, порядок слева направо и вниз', (tester) async {
+    await open(tester, [note('a', 'первая', 1), note('b', 'вторая\nдлиннее\nещё строка', 2), note('c', 'третья', 3)], size: const Size(669, 951));
+    final a = noteCard(tester, 'a');
+    final b = noteCard(tester, 'b');
+    final c = noteCard(tester, 'c');
+    expect(a.top, b.top, reason: 'первая и вторая — одна строка');
+    expect(a.left, lessThan(b.left));
+    expect(a.height, b.height, reason: 'в строке одной высоты');
+    expect(c.top, greaterThan(a.bottom), reason: 'третья — следующая строка');
+    expect(c.left, a.left);
+    expect(c.width, a.width, reason: 'последняя без пары — тоже половина');
+    // точка строки у её низа, правая заметка тоже видна полосе быстрой прокрутки
+    expect(find.byKey(const ValueKey('dot-a')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('сложенный Duo, 466 точек, и обычный iPhone — одна колонка, как прежде', (tester) async {
+    for (final width in [466.0, 402.0]) {
+      await open(tester, [note('a', 'первая', 1), note('b', 'вторая', 2)], size: Size(width, 800));
+      final a = noteCard(tester, 'a');
+      final b = noteCard(tester, 'b');
+      expect(b.top, greaterThan(a.bottom), reason: 'ширина $width');
+      expect(b.left, a.left);
+    }
   });
 }

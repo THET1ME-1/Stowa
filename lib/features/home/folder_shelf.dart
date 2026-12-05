@@ -6,6 +6,7 @@ import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/motion_bits.dart' show EdgeFade;
 import '../../core/widgets/pressable.dart';
 import '../../data/db/database.dart' show SmartFolder;
 import '../../data/repositories/folders_repository.dart';
@@ -343,6 +344,117 @@ class _MorePill extends StatelessWidget {
             const SizedBox(width: 6),
             Text('+${colors.length}', style: Theme.of(context).textTheme.labelLarge!.copyWith(color: Tokens.onSurface)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Полка папок столбиком для полосы справа (iPhone Duo): «Все» — главная, где ты сейчас, потом
+/// папки кругами в своём цвете с числом заметок и подписью, умные папки и «Без папки».
+/// Не влезают — листаются внутри полосы, низ тает.
+class FolderRail extends StatelessWidget {
+  const FolderRail({super.key, required this.folders, required this.onOpen, required this.onAll, this.onInbox, this.smart = const [], this.onSmart});
+
+  final List<FolderCard> folders;
+  final ValueChanged<FolderCard> onOpen;
+
+  /// «Все»: лента главной к началу.
+  final VoidCallback onAll;
+  final List<SmartFolder> smart;
+  final ValueChanged<SmartFolder>? onSmart;
+  final VoidCallback? onInbox;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          // свой: общий контроллер экрана везёт к началу ленту, а не полосу
+          primary: false,
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _RailItem(key: const ValueKey('rail-all'), icon: 'apps', label: l.homeAll, fill: Tokens.accent, current: true, onTap: onAll),
+              for (final folder in folders)
+                _RailItem(key: ValueKey('rail-${folder.id}'), icon: folder.hidden ? 'lock' : folder.icon, label: folder.name, fill: folder.color, count: folder.count, onTap: () => onOpen(folder)),
+              for (final one in smart) _RailItem(icon: 'manage_search', label: one.name, fill: Tokens.containerHighest, onTap: () => onSmart?.call(one)),
+              if (onInbox case final onInbox?) _RailItem(icon: 'inbox', label: l.folderNone, fill: Tokens.containerHighest, onTap: onInbox),
+            ],
+          ),
+        ),
+        Positioned(left: 0, right: 0, bottom: 0, height: 20, child: EdgeFade(color: Tokens.background, toBottom: true)),
+      ],
+    );
+  }
+}
+
+class _RailItem extends StatelessWidget {
+  const _RailItem({super.key, required this.icon, required this.label, required this.fill, this.count, this.current = false, required this.onTap});
+
+  final String icon;
+  final String label;
+  final Color fill;
+  final int? count;
+
+  /// «Все» на главной: белый круг, подпись ярче.
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final count = this.count;
+    return Pressable(
+      onTap: onTap,
+      radius: BorderRadius.circular(16),
+      child: Semantics(
+        button: true,
+        label: label,
+        child: SizedBox(
+          width: 80,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+                      child: Icon(symbolIcon(icon, filled: true), size: 22, color: inkOn(fill)),
+                    ),
+                    if (count != null && count > 0)
+                      Positioned(
+                        right: -7,
+                        top: -4,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 19),
+                          height: 19,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: Tokens.background, borderRadius: BorderRadius.circular(10)),
+                          child: Text('$count', style: text.labelSmall!.copyWith(fontSize: 11, height: 1, color: Tokens.onSurfaceVariant)),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: text.labelSmall!.copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: current ? Tokens.onSurface : Tokens.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -52,6 +52,13 @@ const _dotBottom = 22.0;
 /// Фото в ленте не выше этого: лента листается быстро, а целиком оно на странице заметки.
 const _photoMax = 220.0;
 
+/// С этой ширины ленты заметки идут по две в ряд: раскрытый iPhone Duo (669 точек), планшет
+/// в телефонном виде. Сложенный Duo (382 под ленту) и обычный iPhone — одной колонкой.
+const pairFrom = 600.0;
+
+/// Промежуток между двумя карточками ряда.
+const _pairGap = 10.0;
+
 /// Сколько карточка показывает: на телефоне — две строки и фото до 220, в плитке
 /// широкого экрана больше. Короткая заметка остаётся низкой, длинная растёт: колонки
 /// получают разную высоту, как в Pinterest.
@@ -87,6 +94,7 @@ class NoteTimeline extends StatefulWidget {
     required this.now,
     this.aiSorting = false,
     this.bottomInset = 0,
+    this.selectedId,
     required this.onOpen,
     required this.onMove,
     required this.onAct,
@@ -94,6 +102,9 @@ class NoteTimeline extends StatefulWidget {
   });
 
   final List<ItemCard> items;
+
+  /// Заметка, открытая рядом с лентой (раскрытый iPhone Duo): её карточка обведена.
+  final String? selectedId;
 
   /// Закреплённые: своим блоком над днями, у карточки вместо часа — день записи.
   final List<ItemCard> pinned;
@@ -272,6 +283,11 @@ class _NoteTimelineState extends State<NoteTimeline> {
 
   @override
   Widget build(BuildContext context) {
+    // ширина ленты от клавиатуры не меняется: сборка внутри не повторяется на кадрах её выезда
+    return LayoutBuilder(builder: (context, box) => _build(context, pairs: box.maxWidth >= pairFrom));
+  }
+
+  Widget _build(BuildContext context, {required bool pairs}) {
     final l = L.of(context);
     final days = _days();
     final pinned = widget.pinned;
@@ -281,7 +297,7 @@ class _NoteTimelineState extends State<NoteTimeline> {
       children: [
         if (pinned.isNotEmpty) ...[
           KeyedSubtree(key: _pinnedKey, child: const _PinnedHeader()),
-          _group(_allPinned || hidden <= 0 ? pinned : pinned.take(pinnedShown).toList(), dated: true),
+          _group(_allPinned || hidden <= 0 ? pinned : pinned.take(pinnedShown).toList(), dated: true, pairs: pairs),
           if (hidden > 0)
             Padding(
               padding: const EdgeInsets.only(left: _indent - 12),
@@ -298,7 +314,7 @@ class _NoteTimelineState extends State<NoteTimeline> {
         ],
         for (final (day, items) in days) ...[
           _DayHeader(key: _dayKeys.putIfAbsent(day, GlobalKey.new), day: day, now: widget.now),
-          _group(items),
+          _group(items, pairs: pairs),
         ],
       ],
     );
@@ -331,37 +347,96 @@ class _NoteTimelineState extends State<NoteTimeline> {
   }
 
   /// Карточки на пунктирной оси. [dated] — у карточки день записи, а не час: закреплённые не по дням.
-  Widget _group(List<ItemCard> items, {bool dated = false}) => Stack(
-    children: [
-      const Positioned(left: _rail - 0.75, top: _dotTop, bottom: 0, child: _DottedRail()),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final item in items)
-            _Arrive(
-              key: ValueKey(item.id),
-              play: _seen.add(item.id),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _Entry(
-                  dotKey: _dotKey(item, dated),
-                  item: item,
-                  dated: dated,
-                  filesRoot: widget.filesRoot,
-                  now: widget.now,
-                  aiSorting: widget.aiSorting,
-                  bottomInset: widget.bottomInset,
-                  onOpen: () => widget.onOpen(item),
-                  onMove: () => widget.onMove(item),
-                  onAct: () => widget.onAct(item),
-                  onToggle: (line) => widget.onToggle(item, line),
+  /// [pairs] — по две в ряд, слева направо и вниз; у ряда одна точка, в цвет левой заметки.
+  Widget _group(List<ItemCard> items, {bool dated = false, bool pairs = false}) {
+    NoteCard card(ItemCard item) => NoteCard(
+      item: item,
+      dated: dated,
+      selected: item.id == widget.selectedId,
+      filesRoot: widget.filesRoot,
+      now: widget.now,
+      aiSorting: widget.aiSorting,
+      onOpen: () => widget.onOpen(item),
+      onMove: () => widget.onMove(item),
+      onAct: () => widget.onAct(item),
+      onToggle: (line) => widget.onToggle(item, line),
+    );
+    final rows = <List<ItemCard>>[
+      if (pairs)
+        for (var index = 0; index < items.length; index += 2) items.sublist(index, math.min(index + 2, items.length))
+      else
+        for (final item in items) [item],
+    ];
+    return Stack(
+      children: [
+        const Positioned(left: _rail - 0.75, top: _dotTop, bottom: 0, child: _DottedRail()),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final row in rows)
+              _Arrive(
+                key: ValueKey(row.map((item) => item.id).join('|')),
+                // каждую заметку — в множество: сдвинутая в соседний ряд второй раз не въезжает
+                play: [for (final item in row) _seen.add(item.id)].contains(true),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _Entry(
+                    dotKey: _dotKey(row.first, dated),
+                    // правая заметка ряда видна полосе быстрой прокрутки тем же местом
+                    pairKey: row.length > 1 ? _dotKey(row.last, dated) : null,
+                    item: row.first,
+                    bottomInset: widget.bottomInset,
+                    card: pairs ? _Pair(children: [for (final item in row) card(item)]) : card(row.first),
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-    ],
-  );
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Две карточки ряда: каждая меряется по своей половине, потом обе встают высотой большей —
+/// метки и время у обеих внизу на одной линии. Последняя без пары — тоже половина.
+class _Pair extends MultiChildRenderObjectWidget {
+  const _Pair({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPair();
+}
+
+class _PairData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderPair extends RenderBox with ContainerRenderObjectMixin<RenderBox, _PairData>, RenderBoxContainerDefaultsMixin<RenderBox, _PairData> {
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _PairData) child.parentData = _PairData();
+  }
+
+  @override
+  void performLayout() {
+    final half = math.max(0.0, (constraints.maxWidth - _pairGap) / 2);
+    // у карточки внутри LayoutBuilder: высоту по ширине узнаёт только настоящая раскладка
+    var tallest = 0.0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      child.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
+      tallest = math.max(tallest, child.size.height);
+    }
+    var x = 0.0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (child.size.height != tallest) child.layout(BoxConstraints.tightFor(width: half, height: tallest), parentUsesSize: true);
+      (child.parentData! as _PairData).offset = Offset(x, 0);
+      x += half + _pairGap;
+    }
+    size = constraints.constrain(Size(constraints.maxWidth, tallest));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
 }
 
 /// «Закреплено» над закреплёнными, тем же кеглем, что дни, со значком булавки.
@@ -594,41 +669,26 @@ class _DotsPainter extends CustomPainter {
   bool shouldRepaint(_DotsPainter oldDelegate) => oldDelegate.fade != fade;
 }
 
-/// Одна заметка: точка на оси и карточка, внизу карточки метки и время.
+/// Ряд ленты: точка на оси и карточка (или две), внизу карточки метки и время.
 class _Entry extends StatelessWidget {
-  const _Entry({
-    required this.dotKey,
-    required this.item,
-    this.dated = false,
-    required this.filesRoot,
-    required this.now,
-    required this.aiSorting,
-    required this.bottomInset,
-    required this.onOpen,
-    required this.onMove,
-    required this.onAct,
-    required this.onToggle,
-  });
+  const _Entry({required this.dotKey, this.pairKey, required this.item, required this.bottomInset, required this.card});
 
   /// По нему полоса прокрутки находит точку.
   final GlobalKey dotKey;
-  final ItemCard item;
 
-  /// В углу день записи вместо часа.
-  final bool dated;
-  final Directory filesRoot;
-  final DateTime now;
-  final bool aiSorting;
+  /// Правая заметка ряда: своей точки нет, полоса прокрутки берёт место точки ряда.
+  final GlobalKey? pairKey;
+
+  /// Заметка, в цвет которой точка.
+  final ItemCard item;
   final double bottomInset;
-  final VoidCallback onOpen;
-  final VoidCallback onMove;
-  final VoidCallback onAct;
-  final ValueChanged<int> onToggle;
+  final Widget card;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
+        if (pairKey case final key?) Positioned(left: _rail - 6, top: 0, bottom: 0, width: 12, child: KeyedSubtree(key: key, child: const SizedBox.expand())),
         // точка в цвет папки, у неразложенной серая; кольцо цвета фона разрывает пунктир.
         // Как аватарка в Telegram: у низа карточки, а низ под строкой ввода — над строкой
         Positioned(
@@ -641,20 +701,7 @@ class _Entry extends StatelessWidget {
             child: _TimelineDot(key: ValueKey('dot-${item.id}'), color: _dotColor(item), ring: Tokens.background, bottomInset: bottomInset),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: _indent, right: Space.screen),
-          child: NoteCard(
-            item: item,
-            dated: dated,
-            filesRoot: filesRoot,
-            now: now,
-            aiSorting: aiSorting,
-            onOpen: onOpen,
-            onMove: onMove,
-            onAct: onAct,
-            onToggle: onToggle,
-          ),
-        ),
+        Padding(padding: const EdgeInsets.only(left: _indent, right: Space.screen), child: card),
       ],
     );
   }
@@ -667,6 +714,7 @@ class NoteCard extends StatelessWidget {
     super.key,
     required this.item,
     this.dated = false,
+    this.selected = false,
     required this.filesRoot,
     required this.now,
     this.aiSorting = false,
@@ -681,6 +729,9 @@ class NoteCard extends StatelessWidget {
 
   /// В углу день записи вместо часа.
   final bool dated;
+
+  /// Заметка открыта рядом с лентой: карточка обведена цветом акцента.
+  final bool selected;
   final Directory filesRoot;
   final DateTime now;
   final bool aiSorting;
@@ -728,11 +779,14 @@ class NoteCard extends StatelessWidget {
       radius: BorderRadius.circular(_cardRadius),
       child: Container(
         decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(_cardRadius)),
+        foregroundDecoration: selected ? BoxDecoration(border: Border.all(color: Tokens.accent, width: 2), borderRadius: BorderRadius.circular(_cardRadius)) : null,
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              // в ряду из двух карточка бывает выше своего текста: метки и время уходят вниз
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // у текста место под кнопку в углу, фото и обложка идут под неё
                 if (trailing != null && thumb == null) Padding(padding: const EdgeInsets.only(right: 36), child: content) else content,
