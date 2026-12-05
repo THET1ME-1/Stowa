@@ -287,6 +287,8 @@ String _preview(String body, String title) {
       TableBlock(:final header) => header.join(' · '),
       // первая строка кода, без подсветки и разметки
       CodeBlock(:final code) => code.split('\n').firstWhere((one) => one.trim().isNotEmpty, orElse: () => ''),
+      // HTML — текстом без тегов
+      HtmlBlock(:final source) => source.replaceAll(RegExp(r'<[^>]+>'), ' ').split('\n').map((line) => line.trim()).firstWhere((line) => line.isNotEmpty, orElse: () => ''),
       MathBlock(:final tex) => tex.split('\n').first,
     };
     // абзац бывает в несколько строк, и первая из них — сам заголовок

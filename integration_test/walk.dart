@@ -1,8 +1,14 @@
 // Маршрут по главным экранам. Один на два места: тестовый стенд на ноутбуке
 // (test/walk_route_test.dart) и настоящее приложение в симуляторе iPhone (walk_test.dart).
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
+import 'package:stowa/core/fs/paths.dart' as p;
+import 'package:stowa/data/providers.dart' show filesRootProvider;
+import 'package:stowa/features/item/html_block_view.dart' show cssSnippetsProvider;
 import 'package:stowa/features/composer/attach_tray.dart';
 import 'package:stowa/features/composer/line_dock.dart';
 import 'package:stowa/features/workspace/workspace_docks.dart';
@@ -152,6 +158,18 @@ Future<List<WalkStep>> walkScreens(
   await step('битые-ссылки', () => openSetting(l.deadLinksTitle));
   await step('язык', () => openSetting(l.settingsLanguage));
 
+  // титульный лист лабораторной на HTML со сниппетом хранилища, как в Obsidian: в симуляторе
+  // его рисует встроенный браузер системы, на стенде — исходником
+  await step('html-титульный-лист', () async {
+    final container = ProviderScope.containerOf(tester.element(line.first));
+    final config = p.join(container.read(filesRootProvider).path, '.obsidian');
+    Directory(p.join(config, 'snippets')).createSync(recursive: true);
+    File(p.join(config, 'appearance.json')).writeAsStringSync('{"enabledCssSnippets": ["a4"]}');
+    File(p.join(config, 'snippets', 'a4.css')).writeAsStringSync(_a4Css);
+    container.invalidate(cssSnippetsProvider);
+    await stow(_titlePage);
+    await openNote('ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ');
+  });
   // касание строки поднимает настоящую клавиатуру: видно, как строка встаёт над ней
   if (device) await step('клавиатура', () => tester.tap(line));
   // дальше шаги, на которых система может спросить разрешение: её окно тест закрыть не может
@@ -266,3 +284,19 @@ Future<List<WalkStep>> walkWorkspace(
   if (device) await step('клавиатура', openLine);
   return steps;
 }
+
+// титульный лист как в лабораторных хозяина (College, `.obsidian/snippets/a4.css`), покороче
+const _titlePage = '''<div class="a4">
+<div class="header"><h2>ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ</h2></div>
+<div class="center"><h1>Работа в классе</h1><h2>Тестирование API</h2></div>
+<div class="bottom-left"><div>Дисциплина:</div><div>Тестирование</div></div>
+</div>
+
+## Задание
+Проверить запросы.''';
+
+const _a4Css = '''.a4{width:100%;height:600px;position:relative;box-sizing:border-box;overflow:hidden}
+.a4 h1,.a4 h2,.a4 p{margin:0;padding:0}
+.a4 .header{position:absolute;top:10mm;left:50%;transform:translateX(-50%);text-align:center;width:90%}
+.a4 .center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:90%}
+.a4 .bottom-left{position:absolute;bottom:0;width:90%}''';

@@ -10,7 +10,8 @@ import 'topics.dart';
 ///   или двоеточия, не длиннее пяти слов, без служебного слова на конце.
 /// Модель пишет заголовок лучше: с ключом ИИ этот заменяется её ответом.
 String shortTitle(String text) {
-  final raw = [for (final line in text.split('\n')) if (line.trim().isNotEmpty) line.trim()];
+  // строки без текста (одни теги HTML, как у титульного листа) — не заголовок и не пункт
+  final raw = [for (final line in text.split('\n')) if (line.replaceAll(_tags, '').trim().isNotEmpty) line.trim()];
   if (raw.isEmpty) return '';
   final language = _languageOf(text);
   if (_listItems(raw) case final items?) return _listTitle(items, language);
@@ -31,6 +32,8 @@ String shortTitle(String text) {
   final title = words.join(' ').replaceAll(RegExp(r'[\s,;:—–-]+$'), '');
   return title.isEmpty ? titleFor(raw.first) : title[0].toUpperCase() + title.substring(1);
 }
+
+final _tags = RegExp(r'</?[a-z][a-z0-9-]*\b[^>]*>', caseSensitive: false);
 
 // слова строки; число с пробелами между тысячами («4 500») — одно слово
 List<String> _words(String line) => [for (final match in RegExp(r'\d{1,3}(?: \d{3})+(?!\d)|\S+').allMatches(line)) match.group(0)!];

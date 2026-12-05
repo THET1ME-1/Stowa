@@ -5,8 +5,8 @@ final _inlineTag = RegExp(r'(?<![\p{L}\p{N}_#])#[\p{L}_][\p{L}\p{N}_]*', unicode
 final _url = RegExp(r'(?:https?://|www\.)\S+', caseSensitive: false);
 final _danglingPunctuation = RegExp(r'[\s:—–-]+$');
 
-// цвет, фон, маркер и выравнивание (теги и «==», как пишет Obsidian): в заголовок идёт текст внутри
-final _styleTags = RegExp(r'</?(?:span|mark|p|h[1-6])\b[^>]*>', caseSensitive: false);
+// теги HTML (цвет, маркер, выравнивание, титульный лист): в заголовок идёт текст внутри
+final _styleTags = RegExp(r'</?[a-z][a-z0-9-]*\b[^>]*>', caseSensitive: false);
 final _highlight = RegExp(r'==(?=\S)(.+?)(?<=\S)==');
 
 // имена, которые придумала камера или телефон, а не человек; «photo_930@06-11-2026» — выгрузка Telegram

@@ -378,4 +378,47 @@ void main() {
     expect(shown.text, 'План\nтекст');
     expect(shown.styles.first.$3, MarkupStyle.heading);
   });
+
+  group('блок HTML, как в Obsidian', () {
+    // титульный лист лабораторной хозяина (College, «Тестирование Swagger Petstore API»)
+    const titlePage = '''<div class="a4">
+  <div class="header">
+    <h2>ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ МОЛДОВЫ</h2>
+    <h2>ФАКУЛЬТЕТ ФИЗИКИ И ИНЖЕНЕРИИ</h2>
+  </div>
+  <div class="center">
+    <h1>Работа в классе</h1>
+    <h2>Тестирование Swagger Petstore API</h2>
+    <h5>Матросов Александр [TI-232]</h5>
+  </div>
+  <div class="bottom-left">
+    <div>Дисциплина:</div>
+    <div>“🧪 Тестирование автоматизированных систем”</div>
+  </div>
+</div>''';
+
+    test('титульный лист — один блок HTML до пустой строки, дальше обычный текст', () {
+      final blocks = parseNoteBlocks('$titlePage\n\n\n## Swagger Petstore\n==Swagger Petstore== – это **демо-API**');
+      expect(blocks.first, isA<HtmlBlock>());
+      expect((blocks.first as HtmlBlock).source, titlePage);
+      expect(blocks[1], isA<HeadingBlock>());
+      expect(blocks[2], isA<ParagraphBlock>());
+    });
+
+    test('строчные теги в начале строки — абзац, а не блок; <p align> — абзац с выравниванием', () {
+      expect(parseNoteBlocks('<span style="color:#FFA098">а</span> текст').single, isA<ParagraphBlock>());
+      expect(parseNoteBlocks('<mark>а</mark>').single, isA<ParagraphBlock>());
+      expect(parseNoteBlocks('<p align="center">а</p>').single, isA<ParagraphBlock>());
+    });
+
+    test('таблица и <br> внутри блока остаются блоком; блок внутри кода — код', () {
+      expect(parseNoteBlocks('<table>\n<tr><td>1</td></tr>\n</table>').single, isA<HtmlBlock>());
+      expect(parseNoteBlocks('```html\n<div>а</div>\n```').single, isA<CodeBlock>());
+    });
+  });
+
+  test('в карточке блок HTML — текстом без тегов, строки из одних тегов не видны', () {
+    final shown = renderMarkup('<div class="a4">\n  <div class="header">\n    <h2>ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ</h2>\n  </div>\n</div>\n\nтекст', const []);
+    expect(shown.text, 'ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ\n\nтекст');
+  });
 }

@@ -190,6 +190,20 @@ class CodeBlock extends NoteBlock {
   final String? language;
 }
 
+/// Блок HTML, как в Obsidian: строка начинается с блочного тега (`<div>`, `<table>`, `<h1>`,
+/// `<center>`…) и блок идёт до пустой строки. Показывает его движок браузера системы со
+/// сниппетами CSS хранилища; [source] — как написано.
+class HtmlBlock extends NoteBlock {
+  const HtmlBlock(this.source);
+  final String source;
+}
+
+// блочные теги HTML (правило CommonMark о блоках HTML): с такого тега в начале строки начинается блок
+final _htmlBlockStart = RegExp(
+  r'^ {0,3}</?(?:address|article|aside|blockquote|center|details|dialog|div|dl|dt|dd|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|section|summary|table|tbody|td|tfoot|th|thead|tr|ul|img|br|style)(?:\s|/?>|$)',
+  caseSensitive: false,
+);
+
 /// Формула LaTeX между `$$`: своей строкой по центру. [tex] — без знаков `$$`.
 class MathBlock extends NoteBlock {
   const MathBlock(this.tex);
@@ -346,6 +360,15 @@ List<NoteBlock> parseNoteBlocks(String body, {int lineOffset = 0}) {
     if (embedLine.firstMatch(line) case final embed?) {
       flush();
       blocks.add(ImageBlock(embed.group(1)!.trim()));
+    } else if (!alignedLine.hasMatch(line) && _htmlBlockStart.hasMatch(line)) {
+      // блок HTML до пустой строки
+      flush();
+      var end = index;
+      while (end + 1 < lines.length && lines[end + 1].trim().isNotEmpty) {
+        end++;
+      }
+      blocks.add(HtmlBlock(lines.sublist(index, end + 1).join('\n')));
+      skipTo = end;
     } else if (alignedLine.firstMatch(line) case final aligned?) {
       flush();
       final tag = aligned.group(1)!.toLowerCase();
@@ -513,8 +536,26 @@ final _leadKinds = RegExp(r'^(#{1,6} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
     }
     index = row - 1;
   }
+  // строки блоков HTML: в подсказке — текст без тегов, строка из одних тегов не видна
+  final htmlLines = <int>{};
+  for (var index = 0; index < lines.length; index++) {
+    if (alignedLine.hasMatch(lines[index]) || !_htmlBlockStart.hasMatch(lines[index])) continue;
+    while (index < lines.length && lines[index].trim().isNotEmpty) {
+      htmlLines.add(index++);
+    }
+  }
   for (final (lineIndex, line) in lines.indexed) {
     final lineEnd = from + line.length;
+    if (htmlLines.contains(lineIndex)) {
+      final words = line.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+      drop(from, min(lineEnd + 1, text.length));
+      if (words.isNotEmpty) {
+        out.write(words);
+        if (lineEnd < text.length) out.write('\n');
+      }
+      from = lineEnd + 1;
+      continue;
+    }
     // строка-картинка в подсказке не видна: у карточки своё фото
     if (embedLine.hasMatch(line) || dividers.contains(lineIndex)) {
       drop(from, min(lineEnd + 1, text.length));

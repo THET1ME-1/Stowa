@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_links.dart' show noteLinkScheme;
 import 'code_block_view.dart';
+import 'html_block_view.dart';
 import 'math_view.dart';
 
 const _markWidth = 32.0;
@@ -143,6 +144,8 @@ class NoteBody extends StatelessWidget {
       ),
       ImageBlock(:final name) => image?.call(name) ?? MissingImage(name: name),
       CodeBlock(:final code, :final language) => CodeBlockView(code: code, language: language, onTap: onEdit),
+      // титульный лист и прочий HTML — движком браузера с CSS хранилища, как в Obsidian
+      HtmlBlock(:final source) => HtmlBlockView(source: source, onTap: onEdit),
       MathBlock(:final tex) => MathBlockView(tex: tex, onTap: onEdit),
       TableBlock() => NoteTable(table: block, body: body, onEdit: onEdit, onLink: onLink),
       // текст внутри выноски — те же блоки и те же касания, что у всей заметки

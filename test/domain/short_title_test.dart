@@ -47,4 +47,8 @@ void main() {
     expect(shortTitle('## План отпуска #отпуск'), 'План отпуска');
     expect(shortTitle(''), '');
   });
+
+  test('заметка начинается с HTML (титульный лист): строки из тегов — не заголовок и не список', () {
+    expect(shortTitle('<div class="a4">\n  <div class="center">\n    <h1>Работа в классе</h1>\n  </div>\n</div>'), 'Работа в классе');
+  });
 }

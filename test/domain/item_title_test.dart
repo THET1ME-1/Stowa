@@ -87,4 +87,9 @@ void main() {
     expect(titleFor('Купить <span style="color:#FFA098">хлеб</span> и ==молоко=='), 'Купить хлеб и молоко');
     expect(titleFor('#### Четвёртый'), 'Четвёртый');
   });
+
+  test('строка из одних тегов HTML заголовком не бывает: берётся первый текст', () {
+    expect(titleFor('<div class="a4">\n  <div class="header">\n    <h2>ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ</h2>'), 'ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ');
+    expect(titleFor('a < b и c > d'), 'A < b и c > d');
+  });
 }
