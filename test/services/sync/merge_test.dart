@@ -67,6 +67,22 @@ void main() {
       expect(result.text, contains('строка в конце'));
       expect(result.loser, isNull);
     }, tags: 'heavy');
+
+    // путь 3 ревью 04.12.2026: оба телефона положили заметку на один путь, общей версии нет —
+    // склейка объединяла и шапки, выходило два «updated:», шапка не читалась, сверка
+    // считала файл чужим и заводила копии
+    test('без общей версии шапка берётся у свежей стороны, склеивается только текст', () {
+      const ours = '---\nid: a\nupdated: 2026-12-01T10:00\n---\nмолоко\nяйца';
+      const theirs = '---\nid: b\nupdated: 2026-12-02T10:00\n---\nмолоко\nхлеб';
+      final result = mergeText('', ours, theirs, oursNewer: false);
+      expect(result.text, startsWith('---\nid: b\nupdated: 2026-12-02T10:00\n---\n'));
+      expect('updated:'.allMatches(result.text), hasLength(1));
+      expect(RegExp(r'^id:', multiLine: true).allMatches(result.text), hasLength(1));
+      for (final line in ['молоко', 'яйца', 'хлеб']) {
+        expect(result.text, contains(line));
+      }
+      expect(mergeText('', ours, theirs, oursNewer: true).text, startsWith('---\nid: a\n'));
+    });
   });
 
   group('mergeJsonTables', () {

@@ -23,7 +23,17 @@ MergeResult mergeText(String base, String ours, String theirs, {required bool ou
   if (theirs == base) return MergeResult(ours, null);
   final a = ours.split('\n');
   final b = theirs.split('\n');
-  if (base.isEmpty) return MergeResult(_union(a, b).join('\n'), null);
+  if (base.isEmpty) {
+    // без общей версии шапку не склеиваем: два «id:» и «updated:» делали её нечитаемой, и
+    // сверка считала файл чужим (ревью 04.12.2026). Шапка — свежей стороны, текст — вместе
+    final (headA, bodyA) = _header(ours);
+    final (headB, bodyB) = _header(theirs);
+    if (headA != null || headB != null) {
+      final head = oursNewer ? (headA ?? headB)! : (headB ?? headA)!;
+      return MergeResult(head + _union(bodyA.split('\n'), bodyB.split('\n')).join('\n'), null);
+    }
+    return MergeResult(_union(a, b).join('\n'), null);
+  }
 
   final o = base.split('\n');
   final toA = _match(o, a);
@@ -64,6 +74,16 @@ MergeResult mergeText(String base, String ours, String theirs, {required bool ou
     y = endB;
   }
   return MergeResult(out.join('\n'), conflict ? (oursNewer ? theirs : ours) : null);
+}
+
+/// Шапка заметки (`---` … `---` и перевод строки после) и текст под ней; без шапки — null.
+(String?, String) _header(String text) {
+  if (!text.startsWith('---\n')) return (null, text);
+  final end = text.indexOf('\n---', 3);
+  if (end < 0) return (null, text);
+  var cut = end + 4;
+  if (cut < text.length && text[cut] == '\n') cut++;
+  return (text.substring(0, cut), text.substring(cut));
 }
 
 bool _same(List<String> a, List<String> b) {
