@@ -1,22 +1,42 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Мышь подключена: наведение работает. Без мыши (палец на iPad, телефон) то, что на сайте
 /// проявляется при наведении, видно всегда, а мелкие кнопки ловят касание полосой в 44 точки.
-bool get mouseConnected => RendererBinding.instance.mouseTracker.mouseIsConnected;
+bool get mouseConnected => _pointerMode.value;
 
-/// Пересобирает [builder], когда мышь подключили или отключили (трекпад к iPad).
+/// Режим указателя: мышь — с первого её события, палец — с первого касания. Уход мыши из окна
+/// режим не меняет: Linux снимает указатель, когда курсор выходит за окно, и кнопки прыгали
+/// с 36 на 44 точки (ревью 04.12.2026). Начальное значение — подключена ли мышь сейчас.
+final ValueNotifier<bool> _pointerMode = () {
+  final mode = ValueNotifier<bool>(RendererBinding.instance.mouseTracker.mouseIsConnected);
+  GestureBinding.instance.pointerRouter.addGlobalRoute((event) {
+    switch (event.kind) {
+      case PointerDeviceKind.mouse || PointerDeviceKind.trackpad:
+        if (event is! PointerRemovedEvent) mode.value = true;
+      case PointerDeviceKind.touch || PointerDeviceKind.stylus || PointerDeviceKind.invertedStylus:
+        if (event is PointerDownEvent) mode.value = false;
+      case PointerDeviceKind.unknown:
+        break;
+    }
+  });
+  // мышь подключили, а событий ещё не было (трекпад к iPad)
+  RendererBinding.instance.mouseTracker.addListener(() {
+    if (RendererBinding.instance.mouseTracker.mouseIsConnected) mode.value = true;
+  });
+  return mode;
+}();
+
+/// Пересобирает [builder], когда сменился режим указателя: подключили мышь или коснулись пальцем.
 class MouseAware extends StatelessWidget {
   const MouseAware({super.key, required this.builder});
 
   final Widget Function(BuildContext context, bool mouse) builder;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: RendererBinding.instance.mouseTracker,
-    builder: (context, _) => builder(context, mouseConnected),
-  );
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(valueListenable: _pointerMode, builder: (context, mouse, _) => builder(context, mouse));
 }
 
 /// Наименьшая цель касания пальцем (Apple HIG, Material): 44 точки.
