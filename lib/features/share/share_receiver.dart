@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -94,12 +95,26 @@ Future<List<SharedPiece>> loadSharedPieces() async {
   }
 }
 
+/// Плагин считает текстом всё с типом `text/*` (CSV, TXT, Markdown, HTML): файл он копирует
+/// в кэш, а отдаёт путь к копии строкой текста — и заметка получала путь вместо вложения
+/// («Поделиться» и «Сохранить как» из других приложений). Такой «текст» — путь к настоящему
+/// файлу — берётся файлом.
+bool _sharedFile(String value) {
+  if (!value.startsWith('/') || value.contains('\n')) return false;
+  try {
+    return File(value).existsSync();
+  } on Object {
+    return false;
+  }
+}
+
 List<SharedPiece> piecesFrom(List<SharedMediaFile> files) => [
   for (final one in files)
     SharedPiece(
       value: one.path,
       mime: one.mimeType,
       kind: switch (one.type) {
+        SharedMediaType.text when _sharedFile(one.path) => SharedKind.file,
         SharedMediaType.text => SharedKind.text,
         SharedMediaType.url => SharedKind.url,
         SharedMediaType.image => SharedKind.image,
