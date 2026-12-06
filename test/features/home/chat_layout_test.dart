@@ -6,6 +6,7 @@ import 'package:stowa/data/settings_repository.dart' show HomeLayout, VaultMode;
 import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/home/day_carousel.dart';
+import 'package:stowa/features/home/reminder_carousel.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -53,18 +54,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('под заметкой Stowa говорит, куда положила и когда напомнит; разложенное руками — молча', (tester) async {
+  testWidgets('под заметкой Stowa говорит, куда положила; разложенное руками — молча', (tester) async {
     await folder('work', 'Работа');
     await note('rule', 'Отчёт по правилу', minutesAgo: 3, folderId: 'work', by: SortedBy.rule);
     await note('ai', 'Звонок от ИИ', minutesAgo: 2, folderId: 'work', by: SortedBy.ai);
     await note('hand', 'Положил сам', minutesAgo: 1, folderId: 'work', by: SortedBy.user);
-    await note('remind', 'Позвонить маме', remind: world.now.add(const Duration(hours: 3)));
     await open(tester);
     expect(find.text('Положила в «Работа» по правилу'), findsOneWidget);
     expect(find.text('ИИ положил в «Работа»'), findsOneWidget);
-    expect(find.textContaining('Напомню '), findsOneWidget);
     // ответов ровно два про папку: третью заметку человек разложил сам
     expect(find.textContaining('«Работа»'), findsNWidgets(2));
+  });
+
+  // хозяин 06.12.2026: «почему в режиме чата ты поменял внешность напоминаний» — блок
+  // напоминаний тот же, что в других видах, и стоит сверху, а не в начале переписки
+  testWidgets('напоминания — тем же блоком сверху, над перепиской; ответа «Напомню» под заметкой нет', (tester) async {
+    for (var n = 0; n < 12; n++) {
+      await note('n$n', 'Заметка $n', minutesAgo: n * 60 * 7);
+    }
+    await note('remind', 'Позвонить маме', remind: world.now.add(const Duration(hours: 3)));
+    await open(tester);
+    final block = find.byType(ReminderCarousel);
+    expect(block, findsOneWidget);
+    expect(tester.getBottomLeft(block).dy, lessThan(tester.getTopLeft(find.byType(DayCarousel)).dy + 1));
+    expect(find.textContaining('Напомню '), findsNothing);
+  });
+
+  testWidgets('чат: карусель дней стоит над перепиской и везёт её к дню; листаешь переписку — карусель за ней', (tester) async {
+    for (var day = 0; day < 8; day++) {
+      for (var n = 0; n < 3; n++) {
+        await note('c$day-$n', 'День $day, мысль $n', minutesAgo: day * 24 * 60 + n * 10);
+      }
+    }
+    await open(tester);
+    final carousel = find.byKey(const ValueKey('day-carousel'));
+    expect(carousel, findsOneWidget);
+    final top = tester.getTopLeft(carousel).dy;
+    final bottom = tester.getBottomLeft(carousel).dy;
+    final scroll = find.byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.up);
+    final chat = tester.state<ScrollableState>(scroll).position;
+    expect(chat.pixels, 0);
+
+    // тянем к старым дням: переписка едет вверх, день встаёт у её верха под каруселью
+    await tester.drag(carousel, const Offset(80, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(carousel).dy, top, reason: 'карусель стоит на месте');
+    expect(chat.pixels, greaterThan(0));
+    final shown = tester.widget<DayCarousel>(carousel).position.value.round();
+    expect(shown, greaterThan(0));
+    final first = tester.getTopLeft(find.text('День $shown, мысль ${2}').first).dy;
+    expect(first, greaterThan(bottom));
+    expect(first, lessThan(bottom + 140), reason: 'день $shown у верха переписки');
+
+    // листаем переписку обратно к новому — карусель раскрывает сегодня
+    await tester.drag(scroll, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    expect(chat.pixels, 0);
+    expect(tester.widget<DayCarousel>(carousel).position.value, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('закреплённые — строкой сверху: касание счётчика показывает следующую', (tester) async {

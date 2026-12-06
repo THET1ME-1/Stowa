@@ -903,8 +903,18 @@ class _Feed extends ConsumerWidget {
       },
     );
 
-    // чат с собой: шапка, папки и закреплённое стоят сверху, переписка листается от строки
-    // ввода вверх — новое внизу, у пальца; неделя и напоминания — в начале переписки
+    // карусель дней ленты: держится наверху, пока листаешь, и двигает ленту, а лента — её
+    days.days = carouselDays(recent);
+    days.hasOlder = recent.length >= ref.watch(feedLimitProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) => days.follow());
+    final dayCarousel = days.days.isEmpty
+        ? null
+        : DayCarousel(key: const ValueKey('day-carousel'), days: days.days, position: days.at, now: now, filesRoot: filesRoot, onScrub: days.scrub, onHold: days.hold);
+
+    // чат с собой: шапка, папки, закреплённые теги, напоминания, закреплённые заметки и
+    // карусель дней стоят сверху, как над лентой в других видах (хозяин 06.12.2026: напоминания
+    // в начале переписки было не видно); переписка листается от строки ввода вверх — новое
+    // внизу, у пальца
     if (chat) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -912,27 +922,34 @@ class _Feed extends ConsumerWidget {
           const SafeArea(bottom: false, child: _HomeHeader()),
           ?aiBanner,
           ?shelfRow,
+          ...above,
           if (pinnedNotes.isNotEmpty) _ChatPinBar(notes: pinnedNotes, onOpen: onOpen),
+          if (dayCarousel != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 6),
+              child: SizedBox(height: dayCarouselHeight, child: dayCarousel),
+            ),
           Expanded(
-            child: CustomScrollView(
-              reverse: true,
-              slivers: [
-                SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
-                for (final widget in notices.reversed) SliverToBoxAdapter(child: widget),
-                SliverToBoxAdapter(child: feed),
-                for (final widget in above.reversed) SliverToBoxAdapter(child: widget),
-                const SliverToBoxAdapter(child: SizedBox(height: 8)),
-              ],
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (_) {
+                days.follow();
+                return false;
+              },
+              child: CustomScrollView(
+                reverse: true,
+                slivers: [
+                  SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
+                  for (final widget in notices.reversed) SliverToBoxAdapter(child: widget),
+                  SliverToBoxAdapter(child: feed),
+                  const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                ],
+              ),
             ),
           ),
         ],
       );
     }
 
-    // карусель дней ленты: держится наверху, пока листаешь, и двигает ленту, а лента — её
-    days.days = carouselDays(recent);
-    days.hasOlder = recent.length >= ref.watch(feedLimitProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) => days.follow());
     // прокрутка под строкой состояния: карусель прилипает под ней, а не под часами
     return SafeArea(
       bottom: false,
@@ -946,14 +963,7 @@ class _Feed extends ConsumerWidget {
             const SliverToBoxAdapter(child: _HomeHeader()),
             if (aiBanner != null) SliverToBoxAdapter(child: aiBanner),
             if (shelfRow != null) SliverToBoxAdapter(child: shelfRow),
-            if (days.days.isNotEmpty)
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _PinnedCarousel(
-                  DayCarousel(key: const ValueKey('day-carousel'), days: days.days, position: days.at, now: now, filesRoot: filesRoot, onScrub: days.scrub, onHold: days.hold),
-                  boxKey: carousel,
-                ),
-              ),
+            if (dayCarousel != null) SliverPersistentHeader(pinned: true, delegate: _PinnedCarousel(dayCarousel, boxKey: carousel)),
             // всё под каруселью — одним куском: пока палец держит карусель при видимой шапке,
             // заметки едут сдвигом вверх и уходят под карусель (`FeedDays.shift`)
             SliverToBoxAdapter(

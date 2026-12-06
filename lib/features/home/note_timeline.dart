@@ -165,16 +165,19 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
     final position = Scrollable.maybeOf(context)?.position;
     if (position == null || !position.hasContentDimensions) return const [];
     final days = <({DateTime day, double offset})>[];
+    // чат листается от низа: день встаёт к верхнему краю переписки, это дальний край прокрутки,
+    // и опустить его на [line] — прибавить, а не вычесть
+    final chat = widget.layout == HomeLayout.chat;
     for (final (day, _) in _days()) {
       final box = _dayKeys[day]?.currentContext?.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) return const [];
       // место дня во всей прокрутке, а не на экране: на кадре прокрутки экранные места ещё
       // прошлого кадра, а смещение уже новое — дни уезжали на величину прокрутки
-      final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, 0).offset;
+      final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, chat ? 1 : 0).offset;
       if (reveal == null) return const [];
       // без обрезки по краям прокрутки: её делает связь (`FeedDays`) — со сдвигом заметок
       // ей нужно и место за краем
-      days.add((day: day, offset: reveal - line));
+      days.add((day: day, offset: chat ? reveal + line : reveal - line));
     }
     return days;
   }
@@ -426,8 +429,9 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
     );
   }
 
-  /// Что Stowa ответила на заметку: куда положила (правилом, по похожим, ИИ) и когда напомнит.
-  /// Разложенное руками — без строки: это сделал сам человек.
+  /// Что Stowa ответила на заметку: куда положила (правилом, по похожим, ИИ). Разложенное
+  /// руками — без строки: это сделал сам человек. Напоминание ответом не повторяется: оно
+  /// пилюлей на самой карточке и в блоке напоминаний сверху, как в других видах (хозяин 06.12.2026)
   List<(String, String)> _replies(L l, ItemCard item) => [
     if (item.folderName case final folder?)
       ...switch (item.sortedBy) {
@@ -436,7 +440,6 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
         SortedBy.ai => [(item.folderIcon ?? 'folder', l.chatFiledAi(folder))],
         _ => const <(String, String)>[],
       },
-    if (item.reminderAt case final at? when at.isAfter(widget.now)) ('alarm', l.chatRemind(formatReminderShort(l, at, widget.now))),
   ];
 
   /// Ширина пузыря: короткая заметка в одну строку — по тексту и меткам, как сообщение в
