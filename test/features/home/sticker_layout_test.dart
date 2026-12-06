@@ -6,7 +6,6 @@ import 'package:stowa/data/repositories/items_repository.dart';
 import 'package:stowa/data/settings_repository.dart' show HomeLayout;
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/home/note_timeline.dart';
-import 'package:stowa/features/home/week_strip.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -142,32 +141,4 @@ void main() {
     expect(timeline.currentState!.showDay(DateTime(2020)), isFalse);
   });
 
-  testWidgets('мини-календарь: семь дней, сегодня последним, капсулы по заметкам и «+N», касание называет день', (tester) async {
-    tester.view.physicalSize = const Size(360, 400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final now = world.now;
-    DateTime? tapped;
-    await tester.pumpWidget(
-      world.wrap(
-        Scaffold(
-          body: WeekStrip(
-            now: now,
-            filesRoot: Directory.systemTemp,
-            onDay: (day) => tapped = day,
-            marks: [
-              for (var i = 0; i < 6; i++) (at: now.subtract(Duration(minutes: i)), color: const Color(0xFFF89EC1), photo: null),
-              (at: now.subtract(const Duration(days: 2)), color: null, photo: null),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('+2'), findsOneWidget);
-    final twoDaysAgo = DateTime(now.year, now.month, now.day - 2);
-    await tester.tap(find.byKey(ValueKey('week-day-${twoDaysAgo.day}')));
-    expect(tapped, twoDaysAgo);
-  });
 }

@@ -90,10 +90,61 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('home-vault')), matching: find.text('College')), findsOneWidget);
   });
 
-  testWidgets('стикеры по умолчанию: мини-календарь над лентой', (tester) async {
+  testWidgets('стикеры: карусель дней над лентой', (tester) async {
     world.homeLayout = HomeLayout.stickers;
     await note('a', 'Заметка недели');
     await open(tester);
-    expect(find.byKey(const ValueKey('week-strip')), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-carousel')), findsOneWidget);
+  });
+
+  // карусель и лента двигают друг друга: день, который ведёшь в карусели, встаёт в ленте
+  // сразу под ней; листаешь ленту — раскрывается день, что сейчас сверху
+  group('карусель дней и лента', () {
+    Future<void> week() async {
+      world.homeLayout = HomeLayout.stickers;
+      for (var day = 0; day < 6; day++) {
+        await note('d$day-1', 'День $day, первая', minutesAgo: day * 24 * 60);
+        await note('d$day-2', 'День $day, вторая\nещё строка\nи ещё одна', minutesAgo: day * 24 * 60 + 5);
+      }
+    }
+
+    double scrolled(WidgetTester tester) => tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+    double widthOf(WidgetTester tester, int daysAgo) {
+      final day = DateTime(world.now.year, world.now.month, world.now.day - daysAgo);
+      return tester.getSize(find.descendant(of: find.byKey(const ValueKey('day-carousel')), matching: find.byKey(ValueKey(day)))).width;
+    }
+
+    testWidgets('при открытии раскрыт сегодняшний день, лента наверху', (tester) async {
+      await week();
+      await open(tester);
+      expect(scrolled(tester), 0);
+      expect(widthOf(tester, 0), greaterThan(widthOf(tester, 1) * 2));
+    });
+
+    testWidgets('тянешь карусель к старым дням — лента едет за ней, заголовок дня встаёт под каруселью', (tester) async {
+      await week();
+      await open(tester);
+      await tester.drag(find.byKey(const ValueKey('day-carousel')), const Offset(150, 0));
+      await tester.pumpAndSettle();
+      expect(scrolled(tester), greaterThan(0));
+      // раскрыт какой-то из прошлых дней, и его заголовок в ленте — сразу под каруселью
+      final open3 = [for (var back = 1; back < 6; back++) widthOf(tester, back)];
+      final shown = open3.indexOf(open3.reduce((a, b) => a > b ? a : b)) + 1;
+      final carouselBottom = tester.getBottomLeft(find.byKey(const ValueKey('day-carousel'))).dy;
+      final header = find.textContaining('День $shown, первая');
+      expect(header, findsWidgets);
+      expect(tester.getTopLeft(header.first).dy, greaterThan(carouselBottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('листаешь ленту — карусель раскрывает день, что сейчас сверху', (tester) async {
+      await week();
+      await open(tester);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(scrolled(tester), greaterThan(0));
+      expect(widthOf(tester, 0), lessThan(widthOf(tester, 0) + 1));
+      expect(widthOf(tester, 0), lessThan(100));
+    });
   });
 }

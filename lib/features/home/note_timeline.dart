@@ -158,6 +158,28 @@ class NoteTimeline extends StatefulWidget {
 const pinnedShown = 3;
 
 class NoteTimelineState extends State<NoteTimeline> {
+  /// Прокрутка, в которой стоит лента.
+  ScrollPosition? get feedPosition => Scrollable.maybeOf(context)?.position;
+
+  /// Дни ленты от нового к старому и смещение прокрутки, при котором заголовок дня стоит на
+  /// [line] точек ниже верха прокрутки (под каруселью дней). Смещение не дальше конца ленты:
+  /// последние дни до верха не доезжают. Пустой список — лента ещё не разложена.
+  List<({DateTime day, double offset})> dayOffsets(double line) {
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null || !position.hasContentDimensions) return const [];
+    final days = <({DateTime day, double offset})>[];
+    for (final (day, _) in _days()) {
+      final box = _dayKeys[day]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return const [];
+      // место дня во всей прокрутке, а не на экране: на кадре прокрутки экранные места ещё
+      // прошлого кадра, а смещение уже новое — дни уезжали на величину прокрутки
+      final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, 0).offset;
+      if (reveal == null) return const [];
+      days.add((day: day, offset: (reveal - line).clamp(position.minScrollExtent, position.maxScrollExtent)));
+    }
+    return days;
+  }
+
   /// Прокрутить ленту к дню [day]: его заголовок встаёт под строку состояния. false — дня в
   /// ленте нет (она держит последние 20 заметок), тогда мини-календарь ищет его в строке.
   bool showDay(DateTime day) {

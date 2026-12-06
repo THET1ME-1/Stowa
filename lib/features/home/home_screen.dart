@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import '../../core/fs/paths.dart' as p;
 
@@ -66,7 +65,7 @@ import 'folder_shelf.dart';
 import 'reminder_carousel.dart';
 import 'note_timeline.dart';
 import 'pinned_tags_row.dart';
-import 'week_strip.dart';
+import 'day_carousel.dart';
 import '../tags/tag_search.dart';
 import '../returns/return_screen.dart' show notificationRoute, notificationTarget;
 import '../../app.dart' show appNavigator;
@@ -278,6 +277,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _browserTimer?.cancel();
     _panel?.stop();
     _workspace.dispose();
+    _days.dispose();
     super.dispose();
   }
 
@@ -615,15 +615,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }).ignore();
   }
 
-  /// Лента главной: к ней ведёт день мини-календаря.
+  /// Лента главной и карусель дней над ней: двигают друг друга.
   final _timeline = GlobalKey<NoteTimelineState>();
-
-  /// День в мини-календаре: лента прокручивается к нему, а день старше ленты (она держит
-  /// последние 20) строка ищет датой — «5 декабря» поиск понимает на всех языках.
-  void _showDay(DateTime day) {
-    if (_timeline.currentState?.showDay(day) ?? false) return;
-    _dock.currentState?.searchText(DateFormat.MMMMd(L.of(context).localeName).format(day));
-  }
+  late final _days = _DayLink(_timeline);
 
   /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
   /// что везёт её к началу касанием часов на iPhone.
@@ -693,7 +687,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           _Feed(
             onOpen: _open,
             onTag: (name) => _dock.currentState?.searchTag(name),
-            onDay: _showDay,
+            days: _days,
             timeline: _timeline,
             shelf: !railed,
             paneId: panes ? _paneId : null,
@@ -748,13 +742,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
 /// Лента главной. Читает базу потоками: закинул — вещь въезжает сама.
 class _Feed extends ConsumerWidget {
-  const _Feed({required this.onOpen, required this.onTag, required this.onDay, required this.timeline, this.shelf = true, this.paneId, this.panes = false});
+  const _Feed({required this.onOpen, required this.onTag, required this.days, required this.timeline, this.shelf = true, this.paneId, this.panes = false});
 
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onTag;
 
-  /// Касание дня в мини-календаре.
-  final ValueChanged<DateTime> onDay;
+  /// Карусель дней над лентой и её связь с прокруткой.
+  final _DayLink days;
   final GlobalKey<NoteTimelineState> timeline;
 
   /// Папки пилюлями наверху. Сложенный Duo держит их столбиком в полосе справа.
@@ -808,14 +802,8 @@ class _Feed extends ConsumerWidget {
             child: AiPausedBanner(settings: ai, onTap: () => Navigator.of(context).push(aiRoute())),
           )
         : null;
-    // над заметками: неделя, закреплённые теги, ближайшие напоминания
+    // над заметками: закреплённые теги, ближайшие напоминания
     final above = <Widget>[
-      // мини-календарь: что закидывал на неделе, касание ведёт к дню
-      if (recent.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: WeekStrip(marks: ref.watch(dayMarksProvider).value ?? const [], now: now, filesRoot: filesRoot, onDay: onDay),
-        ),
       if (pinned.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -906,30 +894,162 @@ class _Feed extends ConsumerWidget {
       );
     }
 
-    return CustomScrollView(
-      slivers: [
-        const SliverSafeArea(bottom: false, sliver: SliverToBoxAdapter(child: _HomeHeader())),
-        if (aiBanner != null) SliverToBoxAdapter(child: aiBanner),
-        if (shelfRow != null) SliverToBoxAdapter(child: shelfRow),
-        for (final widget in above) SliverToBoxAdapter(child: widget),
-        for (final widget in notices) SliverToBoxAdapter(child: widget),
-        if (recent.isNotEmpty || pinnedNotes.isNotEmpty) SliverToBoxAdapter(child: feed),
-        if (recent.isEmpty && pinnedNotes.isEmpty && folders.isEmpty)
-          // не SliverFillRemaining: тот мерит высоту текста без его ширины 260 и в пейзаже
-          // iPhone (430 точек) недодавал места — подпись вылезала за край. Здесь остаток
-          // экрана — только нижняя граница, высота — настоящая
-          SliverLayoutBuilder(
-            builder: (context, constraints) => SliverToBoxAdapter(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: math.max(0, constraints.viewportMainAxisExtent - constraints.precedingScrollExtent)),
-                child: AboveSystemBar(lift: lift, child: _Empty(message: l.homeEmpty)),
+    // карусель дней ленты: держится наверху, пока листаешь, и двигает ленту, а лента — её
+    days.days = carouselDays(recent);
+    WidgetsBinding.instance.addPostFrameCallback((_) => days.follow());
+    // прокрутка под строкой состояния: карусель прилипает под ней, а не под часами
+    return SafeArea(
+      bottom: false,
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (_) {
+          days.follow();
+          return false;
+        },
+        child: CustomScrollView(
+          slivers: [
+            const SliverToBoxAdapter(child: _HomeHeader()),
+            if (aiBanner != null) SliverToBoxAdapter(child: aiBanner),
+            if (shelfRow != null) SliverToBoxAdapter(child: shelfRow),
+            if (days.days.isNotEmpty)
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedCarousel(
+                  DayCarousel(key: const ValueKey('day-carousel'), days: days.days, position: days.at, now: now, filesRoot: filesRoot, onScrub: days.scrub, onHold: days.hold),
+                ),
               ),
-            ),
-          )
-        else
-          SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
-      ],
+            for (final widget in above) SliverToBoxAdapter(child: widget),
+            for (final widget in notices) SliverToBoxAdapter(child: widget),
+            if (recent.isNotEmpty || pinnedNotes.isNotEmpty) SliverToBoxAdapter(child: feed),
+            if (recent.isEmpty && pinnedNotes.isEmpty && folders.isEmpty)
+              // не SliverFillRemaining: тот мерит высоту текста без его ширины 260 и в пейзаже
+              // iPhone (430 точек) недодавал места — подпись вылезала за край. Здесь остаток
+              // экрана — только нижняя граница, высота — настоящая
+              SliverLayoutBuilder(
+                builder: (context, constraints) => SliverToBoxAdapter(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: math.max(0, constraints.viewportMainAxisExtent - constraints.precedingScrollExtent)),
+                    child: AboveSystemBar(lift: lift, child: _Empty(message: l.homeEmpty)),
+                  ),
+                ),
+              )
+            else
+              SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
+          ],
+        ),
+      ),
     );
+  }
+}
+
+/// Карусель дней, прилипшая под строкой состояния: на фоне главной, с полями экрана.
+class _PinnedCarousel extends SliverPersistentHeaderDelegate {
+  _PinnedCarousel(this.carousel);
+
+  final Widget carousel;
+
+  /// Сверху 4, снизу 10: заголовок дня в ленте встаёт сразу под ней.
+  static const extent = dayCarouselHeight + 14;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
+    color: Tokens.background,
+    child: Padding(padding: const EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 10), child: carousel),
+  );
+
+  @override
+  bool shouldRebuild(_PinnedCarousel old) => old.carousel != carousel;
+}
+
+/// Дни ленты для карусели: от старых к новым, у дня — сколько заметок, цвета папок (без
+/// повторов, частые первыми) и первая картинка. Группировка та же, что у ленты по дням.
+List<CarouselDay> carouselDays(List<ItemCard> recent) {
+  final days = <DateTime, List<ItemCard>>{};
+  for (final item in recent) {
+    final at = item.createdAt;
+    days.putIfAbsent(DateTime(at.year, at.month, at.day), () => []).add(item);
+  }
+  return [
+    for (final MapEntry(key: day, value: items) in days.entries.toList().reversed)
+      (
+        day: day,
+        count: items.length,
+        colors: () {
+          final counts = <Color, int>{};
+          for (final item in items) {
+            final color = item.folderColor ?? Tokens.muted;
+            counts[color] = (counts[color] ?? 0) + 1;
+          }
+          return (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((entry) => entry.key).toList();
+        }(),
+        photo: items.map((item) => item.thumbPath).nonNulls.firstOrNull,
+      ),
+  ];
+}
+
+/// Связь карусели дней с лентой. Ведёт кто-то один: палец на карусели — лента едет за ней;
+/// прокрутка ленты — карусель показывает день, что сейчас сверху. Положение между днями
+/// дробное, поэтому обе стороны движутся плавно, а не скачками по дню.
+class _DayLink {
+  _DayLink(this.timeline);
+
+  final GlobalKey<NoteTimelineState> timeline;
+
+  /// Дробный номер дня в карусели: 0 — самый старый, последний — сегодняшний.
+  final at = ValueNotifier<double>(0);
+  var days = <CarouselDay>[];
+
+  /// Палец на карусели: лента её не двигает.
+  var _held = false;
+
+  /// На какой высоте под верхом прокрутки встаёт заголовок дня: сразу под каруселью.
+  static const _line = _PinnedCarousel.extent + 4;
+
+  void dispose() => at.dispose();
+
+  void hold(bool on) => _held = on;
+
+  /// Карусель сдвинулась: лента — к тому же месту между днями.
+  void scrub(double value) {
+    final state = timeline.currentState;
+    final position = state?.feedPosition;
+    final offsets = state?.dayOffsets(_line) ?? const [];
+    if (position == null || offsets.isEmpty || days.isEmpty) return;
+    final share = (days.length - 1 - value).clamp(0.0, offsets.length - 1.0);
+    final index = share.floor();
+    final next = math.min(index + 1, offsets.length - 1);
+    position.jumpTo(offsets[index].offset + (offsets[next].offset - offsets[index].offset) * (share - index));
+  }
+
+  /// Лента прокрутилась сама: карусель показывает день, что сейчас сверху.
+  void follow() {
+    if (_held || days.isEmpty) return;
+    final state = timeline.currentState;
+    final position = state?.feedPosition;
+    final offsets = state?.dayOffsets(_line) ?? const [];
+    final last = days.length - 1.0;    if (position == null || offsets.isEmpty) {
+      at.value = last;
+      return;
+    }
+    final y = position.pixels;
+    var share = 0.0;
+    if (y >= offsets.last.offset) {
+      share = offsets.length - 1.0;
+    } else if (y > offsets.first.offset) {
+      for (var index = 0; index < offsets.length - 1; index++) {
+        final from = offsets[index].offset, to = offsets[index + 1].offset;
+        if (y >= from && y < to) {
+          share = index + (to - from <= 0 ? 1 : (y - from) / (to - from));
+          break;
+        }
+      }
+    }
+    at.value = (last - share).clamp(0.0, last);
   }
 }
 

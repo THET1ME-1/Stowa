@@ -1029,9 +1029,6 @@ final vaultQueueProvider = StreamProvider((ref) => ref.watch(databaseProvider).w
 
 final recentItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchRecent());
 
-/// Последние заметки для мини-календаря недели на главной.
-final dayMarksProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchDayMarks());
-
 /// Закреплённые наверху главной.
 final pinnedItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchPinned());
 
