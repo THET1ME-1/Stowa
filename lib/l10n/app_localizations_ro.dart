@@ -5821,4 +5821,7 @@ class LRo extends L {
 
   @override
   String get wsCalendar => 'Calendar';
+
+  @override
+  String get wsMoveBlock => 'Trage pentru a muta';
 }

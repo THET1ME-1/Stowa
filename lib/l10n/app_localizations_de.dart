@@ -5808,4 +5808,7 @@ class LDe extends L {
 
   @override
   String get wsCalendar => 'Kalender';
+
+  @override
+  String get wsMoveBlock => 'Zum Verschieben ziehen';
 }

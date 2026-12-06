@@ -1334,5 +1334,6 @@
   "chatPinnedCount": "{index} din {total}",
   "lineClear": "Șterge tot",
   "lineCleared": "Text șters",
-  "wsCalendar": "Calendar"
+  "wsCalendar": "Calendar",
+  "wsMoveBlock": "Trage pentru a muta"
 }

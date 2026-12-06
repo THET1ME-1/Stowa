@@ -1614,5 +1614,6 @@
   "chatPinnedCount": "{index} из {total}",
   "lineClear": "Стереть всё",
   "lineCleared": "Текст стёрт",
-  "wsCalendar": "Календарь"
+  "wsCalendar": "Календарь",
+  "wsMoveBlock": "Перетащить"
 }

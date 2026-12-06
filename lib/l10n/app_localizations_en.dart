@@ -5766,4 +5766,7 @@ class LEn extends L {
 
   @override
   String get wsCalendar => 'Calendar';
+
+  @override
+  String get wsMoveBlock => 'Drag to move';
 }

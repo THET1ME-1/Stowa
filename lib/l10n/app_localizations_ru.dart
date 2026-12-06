@@ -5854,4 +5854,7 @@ class LRu extends L {
 
   @override
   String get wsCalendar => 'Календарь';
+
+  @override
+  String get wsMoveBlock => 'Перетащить';
 }

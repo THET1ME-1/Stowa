@@ -7084,5 +7084,9 @@
   "wsCalendar": "Calendar",
   "@wsCalendar": {
     "description": "Workspace tab and section: carousel of feed days linked to the home feed"
+  },
+  "wsMoveBlock": "Drag to move",
+  "@wsMoveBlock": {
+    "description": "Tooltip on the grip of a workspace block without a tab bar (calendar): drag it to another place"
   }
 }

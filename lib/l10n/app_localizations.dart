@@ -9796,6 +9796,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Calendar'**
   String get wsCalendar;
+
+  /// Tooltip on the grip of a workspace block without a tab bar (calendar): drag it to another place
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move'**
+  String get wsMoveBlock;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

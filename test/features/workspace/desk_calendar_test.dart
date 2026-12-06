@@ -118,6 +118,28 @@ void main() {
       expect(tileHeight(tester, 0), greaterThan(tileHeight(tester, 3) * 2));
     });
 
+    testWidgets('у окна календаря нет полосы вкладок; крестик в плашке закрывает, «Календарь» в разделах возвращает', (tester) async {
+      await week();
+      final shell = await open(tester);
+      shell.openBeside(const WsTab.calendar());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('chip-calendar:')), findsNothing);
+      expect(find.byKey(const ValueKey('chip-home:')), findsOneWidget);
+      // карусель начинается у самого верха окна, где у соседей полоса вкладок
+      final calendarTop = tester.getTopLeft(find.byKey(const ValueKey('desk-calendar'))).dy;
+      expect(calendarTop, lessThan(tester.getTopLeft(find.byType(WorkspaceHome)).dy));
+
+      final handle = find.byKey(const ValueKey('bare-handle'));
+      await tester.tap(find.descendant(of: handle, matching: find.byTooltip('Закрыть вкладку')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('desk-calendar')), findsNothing);
+      expect(shell.workspace.panes, hasLength(1));
+
+      await tester.tap(find.text('Календарь').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('desk-calendar')), findsOneWidget);
+    });
+
     testWidgets('широкое низкое окно — полосой', (tester) async {
       await week();
       final shell = await open(tester);

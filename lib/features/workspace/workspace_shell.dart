@@ -938,6 +938,10 @@ class _PaneView extends StatelessWidget {
     final ws = controller.workspace;
     final pane = ws.pane(paneId);
     final active = pane.activeTab;
+    // окно с одним календарём — без полосы вкладок: и так ясно, что в нём, а полоса
+    // съедала место (хозяин 06.12.2026: «лишнее название вкладки и кнопки»)
+    final bare = pane.tabs.length == 1 && pane.tabs.single.kind == 'calendar';
+    final corners = bare ? BorderRadius.circular(_blockRadius) : _blockCorners(firstActive: pane.active == 0);
     return Listener(
       onPointerDown: (_) {
         if (ws.focusedId != paneId) controller.update((ws) => ws.focus(paneId));
@@ -945,16 +949,16 @@ class _PaneView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TabStrip(paneId: paneId),
+          if (!bare) _TabStrip(paneId: paneId),
           Expanded(
             // открыта первая вкладка — она стоит над левым краем блока, и угол там прямой:
             // вкладка перетекает в блок без ступеньки
             child: AnimatedContainer(
               duration: Motion.medium,
               curve: Motion.emphasized,
-              decoration: BoxDecoration(color: _block, borderRadius: _blockCorners(firstActive: pane.active == 0)),
+              decoration: BoxDecoration(color: _block, borderRadius: corners),
               child: ClipRRect(
-                borderRadius: _blockCorners(firstActive: pane.active == 0),
+                borderRadius: corners,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     // экраны внутри меряют себя по окну, а не по всему экрану; у нижних окон
@@ -973,15 +977,19 @@ class _PaneView extends StatelessWidget {
                         data: Theme.of(context).copyWith(scaffoldBackgroundColor: _block),
                         child: _PaneDrop(
                           paneId: paneId,
-                          child: Stack(
-                            children: [
-                              for (final tab in pane.tabs)
-                                _TabLayer(
-                                  key: ValueKey('tab-${tab.key}'),
-                                  visible: tab == active,
-                                  child: WsTabScope(paneId: paneId, tab: tab, child: _TabBody(tab: tab, navigatorKey: navigatorFor(tab))),
-                                ),
-                            ],
+                          child: _BarePane(
+                            paneId: paneId,
+                            tab: bare ? pane.tabs.single : null,
+                            child: Stack(
+                              children: [
+                                for (final tab in pane.tabs)
+                                  _TabLayer(
+                                    key: ValueKey('tab-${tab.key}'),
+                                    visible: tab == active,
+                                    child: WsTabScope(paneId: paneId, tab: tab, child: _TabBody(tab: tab, navigatorKey: navigatorFor(tab))),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -989,6 +997,79 @@ class _PaneView extends StatelessWidget {
                   },
                 ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Окно без полосы вкладок (один календарь): в углу плашка — перетащить окно, как вкладку, и
+/// закрыть. Места она не занимает: мышью проявляется при наведении, пальцем видна всегда.
+/// Вернуть закрытое — строкой «Календарь» в «Разделах» или Alt+Shift+T.
+class _BarePane extends StatefulWidget {
+  const _BarePane({required this.paneId, required this.tab, required this.child});
+
+  final String paneId;
+
+  /// null — обычное окно с полосой вкладок, плашки нет.
+  final WsTab? tab;
+  final Widget child;
+
+  @override
+  State<_BarePane> createState() => _BarePaneState();
+}
+
+class _BarePaneState extends State<_BarePane> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tab = widget.tab;
+    if (tab == null) return widget.child;
+    final l = L.of(context);
+    final controller = WorkspaceScope.of(context);
+    final handle = Container(
+      key: const ValueKey('bare-handle'),
+      decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.all(2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Draggable<_TabDrag>(
+            data: _TabDrag(widget.paneId, 0, tab),
+            dragAnchorStrategy: pointerDragAnchorStrategy,
+            feedback: _TabGhost(tab: tab),
+            child: Tooltip(
+              message: l.wsMoveBlock,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.grab,
+                child: SizedBox.square(dimension: 36, child: Icon(symbolIcon('drag_indicator'), size: 18, color: Tokens.onSurfaceVariant)),
+              ),
+            ),
+          ),
+          _BarIcon(icon: 'close', tooltip: l.wsCloseTab, onTap: () => controller.closeTab(widget.paneId, 0)),
+        ],
+      ),
+    );
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Stack(
+        children: [
+          widget.child,
+          Positioned(
+            top: 8,
+            right: 8,
+            child: MouseAware(
+              builder: (context, mouse) {
+                final shown = !mouse || _hover;
+                return IgnorePointer(
+                  ignoring: !shown,
+                  child: AnimatedOpacity(opacity: shown ? 1 : 0, duration: Motion.short, curve: Motion.emphasized, child: handle),
+                );
+              },
             ),
           ),
         ],

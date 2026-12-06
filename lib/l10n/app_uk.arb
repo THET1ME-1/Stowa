@@ -1334,5 +1334,6 @@
   "chatPinnedCount": "{index} з {total}",
   "lineClear": "Стерти все",
   "lineCleared": "Текст стерто",
-  "wsCalendar": "Календар"
+  "wsCalendar": "Календар",
+  "wsMoveBlock": "Перетягнути"
 }

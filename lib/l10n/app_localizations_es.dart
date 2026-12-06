@@ -5789,4 +5789,7 @@ class LEs extends L {
 
   @override
   String get wsCalendar => 'Calendario';
+
+  @override
+  String get wsMoveBlock => 'Arrastrar para mover';
 }

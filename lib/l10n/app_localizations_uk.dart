@@ -5842,4 +5842,7 @@ class LUk extends L {
 
   @override
   String get wsCalendar => 'Календар';
+
+  @override
+  String get wsMoveBlock => 'Перетягнути';
 }

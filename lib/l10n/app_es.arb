@@ -1334,5 +1334,6 @@
   "chatPinnedCount": "{index} de {total}",
   "lineClear": "Borrar todo",
   "lineCleared": "Texto borrado",
-  "wsCalendar": "Calendario"
+  "wsCalendar": "Calendario",
+  "wsMoveBlock": "Arrastrar para mover"
 }

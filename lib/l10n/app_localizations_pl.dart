@@ -5855,4 +5855,7 @@ class LPl extends L {
 
   @override
   String get wsCalendar => 'Kalendarz';
+
+  @override
+  String get wsMoveBlock => 'Przeciągnij';
 }
