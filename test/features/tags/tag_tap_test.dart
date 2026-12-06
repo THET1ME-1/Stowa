@@ -36,7 +36,7 @@ void main() {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(world.app());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Шины на зиму'));
+    await tester.tap(find.textContaining('Шины на зиму').first);
     await tester.pumpAndSettle();
     expect(find.byType(ItemScreen), findsOneWidget);
 
@@ -54,7 +54,7 @@ void main() {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(world.app());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Шины на зиму'));
+    await tester.tap(find.textContaining('Шины на зиму').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Править'));
     await tester.pumpAndSettle();

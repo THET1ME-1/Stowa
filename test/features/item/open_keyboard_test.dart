@@ -43,7 +43,7 @@ void main() {
     await note('a', 'Ремонт\nкупить плитку');
     await open(tester);
     tester.testTextInput.log.clear();
-    await tester.tap(find.text('Ремонт'));
+    await tester.tap(find.textContaining('Ремонт').first);
     await tester.pumpAndSettle();
     expect(find.byType(ItemScreen), findsOneWidget);
     expect(keyboard(tester), isEmpty);
@@ -53,7 +53,7 @@ void main() {
     testWidgets('правка заметки в $length знаков: клавиатура встаёт один раз и не прячется', (tester) async {
       await note('a', 'Ремонт\n${List.filled(length ~/ 20, 'купить плитку, клей').join('\n')}');
       await open(tester);
-      await tester.tap(find.text('Ремонт'));
+      await tester.tap(find.textContaining('Ремонт').first);
       await tester.pumpAndSettle();
       tester.testTextInput.log.clear();
       await tester.tap(find.byTooltip('Править'));
@@ -75,7 +75,7 @@ void main() {
   testWidgets('набор слова как Gboard: приложение не перебивает клавиатуру своим текстом', (tester) async {
     await note('a', 'Ремонт\nкупить плитку');
     await open(tester);
-    await tester.tap(find.text('Ремонт'));
+    await tester.tap(find.textContaining('Ремонт').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Править'));
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
       return null;
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    await tester.longPress(find.text('Ремонт'));
+    await tester.longPress(find.textContaining('Ремонт').first);
     await tester.pumpAndSettle();
     // без вида удара: это HapticFeedback.vibrate() — LONG_PRESS на Android
     expect(buzz, [null]);
@@ -122,7 +122,7 @@ void main() {
     await tester.showKeyboard(find.descendant(of: find.byType(LineDock), matching: find.byType(TextField)));
     await tester.pumpAndSettle();
     tester.testTextInput.log.clear();
-    await tester.tap(find.text('Ремонт'));
+    await tester.tap(find.textContaining('Ремонт').first);
     await tester.pumpAndSettle();
     expect(find.byType(ItemScreen), findsOneWidget);
     expect(keyboard(tester).where((call) => call == 'TextInput.show'), isEmpty);

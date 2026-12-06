@@ -285,7 +285,7 @@ void main() {
     final id = await capture.capture(const CaptureInput(text: 'Шины на зиму #машина #шины'));
     await world.db.update(world.db.items).write(const ItemsCompanion(sortState: Value(SortState.sorted)));
     await open(tester);
-    await tester.tap(find.text('Шины на зиму'));
+    await tester.tap(find.textContaining('Шины на зиму').first);
     await tester.pumpAndSettle();
     expect(find.text('#машина'), findsOneWidget);
     // в просмотре тег только называется, крестик у него появляется в правке
