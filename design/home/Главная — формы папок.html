@@ -50,18 +50,20 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 .rb { width: 44px; height: 44px; border-radius: 50%; background: var(--high); display: grid; place-items: center; color: var(--on); }
 
 /* полка папок */
-.shelf { display: flex; gap: 6px; margin-top: 22px; }
-.pill { height: 48px; border-radius: 24px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 8px;
-  font-weight: 600; font-size: 15.5px; color: var(--ink); flex: 1 1 auto; white-space: nowrap; min-width: 0; }
-.pill .n { opacity: .55; font-weight: 600; }
-.pill.more { background: var(--high); color: var(--on); flex: 0 0 auto; padding: 0 14px 0 10px; }
-.pill .badge { width: 32px; height: 32px; position: relative; display: grid; place-items: center; flex: none; }
-.pill .badge svg { position: absolute; inset: 0; }
-.pill .badge .ic { position: relative; font-size: 17px; }
-.pill .dot { width: 32px; height: 32px; border-radius: 50%; background: rgba(20,21,23,.16); display: grid; place-items: center; }
-.pill .dot .ic { font-size: 18px; }
+/* полка папок 1 в 1 с приложением: высота 38, поля 12 и 14, значок 18, имя 15/600, число бледнее */
+.shelf { display: flex; gap: 8px; margin-top: 20px; }
+.pill { height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; padding: 0 14px 0 12px;
+  font-weight: 600; font-size: 15px; color: var(--ink); flex: 1 1 auto; white-space: nowrap; min-width: 0; }
+.pill .ic { font-size: 18px; margin-right: 6px; }
+.pill .n { opacity: .55; margin-left: 7px; }
+.pill.more { background: var(--high); color: var(--on); flex: 0 0 auto; padding: 0 14px 0 10px; gap: 6px; }
 .stack { display: flex; }
-.stack > * { margin-left: -7px; } .stack > :first-child { margin-left: 0; }
+.stack > * { margin-left: -5px; } .stack > :first-child { margin-left: 0; }
+
+/* метки на заметке 1 в 1 с _Chip в note_timeline.dart: пилюля 28, значок 14, надпись 12.5 */
+.chips2 { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+.mk { height: 28px; border-radius: 14px; padding: 0 11px 0 9px; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.mk .ic { font-size: 14px; }
 
 /* разделы */
 .h { display: flex; align-items: center; gap: 8px; font-family: Unbounded; font-weight: 600; font-size: 19px; margin: 26px 0 12px; }
@@ -73,9 +75,8 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 .pin b { font-weight: 600; font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* метка папки и время внизу карточки */
-.meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; margin-top: 12px; }
-.meta .t { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-.meta svg { flex: none; }
+.meta { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.meta .t { margin-left: auto; padding-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* карточки */
 .card { border-radius: 28px; padding: 16px 18px 14px; position: relative; overflow: hidden; }
@@ -240,19 +241,6 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 .sys span { font-weight: 600; }
 .sys .ic { font-size: 15px; margin-left: 0; }
 
-/* J: формы дня — заметка становится фигурой своей папки, размер — по весу заметки */
-.cl { position: relative; margin-bottom: 8px; }
-.cl .it { position: absolute; display: grid; place-items: center; text-align: center; }
-.cl .it > svg, .cl .it > img { position: absolute; inset: 0; }
-.cl .it img { width: 100%; height: 100%; object-fit: cover; }
-.cl .it .tx { position: relative; color: var(--ink); font-weight: 650; line-height: 1.22; padding: 0 18%; }
-.cl .it .tx small { display: block; font-size: 12px; font-weight: 600; opacity: .62; margin-top: 4px; }
-.cl .tag { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); background: var(--ink); color: var(--on);
-  border-radius: 14px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.cl .tag .ic { font-size: 16px; }
-.jh { display: flex; align-items: baseline; gap: 10px; margin: 30px 0 14px; }
-.jh b { font-family: Unbounded; font-weight: 600; font-size: 20px; }
-.jh span { font-size: 14px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -261,7 +249,6 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
   <section class="col"><h2>G · журнал</h2><div class="phone" id="g"></div></section>
   <section class="col"><h2>H · листы цвета</h2><div class="phone" id="h"></div></section>
   <section class="col"><h2>I · чат с собой</h2><div class="phone" id="i"></div></section>
-  <section class="col"><h2>J · формы дня</h2><div class="phone" id="j"></div></section>
 </div>
 <div class="part">Прошлый заход: карточки по виду</div>
 <div class="sheet">
@@ -308,7 +295,7 @@ const SHAPES = {
   flower: () => custom([[.370, .187, 0], [.416, .049, .381], [.479, 0, .095]], 8, true),
   arch: () => [[0, 0, .5], [1, 0, .5], [1, 1, .1], [0, 1, .1]],
   pentagon: () => star(5, .81, .17).filter((_, i) => i % 2 === 0),
-  square: () => [[0, 0, .3], [1, 0, .3], [1, 1, .3], [0, 1, .3]],
+  square: () => [[0, 0, .2], [1, 0, .2], [1, 1, .2], [0, 1, .2]],
 };
 function roundedPath(pts, size) {
   const n = pts.length, P = pts.map(p => [p[0] * size, p[1] * size, (p[2] || 0) * size]);
@@ -373,18 +360,14 @@ const N = {
 };
 
 // ---------- общие куски ----------
-function header(withShapes) {
+// полка папок как FolderPill и _MorePill в lib/features/home/folder_shelf.dart
+function header() {
   const pill = (k, n) => {
     const f = F[k];
-    const lead = withShapes
-      ? `<span class="badge">${shape(f.shape, 32, 'rgba(20,21,23,.86)')}${ic(f.icon, 'f', `color:${f.color}`)}</span>`
-      : `<span class="dot">${ic(f.icon)}</span>`;
-    return `<div class="pill" style="background:${f.color}">${lead}${f.name}<span class="n">${n}</span></div>`;
+    return `<div class="pill" style="background:${f.color}">${ic(f.icon, 'f')}<span class="nm">${f.name}</span><span class="n">${n}</span></div>`;
   };
   const rest = ['books', 'food', 'ideas'];
-  const stack = withShapes
-    ? rest.map(k => shape(F[k].shape, 20, F[k].color)).join('')
-    : rest.map(k => `<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="${F[k].color}" stroke="#26272B" stroke-width="2"/></svg>`).join('');
+  const stack = rest.map(k => `<svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="${F[k].color}" stroke="#26272B" stroke-width="2"/></svg>`).join('');
   return `
   <div class="top">
     <div><div class="logo">Stowa</div><div class="sub">54 заметки · 11 папок</div></div>
@@ -394,13 +377,14 @@ function header(withShapes) {
 }
 function pins(withShapes) {
   const pin = (k, title) => `<div class="pin" style="background:${tint(F[k].color, 16)}"><b>${title}</b>${meta(k, '', withShapes)}</div>`;
-  return `<div class="h">Закреплено ${ic('keep')}</div>
+  return `<div class="h">Закреплено ${ic('keep', 'f')}</div>
   <div class="pins">${pin('work', 'Импорт заметок через Telegram: две кнопки — заменить или дописать')}${pin('ideas', 'Идеи для Fern: виджет погоды и звуки дождя')}</div>`;
 }
-function meta(k, time, withShapes = true) {
-  const f = F[k];
-  const lead = withShapes ? shape(f.shape, 13, f.color) : `<svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="${f.color}"/></svg>`;
-  return `<div class="meta" style="color:${f.color}">${lead}${f.name}${time ? `<span class="t">${time}</span>` : ''}</div>`;
+// метки как _Marks в приложении: папка пилюлей своего цвета, напоминание серой пилюлей; время в углу
+const folderMk = k => `<span class="mk" style="background:color-mix(in srgb, ${F[k].color} 18%, transparent);color:${F[k].color}">${ic(F[k].icon, 'f')}${F[k].name}</span>`;
+const remindMk = text => `<span class="mk" style="background:#26272B;color:#B0B1B6">${ic('alarm')}${text}</span>`;
+function meta(k, time, _shapes, remind) {
+  return `<div class="meta"><span class="chips2">${folderMk(k)}${remind ? remindMk(remind) : ''}</span>${time ? `<span class="t">${time}</span>` : ''}</div>`;
 }
 function wavy(color, done, total, width) {
   const w = width, p = Math.max(.08, done / total), end = w * p, amp = 2.6, len = 11;
@@ -437,8 +421,7 @@ function card(n, withShapes = true) {
     case 'long': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>
       <div class="text excerpt">${n.text}</div>
       <div class="more-lines" style="bottom:44px;right:18px;background:linear-gradient(to right, transparent, ${bg} 46px)">ещё ${n.more} строки</div>${m}</div>`;
-    case 'remind': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>
-      <div class="remind">${ic('alarm')}${n.remind}</div>${m}</div>`;
+    case 'remind': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>${meta(n.f, n.time, 0, 'пт, 10:00')}</div>`;
   }
 }
 const dock = `<div class="dock"><div class="box2"><div class="handle"></div><div class="ph2">Закинь что угодно или найди</div>
@@ -521,8 +504,8 @@ function cutImg(name, size, src) {
   return `<div class="cut" style="width:${size}px;height:${size}px;shape-outside:polygon(${pts.join(',')});shape-margin:10px">
     <img src="${IMG + src}" style="width:${size}px;height:${size}px;clip-path:path('${d}')"></div>`;
 }
-const fname = (k, size = 13) => `${shape(F[k].shape, size, F[k].color)}<span style="color:${F[k].color}">${F[k].name}</span>`;
-const pinbar = `<div class="pinbar">${ic('keep')}<div><small>Закреплено</small>Импорт заметок через Telegram: две кнопки — заменить или дописать</div><span class="pg">1 из 2</span></div>`;
+const fname = k => `<span style="color:${F[k].color}">${ic(F[k].icon, 'f')}${F[k].name}</span>`;
+const pinbar = `<div class="pinbar">${ic('keep', 'f')}<div><small>Закреплено</small>Импорт заметок через Telegram: две кнопки — заменить или дописать</div><span class="pg">1 из 2</span></div>`;
 
 // ---------- G: журнал ----------
 function gDay(num, name, sub, today) {
@@ -530,20 +513,21 @@ function gDay(num, name, sub, today) {
     <div><div class="a">${name}</div><div class="b">${sub}</div></div><span class="rule"></span></div>`;
 }
 function gEntry(n) {
-  const f = F[n.f], tm = `<div class="tm">${n.time}${shape(f.shape, 16, f.color)}</div>`;
+  const f = F[n.f], tm = `<div class="tm">${n.time}<svg width="12" height="12"><circle cx="6" cy="6" r="6" fill="${f.color}"/></svg></div>`;
   let body = '';
   switch (n.kind) {
     case 'voice': body = `<div class="jline"><div class="pbtn">${ic('play_arrow', 'f')}</div>${waveBars(f.color)}<span class="dur">${n.dur}</span></div>
       <div class="ttl" style="font-size:19px;font-weight:500">${n.text}</div>`; break;
-    case 'link': body = `${cutImg('arch', 96, n.img)}<div class="ttl">${n.title}</div><div class="site">${ic('play_arrow', 'f')}${n.site}</div>`; break;
+    case 'link': body = `${cutImg('square', 96, n.img)}<div class="ttl">${n.title}</div><div class="site">${ic('play_arrow', 'f')}${n.site}</div>`; break;
     case 'check': body = `<div class="ttl">${n.title}</div>${n.items.map(([t, on]) => `<div class="jcheck"><span class="jbox" style="${on ? `background:${f.color};border:0` : ''}">${on ? ic('check') : ''}</span><span style="${on ? 'color:#96979D;text-decoration:line-through' : ''}">${t}</span></div>`).join('')}
       <span class="jmore" style="color:#B0B1B6">ещё 3 · ${n.done} из ${n.total}</span>`; break;
     case 'photo': body = `${cutImg(f.shape, 132, n.img)}<div class="ttl">${n.title}</div><div class="bd">${n.text}</div>`; break;
     case 'short': body = `<div class="ttl">${n.title}</div>`; break;
     case 'long': body = `<div class="ttl">${n.title}</div><div class="bd excerpt">${n.text}</div><span class="jmore">ещё ${n.more} строки</span>`; break;
-    case 'remind': body = `<div class="ttl">${n.title}</div><span class="ring">${ic('alarm')}${n.remind}</span>`; break;
+    case 'remind': body = `<div class="ttl">${n.title}</div>`; break;
   }
-  return `<div class="je">${tm}<div>${body}<div class="fl">${fname(n.f)}</div></div></div>`;
+  const marks = `<div class="meta" style="margin-top:10px"><span class="chips2">${folderMk(n.f)}${n.remind ? remindMk('пт, 10:00') : ''}</span></div>`;
+  return `<div class="je">${tm}<div>${body}${marks}</div></div>`;
 }
 document.getElementById('g').innerHTML = `<div class="screen">${header(true)}${pinbar}
   ${gDay(6, 'Сегодня', 'воскресенье · 4 заметки', true)}${[N.voice, N.cover, N.shop, N.pie].map(gEntry).join('')}
@@ -554,7 +538,9 @@ document.getElementById('g').innerHTML = `<div class="screen">${header(true)}${p
 // ---------- H: листы цвета ----------
 function hSheet(n) {
   const f = F[n.f];
-  const top = `<div class="lt">${ic(f.icon, 'f')}<span>${f.name}</span><span>${n.time}</span></div>`;
+  // метки те же, что в приложении, только на заливке цвета папки они тёмные
+  const darkMk = (icon, text) => `<span class="mk" style="background:rgba(20,21,23,.12);color:#141517">${ic(icon, 'f')}${text}</span>`;
+  const marks = `<div class="meta" style="margin-top:14px"><span class="chips2">${darkMk(f.icon, f.name)}${n.remind ? darkMk('alarm', 'пт, 10:00') : ''}</span><span class="t" style="color:rgba(20,21,23,.62)">${n.time}</span></div>`;
   let body = '';
   switch (n.kind) {
     case 'voice': body = `<div class="lvoice"><div class="pbtn">${ic('play_arrow', 'f')}</div>${waveBars('#141517').replace(/#4A4B50/g, 'rgba(20,21,23,.3)')}<span class="dur" style="color:#141517">${n.dur}</span></div><div class="bd" style="opacity:.86;font-size:16px">${n.text}</div>`; break;
@@ -563,9 +549,9 @@ function hSheet(n) {
     case 'photo': body = `<img src="${IMG + n.img}"><div class="ttl">${n.title}</div><div class="bd">${n.text}</div>`; break;
     case 'short': body = `<div class="ttl">${n.title}</div>`; break;
     case 'long': body = `<div class="ttl">${n.title}</div><div class="bd excerpt">${n.text}</div><div class="bd" style="font-weight:700;opacity:1">ещё ${n.more} строки</div>`; break;
-    case 'remind': body = `<div class="ttl">${n.title}</div><span class="lrem">${ic('alarm')}${n.remind}</span>`; break;
+    case 'remind': body = `<div class="ttl">${n.title}</div>`; break;
   }
-  return `<div class="lf" style="background:${f.color}">${top}${body}</div>`;
+  return `<div class="lf" style="background:${f.color}">${body}${marks}</div>`;
 }
 const hDay = (name, date) => `<div class="lf dayl"><b>${name}</b><span>${date}</span></div>`;
 document.getElementById('h').innerHTML = `<div class="screen">${header(true)}${pinbar}<div class="sheets">
@@ -577,7 +563,7 @@ document.getElementById('h').innerHTML = `<div class="screen">${header(true)}${p
 // ---------- I: чат с собой ----------
 function iBub(n) {
   const f = F[n.f], bg = tint(f.color, 24);
-  const m = `<div class="bm">${fname(n.f, 12)}<span class="t">${n.time}</span></div>`;
+  const m = `<div class="meta" style="margin-top:8px"><span class="chips2">${folderMk(n.f)}${n.remind ? remindMk('пт, 10:00') : ''}</span><span class="t">${n.time}</span></div>`;
   switch (n.kind) {
     case 'photo': return `<div class="bub ph" style="background:${bg}"><img src="${IMG + n.img}"><div class="in"><div class="bt">${n.title}</div><div style="color:#B0B1B6;font-size:14.5px">${n.text}</div>${m}</div></div>`;
     case 'link': return `<div class="bub ph" style="background:${bg}"><img src="${IMG + n.img}" style="height:150px"><div class="in"><div class="bt">${n.title}</div><div style="color:#96979D;font-size:13px;margin-top:2px">${n.site}</div>${m}</div></div>`;
@@ -598,37 +584,6 @@ document.getElementById('i').innerHTML = `<div class="screen">${header(true)}${p
   ${iBub(N.cover)}${iBub(N.voice)}${sys(`Расшифровала голосовое и положила в ${fname('work', 12)}`)}
 </div></div>${dock}`;
 
-// ---------- J: формы дня ----------
-// x, y, size — место фигуры в рядке дня; tag — подпись под снимком
-function jIt(n, x, y, size, o = {}) {
-  const f = F[n.f], fs = size >= 180 ? 16 : size >= 150 ? 14.5 : 13.5;
-  const fill = o.img
-    ? `<img src="${IMG + o.img}" style="clip-path:path('${shapeD(o.form || f.shape, size)}')">`
-    : shape(o.form || f.shape, size, f.color);
-  const tx = o.img ? '' : `<div class="tx" style="font-size:${fs}px">${o.lead || ''}${o.text || n.title}<small>${o.small || n.time}</small></div>`;
-  const tag = o.tag ? `<span class="tag">${o.tagIcon ? ic(o.tagIcon, 'f') : shape(f.shape, 12, f.color)}${o.tag}</span>` : '';
-  return `<div class="it" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px">${fill}${tx}${tag}</div>`;
-}
-const jh = (name, date) => `<div class="jh"><b>${name}</b><span>${date}</span></div>`;
-document.getElementById('j').innerHTML = `<div class="screen">${header(true)}${pinbar}
-  ${jh('Сегодня', '6 декабря · 4 заметки')}
-  <div class="cl" style="height:392px">
-    ${jIt(N.voice, 0, 0, 192, { text: 'Позвонить Сане насчёт сервера', lead: `<span style="display:block;margin-bottom:6px">${ic('play_arrow', 'f', 'font-size:28px')}</span>`, small: '0:42 · 14:05' })}
-    ${jIt(N.cover, 220, 6, 150, { img: N.cover.img, tag: 'Суперобложка', tagIcon: 'play_arrow' })}
-    ${jIt(N.shop, 216, 178, 156, { small: '1 из 5 · 11:15' })}
-    ${jIt(N.pie, 8, 204, 178, { img: N.pie.img, tag: 'Пирог с малиной' })}
-  </div>
-  ${jh('Вчера', '5 декабря · 3 заметки')}
-  <div class="cl" style="height:268px">
-    ${jIt(N.forest, 0, 0, 204, { text: 'Вырубать лес в Сибири для Китая', small: 'ещё 3 строки · 09:10' })}
-    ${jIt(N.juice, 224, 0, 132, {})}
-    ${jIt(N.books, 236, 142, 124, {})}
-  </div>
-  ${jh('Четверг', '3 декабря · 1 заметка')}
-  <div class="cl" style="height:190px">
-    ${jIt(N.wrap, 100, 0, 180, { text: 'Бумажная обложка поверх настоящей?', small: '12:45', tag: 'пт, 10:00', tagIcon: 'alarm' })}
-  </div>
-</div>${dock}`;
 
 window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
 </script>
