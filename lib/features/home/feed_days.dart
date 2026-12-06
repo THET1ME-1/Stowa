@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/widgets.dart';
 
 import '../../core/theme/tokens.dart';
@@ -60,8 +61,10 @@ class FeedDays {
     if (hasOlder && back > days.length - 1.6) more();
   }
 
-  /// Лента прокрутилась сама: карусель показывает день, что сейчас сверху. У конца ленты
-  /// подгружается ещё; вернулись наверх — лента снова держит свои 20.
+  /// Лента прокрутилась: карусель показывает день, что сейчас сверху. Листает человек (палец,
+  /// колесо мыши) — у конца ленты подгружается ещё, а у верха лента снова держит свои 20.
+  /// После сборки или прыжка от карусели — только сверка: короткая лента у верха иначе
+  /// подгружала бы и сбрасывала себя по кругу без конца (CI 06.12.2026, монитор).
   void follow() {
     if (_held || days.isEmpty) return;
     final feed = source();
@@ -72,8 +75,13 @@ class FeedDays {
       at.value = 0;
       return;
     }
-    if (hasOlder && position.extentAfter < 900) more();
-    if (position.pixels <= 0) reset();
+    if (position.userScrollDirection != ScrollDirection.idle) {
+      if (position.pixels <= 0) {
+        reset();
+      } else if (hasOlder && position.extentAfter < 900) {
+        more();
+      }
+    }
     final y = position.pixels;
     var share = 0.0;
     if (y >= offsets.last.offset) {
