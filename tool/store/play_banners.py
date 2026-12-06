@@ -10,7 +10,7 @@
 
 Строку состояния iPhone рамка закрывает своей, цвет под ней берётся со снимка.
 Итог: build/store/play/<ru|en>/banner-<1..8>.png и strip.png (вся полоса), их заливает
-python3 tool/store/fill_play_listing.py --banners build/store/play.
+python3 tool/store/fill_play_listing.py --phones build/store/play (описание не трогает).
 """
 from __future__ import annotations
 
