@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stowa — снимки Google Play</title>
+<!--
+  Снимки телефона для карточки Google Play: восемь кадров 1080×1920 одной полосой 8640×1920.
+  Собирает и режет tool/store/play_banners.py, страницу руками не открывать.
+
+  Система:
+  - фон — графит Stowa #141517 (palette.dart, graphiteDark.background);
+  - формы — M3 Expressive по геометрии MaterialShapes (androidx graphics-shapes), плоская
+    заливка цветами FolderPalette, без теней и градиентов; стоят на полосе и переходят через
+    стыки кадров, телефоны поверх;
+  - подпись — одно предложение Onest 600, 76/1.1, начало цветом формы своего кадра;
+  - телефон — рамка без марки с вырезом камеры, строка состояния Android поверх снимка,
+    наклон от −8° до 8°, вылет за край кадра.
+-->
+<style>
+  @font-face { font-family: Onest; src: url('../../assets/fonts/Onest.ttf'); font-weight: 100 900; }
+  @font-face { font-family: Unbounded; src: url('../../assets/fonts/Unbounded.ttf'); font-weight: 200 900; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 8640px; height: 1920px; background: #141517; overflow: hidden; }
+  #strip { position: relative; width: 8640px; height: 1920px; }
+  #shapes { position: absolute; inset: 0; }
+  .tile { position: absolute; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  .caption {
+    position: absolute; left: 80px; right: 80px; text-align: center;
+    font-family: Onest; font-weight: 600; font-size: 76px; line-height: 1.1;
+    letter-spacing: -0.015em; color: #F2F2F0; text-wrap: balance;
+  }
+  .caption.top { top: 150px; }
+  .caption.bottom { bottom: 150px; }
+  .caption em { font-style: normal; }
+  .brand {
+    position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 18px; height: 92px; padding: 0 40px 0 22px;
+    border-radius: 46px; background: #F4F4F2; color: #141517;
+    font-family: Unbounded; font-weight: 600; font-size: 44px; letter-spacing: -0.01em;
+  }
+  .brand svg { width: 60px; height: 60px; }
+  .tile.with-brand .caption.top { top: 250px; }
+  .phone {
+    position: absolute; border-radius: 118px; background: #0B0B0C;
+    border: 4px solid #3A3B40; padding: 18px; transform-origin: 50% 50%;
+  }
+  .screen { position: relative; border-radius: 98px; overflow: hidden; background: #141517; }
+  .screen img { display: block; width: 100%; }
+  .screen .status { position: absolute; left: 0; top: 0; width: 100%; }
+</style>
+</head>
+<body>
+<div id="strip"><svg id="shapes" width="8640" height="1920" viewBox="0 0 8640 1920"></svg></div>
+<script>
+// цвета папок Stowa (folder_palette.dart)
+const C = {
+  coral: '#FFA098', tangerine: '#F7A974', amber: '#FEC766', lime: '#B5E285',
+  mint: '#76D5A4', teal: '#51D5CE', sky: '#5FCDF5', violet: '#BCB1FF', orchid: '#DFA5EC', rose: '#F89EC1',
+};
+
+// ---------- формы M3 Expressive ----------
+// Вершины в единичном квадрате (центр 0.5, 0.5) с радиусом скругления, как customPolygon
+// в MaterialShapes: шаблон повторяется reps раз по кругу, mirror отражает его в каждом секторе.
+function custom(template, reps, mirror) {
+  const pts = [];
+  const sector = 2 * Math.PI / reps;
+  const rot = (p, a) => {
+    const x = p[0] - 0.5, y = p[1] - 0.5;
+    return [0.5 + x * Math.cos(a) - y * Math.sin(a), 0.5 + x * Math.sin(a) + y * Math.cos(a), p[2] || 0];
+  };
+  // отражение относительно луча из центра под углом a (от «вверх» по часовой)
+  const reflect = (p, a) => {
+    const ux = Math.sin(a), uy = -Math.cos(a);
+    const x = p[0] - 0.5, y = p[1] - 0.5, dot = x * ux + y * uy;
+    return [0.5 + 2 * dot * ux - x, 0.5 + 2 * dot * uy - y, p[2] || 0];
+  };
+  for (let k = 0; k < reps; k++) {
+    const a = k * sector;
+    const half = mirror ? [...template.slice().reverse().map(p => reflect(p, sector / 2))] : [];
+    for (const p of template) pts.push(rot(p, a));
+    for (const p of half) pts.push(rot(p, a));
+  }
+  // соседние совпавшие вершины на оси отражения склеиваем
+  return pts.filter((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4;
+  });
+}
+
+function star(n, inner, rounding, innerRounding) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / n;
+    const r = i % 2 ? inner : 1;
+    pts.push([0.5 + 0.5 * r * Math.cos(a), 0.5 + 0.5 * r * Math.sin(a), i % 2 ? (innerRounding ?? rounding) : rounding]);
+  }
+  return pts;
+}
+
+const SHAPES = {
+  cookie9: () => star(9, 0.8, 0.25),
+  cookie12: () => star(12, 0.8, 0.25),
+  cookie6: () => custom([[0.723, 0.884, 0.394], [0.5, 1.099, 0.398]], 6, false),
+  cookie4: () => custom([[1.237, 1.236, 0.258], [0.5, 0.918, 0.233]], 4, false),
+  clover4: () => custom([[0.5, 0.074, 0], [0.725, -0.099, 0.476]], 4, true),
+  clover8: () => custom([[0.5, 0.036, 0], [0.758, -0.101, 0.209]], 8, true),
+  flower: () => custom([[0.370, 0.187, 0], [0.416, 0.049, 0.381], [0.479, 0, 0.095]], 8, true),
+  pill: () => [[0.05, 0.22, 0.5], [0.95, 0.22, 0.5], [0.95, 0.78, 0.5], [0.05, 0.78, 0.5]].map(p => [p[0], p[1], 0.28]),
+  arch: () => [[0, 0, 0.5], [1, 0, 0.5], [1, 1, 0.1], [0, 1, 0.1]],
+  semicircle: () => [[0, 0.2, 0.08], [1, 0.2, 0.08], [1, 0.8, 0.5], [0, 0.8, 0.5]],
+  pentagon: () => star(5, 0.81, 0.17).filter((_, i) => i % 2 === 0),
+};
+
+// контур многоугольника со скруглёнными вершинами: дуга кривой Безье в каждом углу
+function roundedPath(pts, size) {
+  const n = pts.length;
+  const P = pts.map(p => [p[0] * size, p[1] * size, (p[2] || 0) * size]);
+  const corners = P.map((v, i) => {
+    const prev = P[(i - 1 + n) % n], next = P[(i + 1) % n];
+    const a = [prev[0] - v[0], prev[1] - v[1]], b = [next[0] - v[0], next[1] - v[1]];
+    const la = Math.hypot(...a), lb = Math.hypot(...b);
+    const ua = [a[0] / la, a[1] / la], ub = [b[0] / lb, b[1] / lb];
+    const cos = Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]));
+    const inside = Math.acos(cos);
+    const turn = Math.PI - inside;
+    let d = v[2] > 0 ? v[2] / Math.tan(inside / 2) : 0;
+    d = Math.min(d, la / 2, lb / 2);
+    const r = d * Math.tan(inside / 2);
+    const h = turn > 1e-3 ? (4 / 3) * Math.tan(turn / 4) * r : 0;
+    return {
+      a: [v[0] + ua[0] * d, v[1] + ua[1] * d], b: [v[0] + ub[0] * d, v[1] + ub[1] * d],
+      ca: [v[0] + ua[0] * (d - h), v[1] + ua[1] * (d - h)], cb: [v[0] + ub[0] * (d - h), v[1] + ub[1] * (d - h)],
+    };
+  });
+  const f = x => x.toFixed(2);
+  let path = `M${f(corners[0].b[0])},${f(corners[0].b[1])}`;
+  for (let i = 1; i <= n; i++) {
+    const c = corners[i % n];
+    path += ` L${f(c.a[0])},${f(c.a[1])} C${f(c.ca[0])},${f(c.ca[1])} ${f(c.cb[0])},${f(c.cb[1])} ${f(c.b[0])},${f(c.b[1])}`;
+  }
+  return path + 'Z';
+}
+
+// ---------- кадры ----------
+const LANG = new URLSearchParams(location.search).get('lang') || 'ru';
+const SRC = new URLSearchParams(location.search).get('src') || '';
+
+const CAPTIONS = {
+  ru: [
+    ['<em>Закинь</em> заметку — Stowa сама разложит её по папкам'],
+    ['<em>Папки</em> со своим цветом, значком и тремя видами'],
+    ['<em>Чеклисты</em> и напоминания прямо в заметке'],
+    ['<em>Одна строка</em> и ищет, и сохраняет'],
+    ['<em>Markdown:</em> заголовки, списки, формулы'],
+    ['<em>Все папки</em> и заметки одним деревом'],
+    ['<em>Графит,</em> десять цветов или свой оттенок'],
+    ['<em>Правила:</em> набрал «рецепт» — заметка ушла в папку'],
+  ],
+  en: [
+    ['<em>Drop</em> a note and Stowa files it into a folder'],
+    ['<em>Folders</em> with their own color, icon and three views'],
+    ['<em>Checklists</em> and reminders right in the note'],
+    ['<em>One bar</em> to search and to save'],
+    ['<em>Markdown:</em> headings, lists, formulas'],
+    ['<em>Every folder</em> and note in one tree'],
+    ['<em>Graphite,</em> ten colors or your own shade'],
+    ['<em>Rules:</em> type “recipe” and the note lands in its folder'],
+  ],
+};
+
+// раскладка кадра: снимок, где подпись, цвет начала подписи, телефон (левый край и верх
+// внутри кадра, ширина рамки, наклон), цвет строки состояния
+// телефоны крупные, как на образце: почти во всю ширину кадра, уходят за нижний и боковой край
+const TILES = [
+  { shot: '01-home', caption: 'top', ink: C.coral, brand: true, phone: { x: 90, y: 580, w: 1060, rot: -7 } },
+  { shot: '02-folder', caption: 'top', ink: C.tangerine, phone: { x: 40, y: 450, w: 1100, rot: 8 } },
+  { shot: '03-note', caption: 'top', ink: C.amber, phone: { x: 60, y: 440, w: 1100, rot: -6 } },
+  { shot: '04-search', caption: 'top', ink: C.lime, phone: { x: 70, y: 470, w: 1250, rot: -8 } },
+  { shot: '05-editor', caption: 'top', ink: C.sky, phone: { x: 30, y: 440, w: 1250, rot: 7 } },
+  { shot: '06-catalog', caption: 'top', ink: C.orchid, phone: { x: -10, y: 440, w: 1150, rot: 6 } },
+  { shot: '07-themes', caption: 'top', ink: C.violet, phone: { x: 70, y: 440, w: 1100, rot: -6 } },
+  { shot: '08-tags', caption: 'top', ink: C.mint, phone: { x: 30, y: 450, w: 1100, rot: 6 } },
+];
+
+// формы на полосе: вид, центр, размер, поворот, цвет, поверх телефонов ли. Стоят в клиньях
+// у наклонённых телефонов и через стык соседних кадров, мимо подписей
+const PLACED = [
+  ['cookie9', 1080, 760, 520, 0, C.coral],
+  ['clover4', 2130, 1990, 640, 18, C.tangerine, true],
+  ['arch', 3240, 1820, 480, -12, C.amber, true],
+  ['flower', 4320, 560, 460, 8, C.lime, true],
+  ['cookie6', 5400, 1880, 580, 10, C.sky, true],
+  ['cookie4', 6450, 2000, 600, 12, C.orchid, true],
+  ['pentagon', 7560, 620, 460, -10, C.violet],
+  ['cookie12', 8640, 1800, 640, 0, C.mint, true],
+];
+
+const MARK = '<svg viewBox="300 240 670 760"><path id="h" fill="#141517" d="M921,716 L913,694 L904,678 L897,668 L879,648 L866,637 L850,626 L823,612 L794,602 L790,602 L776,598 L764,597 L763,596 L739,595 L738,594 L721,594 L720,593 L721,591 L726,589 L728,587 L735,584 L760,569 L771,564 L773,562 L782,558 L784,556 L793,552 L808,543 L806,543 L801,546 L783,552 L780,554 L778,554 L775,556 L748,566 L736,572 L729,574 L708,584 L706,584 L558,654 L556,654 L533,665 L531,665 L491,683 L484,685 L465,694 L458,696 L439,705 L427,709 L413,716 L406,718 L371,735 L360,743 L344,759 L337,768 L327,787 L323,798 L321,810 L320,811 L320,816 L319,817 L319,841 L320,842 L320,848 L327,871 L336,888 L347,903 L363,918 L376,927 L395,936 L412,941 L424,942 L425,943 L729,943 L730,942 L740,942 L741,941 L746,941 L752,939 L757,939 L793,928 L815,918 L817,916 L834,907 L848,897 L867,881 L883,864 L893,851 L904,834 L913,816 L921,794 L921,790 L923,785 L924,774 L925,773 L925,766 L926,765 L926,744 L925,743 L925,735 L924,734 L924,729 L923,728Z"/><use href="#h" transform="rotate(180 634.5 614.0)"/></svg>';
+
+const STATUS = (bg) => `
+<svg class="status" viewBox="0 0 1320 176">
+  <rect width="1320" height="176" fill="${bg}"/>
+  <text x="96" y="112" fill="#F2F2F0" font-family="Onest" font-weight="600" font-size="46">12:30</text>
+  <circle cx="660" cy="92" r="30" fill="#050505"/>
+  <g fill="#F2F2F0">
+    <path d="M1052,118 L1100,70 L1100,118 Z"/>
+    <path d="M1150,118 L1126,90 A40,40 0 0 1 1174,90 Z"/>
+    <rect x="1196" y="74" width="68" height="40" rx="10" fill="none" stroke="#F2F2F0" stroke-width="5"/>
+    <rect x="1204" y="82" width="44" height="24" rx="4"/>
+    <rect x="1266" y="86" width="7" height="16" rx="3"/>
+  </g>
+</svg>`;
+
+function build(colors) {
+  const strip = document.getElementById('strip');
+  const svg = document.getElementById('shapes');
+  // слой форм поверх телефонов: та же разметка, что у заднего, но после кадров
+  const front = svg.cloneNode(false);
+  front.id = 'front';
+  front.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+  for (const [kind, cx, cy, size, rot, color, above] of PLACED) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', roundedPath(SHAPES[kind](), size));
+    p.setAttribute('fill', color);
+    p.setAttribute('transform', `translate(${cx - size / 2},${cy - size / 2}) rotate(${rot} ${size / 2} ${size / 2})`);
+    (above ? front : svg).appendChild(p);
+  }
+  TILES.forEach((t, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile' + (t.brand ? ' with-brand' : '');
+    tile.style.left = `${i * 1080}px`;
+    const { x, y, w, rot } = t.phone;
+    const bg = colors[t.shot] || '#141517';
+    tile.innerHTML = `
+      ${t.brand ? `<div class="brand">${MARK}Stowa</div>` : ''}
+      <div class="phone" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${rot}deg);border-radius:${Math.round(w * 0.145)}px;padding:${Math.round(w * 0.022)}px;border-width:${Math.max(4, Math.round(w * 0.005))}px">
+        <div class="screen" style="border-radius:${Math.round(w * 0.125)}px"><img src="${SRC}/${LANG}/${LANG}-${t.shot}.png">${STATUS(bg)}</div>
+      </div>
+      <div class="caption ${t.caption}">${CAPTIONS[LANG][i][0]}</div>`;
+    tile.querySelector('.caption em').style.color = t.ink;
+    strip.appendChild(tile);
+  });
+  strip.appendChild(front);
+}
+
+window.ready = (async () => {
+  const colors = JSON.parse(new URLSearchParams(location.search).get('colors') || '{}');
+  build(colors);
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(img => img.decode()));
+  return true;
+})();
+</script>
+</body>
+</html>

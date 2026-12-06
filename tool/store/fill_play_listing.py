@@ -4,9 +4,11 @@
 Запуск:
     python3 tool/store/fill_play_listing.py [--banners ПАПКА]
     python3 tool/store/fill_play_listing.py --tablets build/store/tablet   только снимки планшетов
+    python3 tool/store/fill_play_listing.py --phones build/store/play     только снимки телефона
 Снимки планшетов собирает tool/store/ipad_banners.py --device tablet; одни и те же идут в 7" и 10".
+Снимки телефона собирает tool/store/play_banners.py.
 
-По умолчанию баннеры берутся из scratchpad-папки CI.
+По умолчанию баннеры берутся из build/store/play.
 """
 from __future__ import annotations
 
@@ -98,36 +100,37 @@ def delete_all_images(edit_id: str, lang: str, image_type: str):
          f'/applications/{ПАКЕТ}/edits/{edit_id}/listings/{lang}/{image_type}')
 
 
-def tablets(folder: pathlib.Path):
-    """Только снимки планшетов, описание не трогается: одни баннеры в 7" и 10"."""
+def only_images(folder: pathlib.Path, image_types: list[str], what: str):
+    """Только снимки, описание не трогается: старые снимки этих видов заменяются баннерами папки."""
     edit_id = call('POST', f'/applications/{ПАКЕТ}/edits')['id']
     for lang in ['ru-RU', 'en-US']:
         files = sorted((folder / lang[:2]).glob('banner-*.png'), key=lambda path: int(path.stem.split('-')[1]))
         if not files:
             raise SystemExit(f'нет баннеров в {folder / lang[:2]}')
-        for image_type in ['sevenInchScreenshots', 'tenInchScreenshots']:
+        for image_type in image_types:
             delete_all_images(edit_id, lang, image_type)
             for path in files:
                 if not upload_image(edit_id, lang, image_type, path):
                     raise SystemExit(f'{lang} {image_type} {path.name}: не залилось, правка не отправлена')
             print(f'{lang} {image_type}: {len(files)}')
     call('POST', f'/applications/{ПАКЕТ}/edits/{edit_id}:commit')
-    print('Готово: снимки планшетов в Play, правка ушла на проверку.')
+    print(f'Готово: {what} в Play, правка ушла на проверку.')
 
 
 def main():
     if '--tablets' in sys.argv:
-        return tablets(pathlib.Path(sys.argv[sys.argv.index('--tablets') + 1]))
+        folder = pathlib.Path(sys.argv[sys.argv.index('--tablets') + 1])
+        return only_images(folder, ['sevenInchScreenshots', 'tenInchScreenshots'], 'снимки планшетов')
+    if '--phones' in sys.argv:
+        folder = pathlib.Path(sys.argv[sys.argv.index('--phones') + 1])
+        return only_images(folder, ['phoneScreenshots'], 'снимки телефона')
     banner_base = None
     for i, arg in enumerate(sys.argv[1:], 1):
         if arg == '--banners' and i < len(sys.argv) - 1:
             banner_base = pathlib.Path(sys.argv[i + 1])
 
     if not banner_base:
-        banner_base = pathlib.Path(
-            "/tmp/claude-1000/-home-alelx/7fd52c49-904f-4adf-9783-dd7069ed758f/"
-            "scratchpad/store-screenshots-v4/banners/play"
-        )
+        banner_base = pathlib.Path(__file__).resolve().parents[2] / 'build' / 'store' / 'play'
 
     print("Создаю правку...")
     edit = call('POST', f'/applications/{ПАКЕТ}/edits')
