@@ -1331,5 +1331,7 @@
   "chatFiledSimilar": "Pusă în „{folder}”: seamănă cu cele de dinainte",
   "chatFiledAi": "AI a pus-o în „{folder}”",
   "chatRemind": "Îți amintesc {when}",
-  "chatPinnedCount": "{index} din {total}"
+  "chatPinnedCount": "{index} din {total}",
+  "lineClear": "Șterge tot",
+  "lineCleared": "Text șters"
 }

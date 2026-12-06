@@ -579,6 +579,17 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     _focus.requestFocus();
   }
 
+  /// Стереть набранное одним касанием, а не держать «стереть» на клавиатуре (идея Феди,
+  /// 06.12.2026): длинный текст уходит, видны заметки. Плашка «Отменить» возвращает его —
+  /// случайное касание не теряет написанное. Чипы тегов и папки остаются.
+  void _wipe() {
+    final l = L.of(context);
+    final before = _line.value;
+    if (before.text.isEmpty) return;
+    _line.value = TextEditingValue.empty;
+    _showToast('backspace', l.lineCleared, actionLabel: l.undo, onAction: () => _line.value = before);
+  }
+
   /// Набрать в строке готовый запрос: день из мини-календаря («5 декабря») — строка сразу ищет.
   void searchText(String text) {
     _line.reset();
@@ -1776,9 +1787,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             textScaler: scaler,
             textDirection: TextDirection.ltr,
           )..layout()).width;
+    // крестик «стереть всё» — пока в строке есть текст
+    final wipe = voice == null && _line.text.isNotEmpty;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final glyphsFit = constraints.maxWidth - 44 - 48 - (labelWidth + 58) >= 3 * 34;
+        final glyphsFit = constraints.maxWidth - 44 - 48 - (labelWidth + 58) - (wipe ? 44 : 0) >= 3 * 34;
         return Row(
           children: [
             _AddButton(open: _tray, tooltip: l.composerAttach, onTap: _toggleTray),
@@ -1821,6 +1834,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (wipe)
+                      IconButton(
+                        key: const ValueKey('line-clear'),
+                        tooltip: l.lineClear,
+                        onPressed: _wipe,
+                        style: IconButton.styleFrom(fixedSize: const Size.square(44), foregroundColor: Tokens.onSurfaceVariant),
+                        icon: Icon(symbolIcon('backspace'), size: 20),
+                      ),
                     IconButton(
                       tooltip: _full ? l.fullCollapse : l.fullExpand,
                       onPressed: () => _setFull(!_full),

@@ -5812,4 +5812,10 @@ class LRo extends L {
   String chatPinnedCount(int index, int total) {
     return '$index din $total';
   }
+
+  @override
+  String get lineClear => 'Șterge tot';
+
+  @override
+  String get lineCleared => 'Text șters';
 }

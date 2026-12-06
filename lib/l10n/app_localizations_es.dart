@@ -5780,4 +5780,10 @@ class LEs extends L {
   String chatPinnedCount(int index, int total) {
     return '$index de $total';
   }
+
+  @override
+  String get lineClear => 'Borrar todo';
+
+  @override
+  String get lineCleared => 'Texto borrado';
 }

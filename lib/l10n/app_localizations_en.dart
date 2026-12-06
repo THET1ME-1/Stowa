@@ -5757,4 +5757,10 @@ class LEn extends L {
   String chatPinnedCount(int index, int total) {
     return '$index of $total';
   }
+
+  @override
+  String get lineClear => 'Clear all';
+
+  @override
+  String get lineCleared => 'Text cleared';
 }

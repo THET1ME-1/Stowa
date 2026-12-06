@@ -1331,5 +1331,7 @@
   "chatFiledSimilar": "Guardada en «{folder}»: se parece a las anteriores",
   "chatFiledAi": "La IA la guardó en «{folder}»",
   "chatRemind": "Te lo recordaré {when}",
-  "chatPinnedCount": "{index} de {total}"
+  "chatPinnedCount": "{index} de {total}",
+  "lineClear": "Borrar todo",
+  "lineCleared": "Texto borrado"
 }

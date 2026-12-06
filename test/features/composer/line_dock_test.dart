@@ -46,6 +46,20 @@ void main() {
         ));
   }
 
+  testWidgets('крестик стирает весь набранный текст, «Отменить» возвращает; пустая строка — крестика нет', (tester) async {
+    await open(tester);
+    expect(find.byKey(const ValueKey('line-clear')), findsNothing);
+    const long = 'Длинный текст на несколько строк\nвторая строка\nтретья строка';
+    await type(tester, long);
+    await tester.tap(find.byKey(const ValueKey('line-clear')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.byKey(const ValueKey('line-clear')), findsNothing);
+    await tester.tap(find.text('Отменить'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, long);
+  });
+
   testWidgets('голая решётка объясняет себя, «Закинуть» из одного знака заметку не делает', (tester) async {
     await open(tester);
     await type(tester, '#');

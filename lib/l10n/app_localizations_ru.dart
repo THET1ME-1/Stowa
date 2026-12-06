@@ -5845,4 +5845,10 @@ class LRu extends L {
   String chatPinnedCount(int index, int total) {
     return '$index из $total';
   }
+
+  @override
+  String get lineClear => 'Стереть всё';
+
+  @override
+  String get lineCleared => 'Текст стёрт';
 }

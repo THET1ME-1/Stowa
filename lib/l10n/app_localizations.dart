@@ -9778,6 +9778,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{index} of {total}'**
   String chatPinnedCount(int index, int total);
+
+  /// Button in the input line: erase all typed text at once
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get lineClear;
+
+  /// Toast after the typed text was erased; has an Undo button
+  ///
+  /// In en, this message translates to:
+  /// **'Text cleared'**
+  String get lineCleared;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

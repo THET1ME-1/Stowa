@@ -1331,5 +1331,7 @@
   "chatFiledSimilar": "Поклала в «{folder}»: схоже на попередні",
   "chatFiledAi": "ШІ поклав у «{folder}»",
   "chatRemind": "Нагадаю {when}",
-  "chatPinnedCount": "{index} з {total}"
+  "chatPinnedCount": "{index} з {total}",
+  "lineClear": "Стерти все",
+  "lineCleared": "Текст стерто"
 }

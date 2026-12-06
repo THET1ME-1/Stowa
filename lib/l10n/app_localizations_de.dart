@@ -5799,4 +5799,10 @@ class LDe extends L {
   String chatPinnedCount(int index, int total) {
     return '$index von $total';
   }
+
+  @override
+  String get lineClear => 'Alles löschen';
+
+  @override
+  String get lineCleared => 'Text gelöscht';
 }

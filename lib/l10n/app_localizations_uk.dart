@@ -5833,4 +5833,10 @@ class LUk extends L {
   String chatPinnedCount(int index, int total) {
     return '$index з $total';
   }
+
+  @override
+  String get lineClear => 'Стерти все';
+
+  @override
+  String get lineCleared => 'Текст стерто';
 }

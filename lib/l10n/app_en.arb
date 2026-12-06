@@ -7072,5 +7072,13 @@
         "type": "int"
       }
     }
+  },
+  "lineClear": "Clear all",
+  "@lineClear": {
+    "description": "Button in the input line: erase all typed text at once"
+  },
+  "lineCleared": "Text cleared",
+  "@lineCleared": {
+    "description": "Toast after the typed text was erased; has an Undo button"
   }
 }

@@ -1331,5 +1331,7 @@
   "chatFiledSimilar": "In „{folder}“ abgelegt: ähnlich wie frühere",
   "chatFiledAi": "KI hat es in „{folder}“ abgelegt",
   "chatRemind": "Ich erinnere dich {when}",
-  "chatPinnedCount": "{index} von {total}"
+  "chatPinnedCount": "{index} von {total}",
+  "lineClear": "Alles löschen",
+  "lineCleared": "Text gelöscht"
 }

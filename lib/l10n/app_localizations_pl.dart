@@ -5846,4 +5846,10 @@ class LPl extends L {
   String chatPinnedCount(int index, int total) {
     return '$index z $total';
   }
+
+  @override
+  String get lineClear => 'Wyczyść wszystko';
+
+  @override
+  String get lineCleared => 'Tekst usunięty';
 }
