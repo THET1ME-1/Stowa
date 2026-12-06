@@ -5763,4 +5763,7 @@ class LEn extends L {
 
   @override
   String get lineCleared => 'Text cleared';
+
+  @override
+  String get wsCalendar => 'Calendar';
 }

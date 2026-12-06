@@ -19,7 +19,7 @@ import '../../test/helpers/test_app.dart';
 
 final _out = Directory('build/previews/home-layout');
 
-Future<void> _loadFonts() async {
+Future<void> loadPreviewFonts() async {
   for (final family in ['Onest', 'Unbounded', 'StowaSymbols', 'StowaSymbolsFilled']) {
     final bytes = File('assets/fonts/$family.ttf').readAsBytesSync();
     await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
@@ -41,7 +41,8 @@ Future<void> _photo(String path, Color from, Color to, {int width = 240, int hei
 }
 
 /// Неделя заметок разного вида: фото, ссылка, список, длинный текст, напоминание, без папки.
-Future<void> _seed(TestWorld world) async {
+/// Те же заметки берёт и кадр календаря на сайте (`desk_calendar_preview_test.dart`).
+Future<void> seedHomeLayout(TestWorld world) async {
   final db = world.db;
   final now = world.now;
   await _photo(p.join(world.files.path, 'attachments/p1/0_photo.png'), const Color(0xFFB86B4B), const Color(0xFFE8B07A), height: 300);
@@ -117,7 +118,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadPreviewFonts);
 
   late TestWorld world;
   setUp(() => world = TestWorld(now: DateTime(2026, 12, 6, 15, 10)));
@@ -138,7 +139,7 @@ void main() {
   for (final layout in HomeLayout.values) {
     for (final width in [320.0, 360.0, 412.0]) {
       testWidgets('${layout.name} $width', (tester) async {
-        await tester.runAsync(() => _seed(world));
+        await tester.runAsync(() => seedHomeLayout(world));
         await open(tester, layout, width);
         await _shot(tester, '${layout.name}-${width.round()}-1');
         // ниже по ленте (у чата — выше): старые дни

@@ -5851,4 +5851,7 @@ class LRu extends L {
 
   @override
   String get lineCleared => 'Текст стёрт';
+
+  @override
+  String get wsCalendar => 'Календарь';
 }

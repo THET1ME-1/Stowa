@@ -5852,4 +5852,7 @@ class LPl extends L {
 
   @override
   String get lineCleared => 'Tekst usunięty';
+
+  @override
+  String get wsCalendar => 'Kalendarz';
 }

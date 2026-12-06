@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
@@ -15,7 +16,9 @@ import '../../data/repositories/folders_repository.dart';
 import '../../data/repositories/items_repository.dart';
 import '../../domain/note_blocks.dart' show toggleCheckLine;
 import '../../l10n/app_localizations.dart';
+import '../home/feed_days.dart';
 import '../home/note_timeline.dart' show CardDepth, NoteCard, dayLabel;
+import 'desk_calendar.dart' show DeskDays, deskDaysProvider;
 import '../folder/folder_sheets.dart' show askNewFolder;
 import '../item/item_actions.dart';
 import '../web/copy_nudge.dart';
@@ -29,7 +32,7 @@ const _gap = 12.0;
 
 /// Главная широкого экрана: заголовок, полка папок и заметки плиткой по дням, как в
 /// Pinterest — колонки по ширине окна, высота карточки по содержимому.
-class WorkspaceHome extends ConsumerWidget {
+class WorkspaceHome extends ConsumerStatefulWidget {
   const WorkspaceHome({super.key, required this.onOpen, required this.onFolder, this.bottomSpace = 132});
 
   final ValueChanged<String> onOpen;
@@ -41,7 +44,53 @@ class WorkspaceHome extends ConsumerWidget {
   final double bottomSpace;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkspaceHome> createState() => _WorkspaceHomeState();
+}
+
+/// Лента главной — та, к которой привязана вкладка «Календарь»: где в прокрутке каждый день.
+class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDaySource {
+  final _scroll = ScrollController();
+  final _dayKeys = <DateTime, GlobalKey>{};
+  late final DeskDays _desk = ref.read(deskDaysProvider);
+  var _days = <DateTime>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _desk.attach(this);
+  }
+
+  @override
+  void dispose() {
+    _desk.detach(this);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  ScrollPosition? get feedPosition => _scroll.hasClients ? _scroll.position : null;
+
+  @override
+  List<({DateTime day, double offset})> dayOffsets(double line) {
+    final position = feedPosition;
+    if (position == null || !position.hasContentDimensions) return const [];
+    final offsets = <({DateTime day, double offset})>[];
+    for (final day in _days) {
+      final box = _dayKeys[day]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) return const [];
+      // место дня во всей прокрутке, не на экране: на кадре прокрутки экранные места ещё прошлые
+      final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, 0).offset;
+      if (reveal == null) return const [];
+      offsets.add((day: day, offset: (reveal - line).clamp(position.minScrollExtent, position.maxScrollExtent)));
+    }
+    return offsets;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onOpen = widget.onOpen;
+    final onFolder = widget.onFolder;
+    final bottomSpace = widget.bottomSpace;
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
     final now = ref.read(clockProvider)();
@@ -60,13 +109,25 @@ class WorkspaceHome extends ConsumerWidget {
       final at = card.createdAt;
       days.putIfAbsent(DateTime(at.year, at.month, at.day), () => []).add(card);
     }
+    _days = days.keys.toList();
+    // вкладка «Календарь» рядом: те же дни, и есть ли что подгрузить к концу ленты
+    final link = _desk.link;
+    link.days = carouselDays(recent);
+    link.hasOlder = recent.length >= ref.watch(feedLimitProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) => link.follow());
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = constraints.maxWidth < 700 ? 18.0 : 28.0;
         final inner = constraints.maxWidth - side * 2;
         final columns = math.max(1, ((inner + _gap) / (_column + _gap)).floor()).clamp(1, 6);
-        return CustomScrollView(
+        return NotificationListener<ScrollUpdateNotification>(
+          onNotification: (_) {
+            link.follow();
+            return false;
+          },
+          child: CustomScrollView(
+          controller: _scroll,
           slivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 26, side, 0),
@@ -108,7 +169,7 @@ class WorkspaceHome extends ConsumerWidget {
               NoteMasonry(cards: pinned, columns: columns, side: side, dated: true, onOpen: onOpen),
             ],
             for (final MapEntry(key: day, value: cards) in days.entries) ...[
-              _DayTitle(name: dayLabel(l, day, now).$1, date: dayLabel(l, day, now).$2, side: side),
+              _DayTitle(name: dayLabel(l, day, now).$1, date: dayLabel(l, day, now).$2, side: side, boxKey: _dayKeys.putIfAbsent(day, GlobalKey.new)),
               NoteMasonry(cards: cards, columns: columns, side: side, onOpen: onOpen),
             ],
             if (empty)
@@ -122,6 +183,7 @@ class WorkspaceHome extends ConsumerWidget {
             else
               SliverToBoxAdapter(child: SizedBox(height: bottomSpace)),
           ],
+          ),
         );
       },
     );
@@ -239,11 +301,14 @@ class _FirstStep extends StatelessWidget {
 }
 
 class _DayTitle extends StatelessWidget {
-  const _DayTitle({required this.name, this.date, required this.side});
+  const _DayTitle({required this.name, this.date, required this.side, this.boxKey});
 
   final String name;
   final String? date;
   final double side;
+
+  /// По нему вкладка «Календарь» находит день в прокрутке.
+  final GlobalKey? boxKey;
 
   @override
   Widget build(BuildContext context) {
@@ -252,6 +317,7 @@ class _DayTitle extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(side + 2, 30, side, 14),
       sliver: SliverToBoxAdapter(
         child: Row(
+          key: boxKey,
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [

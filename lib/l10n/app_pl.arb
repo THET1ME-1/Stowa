@@ -1333,5 +1333,6 @@
   "chatRemind": "Przypomnę {when}",
   "chatPinnedCount": "{index} z {total}",
   "lineClear": "Wyczyść wszystko",
-  "lineCleared": "Tekst usunięty"
+  "lineCleared": "Tekst usunięty",
+  "wsCalendar": "Kalendarz"
 }

@@ -9790,6 +9790,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Text cleared'**
   String get lineCleared;
+
+  /// Workspace tab and section: carousel of feed days linked to the home feed
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get wsCalendar;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

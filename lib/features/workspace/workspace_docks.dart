@@ -259,6 +259,13 @@ class _PanelBody extends ConsumerWidget {
           nav('home', l.wsHome, const WsTab.home()),
           nav('inbox', l.folderNone, const WsTab.inbox(), count: inbox),
           nav('schedule', l.returnWatchTitle, const WsTab.later(), count: later),
+          // календарь встаёт своим окном рядом с лентой, а не вкладкой вместо неё
+          _NavRow(
+            icon: 'calendar_month',
+            label: l.wsCalendar,
+            selected: active == const WsTab.calendar(),
+            onTap: () => ws.openBeside(const WsTab.calendar()),
+          ),
           nav('map', l.mapTitle, const WsTab.map()),
           nav('hub', l.graphTitle, const WsTab.graph()),
         ];

@@ -23,6 +23,10 @@ class WsTab {
   /// «Посмотреть потом».
   const WsTab.later() : this._('later');
 
+  /// Карусель дней, связанная с лентой «Главной»: в узком высоком окне — столбиком, в
+  /// широком низком — полосой.
+  const WsTab.calendar() : this._('calendar');
+
   final String kind;
   final String? id;
 
@@ -238,6 +242,37 @@ class Workspace {
     target.active = at;
     target.touch();
     focusedId = target.id;
+  }
+
+  /// Открыть [tab] своим окном справа от окна с фокусом, узкой колонкой в [share] ширины.
+  /// Уже открыта — фокус туда. Так встаёт календарь: рядом с лентой, а не вместо неё;
+  /// дальше его тянут, как любую вкладку, — вниз полосой, в другое окно.
+  void openBeside(WsTab tab, {double share = 0.24}) {
+    if (_panes.values.any((pane) => pane.tabs.any((other) => other.key == tab.key))) return open(tab);
+    final beside = focusedId;
+    final pane = WsPane(_newId(), [tab]);
+    _panes[pane.id] = pane;
+    root = _besideAt(root, beside, pane.id, share);
+    focusedId = pane.id;
+  }
+
+  WsNode _besideAt(WsNode node, String paneId, String added, double share) {
+    switch (node) {
+      case WsLeaf():
+        return node.paneId == paneId ? WsSplit(WsAxis.row, [node, WsLeaf(added)], [1 - share, share]) : node;
+      case WsSplit():
+        final index = node.children.indexWhere((child) => child is WsLeaf && child.paneId == paneId);
+        // соседи в том же ряду: новое окно берёт свою долю у окна, рядом с которым встало
+        if (index >= 0 && node.axis == WsAxis.row) {
+          final children = [...node.children]..insert(index + 1, WsLeaf(added));
+          final ratios = [...node.ratios];
+          final taken = ratios[index] * share;
+          ratios[index] -= taken;
+          ratios.insert(index + 1, taken);
+          return WsSplit(WsAxis.row, children, ratios);
+        }
+        return WsSplit(node.axis, [for (final child in node.children) _besideAt(child, paneId, added, share)], node.ratios);
+    }
   }
 
   /// Заменить открытую вкладку окна (переход внутри вкладки, как ссылка в той же вкладке).

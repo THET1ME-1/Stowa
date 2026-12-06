@@ -34,6 +34,7 @@ import '../../domain/note_blocks.dart';
 import '../../l10n/app_localizations.dart';
 import '../item/adult_veil.dart';
 import '../item/copying_bar.dart';
+import 'feed_days.dart' show FeedDaySource;
 import 'timeline_scrub.dart';
 
 /// Ось ленты: по ней идёт пунктир, на ней точка в цвет папки.
@@ -157,13 +158,15 @@ class NoteTimeline extends StatefulWidget {
 /// Сколько закреплённых видно сразу; остальные — по «Ещё N», чтобы лента не уезжала вниз.
 const pinnedShown = 3;
 
-class NoteTimelineState extends State<NoteTimeline> {
+class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
   /// Прокрутка, в которой стоит лента.
+  @override
   ScrollPosition? get feedPosition => Scrollable.maybeOf(context)?.position;
 
   /// Дни ленты от нового к старому и смещение прокрутки, при котором заголовок дня стоит на
   /// [line] точек ниже верха прокрутки (под каруселью дней). Смещение не дальше конца ленты:
   /// последние дни до верха не доезжают. Пустой список — лента ещё не разложена.
+  @override
   List<({DateTime day, double offset})> dayOffsets(double line) {
     final position = Scrollable.maybeOf(context)?.position;
     if (position == null || !position.hasContentDimensions) return const [];

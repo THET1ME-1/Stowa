@@ -1333,5 +1333,6 @@
   "chatRemind": "Îți amintesc {when}",
   "chatPinnedCount": "{index} din {total}",
   "lineClear": "Șterge tot",
-  "lineCleared": "Text șters"
+  "lineCleared": "Text șters",
+  "wsCalendar": "Calendar"
 }

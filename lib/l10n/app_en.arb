@@ -7080,5 +7080,9 @@
   "lineCleared": "Text cleared",
   "@lineCleared": {
     "description": "Toast after the typed text was erased; has an Undo button"
+  },
+  "wsCalendar": "Calendar",
+  "@wsCalendar": {
+    "description": "Workspace tab and section: carousel of feed days linked to the home feed"
   }
 }

@@ -1333,5 +1333,6 @@
   "chatRemind": "Нагадаю {when}",
   "chatPinnedCount": "{index} з {total}",
   "lineClear": "Стерти все",
-  "lineCleared": "Текст стерто"
+  "lineCleared": "Текст стерто",
+  "wsCalendar": "Календар"
 }

@@ -144,7 +144,10 @@ void main() {
         await note('m$day', 'Заметка дня $day', minutesAgo: day * 24 * 60);
       }
       await open(tester);
-      int tiles() => find.descendant(of: find.byKey(const ValueKey('day-carousel')), matching: find.byType(Positioned)).evaluate().length;
+      int tiles() => find
+          .descendant(of: find.byKey(const ValueKey('day-carousel')), matching: find.byWidgetPredicate((widget) => widget is Positioned && widget.key is ValueKey<DateTime>))
+          .evaluate()
+          .length;
       expect(tiles(), 20);
       for (var round = 0; round < 3; round++) {
         await tester.drag(find.byKey(const ValueKey('day-carousel')), const Offset(1600, 0));

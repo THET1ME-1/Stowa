@@ -5818,4 +5818,7 @@ class LRo extends L {
 
   @override
   String get lineCleared => 'Text șters';
+
+  @override
+  String get wsCalendar => 'Calendar';
 }

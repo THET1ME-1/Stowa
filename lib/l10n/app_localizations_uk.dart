@@ -5839,4 +5839,7 @@ class LUk extends L {
 
   @override
   String get lineCleared => 'Текст стерто';
+
+  @override
+  String get wsCalendar => 'Календар';
 }

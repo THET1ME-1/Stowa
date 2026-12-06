@@ -66,6 +66,7 @@ import 'reminder_carousel.dart';
 import 'note_timeline.dart';
 import 'pinned_tags_row.dart';
 import 'day_carousel.dart';
+import 'feed_days.dart';
 import '../tags/tag_search.dart';
 import '../returns/return_screen.dart' show notificationRoute, notificationTarget;
 import '../../app.dart' show appNavigator;
@@ -617,8 +618,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   /// Лента главной и карусель дней над ней: двигают друг друга.
   final _timeline = GlobalKey<NoteTimelineState>();
-  late final _days = _DayLink(
-    _timeline,
+  late final _days = FeedDays(
+    source: () => _timeline.currentState,
+    // заголовок дня встаёт сразу под прилипшей каруселью
+    line: _PinnedCarousel.extent + 4,
     more: () => ref.read(feedLimitProvider.notifier).more(),
     reset: () => ref.read(feedLimitProvider.notifier).reset(),
   );
@@ -752,7 +755,7 @@ class _Feed extends ConsumerWidget {
   final ValueChanged<String> onTag;
 
   /// Карусель дней над лентой и её связь с прокруткой.
-  final _DayLink days;
+  final FeedDays days;
   final GlobalKey<NoteTimelineState> timeline;
 
   /// Папки пилюлями наверху. Сложенный Duo держит их столбиком в полосе справа.
@@ -969,106 +972,6 @@ class _PinnedCarousel extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_PinnedCarousel old) => old.carousel != carousel;
-}
-
-/// Дни ленты для карусели: от старых к новым, у дня — сколько заметок, цвета папок (без
-/// повторов, частые первыми) и первая картинка. Группировка та же, что у ленты по дням.
-List<CarouselDay> carouselDays(List<ItemCard> recent) {
-  final days = <DateTime, List<ItemCard>>{};
-  for (final item in recent) {
-    final at = item.createdAt;
-    days.putIfAbsent(DateTime(at.year, at.month, at.day), () => []).add(item);
-  }
-  return [
-    for (final MapEntry(key: day, value: items) in days.entries.toList().reversed)
-      (
-        day: day,
-        count: items.length,
-        colors: () {
-          final counts = <Color, int>{};
-          for (final item in items) {
-            final color = item.folderColor ?? Tokens.muted;
-            counts[color] = (counts[color] ?? 0) + 1;
-          }
-          return (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((entry) => entry.key).toList();
-        }(),
-        photo: items.map((item) => item.thumbPath).nonNulls.firstOrNull,
-      ),
-  ];
-}
-
-/// Связь карусели дней с лентой. Ведёт кто-то один: палец на карусели — лента едет за ней;
-/// прокрутка ленты — карусель показывает день, что сейчас сверху. Положение между днями
-/// дробное, поэтому обе стороны движутся плавно, а не скачками по дню.
-class _DayLink {
-  _DayLink(this.timeline, {required this.more, required this.reset});
-
-  final GlobalKey<NoteTimelineState> timeline;
-
-  /// Подгрузить в ленту ещё старых заметок; вернуть ленте её обычные 20.
-  final VoidCallback more;
-  final VoidCallback reset;
-
-  /// Сколько дней назад от самого свежего, дробное: 0 — самый свежий день ленты.
-  final at = ValueNotifier<double>(0);
-  var days = <CarouselDay>[];
-
-  /// В базе есть заметки старше ленты: у её конца подгружается ещё.
-  var hasOlder = false;
-
-  /// Палец на карусели: лента её не двигает.
-  var _held = false;
-
-  /// На какой высоте под верхом прокрутки встаёт заголовок дня: сразу под каруселью.
-  static const _line = _PinnedCarousel.extent + 4;
-
-  void dispose() => at.dispose();
-
-  void hold(bool on) => _held = on;
-
-  /// Карусель сдвинулась: лента — к тому же месту между днями. Дотянули до самого старого
-  /// дня — лента подгружает ещё, и в карусели появляются дни левее.
-  void scrub(double back) {
-    final state = timeline.currentState;
-    final position = state?.feedPosition;
-    final offsets = state?.dayOffsets(_line) ?? const [];
-    if (position == null || offsets.isEmpty || days.isEmpty) return;
-    final share = back.clamp(0.0, offsets.length - 1.0);
-    final index = share.floor();
-    final next = math.min(index + 1, offsets.length - 1);
-    position.jumpTo(offsets[index].offset + (offsets[next].offset - offsets[index].offset) * (share - index));
-    if (hasOlder && back > days.length - 1.6) more();
-  }
-
-  /// Лента прокрутилась сама: карусель показывает день, что сейчас сверху. У конца ленты
-  /// подгружается ещё; вернулись наверх — лента снова держит свои 20.
-  void follow() {
-    if (_held || days.isEmpty) return;
-    final state = timeline.currentState;
-    final position = state?.feedPosition;
-    final offsets = state?.dayOffsets(_line) ?? const [];
-    final last = days.length - 1.0;
-    if (position == null || offsets.isEmpty) {
-      at.value = 0;
-      return;
-    }
-    if (hasOlder && position.extentAfter < 900) more();
-    if (position.pixels <= 0) reset();
-    final y = position.pixels;
-    var share = 0.0;
-    if (y >= offsets.last.offset) {
-      share = offsets.length - 1.0;
-    } else if (y > offsets.first.offset) {
-      for (var index = 0; index < offsets.length - 1; index++) {
-        final from = offsets[index].offset, to = offsets[index + 1].offset;
-        if (y >= from && y < to) {
-          share = index + (to - from <= 0 ? 1 : (y - from) / (to - from));
-          break;
-        }
-      }
-    }
-    at.value = share.clamp(0.0, last);
-  }
 }
 
 /// Шапка главной: имя, сколько заметок и папок, кнопки каталога, карты и настроек.

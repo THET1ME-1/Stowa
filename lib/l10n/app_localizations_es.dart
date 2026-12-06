@@ -5786,4 +5786,7 @@ class LEs extends L {
 
   @override
   String get lineCleared => 'Texto borrado';
+
+  @override
+  String get wsCalendar => 'Calendario';
 }

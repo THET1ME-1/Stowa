@@ -1333,5 +1333,6 @@
   "chatRemind": "Te lo recordaré {when}",
   "chatPinnedCount": "{index} de {total}",
   "lineClear": "Borrar todo",
-  "lineCleared": "Texto borrado"
+  "lineCleared": "Texto borrado",
+  "wsCalendar": "Calendario"
 }

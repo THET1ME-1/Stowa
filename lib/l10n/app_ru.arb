@@ -1613,5 +1613,6 @@
   "chatRemind": "Напомню {when}",
   "chatPinnedCount": "{index} из {total}",
   "lineClear": "Стереть всё",
-  "lineCleared": "Текст стёрт"
+  "lineCleared": "Текст стёрт",
+  "wsCalendar": "Календарь"
 }

@@ -29,6 +29,7 @@ import '../../core/widgets/undo_snack.dart';
 import '../item/edit_toggle.dart';
 import '../../services/pdf_export.dart' show pdfRequestProvider;
 import '../item/item_actions.dart';
+import 'desk_calendar.dart';
 import 'workspace_docks.dart';
 import 'workspace_home.dart';
 import 'workspace_keys.dart';
@@ -145,6 +146,9 @@ class WorkspaceController extends ChangeNotifier {
   String jsonText() => jsonEncode(workspace.toJson());
 
   void open(WsTab tab) => update((ws) => ws.open(tab));
+
+  /// Открыть [tab] своим узким окном справа от окна с фокусом (календарь рядом с лентой).
+  void openBeside(WsTab tab) => update((ws) => ws.openBeside(tab));
 
   @override
   void dispose() {
@@ -1152,6 +1156,7 @@ class _TabBody extends ConsumerWidget {
     'map' => const MapScreen(),
     'graph' => GraphScreen(title: L.of(context).graphTitle),
     'later' => const ReturnScreen(kind: ReturnKind.watchLater),
+    'calendar' => const DeskCalendar(),
     _ => const SizedBox.shrink(),
   };
 }
@@ -1591,6 +1596,8 @@ class _TabChipState extends ConsumerState<_TabChip> {
         return ('hub', l.graphTitle, null);
       case 'later':
         return ('schedule', l.returnWatchTitle, null);
+      case 'calendar':
+        return ('calendar_month', l.wsCalendar, null);
     }
     return ('tab', tab.kind, null);
   }

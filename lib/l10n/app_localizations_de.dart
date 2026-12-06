@@ -5805,4 +5805,7 @@ class LDe extends L {
 
   @override
   String get lineCleared => 'Text gelöscht';
+
+  @override
+  String get wsCalendar => 'Kalender';
 }
