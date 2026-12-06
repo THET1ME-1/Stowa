@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stowa — мини-календарь, варианты</title>
+<style>
+/*
+  VOICE: спокойный инструмент дневника, плотная информация без шума.
+  IDEA: календарь как приборная полоса недели — видно, сколько и о чём закидывал.
+  PICTURE: сами полосы недели, живые: касание дня, листание недель, раскрытие в месяц.
+  COLOUR and TYPE: графит Stowa #141517, цвета папок FolderPalette, Unbounded + Onest.
+  LAYOUT: четыре телефона в ряд, у каждого одна полоса и общая сводка выбранного дня.
+*/
+@font-face { font-family: Onest; src: url('fonts/Onest.ttf'), url('../../../assets/fonts/Onest.ttf'); font-weight: 100 900; }
+@font-face { font-family: Unbounded; src: url('fonts/Unbounded.ttf'), url('../../../assets/fonts/Unbounded.ttf'); font-weight: 200 900; }
+:root {
+  --bg: #141517; --low: #1A1B1E; --c: #1F2023; --high: #26272B; --highest: #2E2F33;
+  --outline: #3A3B40; --on: #F2F2F0; --onv: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --ink: #141517;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; padding: 48px 40px 64px; }
+h1 { font-family: Unbounded; font-weight: 700; font-size: 28px; margin: 0 0 6px 8px; }
+.lead { color: var(--muted); font-size: 15px; margin: 0 0 34px 8px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start; }
+.col h2 { font-family: Unbounded; font-weight: 700; font-size: 21px; margin: 0 0 6px 6px; }
+.col p.how { color: var(--muted); font-size: 13.5px; margin: 0 0 14px 6px; max-width: 400px; line-height: 1.4; }
+.phone { width: 412px; background: var(--bg); border: 1px solid #2A2B2F; border-radius: 40px; padding: 22px 16px 22px; user-select: none; }
+
+/* навигация недели */
+.nav { display: flex; align-items: center; gap: 6px; margin: 0 2px 10px; }
+.nav b { font-family: Unbounded; font-weight: 600; font-size: 15px; }
+.nav span { font-size: 13px; color: var(--muted); }
+.nav .sp { flex: 1; }
+.nav button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--high); color: var(--on); font-size: 17px; cursor: pointer; }
+.nav button:disabled { opacity: .35; cursor: default; }
+.nav .tog { width: auto; padding: 0 14px; border-radius: 18px; font: 600 13px Onest; }
+.nav .tog.on { background: var(--accent); color: var(--ink); }
+button:focus-visible, .day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.strip { background: var(--low); border-radius: 28px; padding: 12px 6px; overflow: hidden; touch-action: pan-y; }
+.track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); transition: transform .35s cubic-bezier(.2,0,0,1), opacity .35s; }
+.track.out-l { transform: translateX(-30%); opacity: 0; transition: none; }
+.track.out-r { transform: translateX(30%); opacity: 0; transition: none; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; border-radius: 20px; cursor: pointer; position: relative; }
+.day .wd { font-size: 12px; color: var(--muted); }
+.day .num { font-family: Unbounded; font-weight: 600; font-size: 14px; }
+.day.future { opacity: .3; pointer-events: none; }
+.day.sel { background: var(--high); }
+
+/* сводка выбранного дня */
+.sum { margin-top: 10px; background: var(--c); border-radius: 24px; padding: 14px 16px; }
+.sum .t { display: flex; align-items: baseline; gap: 8px; }
+.sum .t b { font-family: Unbounded; font-weight: 600; font-size: 16px; }
+.sum .t span { color: var(--muted); font-size: 13px; }
+.sum .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 12px 0 10px; gap: 2px; background: var(--high); }
+.sum .bar i { display: block; height: 100%; }
+.sum .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk { height: 28px; border-radius: 14px; padding: 0 11px 0 9px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
+.mk i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+.sum .titles { margin-top: 10px; display: grid; gap: 6px; }
+.sum .titles div { font-size: 14px; color: var(--onv); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum .go { margin-top: 12px; height: 40px; border-radius: 20px; border: 0; background: var(--accent); color: var(--ink); font: 600 14px Onest; width: 100%; cursor: pointer; }
+.sum .empty { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+/* A: число в круге, заливка гуще — заметок больше; раскрывается в месяц */
+.a .heat { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: Unbounded; font-weight: 600; font-size: 14px; position: relative; }
+.a .heat.today::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); }
+.a .dots { display: flex; gap: 3px; height: 6px; }
+.a .dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.a .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 0; padding: 4px 0 2px; }
+.a .month .day { padding: 2px 0; gap: 3px; }
+.a .month .heat { width: 32px; height: 32px; font-size: 12.5px; }
+.a .mlabels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
+
+/* B: кольцо дня — доли папок, внутри число */
+.b svg { display: block; }
+.b .cnt { font-size: 11.5px; color: var(--muted); height: 14px; }
+.b .ph { position: absolute; top: 22px; right: 6px; width: 18px; height: 18px; border-radius: 6px; object-fit: cover; border: 2px solid var(--low); }
+.b .day.sel .ph { border-color: var(--high); }
+
+/* C: столбики недели — высота от числа заметок, сегменты цветом папок */
+.c .bars { height: 96px; display: flex; align-items: flex-end; justify-content: center; }
+.c .stack { width: 26px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.c .stack i { display: block; border-radius: 6px; }
+.c .stack .ph { width: 26px; height: 26px; border-radius: 9px; object-fit: cover; margin-bottom: 2px; }
+.c .zero { width: 26px; height: 4px; border-radius: 2px; background: var(--highest); }
+.c .num.today { background: var(--accent); color: var(--ink); border-radius: 12px; padding: 3px 8px; }
+.c .total { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 2px 10px 0; }
+.c .total b { color: var(--on); font-weight: 600; }
+
+/* D: дни плитками — фото дня или мозаика цветов папок */
+.d .track { gap: 5px; padding: 0 2px; }
+.d .tile { width: 100%; aspect-ratio: 1 / 1.35; border-radius: 16px; overflow: hidden; position: relative; background: var(--c); display: grid; }
+.d .tile img { width: 100%; height: 100%; object-fit: cover; }
+.d .mos { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; width: 100%; height: 100%; }
+.d .mos i { border-radius: 6px; display: block; }
+.d .tile .n { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 0 5px; text-align: center; font-family: Unbounded; font-weight: 700; font-size: 14px;
+  background: linear-gradient(to bottom, transparent, rgba(20,21,23,.85) 55%); }
+.d .tile.none .n { background: none; color: var(--muted); }
+.d .day { padding: 4px 0 6px; }
+.d .day.sel .tile { outline: 2px solid var(--accent); outline-offset: 1px; }
+.d .day.today .wd { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Мини-календарь на главной</h1>
+<p class="lead">Жми дни, листай недели стрелками или пальцем вбок. Под полосой сводка дня: сколько заметок, из каких папок, первые заголовки и переход к дню в ленте. Данные выдуманные.</p>
+<div class="row">
+  <section class="col"><h2>A · заливка и месяц</h2><p class="how">Чем больше заметок, тем гуще кружок цветом главной папки дня. Кнопка «Месяц» раскрывает полосу в сетку месяца, как тепловую карту.</p><div class="phone a" id="a"></div></section>
+  <section class="col"><h2>B · кольца</h2><p class="how">День нарисован кольцом из долей папок, внутри число. Сразу видно, чем был занят день, а фото дня стоит значком на кольце.</p><div class="phone b" id="b"></div></section>
+  <section class="col"><h2>C · столбики</h2><p class="how">Высота столбика показывает, сколько закинул, сегменты окрашены папками, сверху фото дня. Внизу итог недели и самый занятой день.</p><div class="phone c" id="c"></div></section>
+  <section class="col"><h2>D · плитки дней</h2><p class="how">Каждый день стоит плиткой: фото дня, а без фото мозаика цветов папок. Похоже на календарь Day One, только неделей.</p><div class="phone d" id="d"></div></section>
+</div>
+
+<script>
+{
+  const FOLDERS = [
+    { name: 'Работа', color: '#F89EC1' }, { name: 'Учёба', color: '#F7A974' }, { name: 'Литература', color: '#76D5A4' },
+    { name: 'Рецепты', color: '#FEC766' }, { name: 'Покупки', color: '#B5E285' }, { name: 'Идеи', color: '#BCB1FF' },
+  ];
+  const TITLES = ['Позвонить Сане насчёт сервера', 'Как сделать суперобложку для книги', 'Купить к выходным', 'Пирог с малиной от бабушки',
+    'Вишнёк — вишнёвый сок', 'Купить тетради к паре', 'Вырубать лес в Сибири для Китая', 'Подарить Сане столик и петлички',
+    'Идея: виджет погоды для пары', 'Лекция по сетям — вопросы', 'Рецепт сырников на рисовой муке', 'Сайт с ценами всех маркетплейсов'];
+  const PHOTOS = ['p102.webp', 'p75.webp', 'p24.webp', 'p63.webp', 'p49.webp', 'p16.webp', 'p30.webp'];
+  const IMG = location.protocol === 'file:' ? '../../mockup/img/' : 'img/';
+  const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const DAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+  const TODAY = new Date(2026, 11, 6);
+
+  // пять недель выдуманных заметок, одинаковых для всех вариантов
+  let seed = 11;
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const byDay = new Map();
+  const key = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  for (let back = 0; back < 42; back++) {
+    const d = new Date(TODAY); d.setDate(d.getDate() - back);
+    const n = [0, 1, 1, 2, 2, 3, 4, 6][Math.floor(rnd() * 8)];
+    const main = Math.floor(rnd() * FOLDERS.length);
+    const notes = [];
+    for (let i = 0; i < n; i++) notes.push({ folder: rnd() < .55 ? main : Math.floor(rnd() * FOLDERS.length), title: TITLES[Math.floor(rnd() * TITLES.length)] });
+    byDay.set(key(d), { notes, photo: n && rnd() < .35 ? PHOTOS[Math.floor(rnd() * PHOTOS.length)] : null });
+  }
+  byDay.set(key(TODAY), { notes: [{ folder: 0, title: TITLES[0] }, { folder: 2, title: TITLES[1] }, { folder: 4, title: TITLES[2] }, { folder: 3, title: TITLES[3] }], photo: 'p102.webp' });
+  const info = d => byDay.get(key(d)) || { notes: [], photo: null };
+  const monday = d => { const m = new Date(d); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
+  const weekOf = offset => { const m = monday(TODAY); m.setDate(m.getDate() + offset * 7); return Array.from({ length: 7 }, (_, i) => { const x = new Date(m); x.setDate(m.getDate() + i); return x; }); };
+  const same = (a, b) => key(a) === key(b);
+  const share = notes => { const c = new Map(); notes.forEach(n => c.set(n.folder, (c.get(n.folder) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]); };
+  const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'заметка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'заметки' : 'заметок';
+  const mix = (hex, k) => `color-mix(in oklab, ${hex} ${k}%, #1A1B1E)`;
+
+  function label(week, offset) {
+    if (offset === 0) return ['Эта неделя', `${week[0].getDate()}–${week[6].getDate()} ${MONTHS[week[6].getMonth()]}`];
+    if (offset === -1) return ['Прошлая неделя', `${week[0].getDate()} ${MONTHS[week[0].getMonth()]} – ${week[6].getDate()} ${MONTHS[week[6].getMonth()]}`];
+    return [`${-offset} недели назад`, `${week[0].getDate()} ${MONTHS[week[0].getMonth()]} – ${week[6].getDate()} ${MONTHS[week[6].getMonth()]}`];
+  }
+
+  function summary(day) {
+    const { notes } = info(day);
+    const head = `<div class="t"><b>${same(day, TODAY) ? 'Сегодня' : DAYS_FULL[(day.getDay() + 6) % 7]}</b><span>${day.getDate()} ${MONTHS[day.getMonth()]} · ${notes.length ? `${notes.length} ${plural(notes.length)}` : 'пусто'}</span></div>`;
+    if (!notes.length) return `<div class="sum">${head}<div class="empty">В этот день ничего не закидывал.</div></div>`;
+    const parts = share(notes);
+    return `<div class="sum">${head}
+      <div class="bar">${parts.map(([f, c]) => `<i style="flex:${c};background:${FOLDERS[f].color}"></i>`).join('')}</div>
+      <div class="chips">${parts.map(([f, c]) => `<span class="mk" style="background:color-mix(in srgb, ${FOLDERS[f].color} 18%, transparent);color:${FOLDERS[f].color}"><i style="background:${FOLDERS[f].color}"></i>${FOLDERS[f].name} ${c}</span>`).join('')}</div>
+      <div class="titles">${notes.slice(0, 3).map(n => `<div>${n.title}</div>`).join('')}</div>
+      <button class="go">Показать в ленте</button></div>`;
+  }
+
+  // общая механика: неделя, выбранный день, листание стрелками и пальцем
+  function mount(id, renderDay, opts = {}) {
+    const root = document.getElementById(id);
+    const state = { offset: 0, sel: TODAY, month: false };
+    function draw(dir) {
+      const week = weekOf(state.offset);
+      const [name, range] = label(week, state.offset);
+      const body = state.month && opts.month ? opts.month(state) : `<div class="track ${dir ? 'out-' + dir : ''}">${week.map(d => renderDay(d, state)).join('')}</div>${opts.foot ? opts.foot(week) : ''}`;
+      root.innerHTML = `<div class="nav"><button data-go="-1" aria-label="Неделя раньше">‹</button><div><b>${state.month ? MONTHS[TODAY.getMonth()].replace(/я$/, 'ь').replace(/^д/, 'Д') : name}</b> <span>${state.month ? '' : range}</span></div><span class="sp"></span>
+        ${opts.month ? `<button class="tog ${state.month ? 'on' : ''}" data-month>Месяц</button>` : ''}
+        <button data-go="1" aria-label="Неделя позже" ${state.offset >= 0 ? 'disabled' : ''}>›</button></div>
+        <div class="strip">${body}</div>${summary(state.sel)}`;
+      const track = root.querySelector('.track');
+      if (track && dir) requestAnimationFrame(() => requestAnimationFrame(() => track.classList.remove('out-' + dir)));
+    }
+    root.addEventListener('click', e => {
+      const go = e.target.closest('[data-go]');
+      if (go && !go.disabled) { state.offset += +go.dataset.go; draw(+go.dataset.go > 0 ? 'r' : 'l'); return; }
+      if (e.target.closest('[data-month]')) { state.month = !state.month; draw(); return; }
+      const day = e.target.closest('.day[data-k]');
+      if (day) { state.sel = new Date(+day.dataset.k); draw(); }
+    });
+    root.addEventListener('keydown', e => {
+      const day = e.target.closest('.day[data-k]');
+      if (day && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); state.sel = new Date(+day.dataset.k); draw(); }
+    });
+    // палец вбок по полосе листает недели
+    let x0 = null;
+    root.addEventListener('pointerdown', e => { if (e.target.closest('.strip')) x0 = e.clientX; });
+    root.addEventListener('pointerup', e => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) < 40) return;
+      if (dx > 0) { state.offset -= 1; draw('l'); } else if (state.offset < 0) { state.offset += 1; draw('r'); }
+    });
+    draw();
+  }
+  const attrs = (d, s) => `data-k="${d.getTime()}" tabindex="0" role="button" class="day ${same(d, s.sel) ? 'sel' : ''} ${d > TODAY ? 'future' : ''} ${same(d, TODAY) ? 'today' : ''}"`;
+
+  // A
+  const heat = (d, small) => {
+    const { notes } = info(d);
+    const top = share(notes)[0];
+    const k = notes.length ? Math.min(100, 22 + notes.length * 14) : 0;
+    const fill = top ? mix(FOLDERS[top[0]].color, k) : 'transparent';
+    const ink = k > 62 ? '#141517' : '#F2F2F0';
+    return `<div class="heat ${same(d, TODAY) ? 'today' : ''}" style="background:${fill};color:${ink}${small ? ';width:32px;height:32px' : ''}">${d.getDate()}</div>`;
+  };
+  mount('a', (d, s) => {
+    const { notes } = info(d);
+    return `<div ${attrs(d, s)}><span class="wd">${WD[(d.getDay() + 6) % 7]}</span>${heat(d)}<div class="dots">${share(notes).slice(0, 3).map(([f]) => `<i style="background:${FOLDERS[f].color}"></i>`).join('')}</div></div>`;
+  }, {
+    month: s => {
+      const first = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+      const start = monday(first); start.setDate(start.getDate() - 7);
+      const cells = Array.from({ length: 35 }, (_, i) => { const x = new Date(start); x.setDate(start.getDate() + i); return x; });
+      return `<div class="mlabels">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="month">${cells.map(d => `<div ${attrs(d, s)} style="${d.getMonth() !== TODAY.getMonth() ? 'opacity:.55' : ''}">${heat(d, true)}</div>`).join('')}</div>`;
+    },
+  });
+
+  // B
+  function ring(d) {
+    const { notes } = info(d);
+    const R = 17, C = 2 * Math.PI * R, today = same(d, TODAY);
+    let off = 0, arcs = '';
+    if (notes.length) {
+      for (const [f, c] of share(notes)) {
+        const len = C * c / notes.length - (notes.length > 1 ? 3 : 0);
+        arcs += `<circle r="${R}" cx="22" cy="22" fill="none" stroke="${FOLDERS[f].color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${Math.max(1, len)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 22 22)"/>`;
+        off += C * c / notes.length;
+      }
+    } else arcs = `<circle r="${R}" cx="22" cy="22" fill="none" stroke="#3A3B40" stroke-width="2" stroke-dasharray="3 4"/>`;
+    return `<svg width="44" height="44">${today ? `<circle r="12" cx="22" cy="22" fill="#F4F4F2"/>` : ''}${arcs}
+      <text x="22" y="26.5" text-anchor="middle" font-family="Unbounded" font-weight="600" font-size="12.5" fill="${today ? '#141517' : '#F2F2F0'}">${d.getDate()}</text></svg>`;
+  }
+  mount('b', (d, s) => {
+    const { notes, photo } = info(d);
+    return `<div ${attrs(d, s)}><span class="wd">${WD[(d.getDay() + 6) % 7]}</span>${ring(d)}${photo ? `<img class="ph" src="${IMG + photo}" alt="">` : ''}<span class="cnt">${notes.length || ''}</span></div>`;
+  });
+
+  // C
+  mount('c', (d, s) => {
+    const { notes, photo } = info(d);
+    const unit = 13;
+    const segs = share(notes).map(([f, c]) => `<i style="height:${c * unit - 2}px;background:${FOLDERS[f].color}"></i>`).join('');
+    return `<div ${attrs(d, s)}><div class="bars">${notes.length ? `<div class="stack">${segs}${photo ? `<img class="ph" src="${IMG + photo}" alt="">` : ''}</div>` : '<div class="zero"></div>'}</div>
+      <span class="num ${same(d, TODAY) ? 'today' : ''}">${d.getDate()}</span><span class="wd">${WD[(d.getDay() + 6) % 7]}</span></div>`;
+  }, {
+    foot: week => {
+      const counts = week.map(d => (d > TODAY ? 0 : info(d).notes.length));
+      const total = counts.reduce((a, b) => a + b, 0);
+      const top = counts.indexOf(Math.max(...counts));
+      return `<div class="total"><span><b>${total}</b> ${plural(total)} за неделю</span><span>больше всего: <b>${WD[top].toLowerCase()}</b></span></div>`;
+    },
+  });
+
+  // D
+  mount('d', (d, s) => {
+    const { notes, photo } = info(d);
+    const tile = photo
+      ? `<div class="tile"><img src="${IMG + photo}" alt=""><span class="n">${d.getDate()}</span></div>`
+      : notes.length
+        ? `<div class="tile"><div class="mos">${[0, 1, 2, 3].map(i => `<i style="background:${FOLDERS[notes[i % notes.length].folder].color};opacity:${i < notes.length ? 1 : .35}"></i>`).join('')}</div><span class="n">${d.getDate()}</span></div>`
+        : `<div class="tile none"><span class="n">${d.getDate()}</span></div>`;
+    return `<div ${attrs(d, s)}><span class="wd">${WD[(d.getDay() + 6) % 7]}</span>${tile}</div>`;
+  });
+}
+</script>
+</body>
+</html>
