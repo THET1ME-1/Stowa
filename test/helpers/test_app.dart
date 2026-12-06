@@ -19,6 +19,7 @@ import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/hints_repository.dart';
 import 'package:stowa/data/providers.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/known_vaults.dart' show KnownVault, VaultList;
 import 'package:stowa/domain/appearance.dart';
 import 'package:stowa/domain/hints.dart';
 import 'package:stowa/domain/article_text.dart';
@@ -253,7 +254,7 @@ class TestWorld {
         else ...[
           aiSettingsProvider.overrideWith((ref) => Stream.value(aiSettings)),
           languageProvider.overrideWith((ref) => Stream.value(null)),
-          vaultsProvider.overrideWith((ref) => Stream.value((current: 'stowa', all: const []))),
+          vaultsProvider.overrideWith((ref) => Stream.value(vaults)),
           placeEnabledProvider.overrideWith((ref) => Stream.value(true)),
           showAdultProvider.overrideWith((ref) => Stream.value(showAdult)),
           crashReportsProvider.overrideWith((ref) => Stream.value(true)),
@@ -425,6 +426,9 @@ class TestWorld {
 
   /// Вид главной, когда настоящих настроек нет.
   HomeLayout homeLayout = HomeLayout.stickers;
+
+  /// Известные хранилища и открытое, когда настоящих настроек нет.
+  VaultList vaults = (current: 'stowa', all: const <KnownVault>[]);
 
   /// Поддельный поставщик ИИ.
   http.Client? aiHttp;

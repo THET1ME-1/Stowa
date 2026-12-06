@@ -74,7 +74,8 @@ void main() {
       await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: id, kind: ItemKind.note, title: 'Заметка $id', folderId: const Value('home'), createdAt: world.now, updatedAt: world.now));
     }
     await open(tester);
-    expect(find.text('3 заметки · 1 папка'), findsOneWidget);
+    // внутри частей пробелы неразрывные: переносится только между «3 заметки» и «1 папка»
+    expect(find.text('3 заметки · 1 папка'), findsOneWidget);
   });
 
   testWidgets('лента: пункт списка отмечается прямо на главной, остальной текст как был', (tester) async {

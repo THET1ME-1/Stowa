@@ -2,7 +2,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/data/db/database.dart';
-import 'package:stowa/data/settings_repository.dart' show HomeLayout;
+import 'package:stowa/data/settings_repository.dart' show HomeLayout, VaultMode;
+import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
 
 import '../../helpers/test_app.dart';
@@ -80,6 +81,13 @@ void main() {
     expect(find.text('2 из 2'), findsOneWidget);
     // блока «Закреплено» над лентой в чате нет
     expect(find.byKey(const ValueKey('pinned-header')), findsNothing);
+  });
+
+  testWidgets('шапка — имя открытого хранилища, как на сайте; касание ведёт к хранилищам', (tester) async {
+    world.vaults = (current: 'stowa-a1', all: const [KnownVault(path: '/storage/emulated/0/Documents/College', mode: VaultMode.device, db: 'stowa-a1')]);
+    await note('a', 'Заметка');
+    await open(tester);
+    expect(find.descendant(of: find.byKey(const ValueKey('home-vault')), matching: find.text('College')), findsOneWidget);
   });
 
   testWidgets('стикеры по умолчанию: мини-календарь над лентой', (tester) async {

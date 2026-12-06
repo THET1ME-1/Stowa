@@ -22,7 +22,7 @@ import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
-import '../../data/settings_repository.dart' show HomeLayout;
+import '../../data/settings_repository.dart' show HomeLayout, VaultMode;
 import '../../domain/hints.dart' show Tip, visibleStep;
 import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
@@ -54,6 +54,9 @@ import '../tags/tag_sheet.dart';
 import '../map/map_screen.dart';
 import '../settings/ai_consent_sheet.dart';
 import '../settings/settings_screen.dart';
+import '../settings/storage_screen.dart' show storageRoute;
+import '../vault/vault_actions.dart' show vaultLabel;
+import '../../core/widgets/pressable.dart';
 import '../web/copy_nudge.dart';
 import '../share/share_inbox.dart';
 import '../share/share_receiver.dart';
@@ -939,28 +942,41 @@ class _HomeHeader extends ConsumerWidget {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
     final folders = ref.watch(foldersProvider).value ?? const [];
+    // имя открытого хранилища, как в шапке дока на сайте (хозяин 06.12.2026: «как на сайте,
+    // чтобы не название, а как папка»); касание ведёт к хранилищам
+    final list = ref.watch(vaultsProvider).value;
+    final current = list?.all.where((one) => one.db == list.current).firstOrNull;
+    // хранилище внутри приложения своего имени не имеет: «Внутри приложения» заголовком не годится
+    final name = current == null || current.mode == VaultMode.app ? l.appName : vaultLabel(l, current, inBrowser: ref.watch(storedInBrowserProvider));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 12, Space.screen, 14),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.appName, style: text.headlineSmall!.copyWith(fontSize: 24, height: 1.1)),
-                // итог под именем: сколько всего накопилось
-                if (ref.watch(notesCountProvider).value case final notes? when notes > 0) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    [l.itemsCount(notes), if (folders.isNotEmpty) l.foldersCount(folders.length)].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall!.copyWith(color: Tokens.muted),
-                  ),
+            child: Pressable(
+              key: const ValueKey('home-vault'),
+              onTap: () => Navigator.of(context).push(storageRoute()),
+              radius: BorderRadius.circular(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.headlineSmall!.copyWith(fontSize: 24, height: 1.1)),
+                  // итог под именем: сколько всего накопилось; в узкой шапке — двумя строками,
+                  // а не обрезкой «3 па…»
+                  if (ref.watch(notesCountProvider).value case final notes? when notes > 0) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      // переносится только между частями: «193 заметки» и «3 папки» не рвутся
+                      [l.itemsCount(notes), if (folders.isNotEmpty) l.foldersCount(folders.length)].map((part) => part.replaceAll(' ', ' ')).join(' · '),
+                      maxLines: 2,
+                      style: text.bodySmall!.copyWith(color: Tokens.muted),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           // «Год назад», «Неделю назад»: круглой кнопкой, только когда есть что вспомнить
           const OnThisDayButton(),
           // сцепленные кнопки, как «править» и «ещё» на странице заметки
