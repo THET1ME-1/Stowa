@@ -229,6 +229,18 @@ class NoteTimelineState extends State<NoteTimeline> {
     return days;
   }
 
+  @override
+  void didUpdateWidget(NoteTimeline old) {
+    super.didUpdateWidget(old);
+    // подгруженные снизу старые заметки не въезжают: въезжает только новое сверху, иначе
+    // при подгрузке выросли бы разом все старые дни и лента уехала посреди прыжка карусели
+    if (old.items.isEmpty) return;
+    final oldest = old.items.last.createdAt;
+    for (final item in widget.items) {
+      if (item.createdAt.isBefore(oldest)) _seen.add(item.id);
+    }
+  }
+
   /// Закреплённые с отметкой в ключе: заметка может быть и среди закреплённых, и в своём дне.
   GlobalKey _dotKey(ItemCard item, bool dated) => _dotKeys.putIfAbsent('${dated ? 'pin' : 'day'}-${item.id}', GlobalKey.new);
 

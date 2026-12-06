@@ -137,6 +137,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('дотянул карусель до самого старого дня — лента подгружает ещё, слева появляются дни', (tester) async {
+      world.homeLayout = HomeLayout.stickers;
+      // тридцать дней по заметке: в ленте сначала только 20 последних
+      for (var day = 0; day < 30; day++) {
+        await note('m$day', 'Заметка дня $day', minutesAgo: day * 24 * 60);
+      }
+      await open(tester);
+      int tiles() => find.descendant(of: find.byKey(const ValueKey('day-carousel')), matching: find.byType(Positioned)).evaluate().length;
+      expect(tiles(), 20);
+      for (var round = 0; round < 3; round++) {
+        await tester.drag(find.byKey(const ValueKey('day-carousel')), const Offset(1600, 0));
+        await tester.pumpAndSettle();
+      }
+      expect(tiles(), 30);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('листаешь ленту — карусель раскрывает день, что сейчас сверху', (tester) async {
       await week();
       await open(tester);

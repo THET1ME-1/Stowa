@@ -29,9 +29,11 @@ const _perDay = _small + _gap + 18;
 /// и оно листает ленту одновременно»). Дни идут слева направо от старых к сегодняшнему;
 /// выбранный раскрыт карточкой с фото дня, числом и сколько заметок, соседние узкие.
 ///
-/// Положение — дробный номер дня в [position]: его двигает и палец на карусели, и лента,
-/// когда листают её саму. Карусель сообщает о своём движении [onScrub] (тянут, пружинит,
-/// нажали день) — лента едет за ней; [onHold] — палец лёг на карусель или ушёл с неё.
+/// Положение [position] — сколько дней назад от самого свежего, дробное: его двигает и палец
+/// на карусели, и лента, когда листают её саму. Считается от свежего края, поэтому
+/// подгруженные слева старые дни выбранный день не сдвигают. Карусель сообщает о своём
+/// движении [onScrub] (тянут, пружинит, нажали день) — лента едет за ней; [onHold] — палец
+/// лёг на карусель или ушёл с неё.
 class DayCarousel extends StatefulWidget {
   const DayCarousel({super.key, required this.days, required this.position, required this.now, required this.filesRoot, required this.onScrub, required this.onHold});
 
@@ -55,6 +57,9 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
 
   int get _end => math.max(0, widget.days.length - 1);
 
+  /// Положение слева направо: 0 — самый старый день, [_end] — самый свежий.
+  double get _left => _end - widget.position.value;
+
   @override
   void dispose() {
     _settle.dispose();
@@ -63,11 +68,12 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
 
   void _follow() => _move(_settle.value);
 
-  /// Новое положение карусели: лента едет за ним; сменился день — короткая отдача.
+  /// Новое положение карусели (слева направо): лента едет за ним; сменился день — отдача.
   void _move(double value) {
     final clamped = value.clamp(0.0, _end.toDouble());
-    widget.position.value = clamped;
-    widget.onScrub(clamped);
+    final back = _end - clamped;
+    widget.position.value = back;
+    widget.onScrub(back);
     final day = clamped.round();
     if (day != _last) {
       if (_last >= 0) HapticFeedback.selectionClick();
@@ -78,9 +84,9 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
   /// Пружиной к дню [target]: как отпущенная карточка в M3 Expressive.
   void _springTo(double target, {double velocity = 0}) {
     final to = target.clamp(0.0, _end.toDouble()).roundToDouble();
-    final spring = SpringSimulation(const SpringDescription(mass: 1, stiffness: 420, damping: 38), widget.position.value, to, velocity);
+    final spring = SpringSimulation(const SpringDescription(mass: 1, stiffness: 420, damping: 38), _left, to, velocity);
     _settle
-      ..value = widget.position.value
+      ..value = _left
       ..animateWith(spring).whenComplete(() {
         _move(to);
         widget.onHold(false);
@@ -89,7 +95,7 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
 
   void _down() {
     _settle.stop();
-    _last = widget.position.value.round();
+    _last = _left.round();
     widget.onHold(true);
   }
 
@@ -103,13 +109,13 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _down(),
           onTapUp: (details) {
-            final hit = _hit(days.length, width, widget.position.value, details.localPosition.dx);
-            _springTo(hit?.toDouble() ?? widget.position.value);
+            final hit = _hit(days.length, width, _left, details.localPosition.dx);
+            _springTo(hit?.toDouble() ?? _left);
           },
           onTapCancel: () => widget.onHold(false),
           onHorizontalDragStart: (_) {
             _down();
-            _dragFrom = widget.position.value;
+            _dragFrom = _left;
             _dragDx = 0;
           },
           onHorizontalDragUpdate: (details) {
@@ -119,12 +125,12 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
           onHorizontalDragEnd: (details) {
             final velocity = -(details.primaryVelocity ?? 0) / _perDay;
             // бросок пальцем пролетает дальше, но встаёт ровно на день
-            _springTo(widget.position.value + velocity * 0.18, velocity: velocity);
+            _springTo(_left + velocity * 0.18, velocity: velocity);
           },
           child: ValueListenableBuilder<double>(
             valueListenable: widget.position,
-            builder: (context, position, _) {
-              final places = _places(days.length, width, position);
+            builder: (context, back, _) {
+              final places = _places(days.length, width, (_end - back).clamp(0.0, _end.toDouble()));
               return Stack(
                 clipBehavior: Clip.hardEdge,
                 children: [

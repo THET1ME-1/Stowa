@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -1027,7 +1028,29 @@ final checkoutProvider = Provider<Checkout>((ref) {
 /// Очередь записи хранилища: (задач, сумма версий) — меняется и от новой правки поверх старой.
 final vaultQueueProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchVaultQueue());
 
-final recentItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchRecent());
+final recentItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchRecent(limit: ref.watch(feedLimitProvider)));
+
+/// Сколько последних заметок держит лента главной. Обычно 20; карусель дней, дотянутая до
+/// самого старого дня, и прокрутка к концу ленты подгружают ещё по 20, до 160 (хозяин
+/// 06.12.2026 про карусель: «просто листать, и оно листает ленту»). Вернулись наверх — снова 20.
+final feedLimitProvider = NotifierProvider<FeedLimit, int>(FeedLimit.new);
+
+class FeedLimit extends Notifier<int> {
+  static const start = 20;
+  static const step = 20;
+  static const most = 160;
+
+  @override
+  int build() => start;
+
+  void more() {
+    if (state < most) state = math.min(most, state + step);
+  }
+
+  void reset() {
+    if (state != start) state = start;
+  }
+}
 
 /// Закреплённые наверху главной.
 final pinnedItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchPinned());

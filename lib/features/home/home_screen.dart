@@ -617,7 +617,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   /// Лента главной и карусель дней над ней: двигают друг друга.
   final _timeline = GlobalKey<NoteTimelineState>();
-  late final _days = _DayLink(_timeline);
+  late final _days = _DayLink(
+    _timeline,
+    more: () => ref.read(feedLimitProvider.notifier).more(),
+    reset: () => ref.read(feedLimitProvider.notifier).reset(),
+  );
 
   /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
   /// что везёт её к началу касанием часов на iPhone.
@@ -896,6 +900,7 @@ class _Feed extends ConsumerWidget {
 
     // карусель дней ленты: держится наверху, пока листаешь, и двигает ленту, а лента — её
     days.days = carouselDays(recent);
+    days.hasOlder = recent.length >= ref.watch(feedLimitProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) => days.follow());
     // прокрутка под строкой состояния: карусель прилипает под ней, а не под часами
     return SafeArea(
@@ -996,13 +1001,20 @@ List<CarouselDay> carouselDays(List<ItemCard> recent) {
 /// прокрутка ленты — карусель показывает день, что сейчас сверху. Положение между днями
 /// дробное, поэтому обе стороны движутся плавно, а не скачками по дню.
 class _DayLink {
-  _DayLink(this.timeline);
+  _DayLink(this.timeline, {required this.more, required this.reset});
 
   final GlobalKey<NoteTimelineState> timeline;
 
-  /// Дробный номер дня в карусели: 0 — самый старый, последний — сегодняшний.
+  /// Подгрузить в ленту ещё старых заметок; вернуть ленте её обычные 20.
+  final VoidCallback more;
+  final VoidCallback reset;
+
+  /// Сколько дней назад от самого свежего, дробное: 0 — самый свежий день ленты.
   final at = ValueNotifier<double>(0);
   var days = <CarouselDay>[];
+
+  /// В базе есть заметки старше ленты: у её конца подгружается ещё.
+  var hasOlder = false;
 
   /// Палец на карусели: лента её не двигает.
   var _held = false;
@@ -1014,28 +1026,34 @@ class _DayLink {
 
   void hold(bool on) => _held = on;
 
-  /// Карусель сдвинулась: лента — к тому же месту между днями.
-  void scrub(double value) {
+  /// Карусель сдвинулась: лента — к тому же месту между днями. Дотянули до самого старого
+  /// дня — лента подгружает ещё, и в карусели появляются дни левее.
+  void scrub(double back) {
     final state = timeline.currentState;
     final position = state?.feedPosition;
     final offsets = state?.dayOffsets(_line) ?? const [];
     if (position == null || offsets.isEmpty || days.isEmpty) return;
-    final share = (days.length - 1 - value).clamp(0.0, offsets.length - 1.0);
+    final share = back.clamp(0.0, offsets.length - 1.0);
     final index = share.floor();
     final next = math.min(index + 1, offsets.length - 1);
     position.jumpTo(offsets[index].offset + (offsets[next].offset - offsets[index].offset) * (share - index));
+    if (hasOlder && back > days.length - 1.6) more();
   }
 
-  /// Лента прокрутилась сама: карусель показывает день, что сейчас сверху.
+  /// Лента прокрутилась сама: карусель показывает день, что сейчас сверху. У конца ленты
+  /// подгружается ещё; вернулись наверх — лента снова держит свои 20.
   void follow() {
     if (_held || days.isEmpty) return;
     final state = timeline.currentState;
     final position = state?.feedPosition;
     final offsets = state?.dayOffsets(_line) ?? const [];
-    final last = days.length - 1.0;    if (position == null || offsets.isEmpty) {
-      at.value = last;
+    final last = days.length - 1.0;
+    if (position == null || offsets.isEmpty) {
+      at.value = 0;
       return;
     }
+    if (hasOlder && position.extentAfter < 900) more();
+    if (position.pixels <= 0) reset();
     final y = position.pixels;
     var share = 0.0;
     if (y >= offsets.last.offset) {
@@ -1049,7 +1067,7 @@ class _DayLink {
         }
       }
     }
-    at.value = (last - share).clamp(0.0, last);
+    at.value = share.clamp(0.0, last);
   }
 }
 
