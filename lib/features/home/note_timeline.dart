@@ -27,6 +27,7 @@ import '../../data/providers.dart' show foldersProvider;
 import '../../data/repositories/items_repository.dart';
 import '../../data/settings_repository.dart' show HomeLayout;
 import '../../domain/item_kind.dart';
+import '../../domain/item_title.dart' show titleIsFirstLine;
 import '../../domain/note_links.dart' show shownTitle;
 import '../../domain/models.dart';
 import '../../domain/note_blocks.dart';
@@ -636,6 +637,13 @@ class _RenderMasonry extends RenderBox with ContainerRenderObjectMixin<RenderBox
 
   @override
   void performLayout() {
+    // одна заметка за день — во всю ширину, на обе колонки: половина рядом с пустотой выглядела обрубком
+    if (firstChild case final only? when childCount == 1) {
+      only.layout(BoxConstraints.tightFor(width: constraints.maxWidth), parentUsesSize: true);
+      (only.parentData! as _MasonryData).offset = Offset.zero;
+      size = constraints.constrain(Size(constraints.maxWidth, only.size.height));
+      return;
+    }
     final half = math.max(0.0, (constraints.maxWidth - _stickerGap) / 2);
     final children = <RenderBox>[];
     for (var child = firstChild; child != null; child = childAfter(child)) {
@@ -1078,6 +1086,9 @@ TextStyle _titleStyle(TextTheme text) => text.titleMedium!.copyWith(fontSize: 17
 
 TextStyle _bodyStyle(TextTheme text) => text.bodyMedium!.copyWith(fontSize: 15, height: 1.45, color: Tokens.onSurfaceVariant);
 
+/// Текст заметки без своего заголовка: обычное начертание, цвет основного текста.
+TextStyle _leadStyle(TextTheme text) => text.bodyLarge!.copyWith(fontSize: 16, height: 1.4, color: Tokens.onSurface);
+
 /// Заметка текстом: заголовок и две строки под ним — целиком её читают на странице заметки.
 /// Список начинается с пунктов — два пункта с галочками, которые отмечаются прямо отсюда.
 class _Text extends StatelessWidget {
@@ -1092,6 +1103,27 @@ class _Text extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // заголовок не дан человеком, а взят из первой строки — это текст, а не заголовок: карточка
+    // показывает его текстом обычного начертания, с первой строки (хозяин 06.12.2026: «почему у
+    // всех заметок текст жирный, если это текст, а не заголовок»)
+    if (titleIsFirstLine(item.body, item.title)) {
+      final whole = _excerptOf(item, whole: true);
+      final lines = whole.lines;
+      // список отмечается прямо в ленте: текст до него — строками, пункты — галочками
+      final firstCheck = lines.indexWhere((line) => line.done != null);
+      if (firstCheck == 0) return _Checks(lines: lines, rest: whole.rest, color: item.folderColor, onToggle: onToggle);
+      if (firstCheck > 0) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Excerpt(id: item.id, excerpt: _ExcerptData(lines.sublist(0, firstCheck), 0), fill: fill, lead: true),
+            const SizedBox(height: 6),
+            _Checks(lines: lines.sublist(firstCheck), rest: whole.rest, color: item.folderColor, onToggle: onToggle),
+          ],
+        );
+      }
+      if (lines.isNotEmpty) return _Excerpt(id: item.id, excerpt: whole, fill: fill, lead: true);
+    }
     final excerpt = _excerptOf(item);
     final lines = excerpt.lines;
     final restLines = excerpt.rest;
@@ -1127,21 +1159,22 @@ class _ExcerptData {
 // выдержки по тексту заметки. Главная перестраивается от фокуса строки, выезда клавиатуры и
 // каждой правки, а текст карточек тот же: разбор и вёрстка начала конспекта на каждое
 // построение стояли в кадре выезда клавиатуры (эмулятор, 1485 заметок: кадр 135 мс)
-final _excerpts = <(String, String, int, int), _ExcerptData>{};
+final _excerpts = <(String, String, int, int, bool), _ExcerptData>{};
 
-_ExcerptData _excerptOf(ItemCard item) {
-  final key = (item.id, item.title, item.body.length, item.body.hashCode);
+/// [whole] — с первой строки текста, не пропуская ту, из которой сделан заголовок.
+_ExcerptData _excerptOf(ItemCard item, {bool whole = false}) {
+  final key = (item.id, item.title, item.body.length, item.body.hashCode, whole);
   if (_excerpts[key] case final known?) return known;
   if (_excerpts.length > 400) _excerpts.clear();
   // карточке нужны первые строки: длинный конспект разбирается по началу, остальное — числом
   final (:head, :restLines) = textHead(item.body, enough: 1200);
-  return _excerpts[key] = _ExcerptData(noteLinesUnderTitle(head, item.title), restLines);
+  return _excerpts[key] = _ExcerptData(noteLinesUnderTitle(head, whole ? '' : item.title), restLines);
 }
 
 /// Две строки текста. Не влез — конец второй строки растворяется в цвете карточки,
 /// и поверх тихо сказано, сколько строк ещё внутри: вместо многоточия.
 class _Excerpt extends StatelessWidget {
-  const _Excerpt({required this.id, required this.excerpt, required this.fill});
+  const _Excerpt({required this.id, required this.excerpt, required this.fill, this.lead = false});
 
   final String id;
 
@@ -1149,16 +1182,20 @@ class _Excerpt extends StatelessWidget {
   final _ExcerptData excerpt;
   final Color fill;
 
+  /// Заметка без своего заголовка: текст крупнее и светлее подписи, на месте заголовка
+  /// и строк под ним — на две строки больше.
+  final bool lead;
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final style = _bodyStyle(Theme.of(context).textTheme);
+    final style = lead ? _leadStyle(Theme.of(context).textTheme) : _bodyStyle(Theme.of(context).textTheme);
     // пункты среди текста — значком, как их видно в заметке
     final rendered = excerpt.shown;
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, box) {
-        final shown = CardDepth.linesOf(context);
+        final shown = CardDepth.linesOf(context) + (lead ? 2 : 0);
         // сколько строк текст займёт при этой ширине и этом размере букв — один раз на ширину
         final measured = excerpt.linesAt[box.maxWidth * 1000 + scaler.scale(100)] ??= () {
           final painter = TextPainter(text: TextSpan(text: rendered.text, style: style), textDirection: Directionality.of(context), textScaler: scaler)..layout(maxWidth: box.maxWidth);

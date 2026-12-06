@@ -81,6 +81,13 @@ void main() {
     expect(columns, hasLength(2));
   });
 
+  testWidgets('одна заметка за день — во всю ширину, на обе колонки', (tester) async {
+    await open(tester, [note('one', body: 'единственная за сегодня'), note('old', minutes: 2 * 24 * 60), note('older', minutes: 2 * 24 * 60 + 5)]);
+    final one = tester.getSize(find.byKey(const ValueKey('one'))).width;
+    final pair = tester.getSize(find.byKey(const ValueKey('old'))).width;
+    expect(one, greaterThan(pair * 1.9));
+  });
+
   testWidgets('новая заметка не перекладывает старые из колонки в колонку', (tester) async {
     final old = [
       note('b', body: List.filled(6, 'строка').join('\n'), minutes: 1),
