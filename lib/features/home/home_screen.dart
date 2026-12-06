@@ -764,7 +764,6 @@ class _Feed extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
-    final text = Theme.of(context).textTheme;
     final filesRoot = ref.watch(filesRootProvider);
     final now = ref.read(clockProvider)();
     final pinned = ref.watch(pinnedTagsProvider).value ?? const [];
@@ -781,154 +780,137 @@ class _Feed extends ConsumerWidget {
     // пересобиралась целиком на первых кадрах выезда клавиатуры, когда полоса уходит под неё
     final lift = _dockSpace + (hints != null && visibleStep(hints) != null ? 130 : 0);
 
+    final layout = ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers;
+    final chat = layout == HomeLayout.chat && (recent.isNotEmpty || pinnedNotes.isNotEmpty);
+    final ai = ref.watch(aiSettingsProvider).value;
+    // папки первыми: куда что лежит, видно сразу при открытии
+    final shelfRow = shelf && (folders.isNotEmpty || smart.isNotEmpty || inbox)
+        ? Padding(
+            padding: EdgeInsets.only(top: 6, bottom: chat ? 10 : 16),
+            child: FolderShelf(
+              // только верхние: вложенные видны внутри своей папки
+              folders: [for (final folder in folders) if (folder.parentId == null) folder],
+              onOpen: (folder) => Navigator.of(context).push(folderRoute(folder.id)),
+              smart: smart,
+              onSmart: (one) => Navigator.of(context).push(smartFolderRoute(one.id)),
+              // всё, что ещё не разложено, одной лентой
+              onInbox: inbox ? () => Navigator.of(context).push(folderRoute(null)) : null,
+            ),
+          )
+        : null;
+    final aiBanner = ai != null && ai.stalled
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 16),
+            // плашка ведёт прямо к ключу, а не в общий список настроек
+            child: AiPausedBanner(settings: ai, onTap: () => Navigator.of(context).push(aiRoute())),
+          )
+        : null;
+    // над заметками: неделя, закреплённые теги, ближайшие напоминания
+    final above = <Widget>[
+      // мини-календарь: что закидывал на неделе, касание ведёт к дню
+      if (recent.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: WeekStrip(marks: ref.watch(dayMarksProvider).value ?? const [], now: now, filesRoot: filesRoot, onDay: onDay),
+        ),
+      if (pinned.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: PinnedTagsRow(
+            tags: pinned,
+            filesRoot: filesRoot,
+            onTap: (tag) => onTag(tag.name),
+            onAdd: () => showTagSheet(context, pin: true),
+            addTooltip: l.tagAdd,
+          ),
+        ),
+      if (upcoming.isNotEmpty)
+        ReminderCarousel(
+          items: upcoming,
+          now: now,
+          onDone: (next) async {
+            final messenger = ScaffoldMessenger.of(context);
+            await items.clearReminder(next.id);
+            // случайный тап не стирает напоминание насовсем
+            showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);
+          },
+          onOpen: (next) => onOpen(next.id),
+        ),
+    ];
+    // просьбы и подсказки: в чате они стоят у строки ввода, чтобы их было видно сразу
+    final notices = <Widget>[
+      // спросить про уведомления один раз, когда уже есть что возвращать
+      if (recent.isNotEmpty && ref.watch(returnsAskedProvider).value == false) const ReturnsAskCard(),
+      // «12 ссылок с habr.com без папки — сделать папку?»
+      if (ref.watch(folderSuggestionProvider).value case final suggestion?) FolderSuggestCard(suggestion: suggestion),
+      // напоминание по месту поставлено, а без места «всегда» оно не сработает
+      const PlaceAlwaysCard(),
+      // напоминание ко времени впереди, а точные будильники не разрешены — придёт с опозданием
+      const ExactAlarmCard(),
+      const ReturnPills(),
+      // снаружи пришло много заметок (Syncthing, компьютер): видно, что приложение их забирает
+      VaultSyncBar(sync: ref.watch(vaultSyncProvider)),
+      // в браузере на узком окне: заметки лежат только в нём, напоминание о копии
+      const CopyNudgeHost(padding: EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 8)),
+      // меню долгого нажатия не видно, пока не нажмёшь: сказать, когда заметок уже несколько
+      HintBanner(tip: Tip.longPress, when: recent.length + pinnedNotes.length >= 5, padding: const EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 8)),
+    ];
+    final feed = NoteTimeline(
+      key: timeline,
+      layout: layout,
+      // точки заметок держатся над строкой ввода, как аватарки в чате
+      bottomInset: lift,
+      selectedId: panes ? paneNoteOf(paneId, pinnedNotes, recent) : null,
+      items: recent,
+      // в чате закреплённые — строкой сверху, как в Telegram
+      pinned: chat ? const [] : pinnedNotes,
+      filesRoot: filesRoot,
+      now: now,
+      aiSorting: ai?.active ?? false,
+      onOpen: (card) => onOpen(card.id),
+      onMove: (card) => moveItem(context, ref, card),
+      onAct: (card) => showItemActions(context, ref, card),
+      // галочка пункта ставится прямо в ленте, заметку открывать не нужно
+      onToggle: (card, line) {
+        final body = toggleCheckLine(card.body, line);
+        if (body != card.body) items.setBody(card.id, body, ref.read(clockProvider)()).ignore();
+      },
+    );
+
+    // чат с собой: шапка, папки и закреплённое стоят сверху, переписка листается от строки
+    // ввода вверх — новое внизу, у пальца; неделя и напоминания — в начале переписки
+    if (chat) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SafeArea(bottom: false, child: _HomeHeader()),
+          ?aiBanner,
+          ?shelfRow,
+          if (pinnedNotes.isNotEmpty) _ChatPinBar(notes: pinnedNotes, onOpen: onOpen),
+          Expanded(
+            child: CustomScrollView(
+              reverse: true,
+              slivers: [
+                SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
+                for (final widget in notices.reversed) SliverToBoxAdapter(child: widget),
+                SliverToBoxAdapter(child: feed),
+                for (final widget in above.reversed) SliverToBoxAdapter(child: widget),
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return CustomScrollView(
       slivers: [
-        SliverSafeArea(
-          bottom: false,
-          sliver: SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.screen, 12, Space.screen, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.appName, style: text.headlineSmall!.copyWith(fontSize: 24, height: 1.1)),
-                        // итог под именем: сколько всего накопилось
-                        if (ref.watch(notesCountProvider).value case final notes? when notes > 0) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            [l.itemsCount(notes), if (folders.isNotEmpty) l.foldersCount(folders.length)].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(color: Tokens.muted),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  // «Год назад», «Неделю назад»: круглой кнопкой, только когда есть что вспомнить
-                  const OnThisDayButton(),
-                  // сцепленные кнопки, как «править» и «ещё» на странице заметки
-                  _HeaderGroup(
-                    buttons: [
-                      // скрытое открыто: замок закрывает его сразу
-                      if (ref.watch(hiddenOpenProvider).value ?? false)
-                        (icon: 'lock_open', tooltip: l.hiddenCloseRow, onTap: () => ref.read(privacyServiceProvider).close()),
-                      // все папки и заметки деревом, отдельным экраном
-                      (icon: 'account_tree', tooltip: l.catalogTitle, onTap: () => Navigator.of(context).push(catalogRoute())),
-                      // где что сохранено
-                      (icon: 'map', tooltip: l.mapTitle, onTap: () => Navigator.of(context).push(mapRoute())),
-                      // ключ ИИ, теги, папки и правила, язык
-                      (icon: 'tune', tooltip: l.settingsTitle, onTap: () => Navigator.of(context).push(settingsRoute())),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (ref.watch(aiSettingsProvider).value case final ai? when ai.stalled)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 16),
-              // плашка ведёт прямо к ключу, а не в общий список настроек
-              child: AiPausedBanner(settings: ai, onTap: () => Navigator.of(context).push(aiRoute())),
-            ),
-          ),
-        // папки первыми: куда что лежит, видно сразу при открытии
-        if (shelf && (folders.isNotEmpty || smart.isNotEmpty || inbox))
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 16),
-              child: FolderShelf(
-                // только верхние: вложенные видны внутри своей папки
-                folders: [for (final folder in folders) if (folder.parentId == null) folder],
-                onOpen: (folder) => Navigator.of(context).push(folderRoute(folder.id)),
-                smart: smart,
-                onSmart: (one) => Navigator.of(context).push(smartFolderRoute(one.id)),
-                // всё, что ещё не разложено, одной лентой
-                onInbox: inbox ? () => Navigator.of(context).push(folderRoute(null)) : null,
-              ),
-            ),
-          ),
-        // мини-календарь: что закидывал на неделе, касание ведёт к дню
-        if (recent.isNotEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: WeekStrip(marks: ref.watch(dayMarksProvider).value ?? const [], now: now, filesRoot: filesRoot, onDay: onDay),
-            ),
-          ),
-        if (pinned.isNotEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: PinnedTagsRow(
-                tags: pinned,
-                filesRoot: filesRoot,
-                onTap: (tag) => onTag(tag.name),
-                onAdd: () => showTagSheet(context, pin: true),
-                addTooltip: l.tagAdd,
-              ),
-            ),
-          ),
-        if (upcoming.isNotEmpty)
-          SliverToBoxAdapter(
-            child: ReminderCarousel(
-              items: upcoming,
-              now: now,
-              onDone: (next) async {
-                final messenger = ScaffoldMessenger.of(context);
-                await items.clearReminder(next.id);
-                // случайный тап не стирает напоминание насовсем
-                showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);
-              },
-              onOpen: (next) => onOpen(next.id),
-            ),
-          ),
-        // спросить про уведомления один раз, когда уже есть что возвращать
-        if (recent.isNotEmpty && ref.watch(returnsAskedProvider).value == false)
-          const SliverToBoxAdapter(child: ReturnsAskCard()),
-        // «12 ссылок с habr.com без папки — сделать папку?»
-        if (ref.watch(folderSuggestionProvider).value case final suggestion?) SliverToBoxAdapter(child: FolderSuggestCard(suggestion: suggestion)),
-        // напоминание по месту поставлено, а без места «всегда» оно не сработает
-        const SliverToBoxAdapter(child: PlaceAlwaysCard()),
-        // напоминание ко времени впереди, а точные будильники не разрешены — придёт с опозданием
-        const SliverToBoxAdapter(child: ExactAlarmCard()),
-        const SliverToBoxAdapter(child: ReturnPills()),
-        // снаружи пришло много заметок (Syncthing, компьютер): видно, что приложение их забирает
-        SliverToBoxAdapter(child: VaultSyncBar(sync: ref.watch(vaultSyncProvider))),
-        // в браузере на узком окне: заметки лежат только в нём, напоминание о копии
-        const SliverToBoxAdapter(child: CopyNudgeHost(padding: EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 8))),
-        // меню долгого нажатия не видно, пока не нажмёшь: сказать, когда заметок уже несколько
-        SliverToBoxAdapter(
-          child: HintBanner(tip: Tip.longPress, when: recent.length + pinnedNotes.length >= 5, padding: const EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 8)),
-        ),
-        if (recent.isNotEmpty || pinnedNotes.isNotEmpty)
-          SliverToBoxAdapter(
-            child: NoteTimeline(
-              key: timeline,
-              layout: ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers,
-              // точки заметок держатся над строкой ввода, как аватарки в чате
-              bottomInset: lift,
-              selectedId: panes ? paneNoteOf(paneId, pinnedNotes, recent) : null,
-              items: recent,
-              pinned: pinnedNotes,
-              filesRoot: filesRoot,
-              now: now,
-              aiSorting: ref.watch(aiSettingsProvider).value?.active ?? false,
-              onOpen: (card) => onOpen(card.id),
-              onMove: (card) => moveItem(context, ref, card),
-              onAct: (card) => showItemActions(context, ref, card),
-              // галочка пункта ставится прямо в ленте, заметку открывать не нужно
-              onToggle: (card, line) {
-                final body = toggleCheckLine(card.body, line);
-                if (body != card.body) items.setBody(card.id, body, ref.read(clockProvider)()).ignore();
-              },
-            ),
-          ),
+        const SliverSafeArea(bottom: false, sliver: SliverToBoxAdapter(child: _HomeHeader())),
+        if (aiBanner != null) SliverToBoxAdapter(child: aiBanner),
+        if (shelfRow != null) SliverToBoxAdapter(child: shelfRow),
+        for (final widget in above) SliverToBoxAdapter(child: widget),
+        for (final widget in notices) SliverToBoxAdapter(child: widget),
+        if (recent.isNotEmpty || pinnedNotes.isNotEmpty) SliverToBoxAdapter(child: feed),
         if (recent.isEmpty && pinnedNotes.isEmpty && folders.isEmpty)
           // не SliverFillRemaining: тот мерит высоту текста без его ширины 260 и в пейзаже
           // iPhone (430 точек) недодавал места — подпись вылезала за край. Здесь остаток
@@ -944,6 +926,120 @@ class _Feed extends ConsumerWidget {
         else
           SliverToBoxAdapter(child: AboveSystemBar(lift: lift)),
       ],
+    );
+  }
+}
+
+/// Шапка главной: имя, сколько заметок и папок, кнопки каталога, карты и настроек.
+class _HomeHeader extends ConsumerWidget {
+  const _HomeHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    final folders = ref.watch(foldersProvider).value ?? const [];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.screen, 12, Space.screen, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.appName, style: text.headlineSmall!.copyWith(fontSize: 24, height: 1.1)),
+                // итог под именем: сколько всего накопилось
+                if (ref.watch(notesCountProvider).value case final notes? when notes > 0) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    [l.itemsCount(notes), if (folders.isNotEmpty) l.foldersCount(folders.length)].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall!.copyWith(color: Tokens.muted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          // «Год назад», «Неделю назад»: круглой кнопкой, только когда есть что вспомнить
+          const OnThisDayButton(),
+          // сцепленные кнопки, как «править» и «ещё» на странице заметки
+          _HeaderGroup(
+            buttons: [
+              // скрытое открыто: замок закрывает его сразу
+              if (ref.watch(hiddenOpenProvider).value ?? false)
+                (icon: 'lock_open', tooltip: l.hiddenCloseRow, onTap: () => ref.read(privacyServiceProvider).close()),
+              // все папки и заметки деревом, отдельным экраном
+              (icon: 'account_tree', tooltip: l.catalogTitle, onTap: () => Navigator.of(context).push(catalogRoute())),
+              // где что сохранено
+              (icon: 'map', tooltip: l.mapTitle, onTap: () => Navigator.of(context).push(mapRoute())),
+              // ключ ИИ, теги, папки и правила, язык
+              (icon: 'tune', tooltip: l.settingsTitle, onTap: () => Navigator.of(context).push(settingsRoute())),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Закреплённое в чате — строкой сверху, как в Telegram: одна заметка, «1 из 3». Касание
+/// открывает её, касание счётчика показывает следующую.
+class _ChatPinBar extends StatefulWidget {
+  const _ChatPinBar({required this.notes, required this.onOpen});
+
+  final List<ItemCard> notes;
+  final ValueChanged<String> onOpen;
+
+  @override
+  State<_ChatPinBar> createState() => _ChatPinBarState();
+}
+
+class _ChatPinBarState extends State<_ChatPinBar> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    final notes = widget.notes;
+    final index = _index % notes.length;
+    final note = notes[index];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
+      child: Material(
+        color: Tokens.containerLow,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('chat-pin-bar'),
+          onTap: () => widget.onOpen(note.id),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 9, 6, 9),
+            child: Row(
+              children: [
+                Icon(symbolIcon('keep', filled: true), size: 20, color: note.folderColor ?? Tokens.muted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.homePinned, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: Tokens.onSurfaceVariant)),
+                      Text(shownTitle(note.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium),
+                    ],
+                  ),
+                ),
+                if (notes.length > 1)
+                  TextButton(
+                    key: const ValueKey('chat-pin-next'),
+                    onPressed: () => setState(() => _index = index + 1),
+                    child: Text(l.chatPinnedCount(index + 1, notes.length), style: text.labelMedium!.copyWith(color: Tokens.muted)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

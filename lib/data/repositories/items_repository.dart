@@ -74,10 +74,15 @@ class ItemCard {
     this.hasCopy = false,
     this.mainColor,
     this.pinned = false,
+    this.sortedBy = SortedBy.none,
   });
 
   /// Закреплена наверху главной.
   final bool pinned;
+
+  /// Кто положил в папку: правило, угадыватель по похожим, ИИ или человек. Чат с собой
+  /// говорит об этом строкой под заметкой.
+  final SortedBy sortedBy;
 
   /// Главный цвет картинки или обложки «#1E3CC8»: доска «по цвету». Нет картинки — null.
   final String? mainColor;
@@ -125,6 +130,7 @@ class ItemCard {
     hasCopy: hasCopy,
     mainColor: mainColor,
     pinned: pinned,
+    sortedBy: sortedBy,
   );
 
   /// Где вещь сохранена. Пусто — место не снималось.
@@ -1465,6 +1471,7 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
       hasCopy: (row.readNullable<int>('has_copy') ?? 0) == 1,
       mainColor: row.data.containsKey('main_color') ? row.readNullable<String>('main_color') : null,
       pinned: item.pinnedAt != null,
+      sortedBy: item.sortedBy,
     );
   }
 

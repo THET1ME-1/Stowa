@@ -164,6 +164,12 @@ class NoteTimelineState extends State<NoteTimeline> {
     final scrollable = Scrollable.maybeOf(context);
     final view = scrollable?.context.findRenderObject();
     if (box is! RenderBox || !box.attached || scrollable == null || view is! RenderBox) return false;
+    // чат листается от низа: день встаёт к верхнему краю переписки
+    if (widget.layout == HomeLayout.chat) {
+      final context = _dayKeys[day]!.currentContext!;
+      Scrollable.ensureVisible(context, alignment: 1, duration: Motion.long, curve: Motion.emphasized).ignore();
+      return true;
+    }
     final position = scrollable.position;
     final top = box.localToGlobal(Offset.zero, ancestor: view).dy;
     final inset = context.getInheritedWidgetOfExactType<MediaQuery>()?.data.padding.top ?? 0;
@@ -325,7 +331,99 @@ class NoteTimelineState extends State<NoteTimeline> {
   @override
   Widget build(BuildContext context) {
     // ширина ленты от клавиатуры не меняется: сборка внутри не повторяется на кадрах её выезда
-    return LayoutBuilder(builder: (context, box) => _build(context, pairs: box.maxWidth >= pairFrom));
+    return LayoutBuilder(
+      builder: (context, box) => widget.layout == HomeLayout.chat ? _chat(context, box.maxWidth) : _build(context, pairs: box.maxWidth >= pairFrom),
+    );
+  }
+
+  /// Пузырь чата: хвостик внизу справа, у края, откуда пишут.
+  static const _bubble = BorderRadius.only(
+    topLeft: Radius.circular(_cardRadius),
+    topRight: Radius.circular(_cardRadius),
+    bottomLeft: Radius.circular(_cardRadius),
+    bottomRight: Radius.circular(8),
+  );
+
+  /// Чат с собой: дни от старых к новым, заметки пузырями у правого края, под заметкой —
+  /// что сделала Stowa: куда положила и когда напомнит. Список листается от строки ввода
+  /// вверх (`reverse` у прокрутки главной), поэтому новое внизу, у пальца.
+  Widget _chat(BuildContext context, double width) {
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    final max = math.max(0.0, (width - Space.screen * 2) * 0.86);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (day, items) in _days().reversed) ...[
+            _ChatDay(key: _dayKeys.putIfAbsent(day, GlobalKey.new), day: day, now: widget.now),
+            for (final item in items.reversed)
+              _Arrive(
+                key: ValueKey(item.id),
+                play: _seen.add(item.id),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          width: _bubbleWidth(context, item, max),
+                          child: _card(item, radius: _bubble),
+                        ),
+                      ),
+                      for (final (icon, reply) in _replies(l, item))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(symbolIcon(icon, filled: true), size: 15, color: Tokens.muted),
+                              const SizedBox(width: 5),
+                              Flexible(child: Text(reply, textAlign: TextAlign.center, style: text.labelMedium!.copyWith(fontSize: 12.5, color: Tokens.muted))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Что Stowa ответила на заметку: куда положила (правилом, по похожим, ИИ) и когда напомнит.
+  /// Разложенное руками — без строки: это сделал сам человек.
+  List<(String, String)> _replies(L l, ItemCard item) => [
+    if (item.folderName case final folder?)
+      ...switch (item.sortedBy) {
+        SortedBy.rule => [(item.folderIcon ?? 'folder', l.chatFiledRule(folder))],
+        SortedBy.similar => [(item.folderIcon ?? 'folder', l.chatFiledSimilar(folder))],
+        SortedBy.ai => [(item.folderIcon ?? 'folder', l.chatFiledAi(folder))],
+        _ => const <(String, String)>[],
+      },
+    if (item.reminderAt case final at? when at.isAfter(widget.now)) ('alarm', l.chatRemind(formatReminderShort(l, at, widget.now))),
+  ];
+
+  /// Ширина пузыря: короткая заметка в одну строку — по тексту и меткам, как сообщение в
+  /// мессенджере; всё, где есть текст ниже, фото, файл или список, — во всю ширину пузыря.
+  double _bubbleWidth(BuildContext context, ItemCard item, double max) {
+    final short = item.kind == ItemKind.note && item.thumbPath == null && !item.body.trim().contains('\n') && !item.title.contains('\n');
+    if (!short) return max;
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    final scale = MediaQuery.textScalerOf(context);
+    double measure(String value, TextStyle style) =>
+        (TextPainter(text: TextSpan(text: value, style: style), textDirection: Directionality.of(context), textScaler: scale, maxLines: 1)..layout()).width;
+    final title = measure(shownTitle(item.title), _titleStyle(text));
+    // метка папки (поля 9 и 11, значок 14 с щелью 5) и время рядом
+    final label = item.folderName ?? l.folderNone;
+    final marks = 9 + 14 + 5 + measure(label, text.labelMedium!.copyWith(fontSize: 12.5)) + 11 + 8 + measure(DateFormat.jm(l.localeName).format(item.createdAt), text.labelSmall!);
+    return math.min(max, math.max(title, marks) + 34).clamp(math.min(140.0, max), max);
   }
 
   Widget _build(BuildContext context, {required bool pairs}) {
@@ -393,9 +491,10 @@ class NoteTimelineState extends State<NoteTimeline> {
 
   /// Карточки на пунктирной оси. [dated] — у карточки день записи, а не час: закреплённые не по дням.
   /// [pairs] — по две в ряд, слева направо и вниз; у ряда одна точка, в цвет левой заметки.
-  NoteCard _card(ItemCard item, {bool dated = false}) => NoteCard(
+  NoteCard _card(ItemCard item, {bool dated = false, BorderRadius? radius}) => NoteCard(
     item: item,
     dated: dated,
+    radius: radius,
     selected: item.id == widget.selectedId,
     filesRoot: widget.filesRoot,
     now: widget.now,
@@ -770,6 +869,30 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
+/// День в чате: пилюлей посередине, как дата в переписке.
+class _ChatDay extends StatelessWidget {
+  const _ChatDay({super.key, required this.day, required this.now});
+
+  final DateTime day;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (name, date) = dayLabel(L.of(context), day, now);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 10),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(color: Tokens.containerHigh, borderRadius: BorderRadius.circular(14)),
+          child: Text('$name, $date', style: text.labelMedium!.copyWith(fontWeight: FontWeight.w600, color: Tokens.onSurfaceVariant)),
+        ),
+      ),
+    );
+  }
+}
+
 class _DottedRail extends StatelessWidget {
   const _DottedRail();
 
@@ -853,9 +976,13 @@ class NoteCard extends StatelessWidget {
     this.onAct,
     required this.onToggle,
     this.trailing,
+    this.radius,
   });
 
   final ItemCard item;
+
+  /// Форма карточки; по умолчанию скругление 24 со всех сторон, у пузыря чата — с хвостиком.
+  final BorderRadius? radius;
 
   /// В углу день записи вместо часа.
   final bool dated;
@@ -902,14 +1029,15 @@ class NoteCard extends StatelessWidget {
       style: Theme.of(context).textTheme.labelSmall!.copyWith(color: Tokens.muted, fontFeatures: const [FontFeature.tabularFigures()]),
     );
     final trailing = this.trailing;
+    final shape = radius ?? BorderRadius.circular(_cardRadius);
     return Pressable(
       onTap: onOpen,
       onLongPress: onAct,
       pressedScale: 0.98,
-      radius: BorderRadius.circular(_cardRadius),
+      radius: shape,
       child: Container(
-        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(_cardRadius)),
-        foregroundDecoration: selected ? BoxDecoration(border: Border.all(color: Tokens.accent, width: 2), borderRadius: BorderRadius.circular(_cardRadius)) : null,
+        decoration: BoxDecoration(color: fill, borderRadius: shape),
+        foregroundDecoration: selected ? BoxDecoration(border: Border.all(color: Tokens.accent, width: 2), borderRadius: shape) : null,
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
