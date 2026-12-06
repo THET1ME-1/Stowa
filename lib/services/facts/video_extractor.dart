@@ -5,6 +5,7 @@ import '../../domain/models.dart';
 import '../media_probe.dart';
 import '../vault/vault_layout.dart' show coverFile, framesDir, vaultAbsolute;
 import 'extractor.dart';
+import 'extractors.dart' show attachmentsStamp;
 
 /// Свой ролик: длина, обложка — кадр на десятой части длины — и шесть кадров по шкале.
 /// Кадры достаёт система, канал есть только в окнах приложения: в фоновом движке
@@ -25,7 +26,8 @@ class VideoExtractor extends Extractor {
   @override
   int get version => 2;
   @override
-  String get stampSql => "coalesce((SELECT group_concat(attachments.id) FROM attachments WHERE attachments.item_id = items.id), '')";
+  // по размерам, а не номерам вложений: номер у каждого устройства свой (`attachmentsStamp`)
+  String get stampSql => attachmentsStamp;
   @override
   String get appliesSql => "EXISTS (SELECT 1 FROM attachments WHERE attachments.item_id = items.id AND attachments.mime LIKE 'video/%')";
 

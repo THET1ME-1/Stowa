@@ -21,7 +21,20 @@ import 'extractor.dart';
 /// Местные извлекатели: работают без сети. Сетевые добавляет тот, кто знает, чем ходить в сеть.
 List<Extractor> defaultExtractors() => [TextExtractor(), FileTextExtractor(), PhotoExtractor(), FingerprintExtractor(), ColorsExtractor(), QrExtractor(), LinkExtractor()];
 
-const _attachmentsStamp = "coalesce((SELECT group_concat(attachments.id) FROM attachments WHERE attachments.item_id = items.id), '')";
+/// Отметка разбора по вложениям — одна на всех устройствах: размеры файлов по порядку. Номер
+/// вложения у каждого устройства свой (прочитав заметку, оно выдаёт новый), и по номерам
+/// второе устройство считало пришедшие факты устаревшими, разбирало заново и слало свои —
+/// факты ездили туда-обратно без конца (журнал сервера 06.12.2026)
+const attachmentsStamp =
+    "coalesce((SELECT group_concat(size) FROM (SELECT attachments.size AS size FROM attachments WHERE attachments.item_id = items.id ORDER BY attachments.size)), '')";
+
+/// Отметка разбора по правке — одна на всех устройствах: время правки до секунды (у телефона в
+/// базе микросекунды, а файл заметки везёт миллисекунды; пояс в записи времени тоже бывает
+/// разный), длина заголовка и текста — правку в ту же секунду тоже видно
+const editStamp =
+    "coalesce(strftime('%s', replace(items.updated_at, ' ', '')), items.updated_at) || '|' || length(items.title) || '|' || length(items.body)";
+
+const _attachmentsStamp = attachmentsStamp;
 
 /// Деньги, телефоны, почта и ссылки из заголовка, текста и расшифровки голосового.
 class TextExtractor extends Extractor {
@@ -32,7 +45,7 @@ class TextExtractor extends Extractor {
   @override
   int get version => 3;
   @override
-  String get stampSql => "items.updated_at || '|' || coalesce(length(items.transcript), 0)";
+  String get stampSql => "$editStamp || '|' || coalesce(length(items.transcript), 0)";
 
   @override
   Future<List<FactDraft>> extract(ExtractInput input) async {

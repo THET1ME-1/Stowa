@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/services/facts/extractors.dart';
+import 'package:stowa/services/facts/facts_pipeline.dart';
 import 'package:stowa/services/sync/sync_crypto.dart';
 import 'package:stowa/services/sync/sync_db_state.dart';
 import 'package:stowa/services/sync/sync_disk.dart';
@@ -244,6 +246,41 @@ void main() {
     for (final phone in [a, b]) {
       final names = Directory(phone.root.path).listSync(recursive: true).map((e) => p.basename(e.path));
       expect(names.where((n) => n.endsWith('.tmp')), isEmpty);
+    }
+  });
+
+  // журнал сервера 06.12.2026: при каждом открытии сайта 12 файлов перезаписывались сайтом и
+  // тут же телефоном, версии телефона длиннее на 3–6 байт. Пришедшие факты второе устройство
+  // считало устаревшими и разбирало заметку заново: отметка разбора у устройств своя
+  // (время правки с микросекундами против миллисекунд в файле, номера вложений)
+  test('два телефона разбирают заметки — факты не ездят туда-обратно', () async {
+    final now = DateTime(2026, 12, 6, 20, 15, 42, 615, 123);
+    // заметка с номером телефона в тексте: правило текста добывает факт
+    await a.db.into(a.db.items).insert(ItemsCompanion.insert(id: 'n1', kind: ItemKind.note, title: 'Сантехник', body: const Value('Сантехник\n+373 69 123 456'), createdAt: now, updatedAt: now));
+    // заметка с текстовым вложением: правило файлов добывает его текст
+    Directory(p.join(a.root.path, 'Список')).createSync(recursive: true);
+    final list = File(p.join(a.root.path, 'Список', 'покупки.txt'))..writeAsStringSync('молоко хлеб сыр');
+    await a.db.into(a.db.items).insert(ItemsCompanion.insert(id: 'n2', kind: ItemKind.note, title: 'Список', body: const Value('Список\nна выходные'), createdAt: now, updatedAt: now));
+    await a.db.into(a.db.attachments).insert(AttachmentsCompanion.insert(id: 'att-a', itemId: 'n2', path: 'Список/покупки.txt', mime: 'text/plain', size: list.lengthSync()));
+
+    FactsPipeline pipeline(Phone phone) => FactsPipeline(phone.db, filesRoot: phone.root, clock: DateTime.now, extractors: [TextExtractor(), FileTextExtractor()]);
+    // каждый телефон: разбор, потом проход синхронизации — как приложение
+    Future<void> turn(Phone phone) async {
+      await pipeline(phone).sweep();
+      await phone.vault.run();
+    }
+
+    for (var round = 0; round < 3; round++) {
+      await turn(a);
+      await turn(b);
+    }
+    expect(await b.db.select(b.db.facts).get(), isNotEmpty, reason: 'факты дошли до второго');
+    // дальше — тишина: никто не разбирает заново и не шлёт факты обратно
+    for (var round = 0; round < 2; round++) {
+      for (final phone in [a, b]) {
+        await turn(phone);
+        expect(phone.last!.pushed + phone.last!.received.length, 0, reason: 'круг $round: ${phone.last}');
+      }
     }
   });
 
