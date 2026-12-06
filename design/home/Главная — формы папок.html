@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Stowa — главная, варианты D–F</title>
+<!--
+  Система (токены из lib/core/theme/palette.dart, tokens.dart, folder_palette.dart):
+  фон #141517, контейнеры #1A1B1E / #1F2023 / #26272B / #2E2F33, контур #3A3B40,
+  текст #F2F2F0 / #B0B1B6 / #96979D, акцент белый #F4F4F2. Без теней.
+  Шрифты: Unbounded (заголовки, числа), Onest (всё остальное). Значки — StowaSymbols.
+  Радиусы: карточка 28, плитка 20, фото 16. Поле экрана 16.
+  Цвет папки: заливка пилюли целиком, подложка карточки — 12 % цвета поверх #1F2023, подпись — сам цвет.
+  D: у каждой папки своя форма M3 Expressive (как цвет), форма стоит на оси ленты и в метке папки.
+-->
+<style>
+@font-face { font-family: Onest; src: url('../../assets/fonts/Onest.ttf'); font-weight: 100 900; }
+@font-face { font-family: Unbounded; src: url('../../assets/fonts/Unbounded.ttf'); font-weight: 200 900; }
+@font-face { font-family: Symbols; src: url('../../assets/fonts/StowaSymbols.ttf'); }
+@font-face { font-family: SymbolsFilled; src: url('../../assets/fonts/StowaSymbolsFilled.ttf'); }
+
+:root {
+  --bg: #141517; --low: #1A1B1E; --c: #1F2023; --high: #26272B; --highest: #2E2F33;
+  --outline: #3A3B40; --on: #F2F2F0; --onv: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --ink: #141517;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; padding: 56px 64px 72px; }
+.sheet { display: flex; gap: 56px; align-items: flex-start; }
+.col h2 { font-family: Unbounded; font-weight: 700; font-size: 30px; letter-spacing: -0.01em; margin: 0 0 22px 8px; }
+.col h2 small { font-family: Onest; font-weight: 500; font-size: 16px; color: var(--muted); margin-left: 10px; letter-spacing: 0; }
+
+.phone { width: 412px; min-height: 1500px; background: var(--bg); border: 1px solid #2A2B2F; border-radius: 52px;
+  overflow: hidden; position: relative; }
+.screen { padding: 26px 16px 200px; }
+
+.ic { font-family: Symbols; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; }
+.ic.f { font-family: SymbolsFilled; }
+
+/* шапка */
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.logo { font-family: Unbounded; font-weight: 700; font-size: 31px; letter-spacing: -0.02em; line-height: 1.1; }
+.sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.btns { display: flex; gap: 6px; }
+.rb { width: 44px; height: 44px; border-radius: 50%; background: var(--high); display: grid; place-items: center; color: var(--on); }
+
+/* полка папок */
+.shelf { display: flex; gap: 6px; margin-top: 22px; }
+.pill { height: 48px; border-radius: 24px; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 8px;
+  font-weight: 600; font-size: 15.5px; color: var(--ink); flex: 1 1 auto; white-space: nowrap; min-width: 0; }
+.pill .n { opacity: .55; font-weight: 600; }
+.pill.more { background: var(--high); color: var(--on); flex: 0 0 auto; padding: 0 14px 0 10px; }
+.pill .badge { width: 32px; height: 32px; position: relative; display: grid; place-items: center; flex: none; }
+.pill .badge svg { position: absolute; inset: 0; }
+.pill .badge .ic { position: relative; font-size: 17px; }
+.pill .dot { width: 32px; height: 32px; border-radius: 50%; background: rgba(20,21,23,.16); display: grid; place-items: center; }
+.pill .dot .ic { font-size: 18px; }
+.stack { display: flex; }
+.stack > * { margin-left: -7px; } .stack > :first-child { margin-left: 0; }
+
+/* разделы */
+.h { display: flex; align-items: center; gap: 8px; font-family: Unbounded; font-weight: 600; font-size: 19px; margin: 26px 0 12px; }
+.h .ic { font-size: 18px; color: var(--muted); }
+
+/* закреплено: две плитки в строку, без прокрутки вбок */
+.pins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pin { border-radius: 24px; padding: 14px 16px 14px; min-height: 118px; display: flex; flex-direction: column; justify-content: space-between; }
+.pin b { font-weight: 600; font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* метка папки и время внизу карточки */
+.meta { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; margin-top: 12px; }
+.meta .t { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta svg { flex: none; }
+
+/* карточки */
+.card { border-radius: 28px; padding: 16px 18px 14px; position: relative; overflow: hidden; }
+.card .title { font-weight: 600; font-size: 16.5px; line-height: 1.3; text-wrap: pretty; }
+.card .text { font-size: 14.5px; line-height: 1.42; color: var(--onv); margin-top: 6px; }
+.card.photo { padding: 6px 6px 14px; }
+.card.photo img { width: 100%; height: 176px; object-fit: cover; border-radius: 22px; display: block; }
+.card.photo .in { padding: 12px 12px 0; }
+.excerpt { position: relative; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.more-lines { position: absolute; right: 0; bottom: 0; padding-left: 64px; font-size: 13px; font-weight: 600; color: var(--on); }
+
+.check { display: flex; align-items: center; gap: 12px; font-size: 15px; margin-top: 10px; }
+.box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; flex: none; }
+.box.on { border: 0; }
+.box.on .ic { font-size: 17px; color: var(--ink); }
+.check.done span { color: var(--muted); text-decoration: line-through; }
+.prog { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+
+.link { display: flex; gap: 14px; align-items: center; }
+.cover { width: 76px; height: 76px; border-radius: 20px; overflow: hidden; position: relative; flex: none; }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.cover .play { position: absolute; inset: 0; display: grid; place-items: center; }
+.cover .play span { width: 32px; height: 32px; border-radius: 50%; background: rgba(20,21,23,.72); display: grid; place-items: center; }
+.cover .play .ic { font-size: 20px; color: #fff; }
+.site { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+.voice { display: flex; align-items: center; gap: 12px; }
+.pbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--ink); display: grid; place-items: center; flex: none; }
+.wave { display: flex; align-items: center; gap: 3px; height: 32px; flex: 1; }
+.wave i { width: 3px; border-radius: 2px; display: block; }
+.dur { font-size: 13px; color: var(--onv); font-variant-numeric: tabular-nums; }
+
+.remind { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--ink); border-radius: 14px;
+  padding: 7px 12px 7px 9px; font-size: 13px; font-weight: 600; margin-top: 12px; }
+.remind .ic { font-size: 17px; }
+
+/* D: ось из форм папок */
+.day { display: flex; align-items: center; gap: 12px; margin: 30px 0 14px; }
+.daynum { width: 48px; height: 48px; position: relative; display: grid; place-items: center; flex: none; }
+.daynum svg { position: absolute; inset: 0; }
+.daynum b { position: relative; font-family: Unbounded; font-weight: 700; font-size: 18px; }
+.day .name { font-family: Unbounded; font-weight: 600; font-size: 20px; line-height: 1.1; }
+.day .date { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.axis { position: relative; padding-left: 60px; }
+.axis::before { content: ''; position: absolute; left: 23px; top: -8px; bottom: 6px; border-left: 2px dashed var(--outline); }
+.row { position: relative; margin-bottom: 8px; }
+.mark { position: absolute; left: -48px; top: 14px; width: 24px; height: 24px; display: flex; }
+.mark.two svg + svg { margin-left: -10px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair .card { padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 132px; }
+.pair .title { font-size: 15.5px; }
+
+/* E: неделя сверху */
+.week { background: var(--low); border-radius: 28px; padding: 14px 8px 12px; display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 16px; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wd .l { font-size: 12px; color: var(--muted); }
+.wd .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-family: Unbounded; font-weight: 600; font-size: 14px; position: relative; }
+.wd .num svg { position: absolute; inset: 0; }
+.wd .num b { position: relative; }
+.wd .caps { display: flex; flex-direction: column; gap: 3px; align-items: center; min-height: 66px; }
+.wd .cap { width: 26px; height: 9px; border-radius: 5px; }
+.wd .ph { width: 26px; height: 26px; border-radius: 9px; object-fit: cover; margin-bottom: 1px; }
+.wd .plus { font-size: 11px; color: var(--muted); font-weight: 600; }
+.wd.sel { background: var(--high); border-radius: 22px; padding: 6px 0 8px; margin: -6px 2px -8px; }
+.eday { display: flex; align-items: baseline; gap: 10px; margin: 24px 0 12px; }
+.eday .name { font-family: Unbounded; font-weight: 600; font-size: 20px; }
+.eday .date { font-size: 14px; color: var(--muted); }
+.list > * + * { margin-top: 8px; }
+
+/* F: стопки дней */
+.fday { margin-top: 26px; }
+.fhead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.fhead .name { font-family: Unbounded; font-weight: 600; font-size: 20px; }
+.fhead .date { font-size: 14px; color: var(--muted); }
+.fhead .cnt { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--onv); display: flex; align-items: center; gap: 2px; }
+.fhead .cnt .ic { font-size: 20px; }
+.chips { display: flex; gap: 6px; margin: -2px 0 10px; }
+.chip { height: 28px; border-radius: 14px; padding: 0 10px 0 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: var(--high); }
+.chip i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.pile { position: relative; }
+.pile .edge { height: 12px; border-radius: 0 0 22px 22px; margin: 0 auto; }
+
+/* строка внизу */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px 22px;
+  background: linear-gradient(to bottom, rgba(20,21,23,0), var(--bg) 34%); }
+.dock .box2 { background: var(--high); border-radius: 32px; padding: 10px 12px 12px; }
+.dock .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--outline); margin: 0 auto 12px; }
+.dock .ph2 { font-size: 17px; color: var(--muted); padding: 0 10px 18px; }
+.dock .row2 { display: flex; align-items: center; gap: 8px; }
+.dock .plus { width: 52px; height: 52px; border-radius: 50%; background: var(--highest); display: grid; place-items: center; }
+.dock .sp { flex: 1; }
+.dock .exp { width: 44px; height: 44px; display: grid; place-items: center; color: var(--onv); }
+.dock .mic { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: var(--ink); display: grid; place-items: center; }
+.dock .mic .ic { font-size: 26px; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <section class="col"><h2>D · формы папок <small>советую</small></h2><div class="phone" id="d"></div></section>
+  <section class="col"><h2>E · неделя сверху</h2><div class="phone" id="e"></div></section>
+  <section class="col"><h2>F · стопки дней</h2><div class="phone" id="f"></div></section>
+</div>
+
+<script>
+// ---------- значки: коды StowaSymbols из lib/core/icons/icon_registry.dart ----------
+const ICON = { history: 0xe8b3, account_tree: 0xe97a, map: 0xe55b, tune: 0xe429, work: 0xe943, school: 0xe80c,
+  menu_book: 0xea19, restaurant: 0xe56c, shopping_cart: 0xe8cc, lightbulb: 0xe90f, push_pin: 0xf10d, add: 0xe145,
+  open_in_full: 0xf1ce, mic: 0xe31d, play_arrow: 0xe037, alarm: 0xe855, check: 0xe668, link: 0xe250,
+  expand_more: 0xe5cf, keep: 0xf027, pause: 0xe034 };
+const ic = (name, cls = '', style = '') => `<i class="ic ${cls}" style="${style}">${String.fromCodePoint(ICON[name])}</i>`;
+
+// ---------- формы M3 Expressive (та же геометрия, что в tool/store/play_banners.html) ----------
+function custom(template, reps, mirror) {
+  const pts = [], sector = 2 * Math.PI / reps;
+  const rot = (p, a) => { const x = p[0] - .5, y = p[1] - .5;
+    return [.5 + x * Math.cos(a) - y * Math.sin(a), .5 + x * Math.sin(a) + y * Math.cos(a), p[2] || 0]; };
+  const reflect = (p, a) => { const ux = Math.sin(a), uy = -Math.cos(a), x = p[0] - .5, y = p[1] - .5, d = x * ux + y * uy;
+    return [.5 + 2 * d * ux - x, .5 + 2 * d * uy - y, p[2] || 0]; };
+  for (let k = 0; k < reps; k++) {
+    const a = k * sector;
+    const half = mirror ? template.slice().reverse().map(p => reflect(p, sector / 2)) : [];
+    for (const p of template) pts.push(rot(p, a));
+    for (const p of half) pts.push(rot(p, a));
+  }
+  return pts.filter((p, i) => { const q = pts[(i + 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-4; });
+}
+function star(n, inner, rounding) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? inner : 1;
+    pts.push([.5 + .5 * r * Math.cos(a), .5 + .5 * r * Math.sin(a), rounding]); }
+  return pts;
+}
+const SHAPES = {
+  circle: null,
+  cookie9: () => star(9, .8, .25),
+  cookie6: () => custom([[.723, .884, .394], [.5, 1.099, .398]], 6, false),
+  cookie4: () => custom([[1.237, 1.236, .258], [.5, .918, .233]], 4, false),
+  clover4: () => custom([[.5, .074, 0], [.725, -.099, .476]], 4, true),
+  flower: () => custom([[.370, .187, 0], [.416, .049, .381], [.479, 0, .095]], 8, true),
+  arch: () => [[0, 0, .5], [1, 0, .5], [1, 1, .1], [0, 1, .1]],
+  pentagon: () => star(5, .81, .17).filter((_, i) => i % 2 === 0),
+  square: () => [[0, 0, .3], [1, 0, .3], [1, 1, .3], [0, 1, .3]],
+};
+function roundedPath(pts, size) {
+  const n = pts.length, P = pts.map(p => [p[0] * size, p[1] * size, (p[2] || 0) * size]);
+  const cs = P.map((v, i) => {
+    const pr = P[(i - 1 + n) % n], nx = P[(i + 1) % n];
+    const a = [pr[0] - v[0], pr[1] - v[1]], b = [nx[0] - v[0], nx[1] - v[1]];
+    const la = Math.hypot(...a), lb = Math.hypot(...b), ua = [a[0] / la, a[1] / la], ub = [b[0] / lb, b[1] / lb];
+    const inside = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]))), turn = Math.PI - inside;
+    let d = v[2] > 0 ? v[2] / Math.tan(inside / 2) : 0; d = Math.min(d, la / 2, lb / 2);
+    const r = d * Math.tan(inside / 2), h = turn > 1e-3 ? 4 / 3 * Math.tan(turn / 4) * r : 0;
+    return { a: [v[0] + ua[0] * d, v[1] + ua[1] * d], b: [v[0] + ub[0] * d, v[1] + ub[1] * d],
+      ca: [v[0] + ua[0] * (d - h), v[1] + ua[1] * (d - h)], cb: [v[0] + ub[0] * (d - h), v[1] + ub[1] * (d - h)] };
+  });
+  const f = x => x.toFixed(2);
+  let p = `M${f(cs[0].b[0])},${f(cs[0].b[1])}`;
+  for (let i = 1; i <= n; i++) { const c = cs[i % n];
+    p += ` L${f(c.a[0])},${f(c.a[1])} C${f(c.ca[0])},${f(c.ca[1])} ${f(c.cb[0])},${f(c.cb[1])} ${f(c.b[0])},${f(c.b[1])}`; }
+  return p + 'Z';
+}
+// контур нормируется в квадрат size: формы с вершинами за единичным квадратом (cookie4) не вылезают
+function shape(name, size, fill) {
+  if (name === 'circle') return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="${fill}"/></svg>`;
+  let pts = SHAPES[name]();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const minX = Math.min(...xs), minY = Math.min(...ys), span = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY);
+  pts = pts.map(p => [(p[0] - minX) / span + (1 - (Math.max(...xs) - minX) / span) / 2, (p[1] - minY) / span + (1 - (Math.max(...ys) - minY) / span) / 2, p[2] / span]);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><path d="${roundedPath(pts, size)}" fill="${fill}"/></svg>`;
+}
+
+// ---------- данные: одни и те же заметки во всех вариантах ----------
+const C = { coral: '#FFA098', tangerine: '#F7A974', amber: '#FEC766', lime: '#B5E285', mint: '#76D5A4',
+  teal: '#51D5CE', sky: '#5FCDF5', violet: '#BCB1FF', orchid: '#DFA5EC', rose: '#F89EC1' };
+const F = {
+  work:  { name: 'Работа',     color: C.rose,      icon: 'work',          shape: 'cookie6', n: 25 },
+  study: { name: 'Учёба',      color: C.tangerine, icon: 'school',        shape: 'arch',    n: 12 },
+  books: { name: 'Литература', color: C.mint,      icon: 'menu_book',     shape: 'clover4', n: 9 },
+  food:  { name: 'Рецепты',    color: C.amber,     icon: 'restaurant',    shape: 'cookie9', n: 7 },
+  shop:  { name: 'Покупки',    color: C.lime,      icon: 'shopping_cart', shape: 'pentagon', n: 6 },
+  ideas: { name: 'Идеи',       color: C.violet,    icon: 'lightbulb',     shape: 'flower',  n: 11 },
+  trips: { name: 'Поездки',    color: C.sky,       icon: 'map',           shape: 'square',  n: 4 },
+};
+const tint = (c, k = 12) => `color-mix(in oklab, ${c} ${k}%, #1F2023)`;
+const IMG = '../mockup/img/';
+
+const N = {
+  pie:   { kind: 'photo', f: 'food', time: '09:40', img: 'p102.webp', title: 'Пирог с малиной от бабушки',
+           text: 'Тесто на кефире, ягоды не размораживать, 40 минут при 180°' },
+  shop:  { kind: 'check', f: 'shop', time: '11:15', title: 'Купить к выходным',
+           items: [['Молоко 3,2 %', true], ['Хлеб бородинский', false]], done: 1, total: 5 },
+  cover: { kind: 'link', f: 'books', time: '12:50', img: 'p24.webp', title: 'Как сделать суперобложку для книги своими руками',
+           site: 'youtube.com · 8:14' },
+  voice: { kind: 'voice', f: 'work', time: '14:05', dur: '0:42',
+           text: 'Позвонить Сане насчёт сервера и спросить, когда он посмотрит новые экраны главной' },
+  juice: { kind: 'short', f: 'work', time: '00:33', title: 'Вишнёк — вишнёвый сок' },
+  books: { kind: 'short', f: 'study', time: '14:20', title: 'Купить тетради к паре' },
+  forest:{ kind: 'long', f: 'ideas', time: '09:10', title: 'Вырубать лес в Сибири для Китая',
+           text: 'Не вырубать, а брать ещё. Посчитать, сколько леса уходит за год и сколько успевает вырасти, потом сравнить с Канадой и Финляндией.', more: 3 },
+  wrap:  { kind: 'remind', f: 'books', time: '12:45', title: 'Как можно на книгу руками бумажную обложку поверх настоящей?',
+           remind: 'пятница, 10:00' },
+  vine:  { kind: 'photo', f: 'trips', time: '18:30', img: 'p75.webp', title: 'Виноградник у дяди в Кодрах', text: 'Сорт фетяска, собирать в конце сентября' },
+};
+
+// ---------- общие куски ----------
+function header(withShapes) {
+  const pill = (k, n) => {
+    const f = F[k];
+    const lead = withShapes
+      ? `<span class="badge">${shape(f.shape, 32, 'rgba(20,21,23,.86)')}${ic(f.icon, 'f', `color:${f.color}`)}</span>`
+      : `<span class="dot">${ic(f.icon)}</span>`;
+    return `<div class="pill" style="background:${f.color}">${lead}${f.name}<span class="n">${n}</span></div>`;
+  };
+  const rest = ['books', 'food', 'ideas'];
+  const stack = withShapes
+    ? rest.map(k => shape(F[k].shape, 20, F[k].color)).join('')
+    : rest.map(k => `<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="${F[k].color}" stroke="#26272B" stroke-width="2"/></svg>`).join('');
+  return `
+  <div class="top">
+    <div><div class="logo">Stowa</div><div class="sub">54 заметки · 11 папок</div></div>
+    <div class="btns">${['history', 'account_tree', 'map', 'tune'].map(i => `<div class="rb">${ic(i)}</div>`).join('')}</div>
+  </div>
+  <div class="shelf">${pill('work', 25)}${pill('study', 12)}<div class="pill more"><span class="stack">${stack}</span>+9</div></div>`;
+}
+function pins(withShapes) {
+  const pin = (k, title) => `<div class="pin" style="background:${tint(F[k].color, 16)}"><b>${title}</b>${meta(k, '', withShapes)}</div>`;
+  return `<div class="h">Закреплено ${ic('keep')}</div>
+  <div class="pins">${pin('work', 'Импорт заметок через Telegram: две кнопки — заменить или дописать')}${pin('ideas', 'Идеи для Fern: виджет погоды и звуки дождя')}</div>`;
+}
+function meta(k, time, withShapes = true) {
+  const f = F[k];
+  const lead = withShapes ? shape(f.shape, 13, f.color) : `<svg width="8" height="8"><circle cx="4" cy="4" r="4" fill="${f.color}"/></svg>`;
+  return `<div class="meta" style="color:${f.color}">${lead}${f.name}${time ? `<span class="t">${time}</span>` : ''}</div>`;
+}
+function wavy(color, done, total, width) {
+  const w = width, p = Math.max(.08, done / total), end = w * p, amp = 2.6, len = 11;
+  let d = 'M2,6';
+  for (let x = 2; x <= end; x += 1) d += ` L${x.toFixed(1)},${(6 + amp * Math.sin((x - 2) / len * 2 * Math.PI)).toFixed(2)}`;
+  return `<svg width="${w}" height="12" style="flex:1"><path d="${d}" stroke="${color}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <line x1="${end + 8}" y1="6" x2="${w - 6}" y2="6" stroke="#3A3B40" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="${w - 2}" cy="6" r="2" fill="${color}"/></svg>`;
+}
+function waveBars(color) {
+  let s = '', seed = 7;
+  for (let i = 0; i < 30; i++) { seed = (seed * 9301 + 49297) % 233280;
+    const h = 6 + Math.round(22 * Math.abs(Math.sin(i * .55)) * (.45 + seed / 233280 * .55));
+    s += `<i style="height:${h}px;background:${i < 11 ? color : '#4A4B50'}"></i>`; }
+  return `<div class="wave">${s}</div>`;
+}
+// карточка заметки по её виду
+function card(n, withShapes = true) {
+  const f = F[n.f], bg = tint(f.color);
+  const m = meta(n.f, n.time, withShapes);
+  switch (n.kind) {
+    case 'photo': return `<div class="card photo" style="background:${bg}"><img src="${IMG + n.img}">
+      <div class="in"><div class="title">${n.title}</div><div class="text">${n.text}</div>${m}</div></div>`;
+    case 'check': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>
+      ${n.items.map(([t, on]) => `<div class="check ${on ? 'done' : ''}"><span class="box ${on ? 'on' : ''}" style="${on ? `background:${f.color}` : ''}">${on ? ic('check') : ''}</span><span>${t}</span></div>`).join('')}
+      <div class="prog">${wavy(f.color, n.done, n.total, 220)}<span>${n.done} из ${n.total}</span></div>${m}</div>`;
+    case 'link': return `<div class="card" style="background:${bg}"><div class="link">
+      <div class="cover"><img src="${IMG + n.img}"><div class="play"><span>${ic('play_arrow', 'f')}</span></div></div>
+      <div><div class="title">${n.title}</div><div class="site">${n.site}</div></div></div>${m}</div>`;
+    case 'voice': return `<div class="card" style="background:${bg}"><div class="voice">
+      <div class="pbtn">${ic('play_arrow', 'f')}</div>${waveBars(f.color)}<span class="dur">${n.dur}</span></div>
+      <div class="text" style="margin-top:10px">${n.text}</div>${m}</div>`;
+    case 'short': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>${m}</div>`;
+    case 'long': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>
+      <div class="text excerpt">${n.text}</div>
+      <div class="more-lines" style="bottom:44px;right:18px;background:linear-gradient(to right, transparent, ${bg} 46px)">ещё ${n.more} строки</div>${m}</div>`;
+    case 'remind': return `<div class="card" style="background:${bg}"><div class="title">${n.title}</div>
+      <div class="remind">${ic('alarm')}${n.remind}</div>${m}</div>`;
+  }
+}
+const dock = `<div class="dock"><div class="box2"><div class="handle"></div><div class="ph2">Закинь что угодно или найди</div>
+  <div class="row2"><div class="plus">${ic('add')}</div><div class="sp"></div><div class="exp">${ic('open_in_full')}</div><div class="mic">${ic('mic', 'f')}</div></div></div></div>`;
+
+// ---------- D: формы папок на оси, карточки по виду заметки, короткие парой ----------
+function dDay(num, name, date, today, rows) {
+  const day = `<div class="day"><div class="daynum">${shape('cookie9', 48, today ? '#F4F4F2' : '#2E2F33')}<b style="color:${today ? '#141517' : '#F2F2F0'}">${num}</b></div>
+    <div><div class="name">${name}</div><div class="date">${date}</div></div></div>`;
+  const body = rows.map(r => {
+    if (Array.isArray(r)) {
+      return `<div class="row"><div class="mark two">${r.map(n => shape(F[n.f].shape, 24, F[n.f].color)).join('')}</div>
+        <div class="pair">${r.map(n => card(n)).join('')}</div></div>`;
+    }
+    return `<div class="row"><div class="mark">${shape(F[r.f].shape, 24, F[r.f].color)}</div>${card(r)}</div>`;
+  }).join('');
+  return day + `<div class="axis">${body}</div>`;
+}
+document.getElementById('d').innerHTML = `<div class="screen">${header(true)}${pins(true)}
+  ${dDay(6, 'Сегодня', 'воскресенье, 6 декабря', true, [N.voice, N.cover, N.shop, N.pie])}
+  ${dDay(5, 'Вчера', 'суббота, 5 декабря', false, [[N.juice, N.books], N.forest])}
+  ${dDay(3, 'Четверг', '3 декабря', false, [N.wrap])}
+</div>${dock}`;
+
+// ---------- E: неделя сверху, лента выбранного дня ----------
+function weekStrip() {
+  const days = [
+    ['Пн', 30, [F.work.color, F.study.color]],
+    ['Вт', 1, [F.trips.color, F.work.color], 'p75.webp'],
+    ['Ср', 2, [F.ideas.color, F.work.color, F.work.color, F.study.color, F.ideas.color]],
+    ['Чт', 3, [F.books.color]],
+    ['Пт', 4, []],
+    ['Сб', 5, [F.work.color, F.study.color, F.ideas.color]],
+    ['Вс', 6, [F.work.color, F.books.color, F.shop.color], 'p102.webp', true],
+  ];
+  return `<div class="week">${days.map(([l, n, caps, ph, sel]) => `<div class="wd ${sel ? 'sel' : ''}"><span class="l">${l}</span>
+    <span class="num">${sel ? shape('cookie9', 38, '#F4F4F2') : ''}<b style="color:${sel ? '#141517' : '#F2F2F0'}">${n}</b></span>
+    <span class="caps">${ph ? `<img class="ph" src="${IMG + ph}">` : ''}${caps.slice(0, ph ? 2 : 4).map(c => `<i class="cap" style="background:${c}"></i>`).join('')}${caps.length > (ph ? 2 : 4) ? `<span class="plus">+${caps.length - (ph ? 2 : 4)}</span>` : ''}</span></div>`).join('')}</div>`;
+}
+document.getElementById('e').innerHTML = `<div class="screen">${header(false)}${weekStrip()}${pins(false)}
+  <div class="eday"><span class="name">Сегодня</span><span class="date">6 декабря · 4 заметки</span></div>
+  <div class="list">${[N.voice, N.cover, N.shop, N.pie].map(n => card(n, false)).join('')}</div>
+  <div class="eday"><span class="name">Вчера</span><span class="date">5 декабря · 3 заметки</span></div>
+  <div class="list">${[N.juice, N.books, N.forest].map(n => card(n, false)).join('')}</div>
+</div>${dock}`;
+
+// ---------- F: день — стопка, сверху последняя заметка, под ней края остальных ----------
+function fDay(name, date, top, under) {
+  const all = [top, ...under];
+  const counts = {};
+  all.forEach(n => counts[n.f] = (counts[n.f] || 0) + 1);
+  const chips = Object.entries(counts).map(([k, c]) => `<span class="chip"><i style="background:${F[k].color}"></i>${F[k].name}${c > 1 ? ' ' + c : ''}</span>`).join('');
+  const edges = under.slice(0, 3).map((n, i) => `<div class="edge" style="width:${100 - (i + 1) * 7}%;background:${tint(F[n.f].color, 26 - i * 6)}"></div>`).join('');
+  return `<div class="fday"><div class="fhead"><span class="name">${name}</span><span class="date">${date}</span>
+    ${under.length ? `<span class="cnt">ещё ${under.length}${ic('expand_more')}</span>` : ''}</div>
+    ${all.length > 1 ? `<div class="chips">${chips}</div>` : ''}
+    <div class="pile">${card(top, false)}${edges}</div></div>`;
+}
+document.getElementById('f').innerHTML = `<div class="screen">${header(false)}${pins(false)}
+  ${fDay('Сегодня', '6 декабря', N.voice, [N.cover, N.shop, N.pie])}
+  ${fDay('Вчера', '5 декабря', N.forest, [N.juice, N.books])}
+  ${fDay('Четверг', '3 декабря', N.wrap, [])}
+  ${fDay('Вторник', '1 декабря', N.vine, [N.juice])}
+</div>${dock}`;
+
+window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
+</script>
+</body>
+</html>
