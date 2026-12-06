@@ -231,17 +231,29 @@ void main() {
       await container.read(settingsRepositoryProvider).setReturnsAsked();
       await wait();
 
-      // обложки к рецептам
+      // обложки к рецептам: настоящие фото блюд (CC0, integration_test/store_photos/);
+      // симулятор читает их прямо с диска машины по пути из STORE_PHOTOS
       final covers = <String, String>{};
+      const photos = String.fromEnvironment('STORE_PHOTOS');
       final colors = [
         (const Color(0xFFB86B4B), const Color(0xFFE8B07A)),
         (const Color(0xFF3F6F5A), const Color(0xFF9CC9A0)),
         (const Color(0xFF5B5F97), const Color(0xFFB8B5E8)),
       ];
-      for (var i = 0; i < 3; i++) {
-        final rel = 'attachments/i${i + 1}/0_photo.png';
-        await _gradientPhoto('${filesRoot.path}/$rel', colors[i].$1, colors[i].$2);
-        covers['i${i + 1}'] = rel;
+      for (final (i, dish) in ['borsch', 'pancakes', 'pasta'].indexed) {
+        final photo = File('$photos/$dish.jpg');
+        if (photos.isNotEmpty && photo.existsSync()) {
+          final rel = 'attachments/i${i + 1}/0_photo.jpg';
+          File('${filesRoot.path}/$rel')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(photo.readAsBytesSync());
+          covers['i${i + 1}'] = rel;
+        } else {
+          lines.add('MISS photo $dish');
+          final rel = 'attachments/i${i + 1}/0_photo.png';
+          await _gradientPhoto('${filesRoot.path}/$rel', colors[i].$1, colors[i].$2);
+          covers['i${i + 1}'] = rel;
+        }
       }
 
       await _seed(db, demo, now);
@@ -252,7 +264,7 @@ void main() {
           id: 'a${entry.key}',
           itemId: entry.key,
           path: entry.value,
-          mime: 'image/png',
+          mime: entry.value.endsWith('.jpg') ? 'image/jpeg' : 'image/png',
           size: 1,
         ));
         await (db.update(db.items)..where((t) => t.id.equals(entry.key))).write(const ItemsCompanion(kind: Value(ItemKind.image)));

@@ -33,7 +33,8 @@ jobs:
       - run: flutter gen-l10n
 
       - name: Сборка под симулятор
-        run: flutter build ios --simulator --debug --no-tree-shake-icons --target=integration_test/store_shots_test.dart
+        # фото блюд симулятор читает прямо из рабочей папки прогона
+        run: flutter build ios --simulator --debug --no-tree-shake-icons --target=integration_test/store_shots_test.dart --dart-define=STORE_PHOTOS=$GITHUB_WORKSPACE/integration_test/store_photos
 
       - name: Запуск симулятора
         run: |
