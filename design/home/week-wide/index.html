@@ -3,121 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stowa — календарь на широком экране</title>
+<title>Stowa — календарь на сайте</title>
 <style>
 /*
-  VOICE: рабочий стол дневника: спокойно, плотно, всё под рукой.
-  IDEA: на широком экране время идёт сверху вниз, как сама лента: календарь — сбоку, по высоте.
-  PICTURE: три окна сайта с живой лентой; календарь и лента двигают друг друга.
-  COLOUR and TYPE: графит Stowa, цвета папок, Unbounded + Onest.
-  LAYOUT: окна одно под другим, в каждом док слева, лента стикерами и свой календарь.
+  VOICE: рабочее пространство сайта Stowa как есть: доки, вкладка «Главная», панели.
+  IDEA: календарь встаёт в систему панелей сайта, а не придумывает новое окно.
+  PICTURE: три копии настоящего сайта; календарь и лента связаны в обе стороны.
+  COLOUR and TYPE: графит Stowa, цвета папок, Unbounded + Onest, значки StowaSymbols.
+  LAYOUT: левый док, вкладка, правый док — как на снимке сайта 06.12.2026.
 */
 @font-face { font-family: Onest; src: url('fonts/Onest.ttf'), url('../../../assets/fonts/Onest.ttf'); font-weight: 100 900; }
 @font-face { font-family: Unbounded; src: url('fonts/Unbounded.ttf'), url('../../../assets/fonts/Unbounded.ttf'); font-weight: 200 900; }
+@font-face { font-family: Sym; src: url('fonts/StowaSymbols.ttf'), url('../../../assets/fonts/StowaSymbols.ttf'); }
 :root {
-  --bg: #141517; --low: #1A1B1E; --c: #1F2023; --high: #26272B; --highest: #2E2F33;
+  --page: #0E0F10; --dock: #1A1B1E; --tab: #1F2023; --high: #26272B; --highest: #2E2F33;
   --outline: #3A3B40; --on: #F2F2F0; --onv: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --ink: #141517;
-  /* Motion.emphasized из приложения */
   --ease: cubic-bezier(.2, 0, 0, 1);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
-body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; padding: 44px 40px 64px; }
-h1 { font-family: Unbounded; font-weight: 700; font-size: 28px; margin: 0 0 6px; }
-.lead { color: var(--muted); font-size: 15px; margin: 0 0 30px; max-width: 80ch; line-height: 1.45; }
-section { margin-bottom: 56px; }
-section h2 { font-family: Unbounded; font-weight: 700; font-size: 21px; margin-bottom: 6px; }
-section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-width: 90ch; line-height: 1.45; }
+body { background: #070808; color: var(--on); font-family: Onest, sans-serif; padding: 40px 36px 60px; }
+h1 { font-family: Unbounded; font-weight: 700; font-size: 26px; margin-bottom: 6px; }
+.lead { color: var(--muted); font-size: 15px; margin-bottom: 28px; max-width: 86ch; line-height: 1.45; }
+section { margin-bottom: 54px; }
+section h2 { font-family: Unbounded; font-weight: 700; font-size: 20px; margin-bottom: 6px; }
+section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-width: 96ch; line-height: 1.45; }
+.ic { font-family: Sym; font-style: normal; font-size: 20px; line-height: 1; display: inline-block; }
 
-/* окно сайта */
-.win { width: 1180px; height: 660px; background: var(--bg); border: 1px solid #2A2B2F; border-radius: 22px; overflow: hidden; display: grid; grid-template-columns: 250px minmax(0, 1fr); position: relative; user-select: none; }
-.dock { background: var(--low); padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-.dock .vault { background: var(--c); border-radius: 18px; padding: 12px 14px; }
-.dock .vault b { font-family: Unbounded; font-size: 16px; display: block; }
-.dock .vault small { color: var(--muted); font-size: 12.5px; }
-.dock .f { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; font-size: 14px; color: var(--onv); }
-.dock .f i { width: 10px; height: 10px; border-radius: 50%; display: block; }
-.dock .f span { margin-left: auto; color: var(--muted); font-size: 12.5px; }
-.main { position: relative; overflow: hidden; display: flex; }
-.feed { flex: 1; overflow-y: auto; padding: 18px 26px 120px; scrollbar-width: none; scroll-behavior: auto; }
+/* окно сайта, как на снимке */
+.site { width: 1440px; height: 780px; background: var(--page); border-radius: 18px; overflow: hidden; display: grid; grid-template-rows: 40px 1fr; user-select: none; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
+.bar .b { width: 34px; height: 34px; border-radius: 10px; background: var(--high); display: grid; place-items: center; color: var(--onv); }
+.bar .b .ic { font-size: 18px; }
+.cols { display: grid; grid-template-columns: 296px minmax(0, 1fr) 312px; gap: 10px; padding: 0 10px 10px; min-height: 0; }
+.dock { background: var(--dock); border-radius: 22px; padding: 12px 10px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.vcard { display: flex; align-items: center; gap: 10px; padding: 6px 6px 10px; }
+.vcard .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font-family: Unbounded; font-weight: 800; font-size: 18px; }
+.vcard b { font-size: 15px; display: block; }
+.vcard small { font-size: 12px; color: var(--onv); display: flex; align-items: center; gap: 5px; }
+.vcard small i { width: 6px; height: 6px; border-radius: 50%; background: #76D5A4; display: block; }
+.vcard .ic { margin-left: auto; color: var(--onv); }
+.find { display: flex; align-items: center; gap: 10px; background: var(--tab); border-radius: 14px; padding: 9px 12px; color: var(--muted); font-size: 14.5px; margin-bottom: 10px; }
+.find kbd { margin-left: auto; font: 12px Onest; background: var(--high); border-radius: 7px; padding: 3px 7px; color: var(--onv); }
+.ph { display: flex; align-items: center; gap: 8px; color: var(--onv); font-size: 13px; font-weight: 600; padding: 12px 8px 6px; }
+.ph .ic { font-size: 17px; }
+.ph .chev { font-size: 18px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; font-size: 14.5px; color: var(--on); }
+.row .ic { color: var(--onv); font-size: 20px; }
+.row.on { background: var(--high); font-weight: 600; }
+.row span.n { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.dockfoot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 8px 0; color: var(--muted); font-size: 14px; }
+.dockfoot .sp { flex: 1; }
+
+.tabwrap { display: grid; grid-template-rows: 44px 1fr; min-height: 0; }
+.tabs { display: flex; align-items: flex-end; gap: 6px; }
+.tabs .t { background: var(--tab); border-radius: 16px 16px 0 0; padding: 0 14px; height: 40px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; }
+.tabs .t .ic { font-size: 18px; }
+.tabs .sp { flex: 1; }
+.tabs .v { color: var(--onv); padding: 0 8px 10px; }
+.tabbody { background: var(--tab); border-radius: 0 22px 22px 22px; position: relative; overflow: hidden; display: flex; min-height: 0; }
+.feed { flex: 1; overflow-y: auto; padding: 26px 30px 130px; scrollbar-width: none; }
 .feed::-webkit-scrollbar { display: none; }
-.dayh { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 12px; }
-.dayh:first-child { margin-top: 4px; }
+.feed h3 { font-family: Unbounded; font-weight: 700; font-size: 32px; }
+.feed .sub { color: var(--muted); font-size: 14px; margin: 4px 0 16px; }
+.pills { display: flex; gap: 8px; overflow: hidden; margin-bottom: 8px; }
+.pill { height: 40px; border-radius: 20px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 12px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.pill .ic { font-size: 18px; }
+.pill span { opacity: .6; font-weight: 500; }
+.dayh { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 12px; }
 .dayh b { font-family: Unbounded; font-weight: 600; font-size: 20px; }
-.dayh span { color: var(--muted); font-size: 14px; }
-.mas { columns: 3 220px; column-gap: 12px; }
-.card { break-inside: avoid; margin-bottom: 12px; border-radius: 22px; padding: 14px 16px; font-size: 15px; line-height: 1.4; }
-.card img { width: calc(100% + 20px); margin: -8px -10px 10px; border-radius: 16px; display: block; height: 130px; object-fit: cover; }
-.card .mk { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 12px; }
-.card .t { float: right; margin-top: 15px; font-size: 12px; color: var(--muted); }
+.dayh span { color: var(--muted); font-size: 13.5px; }
+.mas { columns: 3 240px; column-gap: 12px; }
+.card { break-inside: avoid; margin-bottom: 12px; border-radius: 24px; padding: 16px 18px 14px; font-size: 15px; line-height: 1.42; font-weight: 600; }
+.card img { width: calc(100% + 24px); margin: -10px -12px 12px; border-radius: 18px; display: block; height: 140px; object-fit: cover; }
+.card .ft { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.card .mk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; padding: 5px 11px 5px 9px; border-radius: 14px; }
+.card .mk .ic { font-size: 14px; }
+.card .tm { font-size: 12px; color: var(--muted); font-weight: 500; }
+.line { position: absolute; left: 26px; right: 26px; bottom: 14px; height: 60px; background: var(--highest); border-radius: 30px; display: flex; align-items: center; padding: 0 8px 0 24px; gap: 14px; color: var(--muted); font-size: 16px; }
+.line kbd { margin-left: auto; font: 12px Onest; background: var(--high); border-radius: 7px; padding: 4px 8px; }
+.line .send { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--ink); display: grid; place-items: center; }
+.rpanel { padding: 4px 4px 8px; }
+.rpanel .item { display: flex; gap: 12px; align-items: center; padding: 8px 6px; }
+.rpanel .item .box { width: 46px; height: 46px; border-radius: 14px; background: var(--high); display: grid; place-items: center; flex: none; }
+.rpanel .item b { font-size: 14.5px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpanel .item small { font-size: 12px; color: var(--muted); }
+.yago { background: color-mix(in oklab, #F89EC1 18%, #1A1B1E); border-radius: 20px; padding: 14px 18px; font-weight: 700; font-size: 15px; margin: 4px 0; }
 
-/* A: вертикальная карусель у правого края ленты */
-.vcar { width: 168px; flex: none; position: relative; overflow: hidden; border-left: 1px solid var(--high); cursor: grab; touch-action: none; }
-.vcar .it { position: absolute; left: 12px; right: 12px; border-radius: 22px; overflow: hidden; background: var(--c); will-change: transform, height; }
-.vcar .ph { position: absolute; inset: 0; background-size: cover; background-position: center; }
+/* A: панель «Календарь» */
+.cal { padding: 4px 2px 6px; }
+.cal .hd { display: flex; align-items: center; gap: 6px; padding: 2px 6px 8px; }
+.cal .hd b { font-weight: 600; font-size: 14px; flex: 1; }
+.cal .hd button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--high); color: var(--on); cursor: pointer; font-family: Sym; font-size: 18px; }
+.cal .hd button:disabled { opacity: .3; cursor: default; }
+.cal .wd, .cal .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal .wd span { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+.cal .grid { position: relative; row-gap: 2px; }
+.cal .cell { height: 36px; display: grid; place-items: center; cursor: pointer; position: relative; z-index: 1; }
+.cal .cell b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: Unbounded; font-weight: 600; font-size: 11.5px; transition: transform .2s var(--ease); }
+.cal .cell:hover b { transform: scale(1.1); }
+.cal .cell.sel b { box-shadow: 0 0 0 2px var(--dock), 0 0 0 3.5px var(--accent); }
+.cal .cell.today::after { content: ''; position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.cal .cell.future b { color: #3A3B40; }
+.cal .wl { position: absolute; left: 0; right: 0; height: 36px; border-radius: 18px; background: rgba(244,244,242,.07); transition: top .3s var(--ease); }
+.cal .sum { display: flex; align-items: center; gap: 10px; margin: 10px 4px 0; padding: 10px 12px; background: var(--tab); border-radius: 16px; }
+.cal .sum .ph2 { width: 40px; height: 40px; border-radius: 12px; background-size: cover; background-position: center; flex: none; }
+.cal .sum b { font-size: 14px; display: block; }
+.cal .sum small { font-size: 12px; color: var(--muted); }
+.cal .sum .bar { display: flex; gap: 2px; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 6px; width: 140px; }
+.cal .sum .bar i { display: block; }
+
+/* B: вертикальная карусель у правого края вкладки */
+.vcar { width: 150px; flex: none; position: relative; overflow: hidden; cursor: grab; touch-action: none; margin: 14px 12px 90px 0; }
+.vcar .it { position: absolute; left: 0; right: 0; border-radius: 20px; overflow: hidden; background: var(--dock); will-change: transform, height; }
+.vcar .bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .vcar .sh { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(20,21,23,.45), rgba(20,21,23,.05) 40%, rgba(20,21,23,.8)); }
-.vcar .row { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
-.vcar .row .w { font-size: 11.5px; color: var(--muted); width: 22px; }
-.vcar .row .n { font-family: Unbounded; font-weight: 600; font-size: 14px; width: 26px; }
-.vcar .row .bars { display: flex; gap: 3px; margin-left: auto; }
-.vcar .row .bars i { width: 5px; height: 14px; border-radius: 3px; display: block; }
+.vcar .r { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.vcar .r .w { font-size: 11.5px; color: var(--muted); width: 22px; }
+.vcar .r .n { font-family: Unbounded; font-weight: 600; font-size: 13.5px; }
+.vcar .r .bars { display: flex; gap: 3px; margin-left: auto; }
+.vcar .r .bars i { width: 5px; height: 14px; border-radius: 3px; display: block; }
 .vcar .big { position: absolute; inset: 0; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; }
-.vcar .big .n { font-family: Unbounded; font-weight: 700; font-size: 34px; line-height: 1; }
-.vcar .big .n small { font-size: 13px; letter-spacing: 0; margin-left: 4px; }
+.vcar .big .n { font-family: Unbounded; font-weight: 700; font-size: 32px; line-height: 1; }
+.vcar .big .n small { font-size: 13px; margin-left: 4px; }
 .vcar .big .m { font-size: 12.5px; font-weight: 600; }
-.vcar .mon { position: absolute; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
 
-/* B: мини-месяц в доке */
-.mini { background: var(--c); border-radius: 20px; padding: 12px 10px 10px; }
-.mini .hd { display: flex; align-items: center; gap: 6px; padding: 0 4px 8px; }
-.mini .hd b { font-family: Unbounded; font-weight: 600; font-size: 14px; flex: 1; }
-.mini .hd button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--high); color: var(--on); cursor: pointer; }
-.mini .wd, .mini .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.mini .wd span { text-align: center; font-size: 10.5px; color: var(--muted); padding-bottom: 4px; }
-.mini .cell { aspect-ratio: 1; display: grid; place-items: center; position: relative; cursor: pointer; }
-.mini .cell b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: Unbounded; font-weight: 600; font-size: 10.5px; transition: transform .2s var(--ease); }
-.mini .cell:hover b { transform: scale(1.12); }
-.mini .cell.out b { opacity: .35; }
-.mini .cell.sel b { box-shadow: 0 0 0 2px var(--c), 0 0 0 3.5px var(--accent); }
-.mini .cell.today b::after { content: ''; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
-.mini .weekline { position: absolute; left: 6px; right: 6px; height: 34px; border-radius: 17px; background: rgba(244,244,242,.06); pointer-events: none; transition: top .3s var(--ease); }
-.daysum { background: var(--c); border-radius: 18px; padding: 12px 14px; }
-.daysum b { font-family: Unbounded; font-size: 14px; display: block; }
-.daysum small { color: var(--muted); font-size: 12.5px; }
-.daysum .bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; margin-top: 10px; }
-.daysum .bar i { display: block; }
-
-/* C: корешок справа, как скраббер Google Фото */
-.spine { width: 64px; flex: none; position: relative; cursor: ns-resize; touch-action: none; }
-.spine .track { position: absolute; top: 18px; bottom: 18px; right: 22px; width: 2px; background: var(--high); border-radius: 1px; }
+/* C: корешок у правого края вкладки */
+.spine { width: 56px; flex: none; position: relative; cursor: ns-resize; touch-action: none; }
+.spine .track { position: absolute; top: 24px; bottom: 96px; right: 22px; width: 2px; background: var(--high); }
 .spine .dot { position: absolute; right: 23px; transform: translate(50%, -50%); border-radius: 50%; }
-.spine .ml { position: absolute; right: 34px; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: var(--muted); }
-.spine .now { position: absolute; right: 12px; width: 22px; height: 6px; border-radius: 3px; background: var(--accent); transform: translateY(-50%); transition: top .12s linear; }
-.peek { position: absolute; right: 70px; width: 230px; background: var(--highest); border-radius: 20px; overflow: hidden; pointer-events: none; opacity: 0; transform: translateX(8px) translateY(-50%); transition: opacity .15s, transform .2s var(--ease); }
+.spine .ml { position: absolute; right: 32px; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: var(--muted); }
+.spine .now { position: absolute; right: 12px; width: 22px; height: 6px; border-radius: 3px; background: var(--accent); transform: translateY(-50%); }
+.peek { position: absolute; right: 60px; width: 240px; background: var(--highest); border-radius: 20px; overflow: hidden; pointer-events: none; opacity: 0; transform: translateX(8px) translateY(-50%); transition: opacity .15s, transform .2s var(--ease); z-index: 5; }
 .peek.on { opacity: 1; transform: translateX(0) translateY(-50%); }
-.peek .ph { height: 96px; background-size: cover; background-position: center; }
+.peek .bg { height: 96px; background-size: cover; background-position: center; }
 .peek .in { padding: 10px 14px 12px; }
-.peek .in b { font-family: Unbounded; font-size: 15px; }
+.peek .in b { font-family: Unbounded; font-size: 14px; }
 .peek .in small { color: var(--muted); font-size: 12.5px; display: block; margin: 2px 0 6px; }
 .peek .in div { font-size: 13px; color: var(--onv); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
-<h1>Календарь на сайте, планшете и в горизонтали</h1>
-<p class="lead">На широком экране места много по бокам, а время в ленте идёт сверху вниз. Поэтому календарь стоит сбоку и по высоте, а не полосой во всю ширину. Во всех трёх окнах календарь и лента связаны: листаешь ленту, и календарь показывает день сверху; ведёшь календарь, и лента едет к дню.</p>
+<h1>Календарь на сайте: на настоящей раскладке</h1>
+<p class="lead">Сайт как сейчас: левый док с разделами и папками, вкладка «Главная», правый док с панелями. У сайта уже есть панели («+ Панель»), поэтому в первом варианте календарь стал ещё одной панелью: её можно поставить в любой док и перетащить. Во всех трёх лента и календарь связаны. Листаешь ленту, и календарь показывает день сверху; жмёшь или тянешь календарь, и лента едет к дню.</p>
 
-<section><h2>A · вертикальная карусель</h2><p class="how">Та же карусель, что на телефоне, повёрнутая колонной у правого края ленты. Выбранный день раскрыт карточкой с фото, остальные строками с полосками папок, между месяцами подпись. Тяни колонну вверх-вниз или жми день. На планшете и в горизонтали телефона та же колонна.</p><div class="win" id="wa"></div></section>
-<section><h2>B · мини-месяц в левой панели</h2><p class="how">Как в календарях на компьютере: месяц сеткой под карточкой хранилища, кружок дня тем гуще, чем больше заметок, цветом главной папки. Неделя, что сейчас в ленте, подсвечена полосой. Под сеткой сводка выбранного дня. Лента остаётся во всю ширину.</p><div class="win" id="wb"></div></section>
-<section><h2>C · корешок справа</h2><p class="how">Как скраббер в Google Фото: тонкая полоса во всю высоту, точка на каждый день с заметками, подписи месяцев. Наводишь, всплывает карточка дня с фото и первыми заголовками; тянешь, и лента едет. Почти не занимает места.</p><div class="win" id="wc"></div></section>
+<section><h2>A · панель «Календарь» в доке</h2><p class="how">Сворачивается и перетаскивается, как «Посмотреть потом» и «Год назад». Шесть последних недель сеткой, кружок дня тем гуще, чем больше заметок, цветом главной папки; неделя, что сейчас в ленте, подсвечена полосой. Под сеткой выбранный день: фото, сколько заметок, доли папок. На планшете в рабочем пространстве так же.</p><div class="site" id="sa"></div></section>
+<section><h2>B · карусель дней у края вкладки</h2><p class="how">Телефонная карусель, повёрнутая колонной у правого края вкладки «Главная». Выбранный день раскрыт карточкой с фото, остальные строками. Тянешь колонну вверх-вниз или жмёшь день. Ближе всего к телефону, но отнимает у ленты полосу.</p><div class="site" id="sb"></div></section>
+<section><h2>C · корешок у края вкладки</h2><p class="how">Тонкая полоса во всю высоту ленты, точка на каждый день, подписи месяцев. Наводишь, и всплывает карточка дня; тянешь, и лента едет. Места почти не занимает.</p><div class="site" id="sc"></div></section>
 
 <script>
 {
+  const SYM = { home: 0xe9b2, inbox: 0xe156, schedule: 0xefd6, map: 0xe55b, hub: 0xe9f4, keep: 0xf027, folder: 0xe2c7, download: 0xf090, light_mode: 0xe518, settings: 0xe8b8,
+    search: 0xef7a, smart_display: 0xf06a, history: 0xe8b3, cloud_sync: 0xeb5a, expand_more: 0xe5cf, chevron_right: 0xe5cc, attach_file: 0xe226, mic: 0xe31d, arrow_upward: 0xe5d8,
+    close: 0xe5cd, calendar_month: 0xebcc, keyboard: 0xe312, left_panel_open: 0xf716, right_panel_open: 0xf704, view_column: 0xe8ec, view_agenda: 0xe8e9, work: 0xe943,
+    menu_book: 0xea19, restaurant: 0xe56c, healing: 0xe3f3, photo_library: 0xe413, add: 0xe145, explore: 0xe87a, left: 0xe5cb };
+  const ic = (n, s = '') => `<i class="ic" style="${s}">${String.fromCodePoint(SYM[n])}</i>`;
   const FOLDERS = [
-    { name: 'Работа', color: '#F89EC1' }, { name: 'Учёба', color: '#F7A974' }, { name: 'Литература', color: '#76D5A4' },
-    { name: 'Рецепты', color: '#FEC766' }, { name: 'Покупки', color: '#B5E285' }, { name: 'Идеи', color: '#BCB1FF' },
+    { name: 'Работа', color: '#F89EC1', icon: 'work', n: 24 }, { name: 'Литература', color: '#76D5A4', icon: 'menu_book', n: 12 },
+    { name: 'Здоровье', color: '#51D5CE', icon: 'healing', n: 5 }, { name: 'Референсы', color: '#F7A974', icon: 'photo_library', n: 0 },
+    { name: 'Рецепты и готовка', color: '#FEC766', icon: 'restaurant', n: 7 }, { name: 'Идеи', color: '#BCB1FF', icon: 'folder', n: 11 },
   ];
-  const TITLES = ['Позвонить Сане насчёт сервера', 'Как сделать суперобложку для книги', 'Купить к выходным: молоко, хлеб, сыр', 'Пирог с малиной от бабушки',
-    'Вишнёк, вишнёвый сок', 'Купить тетради к паре', 'Вырубать лес в Сибири для Китая. Не вырубать, а брать ещё', 'Подарить Сане столик и петлички',
-    'Идея: виджет погоды для пары', 'Лекция по сетям, вопросы к экзамену', 'Сырники на рисовой муке', 'Сайт с ценами всех маркетплейсов'];
+  const TITLES = ['Ахуенное приложение, если вы сделаете так, что громкость видео при просмотре запоминается', 'Подарить Сане столик, петлички, подставку для камеры',
+    'Сайт или приложение, в котором поиск по товарам показывает цены на всех маркетплейсах', 'Вырубать лес в Сибири для Китая. Не вырубать, а брать ещё',
+    'Как можно на книгу руками бумажную обложку поверх настоящей?', 'Вишнёк — вишнёвый сок', 'Купить тетради к паре', 'Пирог с малиной от бабушки',
+    'Идея: виджет погоды для пары', 'Лекция по сетям, вопросы к экзамену', 'Сырники на рисовой муке', 'Позвонить Сане насчёт сервера'];
   const PHOTOS = ['p102.webp', 'p75.webp', 'p24.webp', 'p63.webp', 'p49.webp', 'p16.webp', 'p30.webp'];
   const IMG = location.protocol === 'file:' ? '../../mockup/img/' : 'img/';
   const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -126,51 +174,110 @@ section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-w
   const MON3 = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
   const MONN = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   const TODAY = new Date(2026, 11, 6);
-  let seed = 5;
+  let seed = 9;
   const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  // дни с заметками за шесть недель, от нового к старому — как в ленте
   const days = [];
   for (let back = 0; back < 42; back++) {
     const d = new Date(TODAY); d.setDate(d.getDate() - back);
-    const n = back === 0 ? 4 : [0, 0, 1, 2, 2, 3, 4, 5][Math.floor(rnd() * 8)];
+    const n = back === 0 ? 2 : [0, 0, 1, 1, 2, 3, 4][Math.floor(rnd() * 7)];
     if (!n) continue;
     const main = Math.floor(rnd() * FOLDERS.length);
     const notes = Array.from({ length: n }, () => ({ folder: rnd() < .55 ? main : Math.floor(rnd() * FOLDERS.length), title: TITLES[Math.floor(rnd() * TITLES.length)], time: `${String(8 + Math.floor(rnd() * 14)).padStart(2, '0')}:${String(Math.floor(rnd() * 60)).padStart(2, '0')}` }));
-    days.push({ date: d, notes, photo: rnd() < .4 || back === 0 ? PHOTOS[Math.floor(rnd() * PHOTOS.length)] : null });
+    if (back === 0) { notes[0] = { folder: 0, title: TITLES[0], time: '11:13' }; }
+    days.push({ date: d, notes, photo: back !== 0 && rnd() < .35 ? PHOTOS[Math.floor(rnd() * PHOTOS.length)] : null });
   }
   const share = notes => { const c = new Map(); notes.forEach(n => c.set(n.folder, (c.get(n.folder) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]); };
   const plural = n => n % 10 === 1 && n % 100 !== 11 ? 'заметка' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'заметки' : 'заметок';
   const wd = d => (d.getDay() + 6) % 7;
   const isToday = d => d.getTime() === TODAY.getTime();
   const dayName = d => isToday(d) ? 'Сегодня' : (TODAY - d === 864e5 ? 'Вчера' : WDF[wd(d)][0].toUpperCase() + WDF[wd(d)].slice(1));
-  const tint = c => `color-mix(in oklab, ${c} 12%, #1F2023)`;
+  const tint = (c, k = 12) => `color-mix(in oklab, ${c} ${k}%, #1F2023)`;
 
-  const dockHtml = extra => `<div class="dock"><div class="vault"><b>College</b><small>193 заметки · 6 папок</small></div>${extra || ''}
-    ${FOLDERS.slice(0, extra ? 3 : 6).map((f, i) => `<div class="f"><i style="background:${f.color}"></i>${f.name}<span>${[26, 12, 9, 7, 6, 11][i]}</span></div>`).join('')}</div>`;
-  const feedHtml = () => days.map((day, i) => `<div class="dayh" data-day="${i}"><b>${dayName(day.date)}</b><span>${day.date.getDate()} ${MON[day.date.getMonth()]}</span></div>
-    <div class="mas">${day.notes.map((n, k) => `<div class="card" style="background:${tint(FOLDERS[n.folder].color)}">${k === 0 && day.photo ? `<img src="${IMG + day.photo}" alt="">` : ''}${n.title}<br><span class="mk" style="background:color-mix(in srgb, ${FOLDERS[n.folder].color} 18%, transparent);color:${FOLDERS[n.folder].color}">${FOLDERS[n.folder].name}</span><span class="t">${n.time}</span></div>`).join('')}</div>`).join('');
+  // ---------- сайт как есть ----------
+  const leftDock = extra => `<div class="dock">
+    <div class="vcard"><div class="logo">S</div><div><b>Stowa</b><small><i></i>Синхронизировано</small></div>${ic('expand_more')}</div>
+    <div class="find">${ic('search', 'font-size:20px')}Найти или записать<kbd>Ctrl K</kbd></div>
+    ${extra || ''}
+    <div class="ph">${ic('expand_more', 'font-size:18px')}${ic('explore')}Разделы</div>
+    <div class="row on">${ic('home')}Главная</div><div class="row">${ic('inbox')}Без папки</div>
+    <div class="row">${ic('schedule')}Посмотреть потом<span class="n">2</span></div><div class="row">${ic('map')}Карта</div><div class="row">${ic('hub')}Граф связей</div>
+    <div class="ph">${ic('expand_more', 'font-size:18px')}${ic('folder')}Папки</div>
+    ${FOLDERS.slice(0, 3).map(f => `<div class="row">${ic(f.icon, `color:${f.color}`)}${f.name}<span class="n">${f.n}</span></div>`).join('')}
+    <div class="dockfoot">${ic('add', 'font-size:18px')}Панель<span class="sp"></span>${ic('light_mode')}&nbsp;&nbsp;${ic('settings')}</div></div>`;
+  const rightDock = extra => `<div class="dock">${extra || ''}
+    <div class="ph">${ic('expand_more', 'font-size:18px')}${ic('schedule')}Посмотреть потом</div>
+    <div class="rpanel"><div class="item"><div class="box">${ic('smart_display')}</div><div><b>Лучшие игровые наушники для…</b><small>1 мин</small></div></div>
+      <div class="item"><div class="box">${ic('smart_display')}</div><div><b>Постановка для сюжета, сцен…</b><small>1 мин</small></div></div></div>
+    <div class="ph">${ic('expand_more', 'font-size:18px')}${ic('history')}Год назад</div><div class="yago">Месяц назад</div>
+    <div class="ph">${ic('chevron_right', 'font-size:18px')}${ic('cloud_sync')}Stowa Sync</div>
+    <div class="dockfoot">${ic('add', 'font-size:18px')}Панель</div></div>`;
+  const feedHtml = () => `<h3>Главная</h3><div class="sub">53 заметки · 11 папок</div>
+    <div class="pills">${FOLDERS.slice(0, 5).map(f => `<div class="pill" style="background:${tint(f.color, 22)};color:${f.color}">${ic(f.icon)}${f.name}<span>${f.n}</span></div>`).join('')}</div>
+    ${days.map((day, i) => `<div class="dayh" data-day="${i}"><b>${dayName(day.date)}</b><span>${day.date.getDate()} ${MON[day.date.getMonth()]}</span></div>
+    <div class="mas">${day.notes.map((n, k) => `<div class="card" style="background:${tint(FOLDERS[n.folder].color)}">${k === 0 && day.photo ? `<img src="${IMG + day.photo}" alt="">` : ''}${n.title}
+      <div class="ft"><span class="mk" style="background:color-mix(in srgb, ${FOLDERS[n.folder].color} 18%, transparent);color:${FOLDERS[n.folder].color}">${ic(FOLDERS[n.folder].icon)}${FOLDERS[n.folder].name}</span><span class="tm">${n.time}</span></div></div>`).join('')}</div>`).join('')}`;
+  const site = (left, tabSide, right) => `<div class="bar"><div class="b">${ic('left_panel_open')}</div><div style="display:flex;gap:8px"><div class="b">${ic('keyboard')}</div><div class="b">${ic('right_panel_open')}</div></div></div>
+    <div class="cols">${leftDock(left)}<div class="tabwrap"><div class="tabs"><div class="t">${ic('home')}Главная&nbsp;${ic('close', 'font-size:16px;color:#96979D')}</div><span class="sp"></span><span class="v">${ic('view_column')}&nbsp;&nbsp;${ic('view_agenda')}</span></div>
+      <div class="tabbody"><div class="feed">${feedHtml()}</div>${tabSide || ''}<div class="line">Закинь что угодно или найди<kbd>Ctrl K</kbd>${ic('attach_file')}${ic('mic')}<div class="send">${ic('arrow_upward')}</div></div></div></div>
+      ${rightDock(right)}</div>`;
 
-  // общая связь: где в ленте каждый день и какой сейчас сверху (дробно)
   function linkFeed(feed) {
-    const heads = () => [...feed.querySelectorAll('.dayh')].map(h => h.offsetTop - 4);
+    const heads = () => [...feed.querySelectorAll('.dayh')].map(h => h.offsetTop - 10);
     return {
       at() { const hs = heads(), y = feed.scrollTop; if (y <= hs[0]) return 0; for (let i = 0; i < hs.length - 1; i++) if (y < hs[i + 1]) return i + (y - hs[i]) / (hs[i + 1] - hs[i]); return hs.length - 1; },
-      go(f, smooth) { const hs = heads(), i = Math.max(0, Math.min(hs.length - 1, Math.floor(f))), n = Math.min(i + 1, hs.length - 1); const y = hs[i] + (hs[n] - hs[i]) * (f - i); feed.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); },
+      go(f, smooth) { const hs = heads(), i = Math.max(0, Math.min(hs.length - 1, Math.floor(f))), n = Math.min(i + 1, hs.length - 1); feed.scrollTo({ top: hs[i] + (hs[n] - hs[i]) * (f - i), behavior: smooth ? 'smooth' : 'auto' }); },
     };
   }
 
-  // ---------- A ----------
+  // ---------- A: панель «Календарь» ----------
   {
-    const win = document.getElementById('wa');
-    win.innerHTML = `${dockHtml()}<div class="main"><div class="feed">${feedHtml()}</div><div class="vcar" id="vc"></div></div>`;
-    const feed = win.querySelector('.feed'), car = win.querySelector('#vc'), link = linkFeed(feed);
-    const SMALL = 40, BIG = 168, GAP = 6;
+    const root = document.getElementById('sa');
+    root.innerHTML = site('', '', `<div class="ph">${ic('expand_more', 'font-size:18px')}${ic('calendar_month')}Календарь</div><div class="cal" id="cal"></div>`);
+    const feed = root.querySelector('.feed'), cal = root.querySelector('#cal'), link = linkFeed(feed);
+    const byKey = new Map(days.map((d, i) => [d.date.getTime(), i]));
+    let page = 0, sel = 0;
+    function draw() {
+      const start = new Date(TODAY); start.setDate(TODAY.getDate() - wd(TODAY) - 35 + page * 42);
+      const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
+      const title = cells[0].getMonth() === cells[41].getMonth() ? MONN[cells[0].getMonth()] : `${MONN[cells[0].getMonth()]} – ${MONN[cells[41].getMonth()].toLowerCase()}`;
+      const row = cells.findIndex(d => d.getTime() === days[sel].date.getTime());
+      cal.innerHTML = `<div class="hd"><b>${title}</b><button data-m="-1" aria-label="Раньше">${String.fromCodePoint(SYM.left)}</button><button data-m="1" aria-label="Позже" ${page >= 0 ? 'disabled' : ''}>${String.fromCodePoint(SYM.chevron_right)}</button></div>
+        <div class="wd">${WD.map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="grid">${row >= 0 ? `<div class="wl" style="top:${Math.floor(row / 7) * 38}px"></div>` : ''}${cells.map(d => {
+          const i = byKey.get(d.getTime()), day = i == null ? null : days[i], top = day ? share(day.notes)[0] : null;
+          const k = day ? Math.min(100, 30 + day.notes.length * 17) : 0;
+          return `<div class="cell ${d > TODAY ? 'future' : ''} ${i === sel ? 'sel' : ''} ${isToday(d) ? 'today' : ''}" ${i != null ? `data-i="${i}"` : ''}><b style="background:${top ? `color-mix(in oklab, ${FOLDERS[top[0]].color} ${k}%, #1A1B1E)` : 'transparent'};color:${k > 62 ? '#141517' : ''}">${d.getDate()}</b></div>`;
+        }).join('')}</div>
+        ${(() => { const day = days[sel]; return `<div class="sum">${day.photo ? `<div class="ph2" style="background-image:url(${IMG + day.photo})"></div>` : ''}<div><b>${dayName(day.date)}, ${day.date.getDate()} ${MON[day.date.getMonth()]}</b><small>${day.notes.length} ${plural(day.notes.length)}</small>
+          <div class="bar">${share(day.notes).map(([f, c]) => `<i style="flex:${c};background:${FOLDERS[f].color}"></i>`).join('')}</div></div></div>`; })()}`;
+    }
+    cal.addEventListener('click', e => {
+      const m = e.target.closest('[data-m]');
+      if (m && !m.disabled) { page = Math.min(0, page + +m.dataset.m); draw(); return; }
+      const c = e.target.closest('.cell[data-i]');
+      if (c) { sel = +c.dataset.i; link.go(sel, true); draw(); }
+    });
+    let last = 0;
+    feed.addEventListener('scroll', () => {
+      const s = Math.round(link.at()); if (s === last) return; last = sel = s;
+      page = -Math.floor(((TODAY - days[s].date) / 864e5 + (6 - wd(TODAY))) / 42);
+      draw();
+    });
+    draw();
+  }
+
+  // ---------- B: вертикальная карусель ----------
+  {
+    const root = document.getElementById('sb');
+    root.innerHTML = site('', '<div class="vcar" id="vc"></div>', '');
+    const feed = root.querySelector('.feed'), car = root.querySelector('#vc'), link = linkFeed(feed);
+    const SMALL = 40, BIG = 156, GAP = 6;
     const els = days.map(day => {
       const top = share(day.notes);
       const el = document.createElement('div'); el.className = 'it';
       const bg = day.photo ? `url(${IMG + day.photo})` : `linear-gradient(160deg, ${top.map(([f]) => FOLDERS[f].color).concat(top.length === 1 ? [FOLDERS[top[0][0]].color] : []).join(', ')})`;
-      el.innerHTML = `<div class="ph" style="background-image:${bg}"></div>${day.photo ? '<div class="sh"></div>' : ''}
-        <div class="row"><span class="w">${WD[wd(day.date)]}</span><span class="n">${day.date.getDate()}</span><span class="bars">${top.slice(0, 4).map(([f]) => `<i style="background:${FOLDERS[f].color}"></i>`).join('')}</span></div>
+      el.innerHTML = `<div class="bg" style="background-image:${bg}"></div>${day.photo ? '<div class="sh"></div>' : ''}
+        <div class="r"><span class="w">${WD[wd(day.date)]}</span><span class="n">${day.date.getDate()}</span><span class="bars">${top.slice(0, 4).map(([f]) => `<i style="background:${FOLDERS[f].color}"></i>`).join('')}</span></div>
         <div class="big" style="color:${day.photo ? '#fff' : '#141517'}"><div class="n">${day.date.getDate()}<small>${MON3[day.date.getMonth()]}</small></div><div class="m">${dayName(day.date)} · ${day.notes.length} ${plural(day.notes.length)}</div></div>`;
       car.appendChild(el); return el;
     });
@@ -181,13 +288,13 @@ section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-w
       const tops = []; let y = 0; hs.forEach(h => { tops.push(y); y += h + GAP; });
       const f = Math.floor(pos), c = i => tops[i] + hs[i] / 2;
       const here = f >= days.length - 1 ? c(days.length - 1) : c(f) + (c(f + 1) - c(f)) * (pos - f);
-      const shift = Math.min(Math.max(H * 0.36 - here, H - y + GAP), 12);
+      const shift = Math.min(Math.max(H * .3 - here, H - y + GAP), 0);
       els.forEach((el, i) => {
         const t = (hs[i] - SMALL) / (BIG - SMALL);
         el.style.height = hs[i] + 'px'; el.style.transform = `translateY(${tops[i] + shift}px)`;
         el.querySelector('.big').style.opacity = Math.max(0, t * 1.6 - .6);
-        el.querySelector('.row').style.opacity = Math.max(0, 1 - t * 2);
-        el.querySelector('.ph').style.opacity = (days[i].photo ? .18 : .14) + (days[i].photo ? .82 : .86) * t;
+        el.querySelector('.r').style.opacity = Math.max(0, 1 - t * 2);
+        el.querySelector('.bg').style.opacity = (days[i].photo ? .18 : .14) + (days[i].photo ? .82 : .86) * t;
       });
     }
     feed.addEventListener('scroll', () => { if (!held) { pos = link.at(); layout(); } });
@@ -205,66 +312,17 @@ section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-w
     layout();
   }
 
-  // ---------- B ----------
+  // ---------- C: корешок ----------
   {
-    const win = document.getElementById('wb');
-    win.innerHTML = `${dockHtml('<div class="mini" id="mn"></div><div class="daysum" id="ds"></div>')}<div class="main"><div class="feed">${feedHtml()}</div></div>`;
-    const feed = win.querySelector('.feed'), mn = win.querySelector('#mn'), ds = win.querySelector('#ds'), link = linkFeed(feed);
-    // шесть последних недель, а не календарный месяц: в начале месяца сетка не пустая
-    let page = 0, sel = 0;
-    const byKey = new Map(days.map((d, i) => [d.date.getTime(), i]));
-    function draw() {
-      const start = new Date(TODAY); start.setDate(TODAY.getDate() - wd(TODAY) - 35 + page * 42);
-      const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
-      const month = cells[41];
-      const selDay = days[sel].date;
-      const selRow = cells.findIndex(d => d.getTime() === selDay.getTime());
-      const title = cells[0].getMonth() === cells[41].getMonth() ? MONN[cells[0].getMonth()] : `${MON3[cells[0].getMonth()]} – ${MON3[cells[41].getMonth()]}`;
-      mn.innerHTML = `<div class="hd"><b>${title}</b><button data-m="-1">‹</button><button data-m="1" ${page >= 0 ? 'disabled style="opacity:.35"' : ''}>›</button></div>
-        <div class="wd">${WD.map(w => `<span>${w}</span>`).join('')}</div>
-        <div class="grid" style="position:relative">${selRow >= 0 ? `<div class="weekline" style="top:${Math.floor(selRow / 7) * 32.9}px"></div>` : ''}${cells.map(d => {
-          const i = byKey.get(d.getTime()), day = i == null ? null : days[i];
-          const top = day ? share(day.notes)[0] : null;
-          const k = day ? Math.min(100, 28 + day.notes.length * 15) : 0;
-          const fill = top ? `color-mix(in oklab, ${FOLDERS[top[0]].color} ${k}%, #1F2023)` : 'transparent';
-          return `<div class="cell ${d > TODAY ? 'out' : ''} ${i === sel ? 'sel' : ''} ${isToday(d) ? 'today' : ''}" ${i != null ? `data-i="${i}"` : ''}><b style="background:${fill};color:${k > 60 ? '#141517' : (d > TODAY ? '#3A3B40' : '#F2F2F0')}">${d.getDate()}</b></div>`;
-        }).join('')}</div>`;
-      const day = days[sel];
-      ds.innerHTML = `<b>${dayName(day.date)}, ${day.date.getDate()} ${MON[day.date.getMonth()]}</b><small>${day.notes.length} ${plural(day.notes.length)}</small>
-        <div class="bar">${share(day.notes).map(([f, c]) => `<i style="flex:${c};background:${FOLDERS[f].color}"></i>`).join('')}</div>`;
-    }
-    mn.addEventListener('click', e => {
-      const m = e.target.closest('[data-m]');
-      if (m && !m.disabled) { page = Math.min(0, page + +m.dataset.m); draw(); return; }
-      const c = e.target.closest('.cell[data-i]');
-      if (c) { sel = +c.dataset.i; link.go(sel, true); draw(); }
-    });
-    let lastSel = 0;
-    feed.addEventListener('scroll', () => {
-      const s = Math.round(link.at());
-      if (s === lastSel) return; lastSel = sel = s;
-      // день ушёл за сетку — сетка листается к нему
-      const back = Math.floor((TODAY - days[s].date) / 864e5 + (6 - wd(TODAY)));
-      page = -Math.floor(back / 42);
-      draw();
-    });
-    draw();
-  }
-
-  // ---------- C ----------
-  {
-    const win = document.getElementById('wc');
-    win.innerHTML = `${dockHtml()}<div class="main"><div class="feed">${feedHtml()}</div><div class="spine" id="sp"><div class="track"></div><div class="now" id="now"></div></div><div class="peek" id="pk"></div></div>`;
-    const feed = win.querySelector('.feed'), sp = win.querySelector('#sp'), pk = win.querySelector('#pk'), now = win.querySelector('#now'), link = linkFeed(feed);
-    const TOP = 18;
-    const H = () => sp.clientHeight - TOP * 2;
-    // день на корешке — по месту в днях: свежий сверху, как в ленте
+    const root = document.getElementById('sc');
+    root.innerHTML = site('', '<div class="spine" id="sp"><div class="track"></div><div class="now" id="now"></div></div><div class="peek" id="pk"></div>', '');
+    const feed = root.querySelector('.feed'), sp = root.querySelector('#sp'), pk = root.querySelector('#pk'), now = root.querySelector('#now'), link = linkFeed(feed);
+    const TOP = 24, BOTTOM = 96;
+    const H = () => sp.clientHeight - TOP - BOTTOM;
     const yOf = f => TOP + (f / (days.length - 1)) * H();
-    let marks = '';
-    let lastMonth = -1;
+    let marks = '', lastMonth = -1;
     days.forEach((day, i) => {
-      const top = share(day.notes)[0];
-      const size = 4 + Math.min(day.notes.length, 5) * 1.4;
+      const top = share(day.notes)[0], size = 4 + Math.min(day.notes.length, 5) * 1.4;
       marks += `<div class="dot" style="top:${yOf(i)}px;width:${size}px;height:${size}px;background:${FOLDERS[top[0]].color}"></div>`;
       if (day.date.getMonth() !== lastMonth) { lastMonth = day.date.getMonth(); marks += `<div class="ml" style="top:${yOf(i)}px">${MON3[lastMonth]}</div>`; }
     });
@@ -272,15 +330,15 @@ section p.how { color: var(--muted); font-size: 14px; margin-bottom: 14px; max-w
     const fAt = y => Math.max(0, Math.min(days.length - 1, (y - TOP) / H() * (days.length - 1)));
     function peek(f, y) {
       const day = days[Math.round(f)];
-      pk.innerHTML = `${day.photo ? `<div class="ph" style="background-image:url(${IMG + day.photo})"></div>` : ''}<div class="in"><b>${dayName(day.date)}, ${day.date.getDate()} ${MON[day.date.getMonth()]}</b><small>${day.notes.length} ${plural(day.notes.length)}</small>${day.notes.slice(0, 3).map(n => `<div>${n.title}</div>`).join('')}</div>`;
-      pk.style.top = Math.max(110, Math.min(sp.clientHeight - 110, y)) + 'px';
+      pk.innerHTML = `${day.photo ? `<div class="bg" style="background-image:url(${IMG + day.photo})"></div>` : ''}<div class="in"><b>${dayName(day.date)}, ${day.date.getDate()} ${MON[day.date.getMonth()]}</b><small>${day.notes.length} ${plural(day.notes.length)}</small>${day.notes.slice(0, 3).map(n => `<div>${n.title}</div>`).join('')}</div>`;
+      pk.style.top = Math.max(110, Math.min(sp.clientHeight - 140, y)) + 'px';
       pk.classList.add('on');
     }
     const sync = () => { now.style.top = yOf(link.at()) + 'px'; };
     feed.addEventListener('scroll', sync);
     let down = false;
     sp.addEventListener('pointermove', e => { const y = e.clientY - sp.getBoundingClientRect().top, f = fAt(y); peek(f, y); if (down) link.go(f); });
-    sp.addEventListener('pointerdown', e => { down = true; sp.setPointerCapture(e.pointerId); const y = e.clientY - sp.getBoundingClientRect().top; link.go(fAt(y)); });
+    sp.addEventListener('pointerdown', e => { down = true; sp.setPointerCapture(e.pointerId); link.go(fAt(e.clientY - sp.getBoundingClientRect().top)); });
     sp.addEventListener('pointerup', () => { down = false; });
     sp.addEventListener('pointerleave', () => { if (!down) pk.classList.remove('on'); });
     sync();
