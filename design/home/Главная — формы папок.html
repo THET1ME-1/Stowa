@@ -186,9 +186,10 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 .je .cut { float: right; margin: 2px 0 8px 14px; }
 .je .cut img { display: block; object-fit: cover; }
 .je .site { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--onv); margin-top: 6px; }
-.je .jcheck { display: flex; align-items: center; gap: 10px; font-size: 16px; margin-top: 8px; }
-.je .jbox { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; flex: none; }
-.je .jbox .ic { font-size: 15px; color: var(--ink); }
+.jcheck { display: flex; align-items: center; gap: 10px; font-size: 16px; margin-top: 8px; }
+.jbox { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; flex: none; }
+.jbox .ic { font-size: 15px; color: var(--ink); }
+.kr .kb .st { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .je .jline { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
 .je .jline .pbtn { width: 36px; height: 36px; }
 .je .jline .ic { font-size: 20px; }
@@ -241,10 +242,98 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 .sys span { font-weight: 600; }
 .sys .ic { font-size: 15px; margin-left: 0; }
 
+
+/* общая строка-заметка для K–N: круг папки со значком, заголовок, подпись, справа время или превью */
+.cr { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+.cr .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--ink); }
+.cr .av .ic { font-size: 18px; }
+.cr .tx { flex: 1; min-width: 0; }
+.cr .tt { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr .st { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.cr .tm2 { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.cr .th { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; flex: none; }
+.hd { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 10px; }
+.hd b { font-family: Unbounded; font-weight: 600; font-size: 20px; }
+.hd span { font-size: 15px; color: var(--muted); }
+.hd .r { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--onv); }
+
+/* K: по часам — заметки на шкале дня, промежутки по настоящему времени, «сейчас» чертой */
+.kday { position: relative; }
+.kr { display: grid; grid-template-columns: 48px 36px minmax(0, 1fr); gap: 0 12px; position: relative; }
+.kr .kt { font-family: Unbounded; font-weight: 600; font-size: 13px; padding-top: 9px; font-variant-numeric: tabular-nums; }
+.kr .ki { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); position: relative; z-index: 1; }
+.kr .ki .ic { font-size: 18px; }
+.kr .kl { position: absolute; left: 77px; width: 4px; border-radius: 2px; top: 40px; }
+.kr .kb { padding: 6px 0 0; }
+.kr .kb .tt { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.kr .kb .st { font-size: 14px; color: var(--onv); margin-top: 3px; line-height: 1.4; }
+.kgap { grid-column: 3; font-size: 12.5px; color: var(--muted); padding: 2px 0; }
+.know { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.know i { width: 48px; font-family: Unbounded; font-weight: 600; font-size: 13px; font-style: normal; }
+.know b { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-left: 12px; }
+.know span { flex: 1; height: 2px; background: var(--accent); border-radius: 1px; }
+.kthumb { width: 100%; height: 120px; object-fit: cover; border-radius: 18px; display: block; margin-top: 8px; }
+
+/* L: день одним разворотом — снимки и обложки дня мозаикой, ниже все заметки строками */
+.mos { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 112px 112px; gap: 6px; margin-bottom: 4px; }
+.mos .m { position: relative; border-radius: 20px; overflow: hidden; }
+.mos .m img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mos .m.big { grid-row: span 2; }
+.mos .m .cap { position: absolute; left: 8px; bottom: 8px; right: 8px; display: flex; }
+.mos .m .cap span { background: rgba(20,21,23,.78); color: var(--on); border-radius: 12px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mos .m.txt { padding: 14px; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink); }
+.mos .m.txt b { font-size: 15px; font-weight: 650; line-height: 1.25; }
+.mos .m.txt small { font-size: 12px; font-weight: 600; opacity: .6; }
+.rule { height: 1px; background: var(--high); margin-left: 48px; }
+
+/* M: последняя заметка крупно, остальное строками, прошлые дни свёрнуты */
+.hero { margin-top: 18px; }
+.hero .lbl { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.hero .lbl i { width: 8px; height: 8px; border-radius: 50%; background: #76D5A4; display: block; }
+.hero .big { font-size: 25px; font-weight: 600; line-height: 1.28; letter-spacing: -0.01em; margin: 12px 0 0; text-wrap: pretty; }
+.hero .voice { margin-top: 14px; }
+.acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 16px; }
+.acts span { height: 44px; border-radius: 22px; background: var(--high); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.acts span:first-child { background: var(--accent); color: var(--ink); }
+.acts .ic { font-size: 18px; }
+.fold { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--low); border-radius: 22px; margin-top: 8px; }
+.fold b { font-family: Unbounded; font-weight: 600; font-size: 16px; }
+.fold span { font-size: 13px; color: var(--muted); }
+.fold .dots { display: flex; margin-left: auto; }
+.fold .dots svg { margin-left: -4px; }
+.fold .ic { color: var(--muted); font-size: 22px; }
+
+/* N: что важно — скоро, открытые списки, посмотреть потом, свежее */
+.sec { font-family: Unbounded; font-weight: 600; font-size: 18px; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }
+.sec .ic { font-size: 20px; color: var(--muted); }
+.soon { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 0; }
+.soon .when { font-family: Unbounded; font-weight: 600; font-size: 17px; line-height: 1.1; }
+.soon .when small { display: block; font-family: Onest; font-weight: 500; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.soon .tt { font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.lst { padding: 4px 0 8px; }
+.lst .top2 { display: flex; align-items: baseline; gap: 8px; }
+.lst .top2 b { font-size: 16px; font-weight: 600; }
+.lst .top2 span { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--high); margin: 10px 0 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.later { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.later .v { position: relative; border-radius: 20px; overflow: hidden; height: 118px; }
+.later .v img { width: 100%; height: 100%; object-fit: cover; }
+.later .v .play { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(20,21,23,.72); display: grid; place-items: center; }
+.later .v .play .ic { font-size: 18px; color: #fff; }
+.later .v .t2 { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 9px; font-size: 13px; font-weight: 600; line-height: 1.25;
+  background: linear-gradient(to bottom, transparent, rgba(20,21,23,.86) 40%); }
 </style>
 </head>
 <body>
-<div class="part">Новое: без карточек</div>
+<div class="part">Ещё четыре: по-другому устроена сама лента</div>
+<div class="sheet">
+  <section class="col"><h2>K · по часам</h2><div class="phone" id="k"></div></section>
+  <section class="col"><h2>L · день разворотом</h2><div class="phone" id="l"></div></section>
+  <section class="col"><h2>M · последняя крупно</h2><div class="phone" id="m"></div></section>
+  <section class="col"><h2>N · что важно</h2><div class="phone" id="n"></div></section>
+</div>
+<div class="part">Без карточек</div>
 <div class="sheet">
   <section class="col"><h2>G · журнал</h2><div class="phone" id="g"></div></section>
   <section class="col"><h2>H · листы цвета</h2><div class="phone" id="h"></div></section>
@@ -262,7 +351,8 @@ body { background: #0E0F10; color: var(--on); font-family: Onest, sans-serif; pa
 const ICON = { history: 0xe8b3, account_tree: 0xe97a, map: 0xe55b, tune: 0xe429, work: 0xe943, school: 0xe80c,
   menu_book: 0xea19, restaurant: 0xe56c, shopping_cart: 0xe8cc, lightbulb: 0xe90f, push_pin: 0xf10d, add: 0xe145,
   open_in_full: 0xf1ce, mic: 0xe31d, play_arrow: 0xe037, alarm: 0xe855, check: 0xe668, link: 0xe250,
-  expand_more: 0xe5cf, keep: 0xf027, pause: 0xe034 };
+  expand_more: 0xe5cf, keep: 0xf027, pause: 0xe034, edit_note: 0xe745, drive_file_move: 0xe9a1, checklist: 0xe6b1,
+  smart_display: 0xf06a };
 const ic = (name, cls = '', style = '') => `<i class="ic ${cls}" style="${style}">${String.fromCodePoint(ICON[name])}</i>`;
 
 // ---------- формы M3 Expressive (та же геометрия, что в tool/store/play_banners.html) ----------
@@ -584,6 +674,114 @@ document.getElementById('i').innerHTML = `<div class="screen">${header(true)}${p
   ${iBub(N.cover)}${iBub(N.voice)}${sys(`Расшифровала голосовое и положила в ${fname('work', 12)}`)}
 </div></div>${dock}`;
 
+
+// ---------- общее для K–N ----------
+const av = k => `<span class="av" style="background:${F[k].color}">${ic(F[k].icon, 'f')}</span>`;
+function sub(n) {
+  switch (n.kind) {
+    case 'voice': return `Голосовое · ${n.dur}`;
+    case 'link': return n.site;
+    case 'check': return `${n.done} из ${n.total} · ${n.items[1][0]}`;
+    case 'short': return F[n.f].name;
+    case 'remind': return 'Напомнит в пт, 10:00';
+    default: return n.text;
+  }
+}
+function row(n, right = 'time') {
+  const end = right === 'thumb' && n.img ? `<img class="th" src="${IMG + n.img}">` : `<span class="tm2">${n.time}</span>`;
+  const title = n.kind === 'voice' ? n.text : n.title;
+  return `<div class="cr">${av(n.f)}<div class="tx"><div class="tt">${title}</div><div class="st">${sub(n)}</div></div>${end}</div>`;
+}
+const hd = (name, date, right = '') => `<div class="hd"><b>${name}</b><span>${date}</span>${right ? `<span class="r">${right}</span>` : ''}</div>`;
+
+// ---------- K: по часам ----------
+// заметки дня сверху вниз от утра к вечеру; линия между ними перетекает из цвета в цвет
+function kRow(n, next, gapAfter) {
+  const f = F[n.f];
+  const line = next ? `<span class="kl" style="height:calc(100% - 44px);background:linear-gradient(${f.color}, ${F[next.f].color})"></span>` : '';
+  let extra = '';
+  if (n.kind === 'photo') extra = `<img class="kthumb" src="${IMG + n.img}">`;
+  if (n.kind === 'check') extra = n.items.map(([t, on]) => `<div class="jcheck" style="font-size:15px;margin-top:6px"><span class="jbox" style="width:18px;height:18px;${on ? `background:${f.color};border:0` : ''}">${on ? ic('check', '', 'font-size:14px;color:#141517') : ''}</span><span style="${on ? 'color:#96979D;text-decoration:line-through' : ''}">${t}</span></div>`).join('');
+  if (n.kind === 'voice') extra = `<div class="voice" style="margin-top:8px"><div class="pbtn" style="width:36px;height:36px">${ic('play_arrow', 'f', 'font-size:20px')}</div>${waveBars(f.color)}<span class="dur">${n.dur}</span></div>`;
+  const title = n.kind === 'voice' ? n.text : n.title;
+  const text = n.kind === 'photo' || n.kind === 'long' ? `<div class="st">${n.text}</div>` : n.kind === 'link' ? `<div class="st">${n.site}</div>` : '';
+  return `<div class="kr" style="padding-bottom:${gapAfter}px">${line}<span class="kt">${n.time}</span><span class="ki" style="background:${f.color}">${ic(f.icon, 'f')}</span>
+    <div class="kb"><div class="tt">${title}</div>${text}${extra}${meta(n.f, '', 0, n.remind ? 'пт, 10:00' : '')}</div></div>`;
+}
+const kGap = t => `<div class="kr"><span></span><span></span><span class="kgap">${t}</span></div>`;
+document.getElementById('k').innerHTML = `<div class="screen">${header()}${pinbar}
+  ${hd('Сегодня', '6 декабря')}
+  <div class="kday">
+    ${kRow(N.pie, N.shop, 22)}${kRow(N.shop, N.cover, 22)}${kRow(N.cover, N.voice, 18)}${kRow(N.voice, null, 8)}
+    ${kGap('2 ч 35 мин без заметок')}
+    <div class="know"><i>16:40</i><b></b><span></span></div>
+  </div>
+  ${hd('Вчера', '5 декабря')}
+  <div class="kday">${kRow(N.juice, N.forest, 18)}${kRow(N.forest, N.books, 18)}${kRow(N.books, null, 0)}</div>
+</div>${dock}`;
+
+// ---------- L: день разворотом ----------
+// мозаика берёт снимки, обложки и короткое; строками ниже — только то, что в мозаику не попало
+function lDay(name, date, count, tiles, notes) {
+  const tile = t => t.img
+    ? `<div class="m ${t.big ? 'big' : ''}"><img src="${IMG + t.img}"><div class="cap"><span>${t.cap}</span></div></div>`
+    : `<div class="m txt ${t.big ? 'big' : ''}" style="background:${F[t.f].color}"><b>${t.title}</b><small>${t.small}</small></div>`;
+  return `${hd(name, date, count)}${tiles.length ? `<div class="mos">${tiles.map(tile).join('')}</div>` : ''}
+    ${notes.map((n, i) => (i ? '<div class="rule"></div>' : '') + row(n)).join('')}`;
+}
+document.getElementById('l').innerHTML = `<div class="screen">${header()}${pinbar}
+  ${lDay('Сегодня', '6 декабря', '4 заметки', [
+    { img: N.pie.img, big: true, cap: 'Пирог с малиной' },
+    { img: N.cover.img, cap: '▶ Суперобложка' },
+    { f: 'shop', title: 'Купить к выходным', small: '1 из 5 · 11:15' },
+  ], [N.voice])}
+  ${lDay('Вчера', '5 декабря', '3 заметки', [
+    { f: 'ideas', big: true, title: 'Вырубать лес в Сибири для Китая', small: 'ещё 3 строки · 09:10' },
+    { f: 'work', title: 'Вишнёк — вишнёвый сок', small: '00:33' },
+    { f: 'study', title: 'Купить тетради к паре', small: '14:20' },
+  ], [])}
+  ${lDay('Четверг', '3 декабря', '1 заметка', [], [N.wrap])}
+</div>${dock}`;
+
+// ---------- M: последняя крупно ----------
+const fold = (name, date, ks) => `<div class="fold"><b>${name}</b><span>${date}</span><span class="dots">${ks.map(k => `<svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="${F[k].color}" stroke="#1A1B1E" stroke-width="2"/></svg>`).join('')}</span>${ic('expand_more')}</div>`;
+document.getElementById('m').innerHTML = `<div class="screen">${header()}${pinbar}
+  <div class="hero">
+    <div class="lbl"><i></i>Только что · 14:05</div>
+    <div class="voice"><div class="pbtn">${ic('play_arrow', 'f')}</div>${waveBars(F.work.color)}<span class="dur">0:42</span></div>
+    <div class="big">Позвонить Сане насчёт сервера и спросить, когда он посмотрит новые экраны главной</div>
+    ${meta('work', '', 0, 'сегодня, 18:00')}
+    <div class="acts"><span>${ic('edit_note')}Дописать</span><span>${ic('drive_file_move')}Папка</span><span>${ic('alarm')}Время</span></div>
+  </div>
+  ${hd('Ранее сегодня', '6 декабря', '3')}
+  ${[N.cover, N.shop, N.pie].map(n => row(n, 'thumb')).join('<div class="rule"></div>')}
+  <div style="height:14px"></div>
+  ${fold('Вчера', '3 заметки', ['ideas', 'work', 'study'])}
+  ${fold('Четверг', '1 заметка', ['books'])}
+  ${fold('Среда', '5 заметок', ['ideas', 'work', 'study'])}
+  ${fold('Вторник', '2 заметки', ['trips', 'work'])}
+</div>${dock}`;
+
+// ---------- N: что важно ----------
+const parcel = { kind: 'remind', f: 'shop', time: '08:15', title: 'Забрать посылку на почте' };
+const soon = (when, small, n) => `<div class="soon"><div class="when">${when}<small>${small}</small></div><div><div class="tt">${n.title || n.text}</div>${meta(n.f, '')}</div></div>`;
+document.getElementById('n').innerHTML = `<div class="screen">${header()}${pinbar}
+  <div class="sec">${ic('alarm')}Скоро</div>
+  ${soon('18:00', 'сегодня', parcel)}<div class="rule" style="margin-left:94px"></div>
+  ${soon('10:00', 'пятница', N.wrap)}
+  <div class="sec">${ic('checklist')}Списки</div>
+  <div class="lst"><div class="top2"><b>Купить к выходным</b><span>1 из 5</span></div>
+    <div class="bar"><i style="width:20%;background:${F.shop.color}"></i></div>
+    ${N.shop.items.map(([t, on]) => `<div class="check ${on ? 'done' : ''}" style="margin-top:8px"><span class="box ${on ? 'on' : ''}" style="${on ? `background:${F.shop.color}` : ''}">${on ? ic('check') : ''}</span><span>${t}</span></div>`).join('')}
+  </div>
+  <div class="sec">${ic('smart_display')}Посмотреть потом</div>
+  <div class="later">
+    <div class="v"><img src="${IMG + N.cover.img}"><span class="play">${ic('play_arrow', 'f')}</span><div class="t2">Как сделать суперобложку</div></div>
+    <div class="v"><img src="${IMG}p75.webp"><div class="t2">Виноградник у дяди в Кодрах</div></div>
+  </div>
+  <div class="sec">${ic('history')}Свежее</div>
+  ${[N.voice, N.pie, N.forest].map(n => row(n)).join('<div class="rule"></div>')}
+</div>${dock}`;
 
 window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
 </script>
