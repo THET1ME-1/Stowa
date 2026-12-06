@@ -5,6 +5,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
+
 import '../../core/fs/paths.dart' as p;
 
 import '../../core/platform.dart';
@@ -13,6 +15,10 @@ import '../privacy/sealed_space.dart';
 
 /// Служебная папка Stowa: факты, обложки, копии страниц, теги, правила.
 const serviceFolder = '.stowa';
+
+/// Отпечаток содержимого файла для карты файлов (`vault_files.hash`): по нему сверка
+/// отличает правку снаружи от сменившегося времени файла.
+String vaultHash(List<int> bytes) => sha256.convert(bytes).toString();
 
 /// Файл по пути из базы: от корня хранилища или, у открытого скрытого, полный.
 String vaultAbsolute(String root, String path) => p.isAbsolute(path) ? path : p.joinAll([root, ...path.split('/')]);

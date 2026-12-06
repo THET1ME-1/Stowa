@@ -252,8 +252,7 @@ class VaultWriter {
     if (known != null) {
       final current = File(_absolute(known.path));
       if (await current.exists()) {
-        final stat = await current.stat();
-        if (stat.modified.millisecondsSinceEpoch != known.modified || stat.size != known.size) throw const _ExternalEdit();
+        if (await _editedOutside(current, known)) throw const _ExternalEdit();
       }
     }
 
@@ -294,9 +293,12 @@ class VaultWriter {
       await _followLinks(id, known.path, path);
     }
     if (document) {
-      final file = await _write(path, item.document ?? '');
+      final text = item.document ?? '';
+      final file = await _write(path, text);
       final stat = await file.stat();
-      await _db.into(_db.vaultFiles).insertOnConflictUpdate(VaultFilesCompanion.insert(itemId: id, path: path, modified: stat.modified.millisecondsSinceEpoch, size: stat.size));
+      await _db.into(_db.vaultFiles).insertOnConflictUpdate(
+        VaultFilesCompanion.insert(itemId: id, path: path, modified: stat.modified.millisecondsSinceEpoch, size: stat.size, hash: Value(vaultHash(utf8.encode(text)))),
+      );
       return;
     }
     // новые файлы — из входящих в папку вложений по настройке (как в Obsidian); то, что уже
@@ -329,9 +331,12 @@ class VaultWriter {
     // нынешний файл: его шапка правится на месте, а не пишется заново
     final current = File(_absolute(path));
     final previous = await current.exists() ? utf8.decode(await current.readAsBytes(), allowMalformed: true) : null;
-    final file = await _write(path, writeVaultNote(note, fileName: p.posix.basename(path), previous: previous));
+    final text = writeVaultNote(note, fileName: p.posix.basename(path), previous: previous);
+    final file = await _write(path, text);
     final stat = await file.stat();
-    await _db.into(_db.vaultFiles).insertOnConflictUpdate(VaultFilesCompanion.insert(itemId: id, path: path, modified: stat.modified.millisecondsSinceEpoch, size: stat.size));
+    await _db.into(_db.vaultFiles).insertOnConflictUpdate(
+      VaultFilesCompanion.insert(itemId: id, path: path, modified: stat.modified.millisecondsSinceEpoch, size: stat.size, hash: Value(vaultHash(utf8.encode(text)))),
+    );
     if (SealedSpace.root case final open?) await _dropIfEmpty('${open.path}/files/$id');
   }
 
@@ -351,8 +356,7 @@ class VaultWriter {
       if (item.deletedAt != null) await _quietly(() => (_db.delete(_db.vaultFiles)..where((t) => t.itemId.equals(id))).go());
       return;
     }
-    final stat = await current.stat();
-    if (stat.modified.millisecondsSinceEpoch != known.modified || stat.size != known.size) throw const _ExternalEdit();
+    if (await _editedOutside(current, known)) throw const _ExternalEdit();
     // имя на диске меняет только своё название человека; подпись от приложения — нет
     final title = item.title.trim().isEmpty || item.titleAuto ? p.posix.basenameWithoutExtension(known.path) : item.title;
     var wanted = notePath(folders: await _folderPath(item.folderId), fileName: '${vaultFileName(title)}${p.posix.extension(known.path)}');
@@ -835,6 +839,17 @@ class VaultWriter {
   }
 
   String _absolute(String relative) => vaultAbsolute(_root!.path, relative);
+
+  /// Файл правили снаружи после нашей записи. Время и размер совпали — нет. Сменилось
+  /// только время, а байты те же, что мы записали (отпечаток), — тоже нет: время файла
+  /// переставляет и система хранения.
+  Future<bool> _editedOutside(File file, VaultFile known) async {
+    final stat = await file.stat();
+    if (stat.modified.millisecondsSinceEpoch == known.modified && stat.size == known.size) return false;
+    final hash = known.hash;
+    if (hash == null || stat.size != known.size) return true;
+    return vaultHash(await file.readAsBytes()) != hash;
+  }
 }
 
 class _ExternalEdit implements Exception {

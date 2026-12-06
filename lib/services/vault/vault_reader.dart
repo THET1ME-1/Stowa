@@ -19,6 +19,7 @@ import '../../domain/note_blocks.dart' show embedNames;
 import '../../domain/models.dart';
 import '../../domain/tag_name.dart';
 import '../../domain/vault_note.dart';
+import '../crash_report.dart' show QuietReport;
 import '../facts/facts_pipeline.dart' show refreshFactsText;
 import '../file_keeper.dart' show imageSizeOfFile;
 import 'vault_layout.dart';
@@ -227,11 +228,23 @@ class VaultReader {
       // прохода: в карте файлов он остаётся как был. Раньше на одном таком файле падала вся
       // сверка, и в базу не ложилась ни одна заметка (30.11.2026)
       final String text;
+      final String hash;
       final bool document;
       final VaultNote note;
       final List<String> attachments;
       try {
-        text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+        final bytes = await file.readAsBytes();
+        hash = vaultHash(bytes);
+        // сменилось только время файла, а байты те же, что мы записали или прочли: файл никто
+        // не правил. Карта файлов узнаёт новое время, а заметка в базе остаётся как есть —
+        // с правкой, которая ещё ждёт записи, без копии «(Stowa)» (хозяин 06.12.2026)
+        if (before != null && before.hash == hash && !stale.contains(relative)) {
+          await (_db.update(_db.vaultFiles)..where((t) => t.itemId.equals(before.itemId))).write(
+            VaultFilesCompanion(modified: Value(stat.modified.millisecondsSinceEpoch), size: Value(stat.size)),
+          );
+          continue;
+        }
+        text = utf8.decode(bytes, allowMalformed: true);
         // холст, база и рисунок Excalidraw — файлом целиком, без шапки Stowa
         document = isDocumentPath(relative) || isExcalidrawText(text);
         note = document
@@ -253,6 +266,16 @@ class VaultReader {
       if (newId) id = const Uuid().v4();
       byId[id] = relative;
       final exists = ids.contains(id);
+      final clash = !newId && before != null && exists && pending.contains('item:$id');
+      // правка с двух сторон, но текст в файле тот же, что в приложении: делить нечего.
+      // Остаётся версия приложения (её папку, метки, свойства писатель сейчас положит в
+      // файл), карта файлов узнаёт этот файл — писатель не примет его за чужую правку
+      if (clash && !document && await _sameText(id, note)) {
+        await (_db.update(_db.vaultFiles)..where((t) => t.itemId.equals(id))).write(
+          VaultFilesCompanion(path: Value(relative), modified: Value(stat.modified.millisecondsSinceEpoch), size: Value(stat.size), hash: Value(hash)),
+        );
+        continue;
+      }
       incoming.add(
         _Incoming(
           id: id,
@@ -263,8 +286,9 @@ class VaultReader {
           newId: newId,
           exists: exists,
           deleted: false,
-          // файл правили снаружи, а в приложении есть незаписанная правка: обе версии остаются
-          clash: !newId && before != null && exists && pending.contains('item:$id'),
+          // файл правили снаружи, а в приложении есть незаписанная правка другого текста:
+          // обе версии остаются
+          clash: clash,
           conflict: newId && relative.contains('.sync-conflict-'),
           attachments: attachments,
         ),
@@ -275,6 +299,9 @@ class VaultReader {
     for (final one in incoming.where((one) => one.clash)) {
       await _keepOurs(await (_db.select(_db.items)..where((t) => t.id.equals(one.id))).getSingle());
       scan.conflicts++;
+      // в отчёт об ошибках — только сам факт копии, без текста: копии «(Stowa)» трижды
+      // возвращались (24.11, 04.12, 06.12.2026), и каждая настоящая должна быть видна
+      FlutterError.reportError(FlutterErrorDetails(exception: const VaultClashCopy(), stack: StackTrace.current, library: 'vault reader', silent: true));
     }
     // в базу идут только изменённые: вторая половина хода — их доля
     // id в чужие заметки и карта файлов — вместе с каждой пачкой
@@ -552,7 +579,11 @@ class VaultReader {
           final file = File(_absolute(one.relative));
           if (one.newId && !isDocumentKind(one.note.kind)) await _writeId(file, one.text, one.id);
           final after = await file.stat();
-          mapped.add(VaultFilesCompanion.insert(itemId: one.id, path: one.relative, modified: after.modified.millisecondsSinceEpoch, size: after.size));
+          // отпечаток того, что легло в базу: по нему следующая сверка отличит правку от
+          // сменившегося времени файла
+          mapped.add(
+            VaultFilesCompanion.insert(itemId: one.id, path: one.relative, modified: after.modified.millisecondsSinceEpoch, size: after.size, hash: Value(vaultHash(await file.readAsBytes()))),
+          );
         }
       }
       await _quietly(() async {
@@ -924,6 +955,15 @@ class VaultReader {
     return id;
   }
 
+  /// Заголовок и текст заметки в базе те же, что в файле: правка с двух сторон текст не
+  /// разошлась. Пустые строки по краям и перевод строки Windows не в счёт.
+  Future<bool> _sameText(String id, VaultNote note) async {
+    final ours = await (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (ours == null) return false;
+    String plain(String text) => text.replaceAll('\r\n', '\n').trim();
+    return ours.title.trim() == note.title.trim() && plain(ours.body) == plain(note.body);
+  }
+
   /// Версия из базы при конфликте — новой вещью рядом, с тегом «конфликт»: её запишет писатель.
   Future<void> _keepOurs(Item ours) async {
     final id = const Uuid().v4();
@@ -1028,6 +1068,15 @@ class VaultReader {
 // вид заметки-файла по типу файла
 // тот же выбор, что у сохранения из приложения: картинка — только то, что умеем показать
 ItemKind _looseKind(String mime) => detectKind(mime: mime);
+
+/// Сверка завела копию «(Stowa)»: файл заметки и правка в приложении разошлись текстом.
+/// Не падение — отметка для отчёта об ошибках, чтобы такие случаи было видно.
+class VaultClashCopy implements Exception, QuietReport {
+  const VaultClashCopy();
+
+  @override
+  String toString() => 'VaultClashCopy';
+}
 
 class _Incoming {
   const _Incoming({

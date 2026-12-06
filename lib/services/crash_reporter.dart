@@ -51,7 +51,7 @@ class CrashReporter {
   void attach() {
     final flutterBefore = FlutterError.onError;
     FlutterError.onError = (details) {
-      if (!details.silent) record(details.exception, details.stack ?? StackTrace.empty, library: details.library);
+      if (!details.silent || details.exception is QuietReport) record(details.exception, details.stack ?? StackTrace.empty, library: details.library);
       flutterBefore?.call(details);
     };
     final platformBefore = PlatformDispatcher.instance.onError;

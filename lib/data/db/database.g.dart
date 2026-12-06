@@ -8847,8 +8847,17 @@ class $VaultFilesTable extends VaultFiles
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
   @override
-  List<GeneratedColumn> get $columns => [itemId, path, modified, size];
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [itemId, path, modified, size, hash];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8893,6 +8902,12 @@ class $VaultFilesTable extends VaultFiles
     } else if (isInserting) {
       context.missing(_sizeMeta);
     }
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    }
     return context;
   }
 
@@ -8918,6 +8933,10 @@ class $VaultFilesTable extends VaultFiles
         DriftSqlType.int,
         data['${effectivePrefix}size'],
       )!,
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      ),
     );
   }
 
@@ -8936,11 +8955,18 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
   /// Время изменения файла, миллисекунды от 1970 года.
   final int modified;
   final int size;
+
+  /// SHA-256 байтов файла после нашей записи или чтения (схема 27). Время файла меняет не
+  /// только правка: система хранения, перезапись теми же байтами. Сменилось время, а
+  /// отпечаток тот же — файл никто не правил, и копии «(Stowa)» не будет (хозяин 06.12.2026:
+  /// «дублируется постоянно»). null — строка старше схемы 27 или файл не заметка.
+  final String? hash;
   const VaultFile({
     required this.itemId,
     required this.path,
     required this.modified,
     required this.size,
+    this.hash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8949,6 +8975,9 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
     map['path'] = Variable<String>(path);
     map['modified'] = Variable<int>(modified);
     map['size'] = Variable<int>(size);
+    if (!nullToAbsent || hash != null) {
+      map['hash'] = Variable<String>(hash);
+    }
     return map;
   }
 
@@ -8958,6 +8987,7 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
       path: Value(path),
       modified: Value(modified),
       size: Value(size),
+      hash: hash == null && nullToAbsent ? const Value.absent() : Value(hash),
     );
   }
 
@@ -8971,6 +9001,7 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
       path: serializer.fromJson<String>(json['path']),
       modified: serializer.fromJson<int>(json['modified']),
       size: serializer.fromJson<int>(json['size']),
+      hash: serializer.fromJson<String?>(json['hash']),
     );
   }
   @override
@@ -8981,6 +9012,7 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
       'path': serializer.toJson<String>(path),
       'modified': serializer.toJson<int>(modified),
       'size': serializer.toJson<int>(size),
+      'hash': serializer.toJson<String?>(hash),
     };
   }
 
@@ -8989,11 +9021,13 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
     String? path,
     int? modified,
     int? size,
+    Value<String?> hash = const Value.absent(),
   }) => VaultFile(
     itemId: itemId ?? this.itemId,
     path: path ?? this.path,
     modified: modified ?? this.modified,
     size: size ?? this.size,
+    hash: hash.present ? hash.value : this.hash,
   );
   VaultFile copyWithCompanion(VaultFilesCompanion data) {
     return VaultFile(
@@ -9001,6 +9035,7 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
       path: data.path.present ? data.path.value : this.path,
       modified: data.modified.present ? data.modified.value : this.modified,
       size: data.size.present ? data.size.value : this.size,
+      hash: data.hash.present ? data.hash.value : this.hash,
     );
   }
 
@@ -9010,13 +9045,14 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
           ..write('itemId: $itemId, ')
           ..write('path: $path, ')
           ..write('modified: $modified, ')
-          ..write('size: $size')
+          ..write('size: $size, ')
+          ..write('hash: $hash')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(itemId, path, modified, size);
+  int get hashCode => Object.hash(itemId, path, modified, size, hash);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9024,7 +9060,8 @@ class VaultFile extends DataClass implements Insertable<VaultFile> {
           other.itemId == this.itemId &&
           other.path == this.path &&
           other.modified == this.modified &&
-          other.size == this.size);
+          other.size == this.size &&
+          other.hash == this.hash);
 }
 
 class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
@@ -9032,12 +9069,14 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
   final Value<String> path;
   final Value<int> modified;
   final Value<int> size;
+  final Value<String?> hash;
   final Value<int> rowid;
   const VaultFilesCompanion({
     this.itemId = const Value.absent(),
     this.path = const Value.absent(),
     this.modified = const Value.absent(),
     this.size = const Value.absent(),
+    this.hash = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VaultFilesCompanion.insert({
@@ -9045,6 +9084,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
     required String path,
     required int modified,
     required int size,
+    this.hash = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : itemId = Value(itemId),
        path = Value(path),
@@ -9055,6 +9095,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
     Expression<String>? path,
     Expression<int>? modified,
     Expression<int>? size,
+    Expression<String>? hash,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9062,6 +9103,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
       if (path != null) 'path': path,
       if (modified != null) 'modified': modified,
       if (size != null) 'size': size,
+      if (hash != null) 'hash': hash,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9071,6 +9113,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
     Value<String>? path,
     Value<int>? modified,
     Value<int>? size,
+    Value<String?>? hash,
     Value<int>? rowid,
   }) {
     return VaultFilesCompanion(
@@ -9078,6 +9121,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
       path: path ?? this.path,
       modified: modified ?? this.modified,
       size: size ?? this.size,
+      hash: hash ?? this.hash,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9097,6 +9141,9 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
     if (size.present) {
       map['size'] = Variable<int>(size.value);
     }
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9110,6 +9157,7 @@ class VaultFilesCompanion extends UpdateCompanion<VaultFile> {
           ..write('path: $path, ')
           ..write('modified: $modified, ')
           ..write('size: $size, ')
+          ..write('hash: $hash, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -16445,6 +16493,7 @@ typedef $$VaultFilesTableCreateCompanionBuilder = VaultFilesCompanion Function({
   required String path,
   required int modified,
   required int size,
+  Value<String?> hash,
   Value<int> rowid,
 });
 typedef $$VaultFilesTableUpdateCompanionBuilder = VaultFilesCompanion Function({
@@ -16452,6 +16501,7 @@ typedef $$VaultFilesTableUpdateCompanionBuilder = VaultFilesCompanion Function({
   Value<String> path,
   Value<int> modified,
   Value<int> size,
+  Value<String?> hash,
   Value<int> rowid,
 });
 
@@ -16481,6 +16531,11 @@ class $$VaultFilesTableFilterComposer
 
   ColumnFilters<int> get size => $composableBuilder(
     column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16513,6 +16568,11 @@ class $$VaultFilesTableOrderingComposer
     column: $table.size,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultFilesTableAnnotationComposer
@@ -16535,6 +16595,9 @@ class $$VaultFilesTableAnnotationComposer
 
   GeneratedColumn<int> get size =>
       $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
 }
 
 class $$VaultFilesTableTableManager
@@ -16572,12 +16635,14 @@ class $$VaultFilesTableTableManager
                 Value<String> path = const Value.absent(),
                 Value<int> modified = const Value.absent(),
                 Value<int> size = const Value.absent(),
+                Value<String?> hash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultFilesCompanion(
                 itemId: itemId,
                 path: path,
                 modified: modified,
                 size: size,
+                hash: hash,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16586,12 +16651,14 @@ class $$VaultFilesTableTableManager
                 required String path,
                 required int modified,
                 required int size,
+                Value<String?> hash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultFilesCompanion.insert(
                 itemId: itemId,
                 path: path,
                 modified: modified,
                 size: size,
+                hash: hash,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -62,6 +62,36 @@ void main() {
     expect(await titles(), ['Приложение Kadr']);
   });
 
+  // хозяин 06.12.2026 со снимка: «Still» и «Still (Stowa)» с одним текстом, «дублируется
+  // постоянно, при редактировании, при создании». Журнал сервера: файл писал только телефон,
+  // скачиваний и отказов не было — у файла сменилось время, а не содержимое
+  test('у файла сдвинулось только время, содержимое то же — не правка снаружи, копии нет', () async {
+    final file = File(p.join(root.path, 'Приложение Kadr.md'));
+    final before = file.readAsStringSync();
+    // система хранения переставила время файла (или его переписали теми же байтами)
+    file.setLastModifiedSync(now.add(const Duration(seconds: 7)));
+    // а в приложении в это время ждёт правка
+    await (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Приложение Kadr.\nСделать адаптив и тёмную тему')));
+    final scan = await reader.reconcile();
+    expect(scan.conflicts, 0);
+    expect(await titles(), ['Приложение Kadr']);
+    // правку из приложения сверка не затёрла старым текстом файла, писатель её кладёт
+    await writer.drain();
+    expect(file.readAsStringSync(), isNot(before));
+    expect(file.readAsStringSync(), contains('тёмную тему'));
+  });
+
+  test('файл переписан с тем же текстом, что в приложении, — копии нет', () async {
+    await (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Приложение Kadr.\nСделать адаптив под телефон')));
+    final file = File(p.join(root.path, 'Приложение Kadr.md'));
+    // в файле уже тот же текст, что в базе, но байты другие (порядок свойств, перевод строки)
+    file.writeAsStringSync('${file.readAsStringSync().replaceFirst('Сделать адаптив', 'Сделать адаптив под телефон')}\n');
+    file.setLastModifiedSync(now.add(const Duration(seconds: 3)));
+    final scan = await reader.reconcile();
+    expect(scan.conflicts, 0);
+    expect(await titles(), ['Приложение Kadr']);
+  });
+
   test('пока идёт сверка, писатель заметки не пишет и возвращается после неё', () async {
     await (db.update(db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Приложение Kadr.\nправка модели')));
     final file = File(p.join(root.path, 'Приложение Kadr.md'));

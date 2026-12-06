@@ -125,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Версия схемы. Её же сверяют вкладка и боковая панель браузера: разные сборки к одной
   /// базе не подключаются.
-  static const schema = 26;
+  static const schema = 27;
 
   @override
   int get schemaVersion => schema;
@@ -213,6 +213,8 @@ class AppDatabase extends _$AppDatabase {
       // 26: короткий заголовок придумало приложение — модель может его заменить. Старым заметкам
       // ложь: открытие не переименовывает файлы
       if (from < 26 && !await _hasColumn('items', 'title_short')) await migrator.addColumn(items, items.titleShort);
+      // 27: отпечаток содержимого файла — время файла меняет не только правка
+      if (from >= 7 && from < 27 && !await _hasColumn('vault_files', 'hash')) await migrator.addColumn(vaultFiles, vaultFiles.hash);
       // 7: хранилище файлами — очередь записи, карта файлов; всё уже накопленное ждёт выгрузки
       if (from < 7) {
         // до очереди: файлы хранилища сразу пишутся с целым текстом
