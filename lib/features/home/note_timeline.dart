@@ -230,12 +230,12 @@ class NoteTimelineState extends State<NoteTimeline> {
   }
 
   @override
-  void didUpdateWidget(NoteTimeline old) {
-    super.didUpdateWidget(old);
+  void didUpdateWidget(NoteTimeline oldWidget) {
+    super.didUpdateWidget(oldWidget);
     // подгруженные снизу старые заметки не въезжают: въезжает только новое сверху, иначе
     // при подгрузке выросли бы разом все старые дни и лента уехала посреди прыжка карусели
-    if (old.items.isEmpty) return;
-    final oldest = old.items.last.createdAt;
+    if (oldWidget.items.isEmpty) return;
+    final oldest = oldWidget.items.last.createdAt;
     for (final item in widget.items) {
       if (item.createdAt.isBefore(oldest)) _seen.add(item.id);
     }
