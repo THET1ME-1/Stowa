@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import '../../core/fs/paths.dart' as p;
 
@@ -21,6 +22,7 @@ import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
+import '../../data/settings_repository.dart' show HomeLayout;
 import '../../domain/hints.dart' show Tip, visibleStep;
 import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
@@ -61,6 +63,7 @@ import 'folder_shelf.dart';
 import 'reminder_carousel.dart';
 import 'note_timeline.dart';
 import 'pinned_tags_row.dart';
+import 'week_strip.dart';
 import '../tags/tag_search.dart';
 import '../returns/return_screen.dart' show notificationRoute, notificationTarget;
 import '../../app.dart' show appNavigator;
@@ -609,6 +612,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }).ignore();
   }
 
+  /// Лента главной: к ней ведёт день мини-календаря.
+  final _timeline = GlobalKey<NoteTimelineState>();
+
+  /// День в мини-календаре: лента прокручивается к нему, а день старше ленты (она держит
+  /// последние 20) строка ищет датой — «5 декабря» поиск понимает на всех языках.
+  void _showDay(DateTime day) {
+    if (_timeline.currentState?.showDay(day) ?? false) return;
+    _dock.currentState?.searchText(DateFormat.MMMMd(L.of(context).localeName).format(day));
+  }
+
   /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
   /// что везёт её к началу касанием часов на iPhone.
   void _feedToTop() {
@@ -674,7 +687,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       key: _phoneKey,
       child: Stack(
         children: [
-          _Feed(onOpen: _open, onTag: (name) => _dock.currentState?.searchTag(name), shelf: !railed, paneId: panes ? _paneId : null, panes: panes),
+          _Feed(
+            onOpen: _open,
+            onTag: (name) => _dock.currentState?.searchTag(name),
+            onDay: _showDay,
+            timeline: _timeline,
+            shelf: !railed,
+            paneId: panes ? _paneId : null,
+            panes: panes,
+          ),
           Positioned.fill(
             child: LineDock(key: _dock, onOpenItem: _open, onboarding: true, voiceOutside: railed),
           ),
@@ -724,10 +745,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
 /// Лента главной. Читает базу потоками: закинул — вещь въезжает сама.
 class _Feed extends ConsumerWidget {
-  const _Feed({required this.onOpen, required this.onTag, this.shelf = true, this.paneId, this.panes = false});
+  const _Feed({required this.onOpen, required this.onTag, required this.onDay, required this.timeline, this.shelf = true, this.paneId, this.panes = false});
 
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onTag;
+
+  /// Касание дня в мини-календаре.
+  final ValueChanged<DateTime> onDay;
+  final GlobalKey<NoteTimelineState> timeline;
 
   /// Папки пилюлями наверху. Сложенный Duo держит их столбиком в полосе справа.
   final bool shelf;
@@ -828,6 +853,14 @@ class _Feed extends ConsumerWidget {
               ),
             ),
           ),
+        // мини-календарь: что закидывал на неделе, касание ведёт к дню
+        if (recent.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: WeekStrip(marks: ref.watch(dayMarksProvider).value ?? const [], now: now, filesRoot: filesRoot, onDay: onDay),
+            ),
+          ),
         if (pinned.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -876,6 +909,8 @@ class _Feed extends ConsumerWidget {
         if (recent.isNotEmpty || pinnedNotes.isNotEmpty)
           SliverToBoxAdapter(
             child: NoteTimeline(
+              key: timeline,
+              layout: ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers,
               // точки заметок держатся над строкой ввода, как аватарки в чате
               bottomInset: lift,
               selectedId: panes ? paneNoteOf(paneId, pinnedNotes, recent) : null,

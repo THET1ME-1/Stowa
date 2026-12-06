@@ -1319,5 +1319,17 @@
   "pdfSaved": "PDF guardado",
   "pdfExportFailed": "No se pudo crear el PDF",
   "pdfNeedsWebkit": "Para el PDF hace falta WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Exportar nota a PDF"
+  "wsCmdExportPdf": "Exportar nota a PDF",
+  "homeLayoutTitle": "Vista de inicio",
+  "homeLayoutStickers": "Notas adhesivas",
+  "homeLayoutStickersAbout": "Dos columnas de distinta altura, como en la web",
+  "homeLayoutChat": "Chat contigo",
+  "homeLayoutChatAbout": "Lo nuevo abajo, junto a la barra, como un chat",
+  "homeLayoutTimeline": "Línea por días",
+  "homeLayoutTimelineAbout": "Una columna con puntos de carpeta en una línea",
+  "chatFiledRule": "Guardada en «{folder}» por una regla",
+  "chatFiledSimilar": "Guardada en «{folder}»: se parece a las anteriores",
+  "chatFiledAi": "La IA la guardó en «{folder}»",
+  "chatRemind": "Te lo recordaré {when}",
+  "chatPinnedCount": "{index} de {total}"
 }

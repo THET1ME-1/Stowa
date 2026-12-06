@@ -5798,4 +5798,51 @@ class LRu extends L {
 
   @override
   String get wsCmdExportPdf => 'Экспорт заметки в PDF';
+
+  @override
+  String get homeLayoutTitle => 'Вид главной';
+
+  @override
+  String get homeLayoutStickers => 'Стикеры';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Две колонки разной высоты, как на сайте';
+
+  @override
+  String get homeLayoutChat => 'Чат с собой';
+
+  @override
+  String get homeLayoutChatAbout => 'Новое внизу у строки, как переписка';
+
+  @override
+  String get homeLayoutTimeline => 'Лента по дням';
+
+  @override
+  String get homeLayoutTimelineAbout => 'Одна колонка, точки папок на оси';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Положила в «$folder» по правилу';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Положила в «$folder»: похоже на прошлые';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'ИИ положил в «$folder»';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Напомню $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index из $total';
+  }
 }

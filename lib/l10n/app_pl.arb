@@ -1319,5 +1319,17 @@
   "pdfSaved": "PDF zapisany",
   "pdfExportFailed": "Nie udało się utworzyć PDF",
   "pdfNeedsWebkit": "PDF wymaga WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Eksportuj notatkę do PDF"
+  "wsCmdExportPdf": "Eksportuj notatkę do PDF",
+  "homeLayoutTitle": "Układ strony głównej",
+  "homeLayoutStickers": "Karteczki",
+  "homeLayoutStickersAbout": "Dwie kolumny różnej wysokości, jak na stronie",
+  "homeLayoutChat": "Czat ze sobą",
+  "homeLayoutChatAbout": "Nowe na dole przy pasku, jak w czacie",
+  "homeLayoutTimeline": "Oś dni",
+  "homeLayoutTimelineAbout": "Jedna kolumna, kropki folderów na osi",
+  "chatFiledRule": "Odłożone do „{folder}” według reguły",
+  "chatFiledSimilar": "Odłożone do „{folder}”: podobne do wcześniejszych",
+  "chatFiledAi": "AI odłożyła do „{folder}”",
+  "chatRemind": "Przypomnę {when}",
+  "chatPinnedCount": "{index} z {total}"
 }

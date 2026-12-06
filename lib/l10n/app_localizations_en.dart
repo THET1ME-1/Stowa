@@ -5709,4 +5709,52 @@ class LEn extends L {
 
   @override
   String get wsCmdExportPdf => 'Export note to PDF';
+
+  @override
+  String get homeLayoutTitle => 'Home layout';
+
+  @override
+  String get homeLayoutStickers => 'Stickers';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Two columns of different heights, like on the web';
+
+  @override
+  String get homeLayoutChat => 'Chat with yourself';
+
+  @override
+  String get homeLayoutChatAbout =>
+      'Newest at the bottom by the input, like a chat';
+
+  @override
+  String get homeLayoutTimeline => 'Day timeline';
+
+  @override
+  String get homeLayoutTimelineAbout => 'One column with folder dots on a line';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Filed in “$folder” by a rule';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Filed in “$folder”: looks like earlier notes';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'AI filed it in “$folder”';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'I\'ll remind you $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index of $total';
+  }
 }

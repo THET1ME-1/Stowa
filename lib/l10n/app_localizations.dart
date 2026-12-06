@@ -9706,6 +9706,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Export note to PDF'**
   String get wsCmdExportPdf;
+
+  /// Settings row: how notes are laid out on the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'Home layout'**
+  String get homeLayoutTitle;
+
+  /// Home layout: two columns of note cards of different heights
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers'**
+  String get homeLayoutStickers;
+
+  /// Explains the sticker layout
+  ///
+  /// In en, this message translates to:
+  /// **'Two columns of different heights, like on the web'**
+  String get homeLayoutStickersAbout;
+
+  /// Home layout: notes as chat bubbles, newest at the bottom
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with yourself'**
+  String get homeLayoutChat;
+
+  /// Explains the chat layout
+  ///
+  /// In en, this message translates to:
+  /// **'Newest at the bottom by the input, like a chat'**
+  String get homeLayoutChatAbout;
+
+  /// Home layout: one column with a dotted line of folder dots
+  ///
+  /// In en, this message translates to:
+  /// **'Day timeline'**
+  String get homeLayoutTimeline;
+
+  /// Explains the day timeline layout
+  ///
+  /// In en, this message translates to:
+  /// **'One column with folder dots on a line'**
+  String get homeLayoutTimelineAbout;
+
+  /// Chat layout: Stowa's reply under a note that a tag rule put into a folder
+  ///
+  /// In en, this message translates to:
+  /// **'Filed in “{folder}” by a rule'**
+  String chatFiledRule(String folder);
+
+  /// Chat layout: Stowa's reply under a note it put into a folder by similarity
+  ///
+  /// In en, this message translates to:
+  /// **'Filed in “{folder}”: looks like earlier notes'**
+  String chatFiledSimilar(String folder);
+
+  /// Chat layout: reply under a note the AI put into a folder
+  ///
+  /// In en, this message translates to:
+  /// **'AI filed it in “{folder}”'**
+  String chatFiledAi(String folder);
+
+  /// Chat layout: reply under a note with a reminder; when is a short date and time
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll remind you {when}'**
+  String chatRemind(String when);
+
+  /// Chat layout: which pinned note the bar at the top shows
+  ///
+  /// In en, this message translates to:
+  /// **'{index} of {total}'**
+  String chatPinnedCount(int index, int total);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

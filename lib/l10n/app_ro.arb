@@ -1319,5 +1319,17 @@
   "pdfSaved": "PDF salvat",
   "pdfExportFailed": "PDF-ul nu a putut fi creat",
   "pdfNeedsWebkit": "Pentru PDF e nevoie de WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Exportă notița în PDF"
+  "wsCmdExportPdf": "Exportă notița în PDF",
+  "homeLayoutTitle": "Aspectul paginii principale",
+  "homeLayoutStickers": "Autocolante",
+  "homeLayoutStickersAbout": "Două coloane de înălțimi diferite, ca pe site",
+  "homeLayoutChat": "Chat cu tine",
+  "homeLayoutChatAbout": "Cele noi jos, lângă bară, ca o conversație",
+  "homeLayoutTimeline": "Fir pe zile",
+  "homeLayoutTimelineAbout": "O coloană, cu puncte de dosar pe o axă",
+  "chatFiledRule": "Pusă în „{folder}” după o regulă",
+  "chatFiledSimilar": "Pusă în „{folder}”: seamănă cu cele de dinainte",
+  "chatFiledAi": "AI a pus-o în „{folder}”",
+  "chatRemind": "Îți amintesc {when}",
+  "chatPinnedCount": "{index} din {total}"
 }

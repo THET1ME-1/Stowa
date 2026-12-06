@@ -60,6 +60,11 @@ enum TitleDate { shot, saved }
 /// новая или нет»).
 enum NoteOpenMode { empty, edit, read }
 
+/// Как лежат заметки на главной: стикерами в две колонки, как на сайте (по умолчанию, хозяин
+/// 06.12.2026: «так же как на сайте, на разном размере, как стикеры»); чатом с собой — новое
+/// внизу у строки ввода; лентой по дням с осью, как было до 06.12.2026.
+enum HomeLayout { stickers, chat, timeline }
+
 class AiSettings {
   const AiSettings({
     this.baseUrl = defaultAiBaseUrl,
@@ -447,6 +452,15 @@ class SettingsRepository {
   }
 
   Future<void> setNoteOpenMode(NoteOpenMode value) => _set(() => _prefs.setString('note_open_mode', value.name));
+
+  HomeLayout get homeLayout => HomeLayout.values.asNameMap()[_prefs.getString('home_layout')] ?? HomeLayout.stickers;
+
+  Stream<HomeLayout> watchHomeLayout() async* {
+    yield homeLayout;
+    yield* _changes.stream.map((_) => homeLayout).distinct();
+  }
+
+  Future<void> setHomeLayout(HomeLayout value) => _set(() => _prefs.setString('home_layout', value.name));
 
   /// Карточки холста встают на точки сетки (хозяин 22.11: «привязка к сетке»). По умолчанию
   /// включено, как в Obsidian; выключает кнопка в столбике холста, Alt — свободно на время.

@@ -39,6 +39,9 @@ class ItemFull {
   final int copying;
 }
 
+/// Заметка в мини-календаре главной: когда записана, цвет папки (null — без папки), первая картинка.
+typedef DayMark = ({DateTime at, Color? color, String? photo});
+
 /// Карточка для лент: то, что нужно, чтобы нарисовать вещь в списке.
 class ItemCard {
   const ItemCard({
@@ -372,6 +375,35 @@ class ItemsRepository {
         )
         .watch()
         .map((rows) => [for (final row in rows) _card(row)]);
+  }
+
+  /// Последние заметки для мини-календаря главной: когда записана, цвет папки (null — без
+  /// папки) и первая картинка. По дате в SQL не отбираем: время лежит текстом с поясом, день
+  /// считается в Dart.
+  Stream<List<DayMark>> watchDayMarks({int limit = 300}) {
+    return _db
+        .customSelect(
+          'SELECT items.created_at AS created_at, items.folder_id AS folder_id, folders.color AS folder_color, folders.sort_order AS folder_order, '
+          '(SELECT attachments.path FROM attachments WHERE attachments.item_id = items.id AND attachments.mime IN ($shownImageMimes) '
+          'ORDER BY attachments.position LIMIT 1) AS photo '
+          'FROM items LEFT JOIN folders ON folders.id = items.folder_id AND folders.deleted_at IS NULL '
+          'WHERE items.deleted_at IS NULL ORDER BY items.created_at DESC LIMIT ?',
+          variables: [Variable.withInt(limit)],
+          readsFrom: {_db.items, _db.folders, _db.attachments},
+        )
+        .watch()
+        .map(
+          (rows) => [
+            for (final row in rows)
+              (
+                at: row.read<DateTime>('created_at'),
+                color: row.readNullable<String>('folder_id') == null
+                    ? null
+                    : FolderPalette.of(row.readNullable<String>('folder_color'), row.readNullable<int>('folder_order') ?? 0),
+                photo: row.readNullable<String>('photo'),
+              ),
+          ],
+        );
   }
 
   /// Закреплённые наверху главной: последняя закреплённая первой.

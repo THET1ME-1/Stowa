@@ -1599,5 +1599,17 @@
   "pdfSaved": "PDF сохранён",
   "pdfExportFailed": "Не получилось сделать PDF",
   "pdfNeedsWebkit": "Для PDF нужен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Экспорт заметки в PDF"
+  "wsCmdExportPdf": "Экспорт заметки в PDF",
+  "homeLayoutTitle": "Вид главной",
+  "homeLayoutStickers": "Стикеры",
+  "homeLayoutStickersAbout": "Две колонки разной высоты, как на сайте",
+  "homeLayoutChat": "Чат с собой",
+  "homeLayoutChatAbout": "Новое внизу у строки, как переписка",
+  "homeLayoutTimeline": "Лента по дням",
+  "homeLayoutTimelineAbout": "Одна колонка, точки папок на оси",
+  "chatFiledRule": "Положила в «{folder}» по правилу",
+  "chatFiledSimilar": "Положила в «{folder}»: похоже на прошлые",
+  "chatFiledAi": "ИИ положил в «{folder}»",
+  "chatRemind": "Напомню {when}",
+  "chatPinnedCount": "{index} из {total}"
 }

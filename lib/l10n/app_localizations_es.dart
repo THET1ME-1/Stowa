@@ -5731,4 +5731,53 @@ class LEs extends L {
 
   @override
   String get wsCmdExportPdf => 'Exportar nota a PDF';
+
+  @override
+  String get homeLayoutTitle => 'Vista de inicio';
+
+  @override
+  String get homeLayoutStickers => 'Notas adhesivas';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Dos columnas de distinta altura, como en la web';
+
+  @override
+  String get homeLayoutChat => 'Chat contigo';
+
+  @override
+  String get homeLayoutChatAbout =>
+      'Lo nuevo abajo, junto a la barra, como un chat';
+
+  @override
+  String get homeLayoutTimeline => 'Línea por días';
+
+  @override
+  String get homeLayoutTimelineAbout =>
+      'Una columna con puntos de carpeta en una línea';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Guardada en «$folder» por una regla';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Guardada en «$folder»: se parece a las anteriores';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'La IA la guardó en «$folder»';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Te lo recordaré $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index de $total';
+  }
 }

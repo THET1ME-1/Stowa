@@ -196,6 +196,15 @@ final noteOpenModeProvider = StreamProvider<NoteOpenMode>((ref) {
   }
 });
 
+/// Вид главной. Без настроек (окна без базы) — стикеры, как по умолчанию.
+final homeLayoutProvider = StreamProvider<HomeLayout>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchHomeLayout();
+  } on Object {
+    return Stream.value(HomeLayout.stickers);
+  }
+});
+
 /// Привязка карточек холста к сетке. Без настроек (окна без базы, тесты без настроек) —
 /// выключена: карточка встаёт ровно там, где отпустили.
 final canvasSnapProvider = StreamProvider<bool>((ref) {
@@ -1019,6 +1028,9 @@ final checkoutProvider = Provider<Checkout>((ref) {
 final vaultQueueProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchVaultQueue());
 
 final recentItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchRecent());
+
+/// Последние заметки для мини-календаря недели на главной.
+final dayMarksProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchDayMarks());
 
 /// Закреплённые наверху главной.
 final pinnedItemsProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchPinned());

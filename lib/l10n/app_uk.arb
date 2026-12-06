@@ -1319,5 +1319,17 @@
   "pdfSaved": "PDF збережено",
   "pdfExportFailed": "Не вдалося зробити PDF",
   "pdfNeedsWebkit": "Для PDF потрібен WebKitGTK: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Експорт нотатки в PDF"
+  "wsCmdExportPdf": "Експорт нотатки в PDF",
+  "homeLayoutTitle": "Вигляд головної",
+  "homeLayoutStickers": "Стікери",
+  "homeLayoutStickersAbout": "Дві колонки різної висоти, як на сайті",
+  "homeLayoutChat": "Чат із собою",
+  "homeLayoutChatAbout": "Нове внизу біля рядка, як листування",
+  "homeLayoutTimeline": "Стрічка по днях",
+  "homeLayoutTimelineAbout": "Одна колонка, крапки папок на осі",
+  "chatFiledRule": "Поклала в «{folder}» за правилом",
+  "chatFiledSimilar": "Поклала в «{folder}»: схоже на попередні",
+  "chatFiledAi": "ШІ поклав у «{folder}»",
+  "chatRemind": "Нагадаю {when}",
+  "chatPinnedCount": "{index} з {total}"
 }

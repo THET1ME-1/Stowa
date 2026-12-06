@@ -1319,5 +1319,17 @@
   "pdfSaved": "PDF gespeichert",
   "pdfExportFailed": "PDF konnte nicht erstellt werden",
   "pdfNeedsWebkit": "Für PDF wird WebKitGTK gebraucht: sudo apt install libwebkit2gtk-4.1-0",
-  "wsCmdExportPdf": "Notiz als PDF exportieren"
+  "wsCmdExportPdf": "Notiz als PDF exportieren",
+  "homeLayoutTitle": "Ansicht der Startseite",
+  "homeLayoutStickers": "Zettel",
+  "homeLayoutStickersAbout": "Zwei Spalten unterschiedlicher Höhe, wie im Web",
+  "homeLayoutChat": "Chat mit dir selbst",
+  "homeLayoutChatAbout": "Neues unten an der Leiste, wie im Chat",
+  "homeLayoutTimeline": "Tageszeitleiste",
+  "homeLayoutTimelineAbout": "Eine Spalte mit Ordnerpunkten auf einer Linie",
+  "chatFiledRule": "Nach Regel in „{folder}“ abgelegt",
+  "chatFiledSimilar": "In „{folder}“ abgelegt: ähnlich wie frühere",
+  "chatFiledAi": "KI hat es in „{folder}“ abgelegt",
+  "chatRemind": "Ich erinnere dich {when}",
+  "chatPinnedCount": "{index} von {total}"
 }

@@ -28,10 +28,15 @@ class ScrubMap {
     required this.dotTop,
     required this.dotBottom,
     required this.dotEdge,
+    this.onRight = false,
   });
 
   final List<ScrubMark> marks;
   final List<ScrubSection> sections;
+
+  /// Полоса у правого края (стикеры): плашка дня слева от неё, а точки не слетаются с
+  /// карточек — у стикеров их нет, — а проявляются уже на полосе.
+  final bool onRight;
 
   /// Ось ленты по горизонтали на экране.
   final double railX;
@@ -210,13 +215,14 @@ class _TimelineScrubberState extends State<TimelineScrubber> with SingleTickerPr
               ),
               if (sections.isNotEmpty)
                 Positioned(
-                  left: map.trackX + _capsule / 2 + 12,
+                  left: map.onRight ? null : map.trackX + _capsule / 2 + 12,
+                  right: map.onRight ? MediaQuery.sizeOf(context).width - map.trackX + _capsule / 2 + 12 : null,
                   top: (fingerY - _bubbleLift - 22).clamp(map.trackTop - 8, map.trackBottom - 44),
                   child: Opacity(
                     opacity: shown,
                     child: Transform.scale(
                       scale: 0.85 + 0.15 * shown,
-                      alignment: Alignment.centerLeft,
+                      alignment: map.onRight ? Alignment.centerRight : Alignment.centerLeft,
                       child: _DayBubble(section: sections[_section.clamp(0, sections.length - 1)], index: _section, down: _down),
                     ),
                   ),
@@ -363,13 +369,15 @@ class _ScrubPainter extends CustomPainter {
 
     // точки слетаются с карточек в капсулу; у пальца крупнее, как под лупой
     final ring = Color.lerp(scrim, capsule, t)!;
+    // у стикеров точек на оси нет: на полосе они проявляются, а не слетаются
+    final seen = map.onRight ? t : 1.0;
     for (final mark in map.marks) {
       final y = lerpDouble(map.dotOnScreen(mark, pixels), _onTrack(mark.top + mark.height - map.dotBottom), t)!;
       final near = (1 - (y - fingerY).abs() / 44).clamp(0.0, 1.0);
       final scale = 1 + 0.5 * Curves.easeOut.transform(near) * t;
       final center = Offset(x, y);
-      canvas.drawCircle(center, lerpDouble(6, 4, t)! * scale, Paint()..color = ring);
-      canvas.drawCircle(center, lerpDouble(3.5, 2.75, t)! * scale, Paint()..color = mark.color);
+      canvas.drawCircle(center, lerpDouble(6, 4, t)! * scale, Paint()..color = ring.withValues(alpha: ring.a * seen));
+      canvas.drawCircle(center, lerpDouble(3.5, 2.75, t)! * scale, Paint()..color = mark.color.withValues(alpha: mark.color.a * seen));
     }
   }
 

@@ -5799,4 +5799,51 @@ class LPl extends L {
 
   @override
   String get wsCmdExportPdf => 'Eksportuj notatkę do PDF';
+
+  @override
+  String get homeLayoutTitle => 'Układ strony głównej';
+
+  @override
+  String get homeLayoutStickers => 'Karteczki';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Dwie kolumny różnej wysokości, jak na stronie';
+
+  @override
+  String get homeLayoutChat => 'Czat ze sobą';
+
+  @override
+  String get homeLayoutChatAbout => 'Nowe na dole przy pasku, jak w czacie';
+
+  @override
+  String get homeLayoutTimeline => 'Oś dni';
+
+  @override
+  String get homeLayoutTimelineAbout => 'Jedna kolumna, kropki folderów na osi';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Odłożone do „$folder” według reguły';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Odłożone do „$folder”: podobne do wcześniejszych';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'AI odłożyła do „$folder”';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Przypomnę $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index z $total';
+  }
 }

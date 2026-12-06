@@ -5751,4 +5751,52 @@ class LDe extends L {
 
   @override
   String get wsCmdExportPdf => 'Notiz als PDF exportieren';
+
+  @override
+  String get homeLayoutTitle => 'Ansicht der Startseite';
+
+  @override
+  String get homeLayoutStickers => 'Zettel';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Zwei Spalten unterschiedlicher Höhe, wie im Web';
+
+  @override
+  String get homeLayoutChat => 'Chat mit dir selbst';
+
+  @override
+  String get homeLayoutChatAbout => 'Neues unten an der Leiste, wie im Chat';
+
+  @override
+  String get homeLayoutTimeline => 'Tageszeitleiste';
+
+  @override
+  String get homeLayoutTimelineAbout =>
+      'Eine Spalte mit Ordnerpunkten auf einer Linie';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Nach Regel in „$folder“ abgelegt';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'In „$folder“ abgelegt: ähnlich wie frühere';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'KI hat es in „$folder“ abgelegt';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Ich erinnere dich $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index von $total';
+  }
 }

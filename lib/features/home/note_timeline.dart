@@ -25,6 +25,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/shape_badge.dart';
 import '../../data/providers.dart' show foldersProvider;
 import '../../data/repositories/items_repository.dart';
+import '../../data/settings_repository.dart' show HomeLayout;
 import '../../domain/item_kind.dart';
 import '../../domain/note_links.dart' show shownTitle;
 import '../../domain/models.dart';
@@ -52,6 +53,16 @@ const _dotBottom = 22.0;
 /// Фото в ленте не выше этого: лента листается быстро, а целиком оно на странице заметки.
 const _photoMax = 220.0;
 
+/// Стикеры: поле справа под ось быстрой прокрутки. Ось тут же, пунктиром у края.
+const _stickerGutter = 24.0;
+
+/// Стикеры: ось прокрутки от правого края.
+const _stickerRail = 12.0;
+
+/// Стикеры показывают больше, чем строка ленты: колонки получают разную высоту, как на сайте.
+const _stickerLines = 6;
+const _stickerPhotoMax = 280.0;
+
 /// С этой ширины ленты заметки идут по две в ряд: раскрытый iPhone Duo (669 точек), планшет
 /// в телефонном виде. Сложенный Duo (382 под ленту) и обычный iPhone — одной колонкой.
 const pairFrom = 600.0;
@@ -63,10 +74,13 @@ const _pairGap = 10.0;
 /// широкого экрана больше. Короткая заметка остаётся низкой, длинная растёт: колонки
 /// получают разную высоту, как в Pinterest.
 class CardDepth extends InheritedWidget {
-  const CardDepth({super.key, required this.lines, required this.photoMax, required super.child});
+  const CardDepth({super.key, required this.lines, required this.photoMax, this.stacked = false, required super.child});
 
   final int lines;
   final double photoMax;
+
+  /// Узкая колонка (стикеры на телефоне): обложка ссылки и файла сверху, а не сбоку.
+  final bool stacked;
 
   static CardDepth? _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<CardDepth>();
 
@@ -74,8 +88,10 @@ class CardDepth extends InheritedWidget {
 
   static double photoMaxOf(BuildContext context) => _of(context)?.photoMax ?? _photoMax;
 
+  static bool stackedOf(BuildContext context) => _of(context)?.stacked ?? false;
+
   @override
-  bool updateShouldNotify(CardDepth old) => old.lines != lines || old.photoMax != photoMax;
+  bool updateShouldNotify(CardDepth old) => old.lines != lines || old.photoMax != photoMax || old.stacked != stacked;
 }
 
 /// Сколько строк текста видно на карточке; целиком заметку читают на её странице.
@@ -95,6 +111,7 @@ class NoteTimeline extends StatefulWidget {
     this.aiSorting = false,
     this.bottomInset = 0,
     this.selectedId,
+    this.layout = HomeLayout.timeline,
     required this.onOpen,
     required this.onMove,
     required this.onAct,
@@ -102,6 +119,9 @@ class NoteTimeline extends StatefulWidget {
   });
 
   final List<ItemCard> items;
+
+  /// Стикеры в две колонки с осью прокрутки справа или лента с осью и точками слева.
+  final HomeLayout layout;
 
   /// Заметка, открытая рядом с лентой (раскрытый iPhone Duo): её карточка обведена.
   final String? selectedId;
@@ -130,13 +150,28 @@ class NoteTimeline extends StatefulWidget {
   final void Function(ItemCard item, int line) onToggle;
 
   @override
-  State<NoteTimeline> createState() => _NoteTimelineState();
+  State<NoteTimeline> createState() => NoteTimelineState();
 }
 
 /// Сколько закреплённых видно сразу; остальные — по «Ещё N», чтобы лента не уезжала вниз.
 const pinnedShown = 3;
 
-class _NoteTimelineState extends State<NoteTimeline> {
+class NoteTimelineState extends State<NoteTimeline> {
+  /// Прокрутить ленту к дню [day]: его заголовок встаёт под строку состояния. false — дня в
+  /// ленте нет (она держит последние 20 заметок), тогда мини-календарь ищет его в строке.
+  bool showDay(DateTime day) {
+    final box = _dayKeys[day]?.currentContext?.findRenderObject();
+    final scrollable = Scrollable.maybeOf(context);
+    final view = scrollable?.context.findRenderObject();
+    if (box is! RenderBox || !box.attached || scrollable == null || view is! RenderBox) return false;
+    final position = scrollable.position;
+    final top = box.localToGlobal(Offset.zero, ancestor: view).dy;
+    final inset = context.getInheritedWidgetOfExactType<MediaQuery>()?.data.padding.top ?? 0;
+    final target = (position.pixels + top - inset - 8).clamp(position.minScrollExtent, position.maxScrollExtent);
+    position.animateTo(target, duration: Motion.long, curve: Motion.emphasized).ignore();
+    return true;
+  }
+
   // заметки, которые уже были на экране: им въезжать не нужно
   late final Set<String> _seen = {for (final item in [...widget.pinned, ...widget.items]) item.id};
   var _allPinned = false;
@@ -229,11 +264,15 @@ class _NoteTimelineState extends State<NoteTimeline> {
     final trackTop = math.max(viewTop, padding.top) + 16;
     final trackBottom = viewBottom - lift - 16;
     if (trackBottom - trackTop < 120) return null;
+    // у стикеров ось у правого края: точек на ней нет, они проявляются уже на полосе
+    final right = _stickers;
+    final width = self.size.width;
     return ScrubMap(
       marks: marks,
       sections: sections,
-      railX: self.localToGlobal(const Offset(_rail, 0), ancestor: overlay).dx,
-      trackX: self.localToGlobal(const Offset(_track, 0), ancestor: overlay).dx,
+      onRight: right,
+      railX: self.localToGlobal(Offset(right ? width - _stickerRail : _rail, 0), ancestor: overlay).dx,
+      trackX: self.localToGlobal(Offset(right ? width - _track : _track, 0), ancestor: overlay).dx,
       viewTop: viewTop,
       viewHeight: view.size.height,
       trackTop: trackTop,
@@ -281,6 +320,8 @@ class _NoteTimelineState extends State<NoteTimeline> {
     if (_session case final session? when !session.released) session.release();
   }
 
+  bool get _stickers => widget.layout == HomeLayout.stickers;
+
   @override
   Widget build(BuildContext context) {
     // ширина ленты от клавиатуры не меняется: сборка внутри не повторяется на кадрах её выезда
@@ -292,15 +333,17 @@ class _NoteTimelineState extends State<NoteTimeline> {
     final days = _days();
     final pinned = widget.pinned;
     final hidden = pinned.length - pinnedShown;
+    final stickers = _stickers;
+    Widget group(List<ItemCard> items, {bool dated = false}) => stickers ? _stickerGroup(items, dated: dated) : _group(items, dated: dated, pairs: pairs);
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (pinned.isNotEmpty) ...[
           KeyedSubtree(key: _pinnedKey, child: const _PinnedHeader()),
-          _group(_allPinned || hidden <= 0 ? pinned : pinned.take(pinnedShown).toList(), dated: true, pairs: pairs),
+          group(_allPinned || hidden <= 0 ? pinned : pinned.take(pinnedShown).toList(), dated: true),
           if (hidden > 0)
             Padding(
-              padding: const EdgeInsets.only(left: _indent - 12),
+              padding: EdgeInsets.only(left: stickers ? Space.screen - 12 : _indent - 12),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -314,20 +357,22 @@ class _NoteTimelineState extends State<NoteTimeline> {
         ],
         for (final (day, items) in days) ...[
           _DayHeader(key: _dayKeys.putIfAbsent(day, GlobalKey.new), day: day, now: widget.now),
-          _group(items, pairs: pairs),
+          group(items),
         ],
       ],
     );
     // полоса у края, где ось: удержание превращает её в быструю прокрутку,
-    // короткое касание и обычная прокрутка проходят сквозь неё к ленте
+    // короткое касание и обычная прокрутка проходят сквозь неё к ленте.
+    // У стикеров ось справа, в своём поле: на карточки удержание не попадает
     return Stack(
       children: [
         _RailFade(fade: _railFade, child: column),
         Positioned(
-          left: 0,
+          left: stickers ? null : 0,
+          right: stickers ? 0 : null,
           top: 0,
           bottom: 0,
-          width: _indent,
+          width: stickers ? _stickerGutter : _indent,
           child: RawGestureDetector(
             behavior: HitTestBehavior.translucent,
             gestures: {
@@ -348,19 +393,49 @@ class _NoteTimelineState extends State<NoteTimeline> {
 
   /// Карточки на пунктирной оси. [dated] — у карточки день записи, а не час: закреплённые не по дням.
   /// [pairs] — по две в ряд, слева направо и вниз; у ряда одна точка, в цвет левой заметки.
-  Widget _group(List<ItemCard> items, {bool dated = false, bool pairs = false}) {
-    NoteCard card(ItemCard item) => NoteCard(
-      item: item,
-      dated: dated,
-      selected: item.id == widget.selectedId,
-      filesRoot: widget.filesRoot,
-      now: widget.now,
-      aiSorting: widget.aiSorting,
-      onOpen: () => widget.onOpen(item),
-      onMove: () => widget.onMove(item),
-      onAct: () => widget.onAct(item),
-      onToggle: (line) => widget.onToggle(item, line),
+  NoteCard _card(ItemCard item, {bool dated = false}) => NoteCard(
+    item: item,
+    dated: dated,
+    selected: item.id == widget.selectedId,
+    filesRoot: widget.filesRoot,
+    now: widget.now,
+    aiSorting: widget.aiSorting,
+    onOpen: () => widget.onOpen(item),
+    onMove: () => widget.onMove(item),
+    onAct: () => widget.onAct(item),
+    onToggle: (line) => widget.onToggle(item, line),
+  );
+
+  /// Стикеры дня в две колонки разной высоты, как на сайте; справа пунктир оси прокрутки.
+  Widget _stickerGroup(List<ItemCard> items, {bool dated = false}) {
+    return Stack(
+      children: [
+        const Positioned(right: _stickerRail - 0.75, top: 0, bottom: 10, child: _DottedRail()),
+        Padding(
+          padding: const EdgeInsets.only(left: Space.screen, right: _stickerGutter, bottom: 10),
+          child: CardDepth(
+            lines: _stickerLines,
+            photoMax: _stickerPhotoMax,
+            stacked: true,
+            child: _Masonry(
+              children: [
+                for (final item in items)
+                  _Arrive(
+                    key: ValueKey(item.id),
+                    play: _seen.add(item.id),
+                    // по месту карточки полоса быстрой прокрутки ставит её точку
+                    child: KeyedSubtree(key: _dotKey(item, dated), child: _card(item, dated: dated)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Widget _group(List<ItemCard> items, {bool dated = false, bool pairs = false}) {
+    NoteCard card(ItemCard item) => _card(item, dated: dated);
     final rows = <List<ItemCard>>[
       if (pairs)
         for (var index = 0; index < items.length; index += 2) items.sublist(index, math.min(index + 2, items.length))
@@ -430,6 +505,61 @@ class _RenderPair extends RenderBox with ContainerRenderObjectMixin<RenderBox, _
       x += half + _pairGap;
     }
     size = constraints.constrain(Size(constraints.maxWidth, tallest));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
+}
+
+/// Промежуток между стикерами по горизонтали и по вертикали.
+const _stickerGap = 10.0;
+
+/// Две колонки разной высоты: каждую карточку меряют по половине ширины и кладут в ту колонку,
+/// что сейчас ниже. Колонки назначаются от старой заметки к новой — новая заметка не
+/// перекладывает старые из колонки в колонку, — а показывается каждая колонка новыми сверху.
+class _Masonry extends MultiChildRenderObjectWidget {
+  const _Masonry({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMasonry();
+}
+
+class _MasonryData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderMasonry extends RenderBox with ContainerRenderObjectMixin<RenderBox, _MasonryData>, RenderBoxContainerDefaultsMixin<RenderBox, _MasonryData> {
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _MasonryData) child.parentData = _MasonryData();
+  }
+
+  @override
+  void performLayout() {
+    final half = math.max(0.0, (constraints.maxWidth - _stickerGap) / 2);
+    final children = <RenderBox>[];
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      child.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
+      children.add(child);
+    }
+    // дети идут от новых к старым: колонку назначаем с конца, с самой старой
+    final column = List.filled(children.length, 0);
+    final filled = [0.0, 0.0];
+    for (var index = children.length - 1; index >= 0; index--) {
+      final shorter = filled[0] <= filled[1] ? 0 : 1;
+      column[index] = shorter;
+      filled[shorter] += children[index].size.height + _stickerGap;
+    }
+    // в каждой колонке новые сверху
+    final y = [0.0, 0.0];
+    for (final (index, child) in children.indexed) {
+      final side = column[index];
+      (child.parentData! as _MasonryData).offset = Offset(side * (half + _stickerGap), y[side]);
+      y[side] += child.size.height + _stickerGap;
+    }
+    final height = math.max(0.0, math.max(y[0], y[1]) - _stickerGap);
+    size = constraints.constrain(Size(constraints.maxWidth, height));
   }
 
   @override
@@ -793,11 +923,15 @@ class NoteCard extends StatelessWidget {
                 // время — в углу рядом с меткой папки, а не отдельной строкой над карточкой
                 Padding(
                   padding: EdgeInsets.fromLTRB(pad, 12, pad + 2, pad),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  // метки слева, время справа; в узкой колонке стикеров время уходит строкой ниже,
+                  // а не сжимает метку папки до многоточия
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
+                    spacing: 8,
+                    runSpacing: 2,
                     children: [
-                      Expanded(child: _Marks(item: item, now: now, aiSorting: aiSorting, onMove: onMove)),
-                      const SizedBox(width: 8),
+                      _Marks(item: item, now: now, aiSorting: aiSorting, onMove: onMove),
                       Padding(padding: const EdgeInsets.only(bottom: 6), child: time),
                     ],
                   ),
@@ -1124,6 +1258,46 @@ class _Attachment extends StatelessWidget {
               ),
             ),
           );
+    final caption = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(shownTitle(item.title), maxLines: 3, overflow: TextOverflow.ellipsis, style: text.titleSmall!.copyWith(fontSize: 15, height: 1.3)),
+        if (source != null) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(symbolIcon(icon), size: 14, color: Tokens.muted),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(source, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall!.copyWith(color: Tokens.muted)),
+              ),
+            ],
+          ),
+        ] else if (item.kind == ItemKind.voice) ...[
+          const SizedBox(height: 4),
+          Text(l.kindVoice, style: text.bodySmall!.copyWith(color: Tokens.muted)),
+        ],
+      ],
+    );
+    // в узкой колонке стикеров обложка сверху во всю ширину, название под ней: сбоку на
+    // название оставалось три буквы в строке
+    if (CardDepth.stackedOf(context)) {
+      return WithCopyingBar(
+        itemId: item.id,
+        copying: item.copying > 0,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: thumb != null ? AspectRatio(aspectRatio: 16 / 11, child: art) : SizedBox(height: 76, child: art),
+            ),
+            const SizedBox(height: 10),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: caption),
+          ],
+        ),
+      );
+    }
     return WithCopyingBar(
       itemId: item.id,
       copying: item.copying > 0,
@@ -1135,29 +1309,7 @@ class _Attachment extends StatelessWidget {
               child: SizedBox.square(dimension: 76, child: art),
             ),
             const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(shownTitle(item.title), maxLines: 3, overflow: TextOverflow.ellipsis, style: text.titleSmall!.copyWith(fontSize: 15, height: 1.3)),
-                  if (source != null) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(symbolIcon(icon), size: 14, color: Tokens.muted),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(source, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodySmall!.copyWith(color: Tokens.muted)),
-                        ),
-                      ],
-                    ),
-                  ] else if (item.kind == ItemKind.voice) ...[
-                    const SizedBox(height: 4),
-                    Text(l.kindVoice, style: text.bodySmall!.copyWith(color: Tokens.muted)),
-                  ],
-                ],
-              ),
-            ),
+            Expanded(child: caption),
             const SizedBox(width: 6),
           ],
         ),

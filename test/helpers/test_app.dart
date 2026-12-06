@@ -267,6 +267,7 @@ class TestWorld {
           workEndChoiceProvider.overrideWith((ref) => Stream.value(18 * 60)),
           titleDateProvider.overrideWith((ref) => Stream.value(TitleDate.shot)),
           noteOpenModeProvider.overrideWith((ref) => Stream.value(noteOpenMode)),
+          homeLayoutProvider.overrideWith((ref) => Stream.value(homeLayout)),
           // карточку «Возвращать сохранённое?» в чужих тестах уже закрыли
           returnsAskedProvider.overrideWith((ref) => Stream.value(true)),
           dismissedSuggestionsProvider.overrideWith((ref) async* {
@@ -421,6 +422,9 @@ class TestWorld {
 
   /// Как открывать заметки, когда настоящих настроек нет.
   NoteOpenMode noteOpenMode = NoteOpenMode.empty;
+
+  /// Вид главной, когда настоящих настроек нет.
+  HomeLayout homeLayout = HomeLayout.stickers;
 
   /// Поддельный поставщик ИИ.
   http.Client? aiHttp;

@@ -5763,4 +5763,53 @@ class LRo extends L {
 
   @override
   String get wsCmdExportPdf => 'Exportă notița în PDF';
+
+  @override
+  String get homeLayoutTitle => 'Aspectul paginii principale';
+
+  @override
+  String get homeLayoutStickers => 'Autocolante';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Două coloane de înălțimi diferite, ca pe site';
+
+  @override
+  String get homeLayoutChat => 'Chat cu tine';
+
+  @override
+  String get homeLayoutChatAbout =>
+      'Cele noi jos, lângă bară, ca o conversație';
+
+  @override
+  String get homeLayoutTimeline => 'Fir pe zile';
+
+  @override
+  String get homeLayoutTimelineAbout =>
+      'O coloană, cu puncte de dosar pe o axă';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Pusă în „$folder” după o regulă';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Pusă în „$folder”: seamănă cu cele de dinainte';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'AI a pus-o în „$folder”';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Îți amintesc $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index din $total';
+  }
 }

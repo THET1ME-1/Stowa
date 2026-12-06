@@ -5786,4 +5786,51 @@ class LUk extends L {
 
   @override
   String get wsCmdExportPdf => 'Експорт нотатки в PDF';
+
+  @override
+  String get homeLayoutTitle => 'Вигляд головної';
+
+  @override
+  String get homeLayoutStickers => 'Стікери';
+
+  @override
+  String get homeLayoutStickersAbout =>
+      'Дві колонки різної висоти, як на сайті';
+
+  @override
+  String get homeLayoutChat => 'Чат із собою';
+
+  @override
+  String get homeLayoutChatAbout => 'Нове внизу біля рядка, як листування';
+
+  @override
+  String get homeLayoutTimeline => 'Стрічка по днях';
+
+  @override
+  String get homeLayoutTimelineAbout => 'Одна колонка, крапки папок на осі';
+
+  @override
+  String chatFiledRule(String folder) {
+    return 'Поклала в «$folder» за правилом';
+  }
+
+  @override
+  String chatFiledSimilar(String folder) {
+    return 'Поклала в «$folder»: схоже на попередні';
+  }
+
+  @override
+  String chatFiledAi(String folder) {
+    return 'ШІ поклав у «$folder»';
+  }
+
+  @override
+  String chatRemind(String when) {
+    return 'Нагадаю $when';
+  }
+
+  @override
+  String chatPinnedCount(int index, int total) {
+    return '$index з $total';
+  }
 }

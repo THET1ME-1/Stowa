@@ -276,6 +276,13 @@ class SettingsScreen extends ConsumerWidget {
                   value: noteOpenLabel(l, ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty),
                   onTap: () => showSettingsSheet(context, const _NoteOpenSheet()),
                 ),
+                SettingsRow(
+                  key: const ValueKey('settings-home-layout'),
+                  icon: 'dashboard',
+                  title: l.homeLayoutTitle,
+                  value: homeLayoutLabel(l, ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers),
+                  onTap: () => showSettingsSheet(context, const _HomeLayoutSheet()),
+                ),
               ],
             ),
             SettingsHint(l.noteOpenHint),
@@ -1325,6 +1332,46 @@ class _NoteOpenSheet extends ConsumerWidget {
       children: [
         for (final (mode, icon) in [(NoteOpenMode.empty, 'note_add'), (NoteOpenMode.edit, 'edit'), (NoteOpenMode.read, 'chrome_reader_mode')])
           SheetOption(key: ValueKey('note-open-${mode.name}'), title: noteOpenLabel(l, mode), icon: icon, selected: current == mode, onTap: () => pick(mode)),
+      ],
+    );
+  }
+}
+
+String homeLayoutLabel(L l, HomeLayout layout) => switch (layout) {
+  HomeLayout.stickers => l.homeLayoutStickers,
+  HomeLayout.chat => l.homeLayoutChat,
+  HomeLayout.timeline => l.homeLayoutTimeline,
+};
+
+/// Вид главной: стикеры (по умолчанию), чат с собой, лента по дням.
+class _HomeLayoutSheet extends ConsumerWidget {
+  const _HomeLayoutSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final current = ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers;
+    Future<void> pick(HomeLayout layout) async {
+      await ref.read(settingsRepositoryProvider).setHomeLayout(layout);
+      if (context.mounted) Navigator.pop(context);
+    }
+
+    return SheetOptionsBody(
+      title: l.homeLayoutTitle,
+      children: [
+        for (final (layout, icon, about) in [
+          (HomeLayout.stickers, 'dashboard', l.homeLayoutStickersAbout),
+          (HomeLayout.chat, 'forum', l.homeLayoutChatAbout),
+          (HomeLayout.timeline, 'view_agenda', l.homeLayoutTimelineAbout),
+        ])
+          SheetOption(
+            key: ValueKey('home-layout-${layout.name}'),
+            title: homeLayoutLabel(l, layout),
+            subtitle: about,
+            icon: icon,
+            selected: current == layout,
+            onTap: () => pick(layout),
+          ),
       ],
     );
   }

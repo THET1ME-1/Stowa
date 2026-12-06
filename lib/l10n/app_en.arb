@@ -6996,5 +6996,81 @@
   "wsCmdExportPdf": "Export note to PDF",
   "@wsCmdExportPdf": {
     "description": "wsCmdExportPdf"
+  },
+  "homeLayoutTitle": "Home layout",
+  "@homeLayoutTitle": {
+    "description": "Settings row: how notes are laid out on the home screen"
+  },
+  "homeLayoutStickers": "Stickers",
+  "@homeLayoutStickers": {
+    "description": "Home layout: two columns of note cards of different heights"
+  },
+  "homeLayoutStickersAbout": "Two columns of different heights, like on the web",
+  "@homeLayoutStickersAbout": {
+    "description": "Explains the sticker layout"
+  },
+  "homeLayoutChat": "Chat with yourself",
+  "@homeLayoutChat": {
+    "description": "Home layout: notes as chat bubbles, newest at the bottom"
+  },
+  "homeLayoutChatAbout": "Newest at the bottom by the input, like a chat",
+  "@homeLayoutChatAbout": {
+    "description": "Explains the chat layout"
+  },
+  "homeLayoutTimeline": "Day timeline",
+  "@homeLayoutTimeline": {
+    "description": "Home layout: one column with a dotted line of folder dots"
+  },
+  "homeLayoutTimelineAbout": "One column with folder dots on a line",
+  "@homeLayoutTimelineAbout": {
+    "description": "Explains the day timeline layout"
+  },
+  "chatFiledRule": "Filed in “{folder}” by a rule",
+  "@chatFiledRule": {
+    "description": "Chat layout: Stowa's reply under a note that a tag rule put into a folder",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFiledSimilar": "Filed in “{folder}”: looks like earlier notes",
+  "@chatFiledSimilar": {
+    "description": "Chat layout: Stowa's reply under a note it put into a folder by similarity",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFiledAi": "AI filed it in “{folder}”",
+  "@chatFiledAi": {
+    "description": "Chat layout: reply under a note the AI put into a folder",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRemind": "I'll remind you {when}",
+  "@chatRemind": {
+    "description": "Chat layout: reply under a note with a reminder; when is a short date and time",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPinnedCount": "{index} of {total}",
+  "@chatPinnedCount": {
+    "description": "Chat layout: which pinned note the bar at the top shows",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

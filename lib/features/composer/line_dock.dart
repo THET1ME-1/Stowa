@@ -579,6 +579,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     _focus.requestFocus();
   }
 
+  /// Набрать в строке готовый запрос: день из мини-календаря («5 декабря») — строка сразу ищет.
+  void searchText(String text) {
+    _line.reset();
+    _line.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _activate();
+    _focus.requestFocus();
+  }
+
   void _deactivate() {
     _focus.unfocus();
     setState(() {
