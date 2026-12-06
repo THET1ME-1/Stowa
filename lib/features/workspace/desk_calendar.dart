@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -89,9 +91,14 @@ class DeskCalendar extends ConsumerWidget {
             onScrub: scrub,
             onHold: link.hold,
           );
+          // у нижнего окна низ занят общей строкой: столбик кончается над ней, полоса встаёт
+          // над ней, если окну хватает высоты
+          final under = MediaQuery.paddingOf(context).bottom;
+          if (column) return Padding(padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + under), child: carousel);
+          final room = box.maxHeight - 24 - dayCarouselHeight;
           return Padding(
-            padding: const EdgeInsets.all(12),
-            child: column ? carousel : Align(alignment: Alignment.topCenter, child: SizedBox(height: dayCarouselHeight, child: carousel)),
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + under.clamp(0.0, math.max(0.0, room))),
+            child: Align(alignment: Alignment.topCenter, child: SizedBox(height: dayCarouselHeight, child: carousel)),
           );
         },
       ),

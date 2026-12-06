@@ -102,7 +102,8 @@ class WorkspaceSettings extends ConsumerWidget {
             SizedBox(
               width: 248,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 18, 6, 18),
+                // у нижнего окна низ занят общей строкой: последний раздел встаёт над ней
+                padding: EdgeInsets.fromLTRB(12, 18, 6, 18 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   for (final one in sections)
                     Padding(
@@ -308,7 +309,7 @@ class _KeysEditorState extends State<KeysEditor> {
     final keys = controller.keys;
     return Scaffold(
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.screen, 6, Space.screen, 40),
+        padding: EdgeInsets.fromLTRB(Space.screen, 6, Space.screen, 40 + MediaQuery.paddingOf(context).bottom),
         children: [
           SettingsHeader(l.wsKeys),
           const SizedBox(height: 6),

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -69,10 +71,42 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
   /// Сколько точек пальца — один день при перетаскивании.
   double get _perDay => _sizes(widget.axis).small + _gap + 18;
 
+  /// Колесо мыши: щелчок колеса — ровно день, тачпад ведёт плавно и после паузы встаёт на день.
+  Timer? _wheelRest;
+  int? _wheelDay;
+
   @override
   void dispose() {
+    _wheelRest?.cancel();
     _settle.dispose();
     super.dispose();
+  }
+
+  /// Колесо и тачпад на сайте (хозяин 06.12.2026: «календарь не пролистывается колёсиком»).
+  /// Вниз — к старым дням, как в ленте; полосой ещё и вбок: вправо — к свежим.
+  void _wheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      final scroll = (event as PointerScrollEvent).scrollDelta;
+      final delta = _row ? scroll.dy - scroll.dx : scroll.dy;
+      if (delta == 0 || widget.days.isEmpty) return;
+      _wheelRest?.cancel();
+      widget.onHold(true);
+      if (delta.abs() >= 40) {
+        // щелчок колеса: на следующий день пружиной, щелчки подряд копятся
+        final from = _wheelDay ?? widget.position.value.round();
+        final day = (from + delta.sign.toInt()).clamp(0, _end);
+        _wheelDay = day;
+        _springTo(day.toDouble());
+        _wheelRest = Timer(const Duration(milliseconds: 400), () => _wheelDay = null);
+        return;
+      }
+      // тачпад: за пальцами, а замер — встаёт на ближний день
+      _settle.stop();
+      _wheelDay = null;
+      _move(widget.position.value + delta / _perDay);
+      _wheelRest = Timer(const Duration(milliseconds: 140), () => _springTo(widget.position.value));
+    });
   }
 
   void _follow() => _move(_settle.value);
@@ -135,7 +169,9 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
           _springTo(widget.position.value + velocity * 0.18, velocity: velocity);
         }
 
-        return GestureDetector(
+        return Listener(
+          onPointerSignal: _wheel,
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _down(),
           onTapUp: (details) {
@@ -176,6 +212,7 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
                 ],
               );
             },
+          ),
           ),
         );
       },
