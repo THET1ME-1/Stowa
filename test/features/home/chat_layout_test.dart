@@ -5,6 +5,7 @@ import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/settings_repository.dart' show HomeLayout, VaultMode;
 import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/features/home/day_carousel.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -134,6 +135,48 @@ void main() {
       final header = find.textContaining('День $shown, первая');
       expect(header, findsWidgets);
       expect(tester.getTopLeft(header.first).dy, greaterThan(carouselBottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    // хозяин 06.12.2026 с телефона: «нажимаю на мини-календарь для пролистывания — вся шапка
+    // скрывается, и он переходит выше, а палец остался на месте, и пролистывание невозможно,
+    // пока палец не поднимешь»
+    testWidgets('палец на карусели при открытой шапке: карусель не уезжает из-под пальца и листает дальше', (tester) async {
+      // две недели: дни посередине ленты доходят до верха, а не упираются в её конец
+      world.homeLayout = HomeLayout.stickers;
+      for (var day = 0; day < 14; day++) {
+        await note('w$day-1', 'День $day, первая', minutesAgo: day * 24 * 60);
+        await note('w$day-2', 'День $day, вторая\nещё строка\nи ещё одна', minutesAgo: day * 24 * 60 + 5);
+      }
+      await open(tester);
+      final carousel = find.byKey(const ValueKey('day-carousel'));
+      double day() => tester.widget<DayCarousel>(carousel).position.value;
+      final startTop = tester.getTopLeft(carousel).dy;
+      expect(startTop, greaterThan(50), reason: 'шапка видна, карусель под ней');
+      final finger = await tester.startGesture(tester.getCenter(carousel));
+      for (var step = 0; step < 6; step++) {
+        await finger.moveBy(const Offset(25, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getTopLeft(carousel).dy, closeTo(startTop, 1), reason: 'шаг $step: карусель под пальцем');
+      }
+      expect(day(), greaterThan(1.5), reason: 'листается дальше');
+      // раскрытый день стоит в ленте сразу под каруселью, а заметки над ним ушли под неё
+      final shown = find.text('День ${day().round()}, первая');
+      final carouselBottom = tester.getBottomLeft(carousel).dy;
+      expect(tester.getTopLeft(shown.first).dy, greaterThan(carouselBottom));
+      expect(tester.getTopLeft(shown.first).dy, lessThan(carouselBottom + 160));
+      // прокрутка не двигалась: двигались только заметки
+      expect(scrolled(tester), 0);
+
+      // отпустили: шапка плавно уходит, карусель прилипает наверху, день под ней
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(carousel).dy, lessThan(20));
+      expect(scrolled(tester), greaterThan(0));
+      final settled = find.text('День ${day().round()}, первая');
+      final top = tester.getTopLeft(settled.first).dy;
+      expect(top, greaterThan(tester.getBottomLeft(carousel).dy));
+      expect(top, lessThan(tester.getBottomLeft(carousel).dy + 160));
       expect(tester.takeException(), isNull);
     });
 

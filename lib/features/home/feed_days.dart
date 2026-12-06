@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import 'day_carousel.dart';
@@ -21,7 +23,7 @@ abstract interface class FeedDaySource {
 /// дробное, поэтому обе стороны движутся плавно, а не скачками по дню. Одна и та же связь
 /// у телефона (карусель над лентой) и у сайта (вкладка «Календарь» рядом с «Главной»).
 class FeedDays {
-  FeedDays({required this.source, required this.line, required this.more, required this.reset});
+  FeedDays({required this.source, required this.line, required this.more, required this.reset, this.gap});
 
   /// Лента сейчас; null — её нет на экране (на сайте вкладка «Главная» закрыта).
   final FeedDaySource? Function() source;
@@ -33,6 +35,10 @@ class FeedDays {
   final VoidCallback more;
   final VoidCallback reset;
 
+  /// Насколько карусель сейчас ниже верха прокрутки: над ней видна шапка, 0 — прилипла.
+  /// null — шапки над каруселью нет (сайт).
+  final double Function()? gap;
+
   /// Сколько дней назад от самого свежего, дробное: 0 — самый свежий день ленты.
   final at = ValueNotifier<double>(0);
   var days = <CarouselDay>[];
@@ -40,12 +46,73 @@ class FeedDays {
   /// В базе есть заметки старше ленты: у её конца подгружается ещё.
   var hasOlder = false;
 
+  /// Сдвиг заметок вверх, пока палец держит карусель при видимой шапке. Прокрутка ленты
+  /// увела бы шапку, а с ней и карусель из-под пальца (хозяин 06.12.2026: «вся шапка
+  /// скрывается, он переходит выше, а палец остался на месте»), поэтому шапка и карусель
+  /// стоят, а заметки едут под каруселью этим сдвигом. Отпустили — сдвиг плавно
+  /// превращается в прокрутку: заметки стоят, шапка уезжает вверх.
+  final shift = ValueNotifier<double>(0);
+
   /// Палец на карусели: лента её не двигает.
   var _held = false;
 
-  void dispose() => at.dispose();
+  /// Пока держат при видимой шапке — на какой прокрутке карусель прилипла бы.
+  double? _pinAt;
 
-  void hold(bool on) => _held = on;
+  /// Сдвиг переходит в прокрутку: с какой прокрутки, сколько и сколько уже идёт.
+  Ticker? _settling;
+  double _settleFrom = 0;
+  double _settleTo = 0;
+  double _settleShift = 0;
+
+  void dispose() {
+    _settling?.dispose();
+    at.dispose();
+    shift.dispose();
+  }
+
+  void hold(bool on) {
+    final position = source()?.feedPosition;
+    if (on) {
+      _finishSettle();
+      _held = true;
+      final top = gap?.call() ?? 0;
+      _pinAt = position != null && top > 0.5 ? position.pixels + top : null;
+      return;
+    }
+    final by = shift.value;
+    final pinAt = _pinAt;
+    _pinAt = null;
+    if (position == null || pinAt == null || by <= 0) {
+      shift.value = 0;
+      _held = false;
+      return;
+    }
+    // конец: карусель прилипла, день под ней — прокрутка до места дня. Пока карусель не
+    // прилипла, шапка, карусель и заметки уезжают вверх вместе; дальше заметки стоят,
+    // а сдвиг тает ровно на столько, на сколько выросла прокрутка
+    _settleFrom = position.pixels;
+    _settleTo = math.min(pinAt + by, position.maxScrollExtent);
+    _settleShift = by;
+    _settling = Ticker((elapsed) {
+      final t = (elapsed.inMicroseconds / Motion.medium.inMicroseconds).clamp(0.0, 1.0);
+      final pixels = _settleFrom + (_settleTo - _settleFrom) * Motion.emphasized.transform(t);
+      position.jumpTo(pixels);
+      shift.value = (_settleTo - pixels).clamp(0.0, _settleShift);
+      if (t >= 1) _finishSettle();
+    })..start();
+  }
+
+  /// Перевод сдвига в прокрутку — сразу до конца (снова коснулись карусели).
+  void _finishSettle() {
+    final ticker = _settling;
+    if (ticker == null) return;
+    _settling = null;
+    ticker.dispose();
+    source()?.feedPosition?.jumpTo(_settleTo);
+    shift.value = 0;
+    _held = false;
+  }
 
   /// Карусель сдвинулась: лента — к тому же месту между днями. Дотянули до самого старого
   /// дня — лента подгружает ещё, и в карусели появляются дни старше.
@@ -57,7 +124,15 @@ class FeedDays {
     final share = back.clamp(0.0, offsets.length - 1.0);
     final index = share.floor();
     final next = math.min(index + 1, offsets.length - 1);
-    position.jumpTo(offsets[index].offset + (offsets[next].offset - offsets[index].offset) * (share - index));
+    // места дней лента меряет уже со сдвигом — он сдвинул их вверх
+    final moved = shift.value;
+    final target = moved + offsets[index].offset + (offsets[next].offset - offsets[index].offset) * (share - index);
+    if (_pinAt case final pinAt?) {
+      // шапка видна: прокрутка стоит, заметки едут сдвигом так, что день встаёт под каруселью;
+      // не дальше, чем потом дойдёт настоящая прокрутка, — иначе при отпускании был бы скачок
+      shift.value = (target - pinAt).clamp(0.0, math.max(0.0, position.maxScrollExtent - pinAt));    } else {
+      position.jumpTo(target.clamp(position.minScrollExtent, position.maxScrollExtent));
+    }
     if (hasOlder && back > days.length - 1.6) more();
   }
 
@@ -66,12 +141,28 @@ class FeedDays {
   /// После сборки или прыжка от карусели — только сверка: короткая лента у верха иначе
   /// подгружала бы и сбрасывала себя по кругу без конца (CI 06.12.2026, монитор).
   void follow() {
-    if (_held || days.isEmpty) return;
     final feed = source();
     final position = feed?.feedPosition;
-    final offsets = feed?.dayOffsets(line) ?? const [];
+    // сдвиг ещё переходит в прокрутку, а ленту уже взяли пальцем: прыжок прокрутки оборвал бы
+    // её жест, поэтому остаток сдвига снимается без прокрутки
+    if (_settling != null && position != null && position.userScrollDirection != ScrollDirection.idle) {
+      _settling!.dispose();
+      _settling = null;
+      shift.value = 0;
+      _held = false;
+    }
+    if (_held || days.isEmpty) return;
     final last = days.length - 1.0;
-    if (position == null || offsets.isEmpty) {
+    if (position == null) {
+      at.value = 0;
+      return;
+    }
+    // дни у конца ленты до верха не доходят: их место — край прокрутки
+    final offsets = [
+      for (final one in feed?.dayOffsets(line) ?? const <({DateTime day, double offset})>[])
+        (day: one.day, offset: one.offset.clamp(position.minScrollExtent, position.maxScrollExtent)),
+    ];
+    if (offsets.isEmpty) {
       at.value = 0;
       return;
     }

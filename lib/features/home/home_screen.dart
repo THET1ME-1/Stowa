@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
@@ -620,11 +621,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   final _timeline = GlobalKey<NoteTimelineState>();
   late final _days = FeedDays(
     source: () => _timeline.currentState,
-    // заголовок дня встаёт сразу под прилипшей каруселью
-    line: _PinnedCarousel.extent + 4,
+    // заголовок дня встаёт сразу под прилипшей каруселью: её высоту место дня
+    // (`getOffsetToReveal`) уже вычло само — прибавлять её второй раз нельзя, день вставал
+    // на 110 точек ниже, и над ним висела заметка прошлого дня (снимок хозяина 06.12.2026)
+    line: 0,
     more: () => ref.read(feedLimitProvider.notifier).more(),
     reset: () => ref.read(feedLimitProvider.notifier).reset(),
+    gap: _carouselGap,
   );
+
+  /// Карусель дней в прокрутке главной: по ней видно, сколько шапки ещё над ней.
+  final _carousel = GlobalKey();
+
+  double _carouselGap() {
+    final box = _carousel.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return 0;
+    final viewport = RenderAbstractViewport.maybeOf(box);
+    if (viewport is! RenderBox) return 0;
+    return box.localToGlobal(Offset.zero, ancestor: viewport as RenderBox).dy;
+  }
 
   /// «Все» в полосе: лента главной к началу. Лента листается общим контроллером экрана — тем же,
   /// что везёт её к началу касанием часов на iPhone.
@@ -696,6 +711,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             onTag: (name) => _dock.currentState?.searchTag(name),
             days: _days,
             timeline: _timeline,
+            carousel: _carousel,
             shelf: !railed,
             paneId: panes ? _paneId : null,
             panes: panes,
@@ -749,7 +765,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
 /// Лента главной. Читает базу потоками: закинул — вещь въезжает сама.
 class _Feed extends ConsumerWidget {
-  const _Feed({required this.onOpen, required this.onTag, required this.days, required this.timeline, this.shelf = true, this.paneId, this.panes = false});
+  const _Feed({
+    required this.onOpen,
+    required this.onTag,
+    required this.days,
+    required this.timeline,
+    required this.carousel,
+    this.shelf = true,
+    this.paneId,
+    this.panes = false,
+  });
 
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onTag;
@@ -757,6 +782,9 @@ class _Feed extends ConsumerWidget {
   /// Карусель дней над лентой и её связь с прокруткой.
   final FeedDays days;
   final GlobalKey<NoteTimelineState> timeline;
+
+  /// Ключ прилипшей карусели: по нему связь узнаёт, сколько шапки над ней.
+  final GlobalKey carousel;
 
   /// Папки пилюлями наверху. Сложенный Duo держит их столбиком в полосе справа.
   final bool shelf;
@@ -923,11 +951,24 @@ class _Feed extends ConsumerWidget {
                 pinned: true,
                 delegate: _PinnedCarousel(
                   DayCarousel(key: const ValueKey('day-carousel'), days: days.days, position: days.at, now: now, filesRoot: filesRoot, onScrub: days.scrub, onHold: days.hold),
+                  boxKey: carousel,
                 ),
               ),
-            for (final widget in above) SliverToBoxAdapter(child: widget),
-            for (final widget in notices) SliverToBoxAdapter(child: widget),
-            if (recent.isNotEmpty || pinnedNotes.isNotEmpty) SliverToBoxAdapter(child: feed),
+            // всё под каруселью — одним куском: пока палец держит карусель при видимой шапке,
+            // заметки едут сдвигом вверх и уходят под карусель (`FeedDays.shift`)
+            SliverToBoxAdapter(
+              child: ValueListenableBuilder<double>(
+                valueListenable: days.shift,
+                builder: (context, shift, below) => ClipRect(
+                  clipBehavior: shift > 0 ? Clip.hardEdge : Clip.none,
+                  child: Transform.translate(offset: Offset(0, -shift), child: below),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [...above, ...notices, if (recent.isNotEmpty || pinnedNotes.isNotEmpty) feed],
+                ),
+              ),
+            ),
             if (recent.isEmpty && pinnedNotes.isEmpty && folders.isEmpty)
               // не SliverFillRemaining: тот мерит высоту текста без его ширины 260 и в пейзаже
               // iPhone (430 точек) недодавал места — подпись вылезала за край. Здесь остаток
@@ -951,9 +992,10 @@ class _Feed extends ConsumerWidget {
 
 /// Карусель дней, прилипшая под строкой состояния: на фоне главной, с полями экрана.
 class _PinnedCarousel extends SliverPersistentHeaderDelegate {
-  _PinnedCarousel(this.carousel);
+  _PinnedCarousel(this.carousel, {required this.boxKey});
 
   final Widget carousel;
+  final Key boxKey;
 
   /// Сверху 4, снизу 10: заголовок дня в ленте встаёт сразу под ней.
   static const extent = dayCarouselHeight + 14;
@@ -966,6 +1008,7 @@ class _PinnedCarousel extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
+    key: boxKey,
     color: Tokens.background,
     child: Padding(padding: const EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 10), child: carousel),
   );

@@ -55,12 +55,6 @@ const _dotBottom = 22.0;
 /// Фото в ленте не выше этого: лента листается быстро, а целиком оно на странице заметки.
 const _photoMax = 220.0;
 
-/// Стикеры: поле справа под ось быстрой прокрутки. Ось тут же, пунктиром у края.
-const _stickerGutter = 24.0;
-
-/// Стикеры: ось прокрутки от правого края.
-const _stickerRail = 12.0;
-
 /// Стикеры показывают больше, чем строка ленты: колонки получают разную высоту, как на сайте.
 const _stickerLines = 6;
 const _stickerPhotoMax = 280.0;
@@ -178,7 +172,9 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
       // прошлого кадра, а смещение уже новое — дни уезжали на величину прокрутки
       final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, 0).offset;
       if (reveal == null) return const [];
-      days.add((day: day, offset: (reveal - line).clamp(position.minScrollExtent, position.maxScrollExtent)));
+      // без обрезки по краям прокрутки: её делает связь (`FeedDays`) — со сдвигом заметок
+      // ей нужно и место за краем
+      days.add((day: day, offset: reveal - line));
     }
     return days;
   }
@@ -308,15 +304,11 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
     final trackTop = math.max(viewTop, padding.top) + 16;
     final trackBottom = viewBottom - lift - 16;
     if (trackBottom - trackTop < 120) return null;
-    // у стикеров ось у правого края: точек на ней нет, они проявляются уже на полосе
-    final right = _stickers;
-    final width = self.size.width;
     return ScrubMap(
       marks: marks,
       sections: sections,
-      onRight: right,
-      railX: self.localToGlobal(Offset(right ? width - _stickerRail : _rail, 0), ancestor: overlay).dx,
-      trackX: self.localToGlobal(Offset(right ? width - _track : _track, 0), ancestor: overlay).dx,
+      railX: self.localToGlobal(const Offset(_rail, 0), ancestor: overlay).dx,
+      trackX: self.localToGlobal(const Offset(_track, 0), ancestor: overlay).dx,
       viewTop: viewTop,
       viewHeight: view.size.height,
       trackTop: trackTop,
@@ -497,18 +489,19 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
         ],
       ],
     );
+    // у стикеров оси нет: по дням листает карусель над лентой (хозяин 06.12.2026: «у нас уже
+    // прокрутка через мини-календарь, убери справа от заметок пунктирную линию»)
+    if (stickers) return column;
     // полоса у края, где ось: удержание превращает её в быструю прокрутку,
-    // короткое касание и обычная прокрутка проходят сквозь неё к ленте.
-    // У стикеров ось справа, в своём поле: на карточки удержание не попадает
+    // короткое касание и обычная прокрутка проходят сквозь неё к ленте
     return Stack(
       children: [
         _RailFade(fade: _railFade, child: column),
         Positioned(
-          left: stickers ? null : 0,
-          right: stickers ? 0 : null,
+          left: 0,
           top: 0,
           bottom: 0,
-          width: stickers ? _stickerGutter : _indent,
+          width: _indent,
           child: RawGestureDetector(
             behavior: HitTestBehavior.translucent,
             gestures: {
@@ -543,31 +536,25 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
     onToggle: (line) => widget.onToggle(item, line),
   );
 
-  /// Стикеры дня в две колонки разной высоты, как на сайте; справа пунктир оси прокрутки.
+  /// Стикеры дня в две колонки разной высоты, как на сайте, с полями экрана по обе стороны.
   Widget _stickerGroup(List<ItemCard> items, {bool dated = false}) {
-    return Stack(
-      children: [
-        const Positioned(right: _stickerRail - 0.75, top: 0, bottom: 10, child: _DottedRail()),
-        Padding(
-          padding: const EdgeInsets.only(left: Space.screen, right: _stickerGutter, bottom: 10),
-          child: CardDepth(
-            lines: _stickerLines,
-            photoMax: _stickerPhotoMax,
-            stacked: true,
-            child: _Masonry(
-              children: [
-                for (final item in items)
-                  _Arrive(
-                    key: ValueKey(item.id),
-                    play: _seen.add(item.id),
-                    // по месту карточки полоса быстрой прокрутки ставит её точку
-                    child: KeyedSubtree(key: _dotKey(item, dated), child: _card(item, dated: dated)),
-                  ),
-              ],
-            ),
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 10),
+      child: CardDepth(
+        lines: _stickerLines,
+        photoMax: _stickerPhotoMax,
+        stacked: true,
+        child: _Masonry(
+          children: [
+            for (final item in items)
+              _Arrive(
+                key: ValueKey(item.id),
+                play: _seen.add(item.id),
+                child: KeyedSubtree(key: _dotKey(item, dated), child: _card(item, dated: dated)),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

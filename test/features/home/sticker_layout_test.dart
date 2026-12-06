@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,21 +116,22 @@ void main() {
     });
   }
 
-  testWidgets('ось прокрутки справа: удержание у правого края — полоса, у левого — ничего', (tester) async {
+  // хозяин 06.12.2026: «у нас уже прокрутка через мини-календарь, убери справа от заметок
+  // пунктирную линию» — у стикеров оси нет ни справа, ни слева, поля по краям равные
+  testWidgets('у стикеров нет оси прокрутки: удержание у краёв ничего не открывает, поля равные', (tester) async {
     await open(tester, [for (var day = 0; day < 12; day++) note('n$day', body: 'строка\nещё', minutes: day * 24 * 60)]);
-    final left = await tester.startGesture(const Offset(20, 300));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('timeline-scrubber')), findsNothing);
-    await left.up();
-    await tester.pumpAndSettle();
-
-    final right = await tester.startGesture(const Offset(360 - 12, 300));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('timeline-scrubber')), findsOneWidget);
-    await right.up();
-    await tester.pumpAndSettle();
+    for (final x in [20.0, 360 - 12.0]) {
+      final hold = await tester.startGesture(Offset(x, 300));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('timeline-scrubber')), findsNothing);
+      await hold.up();
+      await tester.pumpAndSettle();
+    }
+    final cards = find.byType(NoteCard);
+    final left = tester.getTopLeft(cards.first).dx;
+    final right = [for (final element in cards.evaluate()) tester.getRect(find.byElementPredicate((e) => e == element)).right].reduce(math.max);
+    expect(360 - right, closeTo(left, 0.5));
   });
 
   testWidgets('день из ленты: showDay прокручивает к нему; дня нет в ленте — false', (tester) async {

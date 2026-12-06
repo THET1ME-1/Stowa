@@ -81,7 +81,8 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
       // место дня во всей прокрутке, не на экране: на кадре прокрутки экранные места ещё прошлые
       final reveal = RenderAbstractViewport.maybeOf(box)?.getOffsetToReveal(box, 0).offset;
       if (reveal == null) return const [];
-      offsets.add((day: day, offset: (reveal - line).clamp(position.minScrollExtent, position.maxScrollExtent)));
+      // без обрезки по краям прокрутки: её делает связь (`FeedDays`)
+      offsets.add((day: day, offset: reveal - line));
     }
     return offsets;
   }
