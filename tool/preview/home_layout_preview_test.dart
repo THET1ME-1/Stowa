@@ -11,7 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:stowa/data/db/database.dart';
-import 'package:stowa/data/settings_repository.dart' show HomeLayout;
+import 'package:stowa/data/settings_repository.dart' show HomeLayout, VaultMode;
+import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
 
 import '../../test/helpers/test_app.dart';
@@ -124,6 +125,8 @@ void main() {
 
   Future<void> open(WidgetTester tester, HomeLayout layout, double width) async {
     world.homeLayout = layout;
+    // в шапке — имя открытого хранилища, как на сайте
+    world.vaults = (current: 'stowa-a1', all: const [KnownVault(path: '/storage/emulated/0/Documents/College', mode: VaultMode.device, db: 'stowa-a1')]);
     tester.view.physicalSize = Size(width, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
