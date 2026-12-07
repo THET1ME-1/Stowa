@@ -843,31 +843,29 @@ class _Feed extends ConsumerWidget {
           )
         : null;
     // над заметками: закреплённые теги, ближайшие напоминания
+    Future<void> doneReminder(ItemCard next) async {
+      final messenger = ScaffoldMessenger.of(context);
+      Haptics.send().ignore();
+      await items.clearReminder(next.id);
+      // случайный тап не стирает напоминание насовсем
+      showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);
+    }
+
+    final tagsRow = pinned.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: PinnedTagsRow(
+              tags: pinned,
+              filesRoot: filesRoot,
+              onTap: (tag) => onTag(tag.name),
+              onAdd: () => showTagSheet(context, pin: true),
+              addTooltip: l.tagAdd,
+            ),
+          );
     final above = <Widget>[
-      if (pinned.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: PinnedTagsRow(
-            tags: pinned,
-            filesRoot: filesRoot,
-            onTap: (tag) => onTag(tag.name),
-            onAdd: () => showTagSheet(context, pin: true),
-            addTooltip: l.tagAdd,
-          ),
-        ),
-      if (upcoming.isNotEmpty)
-        ReminderCarousel(
-          items: upcoming,
-          now: now,
-          onDone: (next) async {
-            final messenger = ScaffoldMessenger.of(context);
-            Haptics.send().ignore();
-            await items.clearReminder(next.id);
-            // случайный тап не стирает напоминание насовсем
-            showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);
-          },
-          onOpen: (next) => onOpen(next.id),
-        ),
+      ?tagsRow,
+      if (upcoming.isNotEmpty) ReminderCarousel(items: upcoming, now: now, onDone: doneReminder, onOpen: (next) => onOpen(next.id)),
     ];
     // просьбы и подсказки: в чате они стоят у строки ввода, чтобы их было видно сразу
     final notices = <Widget>[
@@ -915,10 +913,19 @@ class _Feed extends ConsumerWidget {
     WidgetsBinding.instance.addPostFrameCallback((_) => days.follow());
     final dayCarousel = days.days.isEmpty
         ? null
-        : DayCarousel(key: const ValueKey('day-carousel'), days: days.days, position: days.at, now: now, filesRoot: filesRoot, onScrub: days.scrub, onHold: days.hold);
+        : DayCarousel(
+            key: const ValueKey('day-carousel'),
+            days: days.days,
+            position: days.at,
+            now: now,
+            filesRoot: filesRoot,
+            onScrub: days.scrub,
+            onHold: days.hold,
+            height: chat ? chatDayCarouselHeight : dayCarouselHeight,
+          );
 
-    // чат с собой: шапка, папки, закреплённые теги, напоминания, закреплённые заметки и
-    // карусель дней стоят сверху, как над лентой в других видах (хозяин 06.12.2026: напоминания
+    // чат с собой: шапка, папки, карусель дней, закреплённые теги, напоминания и закреплённые
+    // заметки стоят сверху в том же порядке, что в других видах (хозяин 06.12.2026: напоминания
     // в начале переписки было не видно); переписка листается от строки ввода вверх — новое
     // внизу, у пальца
     if (chat) {
@@ -928,14 +935,17 @@ class _Feed extends ConsumerWidget {
           const SafeArea(bottom: false, child: _HomeHeader()),
           ?aiBanner,
           ?shelfRow,
-          ...above,
-          // календарь выше закреплённых: закреплённые ближе к переписке (хозяин 07.12.2026)
+          // порядок как в других видах (хозяин 07.12.2026): полоса дней, закреплённые теги,
+          // ниже одной строкой напоминания и закреплённые заметки — ближе всего к переписке.
+          // Верх в покое сжат: полоса дней узкая, напоминание — строкой, а не карточкой
+          // («в покое пол экрана занято, это некрасиво»)
           if (dayCarousel != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
-              child: SizedBox(height: dayCarouselHeight, child: dayCarousel),
+              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 10),
+              child: SizedBox(height: chatDayCarouselHeight, child: dayCarousel),
             ),
-          if (pinnedNotes.isNotEmpty) _ChatPinBar(notes: pinnedNotes, onOpen: onOpen),
+          ?tagsRow,
+          if (upcoming.isNotEmpty || pinnedNotes.isNotEmpty) _ChatPinBar(reminders: upcoming, notes: pinnedNotes, now: now, onOpen: onOpen, onDone: doneReminder),
           Expanded(
             child: NotificationListener<ScrollUpdateNotification>(
               onNotification: (_) {
@@ -1100,35 +1110,51 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-/// Закреплённое в чате — строкой сверху, как в Telegram: одна заметка, «1 из 3», слева
-/// полоска делений — сколько их и какая сейчас. Касание открывает заметку, палец вверх или
-/// влево показывает следующую, вниз или вправо — прежнюю, кнопка справа — список всех.
-/// Хозяин 07.12.2026 про прежний счётчик-кнопку: «совсем не понятно, даже я не догадался».
+/// Напоминания и закреплённое в чате — одной строкой сверху, как закреплённое в Telegram:
+/// сперва напоминания по времени, за ними закреплённые заметки, «1 из 3», слева полоска
+/// делений — сколько их и какая сейчас. Напоминание в строке белое с точками, как его
+/// карточка в других видах, и с галочкой; закреплённая — тёмная, с кнопкой списка всех.
+/// Касание открывает заметку, палец вверх или влево показывает следующую, вниз или вправо —
+/// прежнюю. Хозяин 07.12.2026: про прежний счётчик-кнопку «совсем не понятно, даже я не
+/// догадался», про карточку напоминания над чатом — «в покое пол экрана занято».
 class _ChatPinBar extends StatefulWidget {
-  const _ChatPinBar({required this.notes, required this.onOpen});
+  const _ChatPinBar({required this.reminders, required this.notes, required this.now, required this.onOpen, required this.onDone});
 
+  final List<ItemCard> reminders;
   final List<ItemCard> notes;
+  final DateTime now;
   final ValueChanged<String> onOpen;
+  final ValueChanged<ItemCard> onDone;
 
   @override
   State<_ChatPinBar> createState() => _ChatPinBarState();
 }
 
+/// Что стоит в строке: напоминание или закреплённая заметка (одна заметка бывает обоими).
+typedef _BarEntry = ({ItemCard card, bool reminder});
+
 class _ChatPinBarState extends State<_ChatPinBar> {
-  // показанная заметка помнится по id: открепили соседку — строка не перескакивает
-  String? _shownId;
+  // показанное помнится по ключу: сняли соседнее напоминание — строка не перескакивает
+  String? _shownKey;
   var _forward = true;
   var _drag = 0.0;
 
-  int get _index => math.max(0, widget.notes.indexWhere((note) => note.id == _shownId));
+  List<_BarEntry> get _entries => [
+    for (final card in widget.reminders) (card: card, reminder: true),
+    for (final card in widget.notes) (card: card, reminder: false),
+  ];
+
+  static String _keyOf(_BarEntry entry) => '${entry.reminder ? 'remind' : 'pin'}:${entry.card.id}';
+
+  int _indexIn(List<_BarEntry> entries) => math.max(0, entries.indexWhere((entry) => _keyOf(entry) == _shownKey));
 
   void _step(int by) {
-    final count = widget.notes.length;
-    if (count < 2) return;
+    final entries = _entries;
+    if (entries.length < 2) return;
     HapticFeedback.selectionClick();
     setState(() {
       _forward = by > 0;
-      _shownId = widget.notes[(_index + by) % count].id;
+      _shownKey = _keyOf(entries[(_indexIn(entries) + by) % entries.length]);
     });
   }
 
@@ -1141,19 +1167,18 @@ class _ChatPinBarState extends State<_ChatPinBar> {
     _step(direction < 0 ? 1 : -1);
   }
 
-  Future<void> _showAll() async {
+  Future<void> _showAll(String shownId) async {
     final l = L.of(context);
-    final notes = widget.notes;
     final picked = await showOptionsSheet<String>(
       context,
       title: l.chatPinnedAll,
-      selected: notes[_index].id,
+      selected: shownId,
       options: [
-        for (final note in notes) SheetChoice(value: note.id, title: shownTitle(note.title), subtitle: note.folderName, icon: 'keep'),
+        for (final note in widget.notes) SheetChoice(value: note.id, title: shownTitle(note.title), subtitle: note.folderName, icon: 'keep'),
       ],
     );
     if (picked == null || !mounted) return;
-    setState(() => _shownId = picked);
+    setState(() => _shownKey = 'pin:$picked');
     widget.onOpen(picked);
   }
 
@@ -1161,17 +1186,26 @@ class _ChatPinBarState extends State<_ChatPinBar> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
-    final notes = widget.notes;
-    final index = _index;
-    final note = notes[index];
-    final many = notes.length > 1;
-    final ink = note.folderColor == null ? Tokens.onSurface : FolderPalette.ink(note.folderColor!);
+    final entries = _entries;
+    final index = _indexIn(entries);
+    final entry = entries[index];
+    final card = entry.card;
+    final reminder = entry.reminder;
+    final many = entries.length > 1;
+    final key = _keyOf(entry);
+    // напоминание — белое, как его карточка в других видах; закреплённая — тёмная
+    final fill = reminder ? Tokens.accent : Tokens.containerLow;
+    final ink = reminder ? Tokens.onAccent : Tokens.onSurface;
+    final soft = reminder ? Tokens.onAccentVariant : Tokens.onSurfaceVariant;
+    final mark = reminder ? Tokens.onAccent : (card.folderColor == null ? Tokens.onSurface : FolderPalette.ink(card.folderColor!));
+    final label = reminder ? reminderWhen(l, card.reminderAt!, widget.now) : l.homePinned;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
-      child: Material(
-        color: Tokens.containerLow,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: fill),
+        duration: Motion.medium,
+        curve: Motion.emphasized,
+        builder: (context, color, child) => Material(color: color, borderRadius: BorderRadius.circular(20), clipBehavior: Clip.antiAlias, child: child),
         child: GestureDetector(
           onVerticalDragUpdate: many ? (details) => _drag += details.delta.dy : null,
           onVerticalDragEnd: many ? (details) => _release(details.velocity.pixelsPerSecond.dy) : null,
@@ -1179,73 +1213,95 @@ class _ChatPinBarState extends State<_ChatPinBar> {
           onHorizontalDragEnd: many ? (details) => _release(details.velocity.pixelsPerSecond.dx) : null,
           child: InkWell(
             key: const ValueKey('chat-pin-bar'),
-            onTap: () => widget.onOpen(note.id),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(many ? 10 : 14, 9, 8, 9),
-              child: Row(
-                children: [
-                  if (many) ...[
-                    _PinSegments(count: notes.length, index: index, color: ink),
-                    const SizedBox(width: 10),
-                  ],
-                  Icon(symbolIcon('keep', filled: true), size: 20, color: note.folderColor ?? Tokens.muted),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(l.homePinned, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: Tokens.onSurfaceVariant)),
-                            if (many) ...[
-                              const SizedBox(width: 6),
-                              Text(l.chatPinnedCount(index + 1, notes.length), style: text.labelSmall!.copyWith(color: Tokens.muted)),
-                            ],
-                          ],
+            onTap: () => widget.onOpen(card.id),
+            child: Stack(
+              children: [
+                // точки напоминания проступают и тают вместе с белым
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: reminder ? 1 : 0,
+                    duration: Motion.medium,
+                    child: CustomPaint(painter: ReminderDots(Tokens.onAccent)),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(many ? 10 : 14, 9, 8, 9),
+                  child: Row(
+                    children: [
+                      if (many) ...[
+                        _PinSegments(count: entries.length, index: index, color: mark, rest: soft.withValues(alpha: 0.3)),
+                        const SizedBox(width: 10),
+                      ],
+                      AnimatedSwitcher(
+                        duration: Motion.medium,
+                        child: Icon(
+                          symbolIcon(reminder ? 'alarm' : 'keep', filled: true),
+                          key: ValueKey(key),
+                          size: 20,
+                          color: reminder ? Tokens.onAccent : (card.folderColor ?? Tokens.muted),
                         ),
-                        // заголовок въезжает с той стороны, куда листали, и тает прежний
-                        AnimatedSwitcher(
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        // подпись и заголовок въезжают с той стороны, куда листали, прежние тают
+                        child: AnimatedSwitcher(
                           duration: Motion.medium,
                           switchInCurve: Motion.emphasizedDecelerate,
                           switchOutCurve: Curves.easeOut,
                           layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
                           transitionBuilder: (child, animation) {
-                            final incoming = child.key == ValueKey(note.id);
+                            final incoming = child.key == ValueKey(key);
                             final from = (incoming ? 1 : -1) * (_forward ? 0.6 : -0.6);
                             return FadeTransition(
                               opacity: animation,
                               child: SlideTransition(position: Tween(begin: Offset(0, from), end: Offset.zero).animate(animation), child: child),
                             );
                           },
-                          child: Text(
-                            shownTitle(note.title),
-                            key: ValueKey(note.id),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodyMedium,
+                          child: Column(
+                            key: ValueKey(key),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: soft)),
+                                  ),
+                                  if (many) ...[
+                                    const SizedBox(width: 6),
+                                    Text(l.chatPinnedCount(index + 1, entries.length), style: text.labelSmall!.copyWith(color: soft.withValues(alpha: 0.75))),
+                                  ],
+                                ],
+                              ),
+                              Text(shownTitle(card.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium!.copyWith(color: ink)),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (many) ...[
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message: l.chatPinnedAll,
-                      child: Material(
-                        color: Tokens.containerHigh,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          key: const ValueKey('chat-pin-all'),
-                          onTap: _showAll,
-                          child: SizedBox.square(dimension: 40, child: Icon(symbolIcon('format_list_bulleted'), size: 20, color: Tokens.onSurfaceVariant)),
-                        ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
+                      if (reminder) ...[
+                        const SizedBox(width: 8),
+                        _RoundBarButton(
+                          key: const ValueKey('chat-pin-done'),
+                          icon: 'check',
+                          tooltip: l.homeReminderDone,
+                          fill: Tokens.accentTonal,
+                          color: Tokens.onAccent,
+                          onTap: () => widget.onDone(card),
+                        ),
+                      ] else if (widget.notes.length > 1) ...[
+                        const SizedBox(width: 8),
+                        _RoundBarButton(
+                          key: const ValueKey('chat-pin-all'),
+                          icon: 'format_list_bulleted',
+                          tooltip: l.chatPinnedAll,
+                          fill: Tokens.containerHigh,
+                          color: Tokens.onSurfaceVariant,
+                          onTap: () => _showAll(card.id),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1254,14 +1310,42 @@ class _ChatPinBarState extends State<_ChatPinBar> {
   }
 }
 
-/// Полоска делений слева от закреплённой, как в Telegram: деление на заметку, нынешнее
-/// залито. Больше пяти — видно окно из пяти вокруг нынешней.
+/// Круглая кнопка 40 справа в строке чата: галочка напоминания или список закреплённых.
+class _RoundBarButton extends StatelessWidget {
+  const _RoundBarButton({super.key, required this.icon, required this.tooltip, required this.fill, required this.color, required this.onTap});
+
+  final String icon;
+  final String tooltip;
+  final Color fill;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: fill,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox.square(dimension: 40, child: Icon(symbolIcon(icon), size: 22, color: color)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Полоска делений слева в строке чата, как в Telegram: деление на напоминание или
+/// закреплённую, нынешнее залито. Больше пяти — видно окно из пяти вокруг нынешней.
 class _PinSegments extends StatelessWidget {
-  const _PinSegments({required this.count, required this.index, required this.color});
+  const _PinSegments({required this.count, required this.index, required this.color, required this.rest});
 
   final int count;
   final int index;
   final Color color;
+  final Color rest;
 
   static const _visible = 5;
   static const _height = 38.0;
@@ -1285,7 +1369,7 @@ class _PinSegments extends StatelessWidget {
               curve: Motion.emphasized,
               height: segment,
               decoration: BoxDecoration(
-                color: start + slot == index ? color : Tokens.muted.withValues(alpha: 0.3),
+                color: start + slot == index ? color : rest,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

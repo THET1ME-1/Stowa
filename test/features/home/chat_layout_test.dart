@@ -68,16 +68,50 @@ void main() {
 
   // хозяин 06.12.2026: «почему в режиме чата ты поменял внешность напоминаний» — блок
   // напоминаний тот же, что в других видах, и стоит сверху, а не в начале переписки
-  testWidgets('напоминания — тем же блоком сверху, над перепиской; ответа «Напомню» под заметкой нет', (tester) async {
+  // 07.12.2026 хозяин: «в покое пол экрана занято, это некрасиво» — в чате напоминания и
+  // закреплённые идут одной строкой под узкой полосой дней
+  testWidgets('напоминание — первым в общей строке под календарём, закреплённые следом; ответа «Напомню» нет', (tester) async {
     for (var n = 0; n < 12; n++) {
       await note('n$n', 'Заметка $n', minutesAgo: n * 60 * 7);
     }
     await note('remind', 'Позвонить маме', remind: world.now.add(const Duration(hours: 3)));
+    await note('pin', 'Закреплённая мысль', minutesAgo: 30, pinnedAt: world.now);
     await open(tester);
-    final block = find.byType(ReminderCarousel);
-    expect(block, findsOneWidget);
-    expect(tester.getBottomLeft(block).dy, lessThan(tester.getTopLeft(find.byType(DayCarousel)).dy + 1));
+    expect(find.byType(ReminderCarousel), findsNothing);
+    final bar = find.byKey(const ValueKey('chat-pin-bar'));
+    expect(tester.getTopLeft(bar).dy, greaterThan(tester.getBottomLeft(find.byType(DayCarousel)).dy - 1));
+    expect(find.descendant(of: bar, matching: find.text('Позвонить маме')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-pin-segment-1')), findsOneWidget);
+    await tester.drag(bar, const Offset(0, -60));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: bar, matching: find.text('Закреплённая мысль')), findsOneWidget);
     expect(find.textContaining('Напомню '), findsNothing);
+  });
+
+  testWidgets('галочка в строке снимает напоминание, строка переходит к закреплённой', (tester) async {
+    await note('remind', 'Позвонить маме', remind: world.now.add(const Duration(hours: 3)));
+    await note('pin', 'Закреплённая мысль', minutesAgo: 30, pinnedAt: world.now);
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('chat-pin-done')));
+    await tester.pumpAndSettle();
+    final item = await (world.db.select(world.db.items)..where((row) => row.id.equals('remind'))).getSingle();
+    expect(item.reminderAt, isNull);
+    final bar = find.byKey(const ValueKey('chat-pin-bar'));
+    expect(find.descendant(of: bar, matching: find.text('Закреплённая мысль')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-pin-done')), findsNothing);
+  });
+
+  testWidgets('в покое верх чата — не больше 40% экрана: полоса дней узкая', (tester) async {
+    for (var n = 0; n < 12; n++) {
+      await note('n$n', 'Заметка $n', minutesAgo: n * 60 * 7);
+    }
+    await note('remind', 'Позвонить маме', remind: world.now.add(const Duration(hours: 3)));
+    await note('pin', 'Закреплённая мысль', minutesAgo: 30, pinnedAt: world.now);
+    await open(tester);
+    expect(tester.getSize(find.byType(DayCarousel)).height, chatDayCarouselHeight);
+    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('chat-pin-bar'))).dy, lessThan(screen * 0.4));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('чат: карусель дней стоит над перепиской и везёт её к дню; листаешь переписку — карусель за ней', (tester) async {

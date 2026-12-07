@@ -160,10 +160,13 @@ void main() {
         }
       });
       await open(tester, HomeLayout.chat, width);
+      // первым в строке — напоминание, белое; палец вверх — закреплённая
       await _shot(tester, 'chat-pinned-${width.round()}-1');
       await tester.drag(find.byKey(const ValueKey('chat-pin-bar')), const Offset(0, -60));
       await tester.pumpAndSettle();
       await _shot(tester, 'chat-pinned-${width.round()}-2');
+      await tester.drag(find.byKey(const ValueKey('chat-pin-bar')), const Offset(0, -60));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('chat-pin-all')));
       await tester.pumpAndSettle();
       await _shot(tester, 'chat-pinned-${width.round()}-3');

@@ -19,6 +19,11 @@ typedef CarouselDay = ({DateTime day, int count, List<Color> colors, String? pho
 /// Высота горизонтальной карусели: она держится наверху, пока листаешь ленту, поэтому невысокая.
 const dayCarouselHeight = 92.0;
 
+/// Полоса дней в чате с собой: там она стоит наверху всегда, поэтому узкая — раскрытый день
+/// одной строкой числа и строкой «Сегодня · 4 заметки» (хозяин 07.12.2026: «в покое пол экрана
+/// занято, это некрасиво»).
+const chatDayCarouselHeight = 52.0;
+
 /// Размер дня вдоль карусели: узкого и раскрытого. Поперёк — вся её толщина.
 ({double small, double big}) _sizes(Axis axis) => axis == Axis.horizontal ? (small: 46, big: 176) : (small: 42, big: 158);
 const _gap = 6.0;
@@ -44,6 +49,7 @@ class DayCarousel extends StatefulWidget {
     required this.onScrub,
     required this.onHold,
     this.axis = Axis.horizontal,
+    this.height = dayCarouselHeight,
   });
 
   /// От старых к новым: последний — самый свежий день ленты.
@@ -54,6 +60,9 @@ class DayCarousel extends StatefulWidget {
   final ValueChanged<double> onScrub;
   final ValueChanged<bool> onHold;
   final Axis axis;
+
+  /// Толщина полосой; ниже 70 дни рисуются сжато ([chatDayCarouselHeight]).
+  final double height;
 
   @override
   State<DayCarousel> createState() => _DayCarouselState();
@@ -200,11 +209,12 @@ class _DayCarouselState extends State<DayCarousel> with SingleTickerProviderStat
                       left: _row ? places[index].start : 0,
                       top: _row ? 0 : places[index].start,
                       width: _row ? places[index].size : box.maxWidth,
-                      height: _row ? dayCarouselHeight : places[index].size,
+                      height: _row ? widget.height : places[index].size,
                       child: _DayTile(
                         day: day,
                         open: ((places[index].size - sizes.small) / (sizes.big - sizes.small)).clamp(0.0, 1.0),
                         axis: widget.axis,
+                        compact: _row && widget.height < 70,
                         now: widget.now,
                         filesRoot: widget.filesRoot,
                       ),
@@ -265,13 +275,16 @@ int? _hit(int count, double length, double back, double at, Axis axis) {
 }
 
 class _DayTile extends StatelessWidget {
-  const _DayTile({required this.day, required this.open, required this.axis, required this.now, required this.filesRoot});
+  const _DayTile({required this.day, required this.open, required this.axis, required this.now, required this.filesRoot, this.compact = false});
 
   final CarouselDay day;
 
   /// 0 — узкий день, 1 — раскрытый.
   final double open;
   final Axis axis;
+
+  /// Узкая полоса чата: узкий день — день недели и число, полоски папок точками в ряд.
+  final bool compact;
   final DateTime now;
   final Directory filesRoot;
 
@@ -302,11 +315,20 @@ class _DayTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(shortDay, maxLines: 1, style: text.labelSmall!.copyWith(color: Tokens.onSurfaceVariant)),
-              const SizedBox(height: 4),
+              SizedBox(height: compact ? 2 : 4),
               Text('${day.day.day}', style: text.headlineSmall!.copyWith(fontSize: 15, height: 1)),
-              const SizedBox(height: 6),
-              for (final color in day.colors.take(3))
-                Container(width: 16, height: 4, margin: const EdgeInsets.only(bottom: 2), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+              SizedBox(height: compact ? 4 : 6),
+              if (compact)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final color in day.colors.take(3))
+                      Container(width: 4, height: 4, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                  ],
+                )
+              else
+                for (final color in day.colors.take(3))
+                  Container(width: 16, height: 4, margin: const EdgeInsets.only(bottom: 2), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
             ],
           ),
           )
@@ -328,7 +350,7 @@ class _DayTile extends StatelessWidget {
       label: '$fullDay, ${day.day.day} $month, ${l.itemsCount(day.count)}',
       excludeSemantics: true,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(axis == Axis.horizontal ? 24 : 20),
+        borderRadius: BorderRadius.circular(compact ? 18 : (axis == Axis.horizontal ? 24 : 20)),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -348,7 +370,7 @@ class _DayTile extends StatelessWidget {
               Opacity(
                 opacity: ((open - 0.45) / 0.55).clamp(0.0, 1.0),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                  padding: compact ? const EdgeInsets.fromLTRB(14, 7, 12, 7) : const EdgeInsets.fromLTRB(14, 10, 12, 10),
                   // число сверху, подпись снизу — каждое на своём месте, без растянутой
                   // колонки: пока день раскрывается, места мало, и колонка переполнялась бы
                   child: Stack(
@@ -362,8 +384,8 @@ class _DayTile extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            Text('${day.day.day}', maxLines: 1, style: text.headlineSmall!.copyWith(fontSize: 30, height: 1, color: ink)),
-                            const SizedBox(width: 6),
+                            Text('${day.day.day}', maxLines: 1, style: text.headlineSmall!.copyWith(fontSize: compact ? 18 : 30, height: 1, color: ink)),
+                            SizedBox(width: compact ? 4 : 6),
                             Flexible(child: Text(month, maxLines: 1, overflow: TextOverflow.clip, style: text.labelLarge!.copyWith(color: ink))),
                           ],
                         ),
@@ -374,7 +396,7 @@ class _DayTile extends StatelessWidget {
                         bottom: 0,
                         child: Text(
                           '${fullDay[0].toUpperCase()}${fullDay.substring(1)} · ${l.itemsCount(day.count)}',
-                          maxLines: 2,
+                          maxLines: compact ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
                           style: text.labelMedium!.copyWith(color: ink.withValues(alpha: 0.86), fontWeight: FontWeight.w600),
                         ),

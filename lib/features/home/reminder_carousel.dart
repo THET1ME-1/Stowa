@@ -59,6 +59,9 @@ const _flingSpeed = 250.0;
 const _startCycles = 1000;
 
 /// «завтра в 09:00» → «Завтра в 09:00»: время стоит первой строкой карточки.
+/// Когда напомнит, с заглавной: «Сегодня в 17:10». Та же строка в чате на главной.
+String reminderWhen(L l, DateTime at, DateTime now) => _when(l, at, now);
+
 String _when(L l, DateTime at, DateTime now) {
   final text = formatReminder(l, at, now);
   return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
@@ -243,7 +246,7 @@ class _SingleReminder extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: CustomPaint(
-          painter: _Dots(Tokens.onAccent),
+          painter: ReminderDots(Tokens.onAccent),
           child: Padding(
             padding: const EdgeInsets.all(_pad),
             child: Row(
@@ -338,7 +341,7 @@ class _ReminderCard extends StatelessWidget {
     final ink = faded(Color.lerp(Tokens.onSurface, Tokens.onAccent, open)!);
     final soft = faded(Color.lerp(Tokens.onSurfaceVariant, Tokens.onAccentVariant, open)!);
     return CustomPaint(
-      painter: _Dots(ink),
+      painter: ReminderDots(ink),
       child: Padding(
         padding: const EdgeInsets.all(_pad),
         // текст проявляется, пока карточка раскрывается
@@ -422,8 +425,9 @@ class _DoneButton extends StatelessWidget {
 }
 
 /// Точки по правой половине карточки: от края середины крошечные, к правому краю крупнее.
-class _Dots extends CustomPainter {
-  _Dots(this.color);
+/// Ими же помечено напоминание в строке чата (`_ChatPinBar` на главной).
+class ReminderDots extends CustomPainter {
+  ReminderDots(this.color);
 
   final Color color;
 
@@ -444,5 +448,5 @@ class _Dots extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dots oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(ReminderDots oldDelegate) => oldDelegate.color != color;
 }
