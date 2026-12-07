@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/fs/paths.dart' as p;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
@@ -51,6 +52,7 @@ class TrashScreen extends ConsumerWidget {
       ),
     );
     if (yes != true) return;
+    Haptics.purge().ignore();
     await ref.read(trashRepositoryProvider).purgeAll();
     showNote(messenger, l.trashPurged);
   }
@@ -107,6 +109,7 @@ class TrashScreen extends ConsumerWidget {
                   direction: DismissDirection.endToStart,
                   onDismissed: (_) async {
                     final messenger = ScaffoldMessenger.of(context);
+                    Haptics.purge().ignore();
                     await trash.purge(entry.id);
                     showNote(messenger, l.trashPurged);
                   },
@@ -129,6 +132,7 @@ class TrashScreen extends ConsumerWidget {
                     daysLeft: trashKeep.inDays - now.difference(entry.deletedAt).inDays,
                     onRestore: () async {
                       final messenger = ScaffoldMessenger.of(context);
+                      Haptics.restore().ignore();
                       await trash.restore(entry.id);
                       showNote(messenger, l.trashRestored(entry.title));
                     },

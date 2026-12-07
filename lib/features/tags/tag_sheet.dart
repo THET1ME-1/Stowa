@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
 import '../../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
@@ -109,6 +110,7 @@ class _TagSheetState extends ConsumerState<TagSheet> {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final tags = ref.read(tagsRepositoryProvider);
+    Haptics.delete().ignore();
     final snapshot = await tags.delete(tag.id);
     if (mounted) Navigator.pop(context);
     showUndo(messenger, message: l.tagDeleted(tag.name), label: l.restoreAction, onUndo: () => tags.restore(snapshot));

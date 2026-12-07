@@ -141,6 +141,7 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
       for (final card in cards)
         if (_selected.contains(card.id)) card,
     ];
+    Haptics.move().ignore();
     for (final card in chosen) {
       await items.moveToFolder(card.id, to, clock());
     }
@@ -255,6 +256,7 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
         final l = L.of(context);
         final messenger = ScaffoldMessenger.of(context);
         if (!await confirmFolderDelete(context, folder.name)) return;
+        Haptics.delete().ignore();
         final moved = await repository.delete(folder.id, ref.read(clockProvider)());
         // во вкладке сайта папка — единственный экран: pop оставлял пустую вкладку, её
         // закрывает сама вкладка, увидев удаление; на телефоне экран уходит, как раньше
@@ -286,7 +288,9 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
         ],
       ),
     );
-    if (picked != null) await ref.read(foldersRepositoryProvider).move(folder.id, picked.parentId);
+    if (picked == null) return;
+    Haptics.move().ignore();
+    await ref.read(foldersRepositoryProvider).move(folder.id, picked.parentId);
   }
 
   /// Касание по пути родителей: родитель уже открыт под этим экраном — к нему назад,

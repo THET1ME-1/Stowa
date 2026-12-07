@@ -13,6 +13,7 @@ import '../../core/fs/paths.dart' as p;
 import 'package:photo_manager/photo_manager.dart';
 
 import '../../core/format/reminder_format.dart';
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/shapes.dart';
@@ -793,7 +794,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final snapshot = (text: typed.text, tags: typed.tags, folder: typed.folder, dismissed: _line.reminderDismissed, placeDismissed: _line.placeDismissed, files: List.of(_files));
     final reminderAt = _line.reminder?.at;
     setState(() => _sending = true);
-    HapticFeedback.lightImpact();
+    Haptics.send().ignore();
     try {
       if (newFolder != null) _line.chooseFolder(await ref.read(foldersRepositoryProvider).create(newFolder));
       final files = await Future.wait(_files.map((file) => file.future));
@@ -841,6 +842,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         message,
         actionLabel: l.undo,
         onAction: () async {
+          Haptics.restore().ignore();
           // текст возвращается до того, как уйдёт плашка: пустой и закрытой строка не бывает ни кадра
           _files
             ..clear()
@@ -867,6 +869,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     } catch (_) {
       // не сохранилось: строка снова такая, как её набрали
       _line.restore(text: typed.text, tags: typed.tags, folder: typed.folder, reminderDismissed: snapshot.dismissed, placeDismissed: snapshot.placeDismissed);
+      Haptics.error().ignore();
       if (mounted) showNote(ScaffoldMessenger.of(context), l.saveFailed);
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -879,7 +882,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final l = L.of(context);
     final typed = (text: _line.text, tags: _line.tags, folder: _line.folder);
     setState(() => _sending = true);
-    HapticFeedback.lightImpact();
+    Haptics.send().ignore();
     try {
       if (newFolder != null) _line.chooseFolder(await ref.read(foldersRepositoryProvider).create(newFolder));
       final kind = command == LineCommand.base ? ItemKind.base : ItemKind.canvas;
@@ -892,6 +895,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       _open(id);
     } on Object {
       _line.restore(text: typed.text, tags: typed.tags, folder: typed.folder, reminderDismissed: _line.reminderDismissed, placeDismissed: _line.placeDismissed);
+      Haptics.error().ignore();
       if (mounted) showNote(ScaffoldMessenger.of(context), l.saveFailed);
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -906,6 +910,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final card = row.result.card;
     await ref.read(itemsRepositoryProvider).append(card.id, text, _now);
     if (!mounted) return;
+    Haptics.send().ignore();
     _clearLine();
     _deactivate();
     _showToast(
@@ -952,7 +957,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       }
       return false;
     }
-    HapticFeedback.mediumImpact();
+    Haptics.recordStart().ignore();
     session.addListener(() {
       if (mounted) setState(() {});
     });
@@ -981,6 +986,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     if (file == null || !mounted) return;
     final id = await ref.read(captureServiceProvider).capture(CaptureInput(files: [file], title: l.voiceTitle));
     if (!mounted) return;
+    Haptics.send().ignore();
     _deactivate();
     _showToast(
       'graphic_eq',
@@ -988,6 +994,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       actionLabel: l.undo,
       onAction: () async {
         // плашка уходит после удаления: окно виджета закрывается вслед за ней
+        Haptics.restore().ignore();
         await ref.read(itemsRepositoryProvider).softDelete(id, _now);
         if (mounted) _hideToast();
       },

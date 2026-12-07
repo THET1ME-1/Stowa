@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/fs/paths.dart' as p;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
@@ -89,6 +90,7 @@ class _CloudTrashSectionState extends ConsumerState<CloudTrashSection> {
       showNote(messenger, l.trashCloudFailed);
       return;
     }
+    Haptics.restore().ignore();
     if (mounted) setState(() => _gone.add(file.tomb));
     showNote(messenger, l.trashRestored(deletedName(placed)));
   }
@@ -129,6 +131,7 @@ class _CloudTrashSectionState extends ConsumerState<CloudTrashSection> {
       showNote(messenger, l.trashCloudFailed);
       return false;
     }
+    Haptics.purge().ignore();
     if (mounted) setState(() => _gone.add(file.tomb));
     showNote(messenger, l.trashCloudPurged);
     return true;

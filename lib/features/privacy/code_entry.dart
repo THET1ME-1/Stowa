@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -70,7 +71,7 @@ class CodeEntryState extends ConsumerState<CodeEntry> {
       if (error != null) {
         _error = error;
         _code = '';
-        HapticFeedback.heavyImpact();
+        Haptics.error().ignore();
       }
     });
   }

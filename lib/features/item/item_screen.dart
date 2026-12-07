@@ -548,6 +548,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (target == null || !mounted) return;
     final from = item.folderId;
     final to = target == FolderPickerSheet.none ? null : target.id;
+    Haptics.move().ignore();
     await _items.moveToFolder(_id, to, _clock());
     if (!mounted) return;
     showUndo(ScaffoldMessenger.of(context), message: l.itemMoved(to == null ? l.folderNone : target.name), label: l.undo, onUndo: () => _items.moveToFolder(_id, from, _clock()));
@@ -574,6 +575,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final messenger = ScaffoldMessenger.of(context);
     await _items.setProperties(_id, next, _clock());
     if (next.length < before.length) {
+      Haptics.delete().ignore();
       showUndo(messenger, message: l.propertyRemoved, label: l.undo, overDock: true, onUndo: () => _items.setProperties(_id, before, _clock()));
     }
   }
@@ -663,7 +665,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       return;
     }
     await askNotifications(providers);
-    showUndo(messenger, message: l.placesMissingKind, label: l.placesTitle, onUndo: () => navigator.push(placesRoute()), overDock: true);
+    showUndo(messenger, message: l.placesMissingKind, label: l.placesTitle, onUndo: () => navigator.push(placesRoute()), overDock: true, restores: false);
   }
 
   Future<void> _placeMenu(PlaceReminder current) async {
@@ -677,6 +679,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     );
     if (remove == null || !mounted) return;
     if (remove) {
+      Haptics.delete().ignore();
       await _items.setPlaceReminder(_id, null);
       if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.setPlaceReminder(_id, current));
     } else {
@@ -695,6 +698,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     );
     if (remove == null || !mounted) return;
     if (remove) {
+      Haptics.delete().ignore();
       await _items.setReminder(_id, null);
       if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.setReminder(_id, current));
     } else {
@@ -726,7 +730,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final open = itemOpener(context);
     final text = '${l.shoppingFor(item.title)}\n${[for (final ingredient in ingredients) '- [ ] $ingredient'].join('\n')}';
     final id = await ref.read(captureServiceProvider).capture(CaptureInput(text: text, detectReminder: false));
-    showUndo(messenger, message: l.shoppingReady, label: l.actionOpen, onUndo: () => open(id), overDock: true);
+    showUndo(messenger, message: l.shoppingReady, label: l.actionOpen, onUndo: () => open(id), overDock: true, restores: false);
   }
 
   /// Фото в правке встают в текст на место курсора строками `![[имя]]`, как в Obsidian.
@@ -810,6 +814,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           message: l.linkMissing(title),
           label: l.linkCreateAction,
           overDock: true,
+          restores: false,
           onUndo: () async {
             final id = await _createNote(title);
             if (!mounted) return;

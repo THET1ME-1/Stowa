@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/icons/icon_words.dart';
 import '../../core/theme/motion.dart';
@@ -213,7 +214,7 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
   void _drop(LatLng point) {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    HapticFeedback.mediumImpact();
+    Haptics.move().ignore();
     _closeSearch();
     final before = (point: _point, address: _address, wifi: _wifi, found: _foundName);
     _setPoint(point);

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/core/haptics.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/composer/line_dock.dart';
@@ -98,22 +99,35 @@ void main() {
 
   // тестировщик 23.11: «почему вибраций нет при удержании заметки или удалении» — удары Flutter на
   // Android (KEYBOARD_TAP) многие телефоны не передают, нужен системный LONG_PRESS
-  testWidgets('долгое нажатие на заметку и «Удалить» вибрируют системным долгим нажатием', (tester) async {
+  // 07.12.2026 хозяин: «на удаление заметки вибрацию 3 штуки, как при удалении из недавних
+  // приложений» — у удаления свой узор в канале `stowa/haptics`
+  testWidgets('долгое нажатие на заметку — системное долгое нажатие, «Удалить» — три импульса', (tester) async {
     await note('a', 'Ремонт\nкупить плитку');
     await open(tester);
     final buzz = <String?>[];
+    final played = <List<Object?>>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'HapticFeedback.vibrate') buzz.add(call.arguments as String?);
       return null;
     });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(Haptics.channel, (call) async {
+      if (call.method == 'play') played.add(call.arguments as List<Object?>);
+      return null;
+    });
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(Haptics.channel, null);
+    });
     await tester.longPress(find.textContaining('Ремонт').first);
     await tester.pumpAndSettle();
     // без вида удара: это HapticFeedback.vibrate() — LONG_PRESS на Android
     expect(buzz, [null]);
+    expect(played, isEmpty);
     await tester.tap(find.text('Удалить'));
     await tester.pumpAndSettle();
-    expect(buzz, [null, null]);
+    expect(buzz, [null]);
+    expect(played, hasLength(1));
+    expect(played.single, hasLength(3));
   });
 
   testWidgets('строка была в фокусе, открыл заметку — клавиатура прячется один раз и не встаёт снова', (tester) async {

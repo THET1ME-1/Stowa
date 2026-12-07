@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/fs/paths.dart' as p;
+import '../../core/haptics.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/icons/icon_registry.dart';
@@ -165,6 +166,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       case _Remove():
         final removed = await _highlights.remove(highlight.id);
         if (removed == null) return;
+        Haptics.delete().ignore();
         showUndo(messenger, message: l.readerRemoved, label: l.undo, onUndo: () => _highlights.restore(removed));
     }
   }

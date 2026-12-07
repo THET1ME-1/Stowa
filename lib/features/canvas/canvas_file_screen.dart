@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -731,6 +732,7 @@ class _CanvasFileScreenState extends ConsumerState<CanvasFileScreen> with Canvas
     for (final id in ids) {
       next = next.removeNode(id);
     }
+    Haptics.delete().ignore();
     _change(next);
     setState(_clearSelection);
     showUndo(ScaffoldMessenger.of(context), message: ids.length == 1 ? l.canvasDeleted : l.selDeleted(ids.length), label: l.undo, onUndo: () => _change(before), overDock: true);
@@ -741,6 +743,7 @@ class _CanvasFileScreenState extends ConsumerState<CanvasFileScreen> with Canvas
     if (edge == null) return;
     final l = L.of(context);
     final before = _doc;
+    Haptics.delete().ignore();
     _change(_doc.removeEdge(edge.id));
     setState(_clearSelection);
     showUndo(ScaffoldMessenger.of(context), message: l.canvasEdgeDeleted, label: l.undo, onUndo: () => _change(before), overDock: true);

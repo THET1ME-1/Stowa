@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
@@ -286,7 +287,10 @@ class _PanelBody extends ConsumerWidget {
                   _FolderDrag(
                     key: ValueKey('dock-folder-${folder.id}'),
                     folder: folder,
-                    onDrop: (dragged, after) => ref.read(foldersRepositoryProvider).reorder(folderOrderAfterDrop(folders, dragged: dragged, target: folder, after: after)).ignore(),
+                    onDrop: (dragged, after) {
+                      Haptics.move().ignore();
+                      ref.read(foldersRepositoryProvider).reorder(folderOrderAfterDrop(folders, dragged: dragged, target: folder, after: after)).ignore();
+                    },
                     child: _FolderRow(folder: folder, selected: active == WsTab.folder(folder.id), onTap: () => ws.open(WsTab.folder(folder.id))),
                   ),
               ];

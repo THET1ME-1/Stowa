@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
 import '../../core/fs/paths.dart' as p;
+import '../../core/haptics.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/platform.dart';
@@ -175,6 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         onUndo: () => moveItemById(context, ref, id: sorted.itemId, from: sorted.folderId),
         duration: const Duration(seconds: 3),
         overDock: true,
+        restores: false,
       );
     });
     // файл не скопировался: человек должен узнать сразу, а не найти пустую вещь потом
@@ -504,6 +506,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final sorter = ref.read(autoSorterProvider);
     final moved = await sorter.sortInbox();
     if (moved.isEmpty || !mounted) return;
+    Haptics.move().ignore();
     final l = L.of(context);
     showUndo(ScaffoldMessenger.of(context), message: l.autoSorted(moved.length), label: l.undo, onUndo: () => sorter.undoSort(moved), overDock: true);
   }
@@ -856,6 +859,7 @@ class _Feed extends ConsumerWidget {
           now: now,
           onDone: (next) async {
             final messenger = ScaffoldMessenger.of(context);
+            Haptics.send().ignore();
             await items.clearReminder(next.id);
             // случайный тап не стирает напоминание насовсем
             showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);

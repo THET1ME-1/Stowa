@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
@@ -54,6 +55,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   void _drop(FolderCard dragged, FolderCard target, List<FolderCard> siblings) {
     final next = [...siblings]..removeWhere((one) => one.id == dragged.id);
     next.insert(siblings.indexWhere((one) => one.id == target.id), dragged);
+    Haptics.move().ignore();
     ref.read(foldersRepositoryProvider).reorder([for (final one in next) one.id]).ignore();
   }
 

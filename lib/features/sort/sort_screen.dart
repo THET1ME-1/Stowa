@@ -47,6 +47,7 @@ class _SortScreenState extends ConsumerState<SortScreen> {
     final items = ref.read(itemsRepositoryProvider);
     // часы берём сейчас: «Отменить» могут нажать, когда экрана уже нет
     final clock = ref.read(clockProvider);
+    Haptics.move().ignore();
     await items.moveToFolder(id, folder.id, clock());
     if (!mounted) return;
     _undoable(L.of(context).itemMoved(folder.name), () => items.moveToFolder(id, null, clock()));

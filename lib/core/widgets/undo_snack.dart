@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../haptics.dart';
+
 /// Плашка на мониторе: рабочее пространство показывает её пилюлей по центру над общей
 /// строкой, как в макете веба (`design/web/stowa-web-workspace.html`, `.toast`), а не
 /// полосой во всю ширину окна.
@@ -48,10 +50,18 @@ void showUndo(
   required VoidCallback onUndo,
   Duration duration = const Duration(seconds: 5),
   bool overDock = false,
+  bool restores = true,
 }) {
+  // «Отменить» и «Вернуть» отвечают узором возврата; кнопке, которая ведёт дальше
+  // («Открыть», «Разрешить», «Другая папка»), передают `restores: false`
+  void undo() {
+    if (restores) Haptics.restore().ignore();
+    onUndo();
+  }
+
   if (deskToasts.hosted) {
     messenger.hideCurrentSnackBar();
-    deskToasts.value = DeskToast(message: message, label: label, onTap: onUndo, duration: duration);
+    deskToasts.value = DeskToast(message: message, label: label, onTap: undo, duration: duration);
     return;
   }
   messenger
@@ -63,7 +73,7 @@ void showUndo(
         // свёрнутая строка ввода занимает снизу около 120 точек с отступами
         margin: overDock ? const EdgeInsets.fromLTRB(16, 0, 16, 128) : null,
         content: Text(message),
-        action: SnackBarAction(label: label, onPressed: onUndo),
+        action: SnackBarAction(label: label, onPressed: undo),
       ),
     );
 }

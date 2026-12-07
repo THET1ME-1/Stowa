@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/fs/paths.dart' as p;
+import '../../core/haptics.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
@@ -71,12 +72,14 @@ class RelatedBlock extends ConsumerWidget {
                 LinkKind.manual => () async {
                   final messenger = ScaffoldMessenger.of(context);
                   final items = ref.read(itemsRepositoryProvider);
+                  Haptics.delete().ignore();
                   await items.unlink(itemId, linked.card.id);
                   showUndo(messenger, message: l.relatedUnlinked, label: l.undo, onUndo: () => items.link(itemId, linked.card.id), overDock: true);
                 },
                 LinkKind.ai || LinkKind.similar => () async {
                   final messenger = ScaffoldMessenger.of(context);
                   final items = ref.read(itemsRepositoryProvider);
+                  Haptics.delete().ignore();
                   await items.rejectRelated(itemId, linked.card.id);
                   showUndo(messenger, message: l.relatedHidden, label: l.undo, onUndo: () => items.restoreRelated(itemId, linked.card.id), overDock: true);
                 },

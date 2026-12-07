@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
@@ -30,6 +31,7 @@ Future<bool> showShareLinkSheet(BuildContext context, ShareTarget target, {requi
 /// Снять ссылку с «Отменить»: сервер её стирает, только когда плашка ушла без отмены.
 void removeShareLink(ScaffoldMessengerState messenger, L l, ShareService service, String id, {VoidCallback? onUndo, VoidCallback? onGone}) {
   var undone = false;
+  Haptics.delete().ignore();
   showUndo(messenger, message: l.shareLinkRemoved, label: l.undo, onUndo: () {
     undone = true;
     onUndo?.call();

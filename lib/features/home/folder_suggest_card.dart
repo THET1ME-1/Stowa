@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -43,6 +44,7 @@ class FolderSuggestCard extends ConsumerWidget {
     Future<void> make() async {
       final messenger = ScaffoldMessenger.of(context);
       final suggestions = ref.read(folderSuggestionsProvider);
+      Haptics.move().ignore();
       final done = await suggestions.accept(suggestion, name: name);
       await dismiss();
       showUndo(messenger, message: l.suggestDone(name, suggestion.count), label: l.undo, overDock: true, onUndo: () => suggestions.undo(done));

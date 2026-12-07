@@ -30,6 +30,7 @@ Future<void> askTimeReminder(ProviderContainer providers, ScaffoldMessengerState
     onUndo: alarms.ask,
     duration: const Duration(seconds: 8),
     overDock: overDock,
+    restores: false,
   );
 }
 
@@ -50,5 +51,6 @@ Future<void> askPlaceReminder(ProviderContainer providers, ScaffoldMessengerStat
     },
     duration: const Duration(seconds: 8),
     overDock: overDock,
+    restores: false,
   );
 }

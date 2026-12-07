@@ -46,6 +46,7 @@ class QuickActivity : FlutterActivity() {
         registerVaultChannel(flutterEngine, this)
         registerMediaChannel(flutterEngine)
         registerClipboardChannel(flutterEngine, this)
+        registerHapticsChannel(flutterEngine, this)
         window =MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "stowa/window")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "stowa/launch").setMethodCallHandler { call, result ->
             when (call.method) {

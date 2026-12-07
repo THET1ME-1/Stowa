@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/platform.dart';
 import '../../core/theme/app_theme.dart';
@@ -151,7 +152,7 @@ class _PanelScreenState extends State<PanelScreen> {
     if (_sending || text.trim().isEmpty) return;
     final l = L.of(context);
     setState(() => _sending = true);
-    HapticFeedback.lightImpact();
+    Haptics.send().ignore();
     final answer = await widget.client.ask('capture', payload: {'text': text}, timeout: const Duration(seconds: 6));
     if (!mounted) return;
     setState(() {
@@ -169,6 +170,7 @@ class _PanelScreenState extends State<PanelScreen> {
   }
 
   Future<void> _undo(_Saved saved) async {
+    Haptics.restore().ignore();
     await widget.client.ask('undo', payload: {'item': saved.id});
     if (!mounted) return;
     setState(() {

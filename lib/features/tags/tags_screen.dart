@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/shapes.dart';
@@ -56,6 +57,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final tags = ref.read(tagsRepositoryProvider);
+    Haptics.delete().ignore();
     final snapshot = await tags.delete(tag.id);
     showUndo(messenger, message: l.tagDeleted(tag.name), label: l.restoreAction, onUndo: () => tags.restore(snapshot));
   }

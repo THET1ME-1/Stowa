@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pressable.dart';
@@ -44,6 +45,7 @@ class SmartFolderScreen extends ConsumerWidget {
         final name = await showRenameSheet(context, folder.name);
         if (name != null) await repository.rename(folder.id, name);
       case _SmartAction.delete:
+        Haptics.delete().ignore();
         final removed = await repository.remove(folder.id);
         navigator.pop();
         if (removed != null) showUndo(messenger, message: l.smartDeleted(folder.name), label: l.undo, onUndo: () => repository.restore(removed));

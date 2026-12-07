@@ -35,6 +35,8 @@ let processingTaskId = "stowa-ai-queue"
     LaunchChannel.register(engineBridge.pluginRegistry)
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     setupMediaChannel(engineBridge.pluginRegistry)
+    // узоры вибрации действий: удаление, закрепление, отмена…
+    setupHapticsChannel(engineBridge.pluginRegistry)
     WidgetChannel.register(engineBridge.pluginRegistry)
     PlaceAlarms.register(engineBridge.pluginRegistry)
     WindowGuard.register(engineBridge.pluginRegistry)
@@ -81,6 +83,20 @@ private func registerHeadless(_ registry: FlutterPluginRegistry) {
 
 extension AppDelegate {
 
+  /// Канал `stowa/haptics`: узор вибрации от lib/core/haptics.dart одним вызовом. Пара к HapticsChannel.kt.
+  private func setupHapticsChannel(_ registry: FlutterPluginRegistry) {
+    guard let messenger = registry.registrar(forPlugin: "StowaHaptics")?.messenger() else { return }
+    let channel = FlutterMethodChannel(name: "stowa/haptics", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "play", let steps = call.arguments as? [[String: Any]] else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      HapticsPlayer.play(steps)
+      result(nil)
+    }
+  }
+
   /// Канал `stowa/media`: длина, размер и кадры своего ролика. Пара к MediaChannel.kt.
   private func setupMediaChannel(_ registry: FlutterPluginRegistry) {
     guard let messenger = registry.registrar(forPlugin: "StowaMedia")?.messenger() else { return }
@@ -108,6 +124,30 @@ extension AppDelegate {
           answer = FlutterMethodNotImplemented
         }
         DispatchQueue.main.async { result(answer) }
+      }
+    }
+  }
+}
+
+/// Удары узора по своему времени: у каждого вида импульса свой генератор, сила —
+/// `impactOccurred(intensity:)`. Выключенные в настройках iPhone вибрации система глушит сама.
+private enum HapticsPlayer {
+  private static let generators: [String: UIImpactFeedbackGenerator] = [
+    "tick": UIImpactFeedbackGenerator(style: .light),
+    "click": UIImpactFeedbackGenerator(style: .rigid),
+    "thud": UIImpactFeedbackGenerator(style: .heavy),
+    "rise": UIImpactFeedbackGenerator(style: .soft),
+  ]
+
+  static func play(_ steps: [[String: Any]]) {
+    for step in steps {
+      let kind = step["kind"] as? String ?? "click"
+      guard let generator = generators[kind] ?? generators["click"] else { continue }
+      let strength = CGFloat((step["strength"] as? NSNumber)?.doubleValue ?? 1)
+      let at = (step["at"] as? NSNumber)?.intValue ?? 0
+      generator.prepare()
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(0, at))) {
+        generator.impactOccurred(intensity: min(1, max(0.1, strength)))
       }
     }
   }

@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
@@ -42,6 +43,7 @@ Future<void> editNotePlace(BuildContext context, WidgetRef ref, Item item) async
     case _Action.showOnMap:
       await navigator.push(mapRoute(focusItemId: item.id));
     case _Action.remove:
+      Haptics.delete().ignore();
       await items.setLocation(item.id, null);
       showUndo(messenger, message: l.itemPlaceRemoved, label: l.undo, onUndo: () => items.setLocation(item.id, current), overDock: true);
     case _Action.here:

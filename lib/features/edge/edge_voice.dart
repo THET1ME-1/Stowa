@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/fs/paths.dart' as p;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/palette.dart';
@@ -132,7 +132,7 @@ class EdgeVoiceState extends ConsumerState<EdgeVoice> with TickerProviderStateMi
       _channel.recording(false).ignore();
       return widget.onElsewhere();
     }
-    HapticFeedback.mediumImpact();
+    Haptics.recordStart().ignore();
     session.addListener(() {
       if (mounted) setState(() {});
     });
@@ -155,7 +155,7 @@ class EdgeVoiceState extends ConsumerState<EdgeVoice> with TickerProviderStateMi
       await ref.read(captureServiceProvider).capture(CaptureInput(files: [file], title: title));
     }
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    Haptics.send().ignore();
     setState(() => _phase = _Phase.saved);
     await Future<void>.delayed(_savedShown);
     await _leave();

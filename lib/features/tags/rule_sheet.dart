@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
@@ -226,6 +227,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final rules = ref.read(rulesRepositoryProvider);
     final rule = widget.rule!;
+    Haptics.delete().ignore();
     await rules.remove(rule.id);
     if (mounted) Navigator.pop(context);
     showUndo(messenger, message: l.ruleDeleted, label: l.restoreAction, onUndo: () => rules.restore(rule));

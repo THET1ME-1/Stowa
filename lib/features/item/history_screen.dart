@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/fs/paths.dart' as p;
 
+import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
@@ -565,6 +566,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
       await _restoreFile(entry.cloud!);
       return;
     }
+    Haptics.restore().ignore();
     await ref.read(historyRepositoryProvider).restoreText(widget.itemId, title: entry.title, body: entry.body, at: ref.read(clockProvider)());
     if (mounted) Navigator.pop(context, true);
   }
@@ -589,6 +591,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
       if (mounted) showNote(messenger, l.historyLoadFailed);
       return;
     }
+    Haptics.restore().ignore();
     if (mounted) Navigator.pop(context, true);
     showUndo(messenger, message: l.historyRestored, label: l.undo, onUndo: () => sync.replaceFile(path, Stream.value(before!)));
   }

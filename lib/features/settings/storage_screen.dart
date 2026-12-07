@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../core/fs/paths.dart' as p;
+import '../../core/haptics.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -262,6 +263,7 @@ class _OtherVaultState extends ConsumerState<_OtherVault> {
     if (forget == null || !mounted) return;
     if (!forget) return switchVault(context, ref, widget.vault);
     final db = widget.vault.db;
+    Haptics.delete().ignore();
     await settings.forgetVault(db);
     showUndo(messenger, message: l.vaultForgotten, label: l.undo, onUndo: () => settings.restoreVault(db));
   }

@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import app.stowa.MainActivity
+import app.stowa.registerHapticsChannel
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterTextureView
 import io.flutter.embedding.android.FlutterView
@@ -65,6 +66,7 @@ class EdgeSticker(
                 .setDartEntrypointArgs(listOf(noteId)),
         )
         engine.platformChannel.setPlatformMessageHandler(EdgePlatform(context, { view }, {}))
+        registerHapticsChannel(engine, context)
         channel = MethodChannel(engine.dartExecutor.binaryMessenger, "stowa/sticker")
         channel.setMethodCallHandler { call, result ->
             when (call.method) {

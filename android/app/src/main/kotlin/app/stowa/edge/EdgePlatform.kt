@@ -33,6 +33,8 @@ class EdgePlatform(
             PlatformChannel.HapticFeedbackType.MEDIUM_IMPACT -> HapticFeedbackConstants.KEYBOARD_TAP
             PlatformChannel.HapticFeedbackType.HEAVY_IMPACT -> HapticFeedbackConstants.CONTEXT_CLICK
             PlatformChannel.HapticFeedbackType.SELECTION_CLICK -> HapticFeedbackConstants.CLOCK_TICK
+            // HapticFeedback.vibrate() — долгое нажатие, как в обычном окне Flutter
+            PlatformChannel.HapticFeedbackType.STANDARD -> HapticFeedbackConstants.LONG_PRESS
             else -> HapticFeedbackConstants.VIRTUAL_KEY
         }
         view()?.performHapticFeedback(constant)

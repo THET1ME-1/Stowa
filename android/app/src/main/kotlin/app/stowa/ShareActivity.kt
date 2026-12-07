@@ -16,5 +16,6 @@ class ShareActivity : FlutterActivity() {
         registerVaultChannel(flutterEngine, this)
         registerMediaChannel(flutterEngine)
         registerClipboardChannel(flutterEngine, this)
+        registerHapticsChannel(flutterEngine, this)
     }
 }

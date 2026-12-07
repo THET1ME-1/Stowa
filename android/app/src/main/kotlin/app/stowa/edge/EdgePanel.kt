@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import app.stowa.MainActivity
 import app.stowa.QuickActivity
+import app.stowa.registerHapticsChannel
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterTextureView
 import io.flutter.embedding.android.FlutterView
@@ -307,6 +308,7 @@ class EdgePanel(
         val engine = FlutterEngine(context)
         // буфер, вибрация и звук нажатия: в окне без Activity их некому обслужить
         engine.platformChannel.setPlatformMessageHandler(EdgePlatform(context, { view }, ::dismiss))
+        registerHapticsChannel(engine, context)
         val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "stowa/edge")
         this.channel = channel
         channel.setMethodCallHandler { call, result ->

@@ -64,6 +64,7 @@ Future<void> toggleNoticed(BuildContext context, WidgetRef ref, {required String
   final l = L.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final items = ref.read(itemsRepositoryProvider);
+  Haptics.pin(!noticed).ignore();
   await items.setNoticed(id, !noticed);
   if (!noticed) await ref.read(notificationPortProvider).ensurePermission();
   showUndo(messenger, message: noticed ? l.noticeUnpinned : l.noticePinned, label: l.undo, onUndo: () => items.setNoticed(id, noticed), overDock: overDock);
@@ -75,6 +76,7 @@ Future<void> togglePinned(BuildContext context, WidgetRef ref, {required String 
   final messenger = ScaffoldMessenger.of(context);
   final items = ref.read(itemsRepositoryProvider);
   final was = await items.pinnedAt(id);
+  Haptics.pin(!pinned).ignore();
   await items.setPinned(id, pinned ? null : ref.read(clockProvider)());
   showUndo(messenger, message: pinned ? l.itemUnpinned : l.itemPinned, label: l.undo, onUndo: () => items.setPinned(id, was), overDock: overDock);
 }
@@ -102,6 +104,7 @@ Future<void> moveItemById(BuildContext context, WidgetRef ref, {required String 
   );
   if (picked == null) return;
   final to = picked == FolderPickerSheet.none ? null : picked.id;
+  Haptics.move().ignore();
   await items.moveToFolder(id, to, clock());
   // перекладывают с главной и из папки, там внизу строка ввода
   showUndo(messenger, message: l.itemMoved(to == null ? l.folderNone : picked.name), label: l.undo, onUndo: () => items.moveToFolder(id, from, clock()), overDock: true);

@@ -314,6 +314,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
     final (from, to) = pair;
     final stored = ref.read(noteLinksProvider).value?.where((link) => link.fromId == from && link.toId == to).firstOrNull;
     setState(() => _selectedLink = null);
+    Haptics.delete().ignore();
     if (stored?.source == LinkSource.ai) {
       items.rejectRelated(from, to).ignore();
     } else {
