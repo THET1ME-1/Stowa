@@ -1335,5 +1335,6 @@
   "lineClear": "Șterge tot",
   "lineCleared": "Text șters",
   "wsCalendar": "Calendar",
-  "wsMoveBlock": "Trage pentru a muta"
+  "wsMoveBlock": "Trage pentru a muta",
+  "chatPinnedAll": "Toate fixate"
 }

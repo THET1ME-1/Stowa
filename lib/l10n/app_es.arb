@@ -1335,5 +1335,6 @@
   "lineClear": "Borrar todo",
   "lineCleared": "Texto borrado",
   "wsCalendar": "Calendario",
-  "wsMoveBlock": "Arrastrar para mover"
+  "wsMoveBlock": "Arrastrar para mover",
+  "chatPinnedAll": "Todas las fijadas"
 }

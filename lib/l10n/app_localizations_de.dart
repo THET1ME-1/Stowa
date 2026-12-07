@@ -5811,4 +5811,7 @@ class LDe extends L {
 
   @override
   String get wsMoveBlock => 'Zum Verschieben ziehen';
+
+  @override
+  String get chatPinnedAll => 'Alle angehefteten';
 }

@@ -1335,5 +1335,6 @@
   "lineClear": "Стерти все",
   "lineCleared": "Текст стерто",
   "wsCalendar": "Календар",
-  "wsMoveBlock": "Перетягнути"
+  "wsMoveBlock": "Перетягнути",
+  "chatPinnedAll": "Усі закріплені"
 }

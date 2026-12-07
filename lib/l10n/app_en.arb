@@ -7088,5 +7088,9 @@
   "wsMoveBlock": "Drag to move",
   "@wsMoveBlock": {
     "description": "Tooltip on the grip of a workspace block without a tab bar (calendar): drag it to another place"
+  },
+  "chatPinnedAll": "All pinned",
+  "@chatPinnedAll": {
+    "description": "Кнопка в строке закреплённых в виде «чат с собой»: открывает список всех закреплённых заметок"
   }
 }

@@ -5824,4 +5824,7 @@ class LRo extends L {
 
   @override
   String get wsMoveBlock => 'Trage pentru a muta';
+
+  @override
+  String get chatPinnedAll => 'Toate fixate';
 }

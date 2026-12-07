@@ -5845,4 +5845,7 @@ class LUk extends L {
 
   @override
   String get wsMoveBlock => 'Перетягнути';
+
+  @override
+  String get chatPinnedAll => 'Усі закріплені';
 }

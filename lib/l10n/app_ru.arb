@@ -1615,5 +1615,6 @@
   "lineClear": "Стереть всё",
   "lineCleared": "Текст стёрт",
   "wsCalendar": "Календарь",
-  "wsMoveBlock": "Перетащить"
+  "wsMoveBlock": "Перетащить",
+  "chatPinnedAll": "Все закреплённые"
 }

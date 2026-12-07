@@ -114,21 +114,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('закреплённые — строкой сверху: касание счётчика показывает следующую', (tester) async {
+  Future<void> twoPinned() async {
     await note('a', 'Первая закреплённая', pinnedAt: world.now);
     await note('b', 'Вторая закреплённая', minutesAgo: 5, pinnedAt: world.now.subtract(const Duration(minutes: 1)));
     await note('c', 'Обычная заметка', minutesAgo: 10);
+  }
+
+  testWidgets('закреплённые — строкой сверху, полоска делений слева: сколько их и какая сейчас', (tester) async {
+    await twoPinned();
     await open(tester);
     final bar = find.byKey(const ValueKey('chat-pin-bar'));
     expect(bar, findsOneWidget);
     expect(find.descendant(of: bar, matching: find.text('Первая закреплённая')), findsOneWidget);
     expect(find.text('1 из 2'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('chat-pin-next')));
+    expect(find.byKey(const ValueKey('chat-pin-segment-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-pin-segment-1')), findsOneWidget);
+    // 07.12.2026 хозяин: «почему закрепы выше мини-календаря, а не под ним»
+    expect(tester.getTopLeft(bar).dy, greaterThan(tester.getBottomLeft(find.byType(DayCarousel)).dy));
+    // блока «Закреплено» над лентой в чате нет
+    expect(find.byKey(const ValueKey('pinned-header')), findsNothing);
+  });
+
+  // 07.12.2026 хозяин: «переключает, но совсем не понятно, даже я не догадался» — строку
+  // листают пальцем, как карусель
+  testWidgets('строку закреплённых листают пальцем вверх и вбок', (tester) async {
+    await twoPinned();
+    await open(tester);
+    final bar = find.byKey(const ValueKey('chat-pin-bar'));
+    await tester.drag(bar, const Offset(0, -60));
     await tester.pumpAndSettle();
     expect(find.descendant(of: bar, matching: find.text('Вторая закреплённая')), findsOneWidget);
     expect(find.text('2 из 2'), findsOneWidget);
-    // блока «Закреплено» над лентой в чате нет
-    expect(find.byKey(const ValueKey('pinned-header')), findsNothing);
+    await tester.drag(bar, const Offset(0, 60));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: bar, matching: find.text('Первая закреплённая')), findsOneWidget);
+    await tester.drag(bar, const Offset(-120, 0));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: bar, matching: find.text('Вторая закреплённая')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('кнопка списка открывает все закреплённые, касание — заметку', (tester) async {
+    await twoPinned();
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('chat-pin-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Вторая закреплённая'), findsOneWidget);
+    expect(find.text('Первая закреплённая'), findsNWidgets(2));
+    await tester.tap(find.text('Вторая закреплённая'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-pin-bar')), findsNothing);
+    expect(find.text('Вторая закреплённая'), findsWidgets);
+  });
+
+  testWidgets('одна закреплённая — без делений и без списка', (tester) async {
+    await note('a', 'Одна закреплённая', pinnedAt: world.now);
+    await open(tester);
+    expect(find.byKey(const ValueKey('chat-pin-bar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-pin-all')), findsNothing);
+    expect(find.byKey(const ValueKey('chat-pin-segment-0')), findsNothing);
   });
 
   testWidgets('шапка — имя открытого хранилища, как на сайте; касание ведёт к хранилищам', (tester) async {

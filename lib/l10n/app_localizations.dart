@@ -9802,6 +9802,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Drag to move'**
   String get wsMoveBlock;
+
+  /// Кнопка в строке закреплённых в виде «чат с собой»: открывает список всех закреплённых заметок
+  ///
+  /// In en, this message translates to:
+  /// **'All pinned'**
+  String get chatPinnedAll;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

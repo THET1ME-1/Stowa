@@ -5769,4 +5769,7 @@ class LEn extends L {
 
   @override
   String get wsMoveBlock => 'Drag to move';
+
+  @override
+  String get chatPinnedAll => 'All pinned';
 }

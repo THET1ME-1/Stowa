@@ -5792,4 +5792,7 @@ class LEs extends L {
 
   @override
   String get wsMoveBlock => 'Arrastrar para mover';
+
+  @override
+  String get chatPinnedAll => 'Todas las fijadas';
 }

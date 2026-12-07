@@ -5858,4 +5858,7 @@ class LPl extends L {
 
   @override
   String get wsMoveBlock => 'Przeciągnij';
+
+  @override
+  String get chatPinnedAll => 'Wszystkie przypięte';
 }

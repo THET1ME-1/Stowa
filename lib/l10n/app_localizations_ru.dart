@@ -5857,4 +5857,7 @@ class LRu extends L {
 
   @override
   String get wsMoveBlock => 'Перетащить';
+
+  @override
+  String get chatPinnedAll => 'Все закреплённые';
 }

@@ -149,4 +149,24 @@ void main() {
       });
     }
   }
+
+  // чат с закреплёнными: календарь, под ним строка «1 из 3» с делениями и кнопкой списка
+  for (final width in [320.0, 412.0]) {
+    testWidgets('chat pinned $width', (tester) async {
+      await tester.runAsync(() async {
+        await seedHomeLayout(world);
+        for (final (index, id) in ['y1', 'w1', 'y2'].indexed) {
+          await (world.db.update(world.db.items)..where((row) => row.id.equals(id))).write(ItemsCompanion(pinnedAt: Value(world.now.subtract(Duration(minutes: index)))));
+        }
+      });
+      await open(tester, HomeLayout.chat, width);
+      await _shot(tester, 'chat-pinned-${width.round()}-1');
+      await tester.drag(find.byKey(const ValueKey('chat-pin-bar')), const Offset(0, -60));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'chat-pinned-${width.round()}-2');
+      await tester.tap(find.byKey(const ValueKey('chat-pin-all')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'chat-pinned-${width.round()}-3');
+    });
+  }
 }

@@ -13,12 +13,14 @@ import '../../core/haptics.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/platform.dart';
+import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/shapes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/above_system_bar.dart';
 import '../../core/widgets/hint_banner.dart';
 import '../../core/widgets/shape_badge.dart';
+import '../../core/widgets/sheet_options.dart' show SheetChoice, showOptionsSheet;
 import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
@@ -927,12 +929,13 @@ class _Feed extends ConsumerWidget {
           ?aiBanner,
           ?shelfRow,
           ...above,
-          if (pinnedNotes.isNotEmpty) _ChatPinBar(notes: pinnedNotes, onOpen: onOpen),
+          // календарь выше закреплённых: закреплённые ближе к переписке (хозяин 07.12.2026)
           if (dayCarousel != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 6),
+              padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
               child: SizedBox(height: dayCarouselHeight, child: dayCarousel),
             ),
+          if (pinnedNotes.isNotEmpty) _ChatPinBar(notes: pinnedNotes, onOpen: onOpen),
           Expanded(
             child: NotificationListener<ScrollUpdateNotification>(
               onNotification: (_) {
@@ -1097,8 +1100,10 @@ class _HomeHeader extends ConsumerWidget {
   }
 }
 
-/// Закреплённое в чате — строкой сверху, как в Telegram: одна заметка, «1 из 3». Касание
-/// открывает её, касание счётчика показывает следующую.
+/// Закреплённое в чате — строкой сверху, как в Telegram: одна заметка, «1 из 3», слева
+/// полоска делений — сколько их и какая сейчас. Касание открывает заметку, палец вверх или
+/// влево показывает следующую, вниз или вправо — прежнюю, кнопка справа — список всех.
+/// Хозяин 07.12.2026 про прежний счётчик-кнопку: «совсем не понятно, даже я не догадался».
 class _ChatPinBar extends StatefulWidget {
   const _ChatPinBar({required this.notes, required this.onOpen});
 
@@ -1110,49 +1115,182 @@ class _ChatPinBar extends StatefulWidget {
 }
 
 class _ChatPinBarState extends State<_ChatPinBar> {
-  var _index = 0;
+  // показанная заметка помнится по id: открепили соседку — строка не перескакивает
+  String? _shownId;
+  var _forward = true;
+  var _drag = 0.0;
+
+  int get _index => math.max(0, widget.notes.indexWhere((note) => note.id == _shownId));
+
+  void _step(int by) {
+    final count = widget.notes.length;
+    if (count < 2) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _forward = by > 0;
+      _shownId = widget.notes[(_index + by) % count].id;
+    });
+  }
+
+  // палец прошёл порог или ушёл быстро: вверх и влево — следующая, вниз и вправо — прежняя
+  void _release(double velocity) {
+    final distance = _drag;
+    _drag = 0;
+    if (distance.abs() < 24 && velocity.abs() < 300) return;
+    final direction = velocity.abs() >= 300 ? velocity : distance;
+    _step(direction < 0 ? 1 : -1);
+  }
+
+  Future<void> _showAll() async {
+    final l = L.of(context);
+    final notes = widget.notes;
+    final picked = await showOptionsSheet<String>(
+      context,
+      title: l.chatPinnedAll,
+      selected: notes[_index].id,
+      options: [
+        for (final note in notes) SheetChoice(value: note.id, title: shownTitle(note.title), subtitle: note.folderName, icon: 'keep'),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _shownId = picked);
+    widget.onOpen(picked);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
     final notes = widget.notes;
-    final index = _index % notes.length;
+    final index = _index;
     final note = notes[index];
+    final many = notes.length > 1;
+    final ink = note.folderColor == null ? Tokens.onSurface : FolderPalette.ink(note.folderColor!);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
       child: Material(
         color: Tokens.containerLow,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const ValueKey('chat-pin-bar'),
-          onTap: () => widget.onOpen(note.id),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 9, 6, 9),
-            child: Row(
-              children: [
-                Icon(symbolIcon('keep', filled: true), size: 20, color: note.folderColor ?? Tokens.muted),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l.homePinned, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: Tokens.onSurfaceVariant)),
-                      Text(shownTitle(note.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium),
-                    ],
+        child: GestureDetector(
+          onVerticalDragUpdate: many ? (details) => _drag += details.delta.dy : null,
+          onVerticalDragEnd: many ? (details) => _release(details.velocity.pixelsPerSecond.dy) : null,
+          onHorizontalDragUpdate: many ? (details) => _drag += details.delta.dx : null,
+          onHorizontalDragEnd: many ? (details) => _release(details.velocity.pixelsPerSecond.dx) : null,
+          child: InkWell(
+            key: const ValueKey('chat-pin-bar'),
+            onTap: () => widget.onOpen(note.id),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(many ? 10 : 14, 9, 8, 9),
+              child: Row(
+                children: [
+                  if (many) ...[
+                    _PinSegments(count: notes.length, index: index, color: ink),
+                    const SizedBox(width: 10),
+                  ],
+                  Icon(symbolIcon('keep', filled: true), size: 20, color: note.folderColor ?? Tokens.muted),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(l.homePinned, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: Tokens.onSurfaceVariant)),
+                            if (many) ...[
+                              const SizedBox(width: 6),
+                              Text(l.chatPinnedCount(index + 1, notes.length), style: text.labelSmall!.copyWith(color: Tokens.muted)),
+                            ],
+                          ],
+                        ),
+                        // заголовок въезжает с той стороны, куда листали, и тает прежний
+                        AnimatedSwitcher(
+                          duration: Motion.medium,
+                          switchInCurve: Motion.emphasizedDecelerate,
+                          switchOutCurve: Curves.easeOut,
+                          layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+                          transitionBuilder: (child, animation) {
+                            final incoming = child.key == ValueKey(note.id);
+                            final from = (incoming ? 1 : -1) * (_forward ? 0.6 : -0.6);
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(position: Tween(begin: Offset(0, from), end: Offset.zero).animate(animation), child: child),
+                            );
+                          },
+                          child: Text(
+                            shownTitle(note.title),
+                            key: ValueKey(note.id),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (notes.length > 1)
-                  TextButton(
-                    key: const ValueKey('chat-pin-next'),
-                    onPressed: () => setState(() => _index = index + 1),
-                    child: Text(l.chatPinnedCount(index + 1, notes.length), style: text.labelMedium!.copyWith(color: Tokens.muted)),
-                  ),
-              ],
+                  if (many) ...[
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: l.chatPinnedAll,
+                      child: Material(
+                        color: Tokens.containerHigh,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: const ValueKey('chat-pin-all'),
+                          onTap: _showAll,
+                          child: SizedBox.square(dimension: 40, child: Icon(symbolIcon('format_list_bulleted'), size: 20, color: Tokens.onSurfaceVariant)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Полоска делений слева от закреплённой, как в Telegram: деление на заметку, нынешнее
+/// залито. Больше пяти — видно окно из пяти вокруг нынешней.
+class _PinSegments extends StatelessWidget {
+  const _PinSegments({required this.count, required this.index, required this.color});
+
+  final int count;
+  final int index;
+  final Color color;
+
+  static const _visible = 5;
+  static const _height = 38.0;
+  static const _gap = 2.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = math.min(count, _visible);
+    final start = (index - _visible ~/ 2).clamp(0, count - shown);
+    final segment = (_height - _gap * (shown - 1)) / shown;
+    return SizedBox(
+      width: 3,
+      height: _height,
+      child: Column(
+        children: [
+          for (var slot = 0; slot < shown; slot++) ...[
+            if (slot > 0) const SizedBox(height: _gap),
+            AnimatedContainer(
+              key: ValueKey('chat-pin-segment-$slot'),
+              duration: Motion.short,
+              curve: Motion.emphasized,
+              height: segment,
+              decoration: BoxDecoration(
+                color: start + slot == index ? color : Tokens.muted.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
