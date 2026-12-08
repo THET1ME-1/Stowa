@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Страницы stowa.work для поисковиков. Языковые версии /download собирает
+     tool/web/make_download.py; новая страница сайта — строкой сюда же. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://stowa.work/</loc></url>
+  <url>
+    <loc>https://stowa.work/download</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://stowa.work/download"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://stowa.work/download/ru/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://stowa.work/download/uk/"/>
+    <xhtml:link rel="alternate" hreflang="ro" href="https://stowa.work/download/ro/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://stowa.work/download/pl/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://stowa.work/download/de/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://stowa.work/download/es/"/>
+  </url>
+  <url><loc>https://stowa.work/download/ru/</loc></url>
+  <url><loc>https://stowa.work/download/uk/</loc></url>
+  <url><loc>https://stowa.work/download/ro/</loc></url>
+  <url><loc>https://stowa.work/download/pl/</loc></url>
+  <url><loc>https://stowa.work/download/de/</loc></url>
+  <url><loc>https://stowa.work/download/es/</loc></url>
+  <url><loc>https://stowa.work/privacy</loc></url>
+  <url><loc>https://stowa.work/ru/privacy</loc></url>
+  <url><loc>https://stowa.work/terms</loc></url>
+  <url><loc>https://stowa.work/ru/terms</loc></url>
+  <url><loc>https://stowa.work/support</loc></url>
+  <url><loc>https://stowa.work/ru/support</loc></url>
+</urlset>

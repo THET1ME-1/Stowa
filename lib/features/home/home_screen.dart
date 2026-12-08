@@ -37,6 +37,7 @@ import '../../services/capture_service.dart' show CaptureInput, PickedFile;
 import '../../services/panel_bridge.dart';
 import '../../services/panel_db.dart';
 import '../../services/panel_writes.dart';
+import '../../services/landing_text.dart';
 import '../../services/launch_actions.dart';
 import '../../services/notice_service.dart' show noticePrivatePref;
 import '../../services/place_alarms.dart';
@@ -115,6 +116,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _recheckExact().ignore();
     // браузер: эта вкладка держит хранилище и отвечает боковой панели (STOWA-9)
     if (isWeb) _panel = _panelBridge()..start();
+    // набранное в строке на stowa.work/download ждёт здесь: сохраняет его сам человек
+    final landing = ref.read(landingTextProvider)();
+    if (landing != null) WidgetsBinding.instance.addPostFrameCallback((_) => _dock.currentState?.prefill(landing));
     // виджеты читают заметки из файла (iPhone — в папке группы, Android — в папке
     // приложения, STOWA-8): держать его свежим, замок — сразу
     if (isIOS || isAndroid) {

@@ -10,6 +10,7 @@ import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:stowa/services/landing_text.dart';
 import 'package:stowa/services/pdf_export.dart' show PdfOutcome, notePdfExporterProvider;
 import 'package:stowa/app.dart';
 import 'package:stowa/core/fs/import_pick.dart' show BrowserImport;
@@ -172,6 +173,9 @@ class TestWorld {
   final pdfExports = <String>[];
   PdfOutcome pdfOutcome = PdfOutcome.saved;
 
+  /// Текст со страницы stowa.work/download: главная забирает его один раз.
+  String? landingText;
+
   /// Ключ отпечатка и сам палец: по умолчанию датчика нет.
   final fingerprintKey = MemoryKeyStore();
   final biometrics = FakeBiometrics();
@@ -238,6 +242,11 @@ class TestWorld {
         placeAlarmsHereProvider.overrideWithValue(placeAlarmsHere),
         currentPlaceProvider.overrideWithValue(() async => currentPlace),
         placeLookupProvider.overrideWithValue(placeLookup),
+        landingTextProvider.overrideWithValue(() {
+          final text = landingText;
+          landingText = null;
+          return text;
+        }),
         // ссылки на приложения в тестах из поля, без сети
         appDownloadsProvider.overrideWith((ref) async => appDownloads),
         // бота Telegram в тестах нет

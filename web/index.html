@@ -5,7 +5,19 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Stowa: заметки, ссылки и файлы в одной папке, как в Obsidian.">
+  <meta name="description" content="Stowa (Стова): заметки, ссылки, фото и голосовые в одной строке. Сама раскладывает по папкам, ставит напоминания и находит всё той же строкой. Заметки — файлы .md, как в Obsidian.">
+  <link rel="canonical" href="https://stowa.work/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stowa">
+  <meta property="og:url" content="https://stowa.work/">
+  <meta property="og:title" content="Stowa (Стова) — заметки, которые раскладываются сами">
+  <meta property="og:description" content="Заметки, ссылки, фото и голосовые в одной строке. Stowa сама раскладывает их по папкам и находит.">
+  <meta property="og:image" content="https://stowa.work/download/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- для поисковиков: что за приложение и как его ещё называют по-русски -->
+  <script type="application/ld+json">
+    {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Stowa", "alternateName": ["Стова", "Stowa Notes"], "url": "https://stowa.work/", "applicationCategory": "ProductivityApplication", "operatingSystem": "Web, Linux, Android, iOS", "description": "Заметки, ссылки, фото и голосовые в одной строке. Stowa сама раскладывает их по папкам, ставит напоминания и находит.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+  </script>
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0C0D0E">
 
@@ -17,7 +29,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Stowa</title>
+  <title>Stowa (Стова) — заметки, которые раскладываются сами</title>
   <link rel="manifest" href="manifest.json">
   <style>
     /* пока грузится движок: фон приложения, а не белая вспышка */
@@ -37,6 +49,18 @@
     @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.9); opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { #loading .top, #loading .bot { animation: none; } }
   </style>
+  <script>
+    // строка на stowa.work/download открывает сайт с «#text=…». Текст уходит в sessionStorage
+    // до запуска движка и до статистики, адрес чистится. После # браузер серверу ничего
+    // не шлёт: в журнал сервера и в статистику набранное не попадает. Строку заполняет
+    // главная (lib/services/landing_text.dart), сохраняет заметку сам человек
+    (function () {
+      var match = /^#text=(.*)$/.exec(location.hash);
+      if (!match) return;
+      try { sessionStorage.setItem('stowa.landing_text', decodeURIComponent(match[1]).slice(0, 2000)); } catch (error) {}
+      history.replaceState(null, '', location.pathname + location.search);
+    })();
+  </script>
   <!-- посещения: Umami через свой адрес stowa.work/u, без куки и без личных данных -->
   <script defer src="/u/script.js" data-website-id="d73b8e78-4484-4b75-8b77-579a0ae78ba2" data-host-url="/u" data-domains="stowa.work"></script>
 </head>

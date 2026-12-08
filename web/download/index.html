@@ -1,221 +1,401 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <title>Скачать Stowa</title>
-  <meta name="description" content="Stowa для Windows, macOS, Linux, Android и iPhone.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141517">
+  <title>Stowa — notes that sort themselves</title>
+  <meta name="description" content="Stowa: notes, links, photos and voice memos in one line. It files them into folders, sets reminders and finds everything again. In the browser, on Linux, Android and iPhone.">
+  <link rel="canonical" href="https://stowa.work/download">
+  <link rel="alternate" hreflang="en" href="https://stowa.work/download">
+  <link rel="alternate" hreflang="ru" href="https://stowa.work/download/ru/">
+  <link rel="alternate" hreflang="uk" href="https://stowa.work/download/uk/">
+  <link rel="alternate" hreflang="ro" href="https://stowa.work/download/ro/">
+  <link rel="alternate" hreflang="pl" href="https://stowa.work/download/pl/">
+  <link rel="alternate" hreflang="de" href="https://stowa.work/download/de/">
+  <link rel="alternate" hreflang="es" href="https://stowa.work/download/es/">
+  <link rel="alternate" hreflang="x-default" href="https://stowa.work/download">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stowa">
+  <meta property="og:url" content="https://stowa.work/download">
+  <meta property="og:title" content="Stowa — notes that sort themselves">
+  <meta property="og:description" content="Stowa: notes, links, photos and voice memos in one line. It files them into folders, sets reminders and finds everything again. In the browser, on Linux, Android and iPhone.">
+  <meta property="og:image" content="https://stowa.work/download/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <!-- Страница https://stowa.work/download. Ссылки на сборки — в /downloads.json, тот же файл
-       читает окно «Приложения Stowa» в приложении: вышла сборка — правим только его.
-       Пути от корня сайта: Caddy отдаёт эту страницу по /download без косой черты. -->
-  <link rel="preload" href="/download/fonts/Symbols.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Страница собрана tool/web/make_download.py из tool/web/download_texts.py: правка — там,
+       потом пересборка. Ссылки на сборки — в /downloads.json -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Stowa", "alternateName": ["Стова", "Stowa Notes"], "url": "https://stowa.work/download", "applicationCategory": "ProductivityApplication", "operatingSystem": "Web, Linux, Android, iOS", "description": "Stowa: notes, links, photos and voice memos in one line. It files them into folders, sets reminders and finds everything again. In the browser, on Linux, Android and iPhone.", "inLanguage": "en", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+  <link rel="preload" href="/download/fonts/Unbounded.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/download/fonts/Onest.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     @font-face { font-family: Unbounded; src: url('/download/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
     @font-face { font-family: Onest; src: url('/download/fonts/Onest.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-    /* девять значков Material Symbols Rounded, вырезаны из шрифта приложения */
-    @font-face { font-family: Symbols; src: url('/download/fonts/Symbols.woff2') format('woff2'); font-display: block; }
-
-    /* графит приложения: lib/core/theme/palette.dart */
+    /* токены тёмного графита приложения: lib/core/theme/palette.dart */
     :root {
-      --bg: #141517; --low: #1A1B1E; --card: #1F2023; --row: #26272B; --circle: #333438;
-      --ink: #F2F2F0; --ink-2: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --on-accent: #141517;
+      --bg: #141517; --low: #1A1B1E; --box: #1F2023; --high: #26272B; --highest: #2E2F33; --outline: #3A3B40;
+      --on: #F2F2F0; --soft: #B0B1B6; --muted: #96979D; --accent: #F4F4F2; --on-accent: #141517; --on-accent-soft: #56575C;
+      --side: 20px;
     }
-    :root[data-theme="light"] {
-      --bg: #F6F6F4; --low: #F0F0EE; --card: #EAEAE7; --row: #E4E4E1; --circle: #D3D3CF;
-      --ink: #1B1C1E; --ink-2: #46474C; --muted: #5F6066; --accent: #1B1C1E; --on-accent: #F6F6F4;
-    }
-
+    @media (min-width: 720px) { :root { --side: 28px; } }
     * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--bg); color: var(--ink); }
-    body { font-family: Onest, system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
-    a { color: inherit; }
-    .icon { font-family: Symbols; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--on); font: 16px/1.5 Onest, system-ui, sans-serif; }
+    @media (min-width: 720px) { body { font-size: 17px; } }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--side); }
+    h1, h2, h3 { font-family: Unbounded, sans-serif; font-weight: 700; margin: 0; }
+    h2 { font-size: clamp(26px, 4.2vw, 44px); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 15px; white-space: nowrap; }
+    .pill.light { background: var(--accent); color: var(--on-accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-    .page { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 20px; }
+    .brand svg { width: 28px; height: 28px; }
+    header nav { display: flex; align-items: center; gap: 4px; }
+    header nav .ghost { color: var(--soft); }
+    header nav .short { display: none; }
+    @media (max-width: 480px) { header nav .ghost { display: none; } }
+    /* самые узкие телефоны: «Открыть в браузере» не влезает рядом со знаком */
+    @media (max-width: 380px) { header nav .long { display: none; } header nav .short { display: inline; } }
 
-    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
-    .brand svg { width: 26px; height: 26px; }
+    .hero { text-align: center; padding-top: clamp(40px, 8vw, 80px); padding-bottom: 32px; }
+    .hero h1 { font-size: clamp(38px, 8.4vw, 84px); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
+    .hero p { margin: 22px auto 0; max-width: 640px; color: var(--soft); font-size: clamp(16px, 2.2vw, 19px); text-wrap: pretty; }
 
-    .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 100px; border: 0;
-            font: 600 15px/1 Onest, system-ui, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .2s ease, background-color .2s ease; }
-    .pill:active { transform: scale(.97); }
-    .pill.accent { background: var(--accent); color: var(--on-accent); }
-    .pill.quiet { background: var(--row); color: var(--ink); }
-    .pill .icon { font-size: 20px; }
-    .pill.small { height: 34px; padding: 0 14px; font-size: 14px; }
-    .pill.soon { background: var(--circle); color: var(--muted); cursor: default; }
-    .pill.soon:active { transform: none; }
+    .try { max-width: 760px; margin: 0 auto; }
+    .line { background: var(--high); border-radius: 22px; padding: 18px 18px 12px; }
+    .line input { all: unset; box-sizing: border-box; width: 100%; font: inherit; font-size: clamp(19px, 3vw, 26px); line-height: 1.5; color: var(--on); caret-color: var(--on); }
+    .line input.demo::placeholder { color: var(--on); opacity: 1; }
+    .line input.idle::placeholder { color: var(--muted); opacity: 1; }
+    .line .row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    .line .plus { width: 40px; height: 40px; border-radius: 50%; background: var(--highest); display: grid; place-items: center; color: var(--soft); flex: none; }
+    .line .hint { color: var(--muted); font-size: 15px; }
+    @media (max-width: 400px) { .line .hint { display: none; } }
+    .line button { all: unset; cursor: pointer; margin-left: auto; }
+    .reply { margin: 14px 0 0; min-height: 48px; line-height: 24px; text-align: center; color: var(--soft); transition: opacity .35s cubic-bezier(.2,0,0,1); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    /* первый экран: знак дышит, как заставка сайта, рядом — заголовок */
-    .hero { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 32px; padding: 40px 0 36px; }
-    h1 { font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: clamp(38px, 7vw, 72px); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 18px; text-wrap: balance; }
-    .lead { font-size: clamp(17px, 2.1vw, 20px); line-height: 1.45; color: var(--ink-2); margin: 0; max-width: 34em; text-wrap: pretty; }
-    .mark { width: clamp(120px, 18vw, 200px); height: auto; color: var(--ink); overflow: visible; }
-    .mark .top { transform-origin: 649px 458px; animation: breathe 5.2s ease-in-out infinite; }
-    .mark .bot { transform-origin: 620px 770px; animation: breathe 5.2s ease-in-out infinite; animation-delay: -2.6s; }
-    @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.94); opacity: .6; } }
-    @media (prefers-reduced-motion: reduce) { .mark .top, .mark .bot { animation: none; } }
+    /* доска как главная приложения: свои колонки, новая заметка встаёт в самую короткую */
+    .wall { max-width: 1040px; margin: 0 auto; padding-top: 12px; padding-bottom: clamp(72px, 10vw, 120px); }
+    .board { height: clamp(440px, 56vw, 600px); overflow: hidden; display: flex; gap: 12px; align-items: flex-start;
+      -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    .column { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+    .slot { display: grid; grid-template-rows: 1fr; }
+    .slot > div { min-height: 0; overflow: hidden; }
+    .note { margin-bottom: 12px; padding: 16px 16px 12px; border-radius: 18px; }
+    .note b { display: block; font-weight: 600; font-size: 16px; line-height: 1.35; }
+    .note .body, .note .check { color: var(--soft); font-size: 14px; margin-top: 4px; }
+    .note .check { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .note .check::before { content: ""; width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid var(--muted); flex: none; }
+    .note .tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 10px; padding: 4px 11px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    /* подпись папки и время — как в приложении: в узкой колонке время уходит строкой ниже */
+    .note .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; margin-top: 12px; font-size: 13px; }
+    .note .folder { padding: 3px 11px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note .time { color: var(--muted); white-space: nowrap; }
+    .grow-a { animation: grow-a .9s cubic-bezier(.2,0,0,1) both; } .grow-b { animation: grow-b .9s cubic-bezier(.2,0,0,1) both; }
+    .grow-a .note { animation: land-a .9s cubic-bezier(.05,.7,.1,1) both; } .grow-b .note { animation: land-b .9s cubic-bezier(.05,.7,.1,1) both; }
+    @keyframes grow-a { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+    @keyframes grow-b { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+    @keyframes land-a { 0%, 25% { opacity: 0; transform: translateY(-10px) scale(.97); } 100% { opacity: 1; transform: none; } }
+    @keyframes land-b { 0%, 25% { opacity: 0; transform: translateY(-10px) scale(.97); } 100% { opacity: 1; transform: none; } }
 
-    /* карточка своего устройства */
-    .mine { display: flex; align-items: center; gap: 18px; background: var(--card); border-radius: 28px; padding: 20px 20px 20px 22px; margin-bottom: 28px; }
-    .mine[hidden] { display: none; }
-    .mine .circle { width: 64px; height: 64px; }
-    .mine .circle .icon { font-size: 32px; }
-    .mine .what { flex: 1; min-width: 0; }
-    .mine .label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .mine .name { font-family: Unbounded, Onest, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
-
-    .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .group { background: var(--card); border-radius: 28px; padding: 20px 12px 12px; }
-    .group h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 10px 12px; }
-    /* строки блоками со щелью 4, как листы приложения: у первой скруглён верх, у последней низ */
-    .rows { display: flex; flex-direction: column; gap: 4px; }
-    .row { display: flex; align-items: center; gap: 14px; background: var(--row); border-radius: 8px; padding: 12px 12px 12px 16px; min-height: 64px; text-decoration: none; }
-    .row:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
-    .row:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
-    .row .name { flex: 1; font-size: 16px; font-weight: 600; }
-    .circle { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--circle); display: grid; place-items: center; color: var(--ink); }
-    a.row { transition: background-color .2s ease; }
-    a.row:hover { background: var(--circle); }
-    a.row:hover .circle { background: var(--row); }
-
-    footer { margin-top: 36px; padding: 0 6px; display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 14px; }
-    footer a { text-decoration: none; }
-    footer a:hover { color: var(--ink); }
-
-    @media (max-width: 760px) {
-      .groups { grid-template-columns: 1fr; }
-      .hero { grid-template-columns: 1fr; gap: 0; padding: 20px 0 28px; }
-      .mark { display: none; }
-      header .pill { height: 38px; padding: 0 14px; font-size: 14px; }
-      .mine { flex-wrap: wrap; gap: 14px 16px; padding: 18px; }
-      .mine .circle { width: 52px; height: 52px; }
-      .mine .circle .icon { font-size: 26px; }
-      .mine .name { font-size: 20px; }
-      /* кнопка своей строкой во всю ширину карточки: рядом с названием ей тесно */
-      #mine-action { flex-basis: 100%; display: flex; }
-      .mine .pill { flex: 1; }
+    /* телефон и компьютер: скругления рамок — от их же ширины, на узком экране только телефон */
+    .devices { padding-bottom: clamp(72px, 10vw, 120px); }
+    .devices p { margin: 14px 0 36px; max-width: 640px; color: var(--soft); }
+    .scene { position: relative; padding: 0 0 6% 14%; }
+    .window { background: var(--high); border-radius: clamp(8px, 1vw, 14px); padding: .7% .7% 0; overflow: hidden; }
+    .window .dots { display: flex; gap: 6px; padding: .2% .4% .8%; }
+    .window .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--outline); }
+    .window img { display: block; width: 100%; height: auto; border-radius: 6px 6px 0 0; }
+    .phone { position: absolute; left: 0; bottom: 0; width: 25%; border: clamp(3px, .5vw, 7px) solid var(--highest); border-radius: 15% / 7%; overflow: hidden; background: #000; }
+    .phone img { display: block; width: 100%; height: auto; }
+    @media (max-width: 680px) {
+      .scene { padding: 0; }
+      .window { display: none; }
+      .phone { position: static; width: min(74%, 320px); margin: 0 auto; }
     }
-    /* самые узкие телефоны: у знака в шапке остаётся только S, кнопке хватает места */
-    @media (max-width: 400px) {
-      .brand .word { display: none; }
+
+    .features { border-top: 1px solid var(--high); padding-top: clamp(64px, 9vw, 96px); padding-bottom: clamp(64px, 9vw, 104px); }
+    .features h2 { margin-bottom: 40px; }
+    .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 44px 56px; }
+    .group h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 19px; }
+    .group .dot { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+    .group ul { margin: 0; padding: 0; list-style: none; color: var(--soft); }
+    .group li { padding: 9px 0; border-top: 1px solid var(--high); }
+
+    .where { background: var(--low); }
+    .where .wrap { padding-top: clamp(64px, 9vw, 96px); padding-bottom: clamp(64px, 9vw, 96px); }
+    .where h2 { margin-bottom: 28px; }
+    .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+    .platform { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 76px; padding: 16px 20px; border-radius: 16px; background: var(--box); color: var(--soft); }
+    .platform b { display: block; font-size: 18px; color: var(--on); }
+    .platform small { display: block; font-size: 14px; }
+    .platform .act { font-weight: 600; white-space: nowrap; }
+    .platform.link { background: var(--high); color: var(--on); }
+    .platform.first { background: var(--accent); color: var(--on-accent); }
+    .platform.first b { color: var(--on-accent); }
+    .platform.first small { color: var(--on-accent-soft); }
+    .platform .mine { display: block; font-size: 13px; color: inherit; opacity: .75; }
+
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 24px; padding-top: 28px; padding-bottom: 44px; color: var(--muted); font-size: 14px; }
+    footer .languages { display: flex; flex-wrap: wrap; gap: 6px 16px; width: 100%; }
+    footer .languages [aria-current] { color: var(--on); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .grow-a, .grow-b, .grow-a .note, .grow-b .note { animation: none; }
+      .reply { transition: none; }
     }
   </style>
-  <script>
-    // тема та же, что выбрана в «Оформлении» приложения на этом сайте; первый заход — как в системе
-    (function () {
-      var choice = null;
-      try { choice = JSON.parse(localStorage.getItem('flutter.appearance_choice')); } catch (error) {}
-      var light = choice === 'light' || ((!choice || choice === 'system' || choice === 'daytime') && matchMedia('(prefers-color-scheme: light)').matches);
-      if (light) document.documentElement.setAttribute('data-theme', 'light');
-    })();
-  </script>
   <!-- посещения: Umami через свой адрес stowa.work/u, без куки и без личных данных -->
   <script defer src="/u/script.js" data-website-id="d73b8e78-4484-4b75-8b77-579a0ae78ba2" data-host-url="/u" data-domains="stowa.work"></script>
 </head>
 <body>
-  <!-- знак из design/logo/master/S_logo_master.svg: фигура и её копия, повёрнутая на 180°.
-       Своим скрытым svg: внутри спрятанного на телефоне знака ссылки на фигуру не рисовались бы -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <path id="half-shape" d="M921,716 L913,694 L904,678 L897,668 L879,648 L866,637 L850,626 L823,612 L794,602 L790,602 L776,598 L764,597 L763,596 L739,595 L738,594 L721,594 L720,593 L721,591 L726,589 L728,587 L735,584 L760,569 L771,564 L773,562 L782,558 L784,556 L793,552 L808,543 L806,543 L801,546 L783,552 L780,554 L778,554 L775,556 L748,566 L736,572 L729,574 L708,584 L706,584 L558,654 L556,654 L533,665 L531,665 L491,683 L484,685 L465,694 L458,696 L439,705 L427,709 L413,716 L406,718 L371,735 L360,743 L344,759 L337,768 L327,787 L323,798 L321,810 L320,811 L320,816 L319,817 L319,841 L320,842 L320,848 L327,871 L336,888 L347,903 L363,918 L376,927 L395,936 L412,941 L424,942 L425,943 L729,943 L730,942 L740,942 L741,941 L746,941 L752,939 L757,939 L793,928 L815,918 L817,916 L834,907 L848,897 L867,881 L883,864 L893,851 L904,834 L913,816 L921,794 L921,790 L923,785 L924,774 L925,773 L925,766 L926,765 L926,744 L925,743 L925,735 L924,734 L924,729 L923,728Z"/>
-    </defs>
-  </svg>
-  <div class="page">
-    <header>
-      <a class="brand" href="/">
-        <svg viewBox="300 270 656 688" aria-hidden="true"><use href="#half-shape" fill="currentColor"/><use href="#half-shape" fill="currentColor" transform="rotate(180 634.5 614.0)"/></svg>
-        <span class="word">Stowa</span>
-      </a>
-      <a class="pill accent" href="/" data-text="open"><span class="icon" aria-hidden="true">&#xF8CE;</span><span>Открыть в браузере</span></a>
-    </header>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="half" d="M921,716 L913,694 L904,678 L897,668 L879,648 L866,637 L850,626 L823,612 L794,602 L790,602 L776,598 L764,597 L763,596 L739,595 L738,594 L721,594 L720,593 L721,591 L726,589 L728,587 L735,584 L760,569 L771,564 L773,562 L782,558 L784,556 L793,552 L808,543 L806,543 L801,546 L783,552 L780,554 L778,554 L775,556 L748,566 L736,572 L729,574 L708,584 L706,584 L558,654 L556,654 L533,665 L531,665 L491,683 L484,685 L465,694 L458,696 L439,705 L427,709 L413,716 L406,718 L371,735 L360,743 L344,759 L337,768 L327,787 L323,798 L321,810 L320,811 L320,816 L319,817 L319,841 L320,842 L320,848 L327,871 L336,888 L347,903 L363,918 L376,927 L395,936 L412,941 L424,942 L425,943 L729,943 L730,942 L740,942 L741,941 L746,941 L752,939 L757,939 L793,928 L815,918 L817,916 L834,907 L848,897 L867,881 L883,864 L893,851 L904,834 L913,816 L921,794 L921,790 L923,785 L924,774 L925,773 L925,766 L926,765 L926,744 L925,743 L925,735 L924,734 L924,729 L923,728Z"/></defs></svg>
+  <header class="wrap">
+    <a class="brand" href="/"><svg viewBox="300 270 656 688" aria-hidden="true"><g fill="currentColor"><use href="#half"/><use href="#half" transform="rotate(180 634.5 614.0)"/></g></svg>Stowa</a>
+    <nav>
+      <a class="pill ghost" href="#where">Download</a>
+      <a class="pill light" href="/"><span class="long">Open in browser</span><span class="short">Open</span></a>
+    </nav>
+  </header>
 
-    <main>
-      <section class="hero">
-        <div>
-          <h1 data-text="title">Скачать Stowa</h1>
-          <p class="lead" id="lead">Приложения для компьютера и телефона скоро выйдут. А пока Stowa работает прямо в браузере.</p>
+  <main>
+    <section class="wrap hero">
+      <h1>Drop it.<br>Stowa sorts it.</h1>
+      <p>Notes, links, photos and voice memos in one line. Stowa files them into folders, adds tags and reminders, and finds everything with the same line.</p>
+    </section>
+
+    <section class="wrap try">
+      <form class="line" id="line" action="/" method="get">
+        <label class="sr" for="line-text">Stowa line: write a note</label>
+        <input id="line-text" class="idle" type="text" autocomplete="off" enterkeyhint="send" maxlength="2000" placeholder="Drop anything or search">
+        <div class="row">
+          <span class="plus" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="hint">#tag</span><span class="hint">@folder</span>
+          <button type="submit"><span class="pill light">Drop<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></button>
         </div>
-        <!-- знак дышит, как заставка сайта, только медленнее -->
-        <svg class="mark" viewBox="300 270 656 688" aria-hidden="true">
-          <g fill="currentColor">
-            <g class="bot"><use href="#half-shape"/></g>
-            <g class="top"><use href="#half-shape" transform="rotate(180 634.5 614.0)"/></g>
-          </g>
-        </svg>
-      </section>
+      </form>
+      <p class="reply" id="reply" aria-live="polite"></p>
+    </section>
 
-      <!-- своё устройство показывается, когда систему удалось узнать -->
-      <section class="mine" id="mine" hidden>
-        <div class="circle"><span class="icon" id="mine-icon" aria-hidden="true"></span></div>
-        <div class="what">
-          <div class="label" data-text="mine">Для этого устройства</div>
-          <div class="name" id="mine-name"></div>
-        </div>
-        <span id="mine-action"></span>
-      </section>
+    <section class="wrap wall" aria-hidden="true">
+      <div class="board" id="board"></div>
+    </section>
 
-      <section class="groups">
+    <section class="wrap devices">
+      <h2>The same notes on every device</h2>
+      <p>Stowa Sync keeps notes in sync between your phone, the website and your computer. Your device encrypts them before sending, so the server only stores encrypted data.</p>
+      <div class="scene">
+        <div class="window"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><img src="/download/img/desk-en.webp" alt="Stowa on a computer: the window split into a note and a recipes folder" width="1800" height="1125" loading="lazy" decoding="async"></div>
+        <div class="phone"><img src="/download/img/phone-en.webp" alt="Stowa home on a phone: folders, calendar, a reminder and notes as stickers" width="720" height="1564" loading="lazy" decoding="async"></div>
+      </div>
+    </section>
+
+    <section class="features">
+      <div class="wrap">
+        <h2>What Stowa does</h2>
+        <div class="groups">
         <div class="group">
-          <h2 data-text="desktop">На компьютер</h2>
-          <div class="rows" id="desktop"></div>
+          <h3><span class="dot" style="background:#FFA098" aria-hidden="true"></span>Capture</h3>
+          <ul><li>Text, links, photos, videos, files and voice memos in one line</li><li>Voice memos transcribed with your own AI key</li><li>Share from any app, plus home screen widgets</li><li>A panel at the screen edge over other apps (Android)</li><li>Your own Telegram bot: whatever you forward ends up in notes</li></ul>
         </div>
         <div class="group">
-          <h2 data-text="phone">На телефон</h2>
-          <div class="rows" id="phone"></div>
+          <h3><span class="dot" style="background:#FEC766" aria-hidden="true"></span>Sorting</h3>
+          <ul><li>Folders and tags are set automatically, no AI needed</li><li>Learns from the notes you move by hand</li><li>Rules: a note with a tag goes to the right folder</li><li>AI with your own key: 16 providers, from OpenAI to Gemini</li></ul>
         </div>
-      </section>
-    </main>
+        <div class="group">
+          <h3><span class="dot" style="background:#5FCDF5" aria-hidden="true"></span>Search</h3>
+          <ul><li>The same line you write in</li><li>Handles typos, the wrong keyboard layout and transliteration</li><li>Queries like “recipes this week” and “photos at home”</li><li>Searches inside PDFs, articles and YouTube subtitles</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#BCB1FF" aria-hidden="true"></span>Reminders</h3>
+          <ul><li>Date and time straight from the note text</li><li>By place: at home, at work, at the store</li><li>Notes pinned to notifications</li><li>“A year ago” and “Watch later” on the home screen</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#76D5A4" aria-hidden="true"></span>Links</h3>
+          <ul><li>Previews and covers on their own</li><li>Articles saved as readable text, with highlights</li><li>A recipe, product or event on a page becomes a card</li><li>Checks for links that stopped working</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#F89EC1" aria-hidden="true"></span>Like Obsidian</h3>
+          <ul><li>Notes are .md files in your own folder</li><li>[[ ]] links and a link graph</li><li>Boards, canvases, bases and drawings</li><li>Markdown, math and code</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#B5E285" aria-hidden="true"></span>Privacy</h3>
+          <ul><li>Passcode and fingerprint lock</li><li>Hidden folders are stored encrypted</li><li>Stowa Sync: encrypted sync and version history</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#F7A974" aria-hidden="true"></span>Moving in</h3>
+          <ul><li>From Telegram, Google Keep, Obsidian and mymind</li><li>Browser bookmarks</li><li>Photos and dates come along with the notes</li></ul>
+        </div>
+        <div class="group">
+          <h3><span class="dot" style="background:#DFA5EC" aria-hidden="true"></span>Look</h3>
+          <ul><li>Light, dark and black themes</li><li>Nine colors, your own color or your wallpaper’s</li><li>Home as stickers, a daily timeline or a chat</li><li>Seven languages</li></ul>
+        </div>
+        </div>
+      </div>
+    </section>
 
-    <footer>
-      <a href="/">stowa.work</a>
+    <section class="where" id="where">
+      <div class="wrap">
+        <h2>Get Stowa</h2>
+        <div class="platforms" id="platforms"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Stowa</span>
       <a href="mailto:support@stowa.work">support@stowa.work</a>
-      <a href="/privacy" id="privacy" data-text="privacy">Политика конфиденциальности</a>
-    </footer>
-  </div>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <nav class="languages" aria-label="Language"><a href="/download" hreflang="en" data-lang="en" aria-current="page">English</a> <a href="/download/ru/" hreflang="ru" data-lang="ru">Русский</a> <a href="/download/uk/" hreflang="uk" data-lang="uk">Українська</a> <a href="/download/ro/" hreflang="ro" data-lang="ro">Română</a> <a href="/download/pl/" hreflang="pl" data-lang="pl">Polski</a> <a href="/download/de/" hreflang="de" data-lang="de">Deutsch</a> <a href="/download/es/" hreflang="es" data-lang="es">Español</a></nav>
+    </div>
+  </footer>
 
+  <script id="texts" type="application/json">{"placeholder": "Drop anything or search", "reply_typing": "Press Enter to open the note in Stowa", "reply_focus": "Write anything: a task, a link, “call mom tomorrow at 7 pm”", "now": "now", "folders": {"recipes": "Recipes", "work": "Work", "trips": "Travel", "reading": "Reading", "ideas": "Ideas", "shop": "Shopping", "none": "No folder"}, "start": [{"folder": "work", "title": "Meeting with the designer on Friday", "body": "Discuss the new logo, show the moodboard", "time": "Dec 6"}, {"folder": "trips", "title": "Istanbul tickets", "checks": ["Passport", "Power adapter", "Insurance"], "pill": "Dec 15, 6:40 AM", "at": "time", "time": "10:00 AM"}, {"folder": "recipes", "title": "Shakshuka", "body": "Tomatoes, peppers, cumin, 4 eggs", "time": "8:30 AM"}, {"folder": "reading", "title": "Dune", "body": "Reading part two, finished the first", "time": "7:40 AM"}, {"folder": "ideas", "title": "Gifts for Kate", "body": "A book on pottery, a warm blanket", "time": "5:40 AM"}, {"folder": "shop", "title": "Sony WH-1000XM5 headphones", "time": "4:10 AM"}], "examples": [{"text": "Pumpkin sage pasta, parmesan", "reply": "Filed under Recipes: looks like the others", "note": {"folder": "recipes", "title": "Pumpkin sage pasta", "body": "Parmesan"}}, {"text": "Call mom tomorrow at 7 pm", "reply": "I’ll remind you tomorrow at 7:00 PM", "note": {"folder": "none", "title": "Call mom", "pill": "Tomorrow, 7:00 PM", "at": "time"}}, {"text": "Buy batteries when I’m at the store", "reply": "Filed under Shopping, reminder at the store", "note": {"folder": "shop", "title": "Buy batteries", "pill": "At the store", "at": "place"}}, {"text": "Watch Arrival by Villeneuve", "reply": "Filed under Ideas", "note": {"folder": "ideas", "title": "Watch Arrival", "body": "Villeneuve, 2016"}}], "browser": "Browser", "browser_sub": "Nothing to install", "open_short": "Open", "mine": "For this device", "download": "Download", "soon": "Soon", "soon_android": "Soon on Google Play", "soon_iphone": "Soon on the App Store", "linux_sub": "x64, no admin rights needed", "iphone": "iPhone and iPad"}</script>
   <script>
     (function () {
-      // значки — коды Material Symbols Rounded, как в lib/core/icons/icon_registry.dart
-      var platforms = [
-        { id: 'windows', title: 'Windows', icon: '', desktop: true },
-        { id: 'macos', title: 'macOS', icon: '', desktop: true },
-        { id: 'linux', title: 'Linux', icon: '', desktop: true },
-        { id: 'android', title: 'Android', icon: '', desktop: false },
-        { id: 'iphone', title: 'iPhone', icon: '', desktop: false }
-      ];
+      var t = JSON.parse(document.getElementById('texts').textContent);
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      // семь языков приложения; чужой язык — английский
-      var texts = {
-        ru: { title: 'Скачать Stowa', soonLead: 'Приложения для компьютера и телефона скоро выйдут. А пока Stowa работает прямо в браузере.', lead: 'Выберите свою систему. Stowa работает и прямо в браузере.', open: 'Открыть в браузере', mine: 'Для этого устройства', desktop: 'На компьютер', phone: 'На телефон', soon: 'Скоро', download: 'Скачать', privacy: 'Политика конфиденциальности' },
-        en: { title: 'Get Stowa', soonLead: 'Apps for your computer and phone are coming soon. Until then, Stowa works right in your browser.', lead: 'Pick your system. Stowa also works right in your browser.', open: 'Open in browser', mine: 'For this device', desktop: 'For your computer', phone: 'For your phone', soon: 'Soon', download: 'Download', privacy: 'Privacy policy' },
-        uk: { title: 'Завантажити Stowa', soonLead: 'Застосунки для комп’ютера й телефона скоро вийдуть. А поки Stowa працює просто в браузері.', lead: 'Оберіть свою систему. Stowa працює і просто в браузері.', open: 'Відкрити в браузері', mine: 'Для цього пристрою', desktop: 'На комп’ютер', phone: 'На телефон', soon: 'Незабаром', download: 'Завантажити', privacy: 'Політика конфіденційності' },
-        ro: { title: 'Descarcă Stowa', soonLead: 'Aplicațiile pentru computer și telefon apar în curând. Până atunci, Stowa merge direct în browser.', lead: 'Alege-ți sistemul. Stowa merge și direct în browser.', open: 'Deschide în browser', mine: 'Pentru acest dispozitiv', desktop: 'Pentru computer', phone: 'Pentru telefon', soon: 'În curând', download: 'Descarcă', privacy: 'Politica de confidențialitate' },
-        pl: { title: 'Pobierz Stowa', soonLead: 'Aplikacje na komputer i telefon pojawią się wkrótce. Na razie Stowa działa prosto w przeglądarce.', lead: 'Wybierz swój system. Stowa działa też prosto w przeglądarce.', open: 'Otwórz w przeglądarce', mine: 'Na to urządzenie', desktop: 'Na komputer', phone: 'Na telefon', soon: 'Wkrótce', download: 'Pobierz', privacy: 'Polityka prywatności' },
-        de: { title: 'Stowa laden', soonLead: 'Apps für Computer und Handy kommen bald. Bis dahin läuft Stowa direkt im Browser.', lead: 'Wähle dein System. Stowa läuft auch direkt im Browser.', open: 'Im Browser öffnen', mine: 'Für dieses Gerät', desktop: 'Für den Computer', phone: 'Für das Handy', soon: 'Bald', download: 'Laden', privacy: 'Datenschutz' },
-        es: { title: 'Descarga Stowa', soonLead: 'Las apps para ordenador y móvil llegan pronto. Mientras tanto, Stowa funciona directamente en el navegador.', lead: 'Elige tu sistema. Stowa también funciona directamente en el navegador.', open: 'Abrir en el navegador', mine: 'Para este dispositivo', desktop: 'Para el ordenador', phone: 'Para el móvil', soon: 'Pronto', download: 'Descargar', privacy: 'Política de privacidad' }
-      };
-      var languages = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
-      var language = 'en';
-      for (var i = 0; i < languages.length; i++) {
-        var code = String(languages[i]).slice(0, 2).toLowerCase();
-        if (texts[code]) { language = code; break; }
-      }
-      var t = texts[language];
-      document.documentElement.lang = language;
-      document.title = t.title;
-      document.querySelectorAll('[data-text]').forEach(function (node) {
-        var target = node.querySelector('span:last-child') || node;
-        target.textContent = t[node.getAttribute('data-text')];
+      // английская страница — для всех; браузер на одном из наших языков ведём на его страницу,
+      // пока человек сам не выбрал язык внизу
+      var here = document.documentElement.lang;
+      document.querySelectorAll('[data-lang]').forEach(function (link) {
+        link.addEventListener('click', function () { try { localStorage.setItem('stowa.download_lang', link.getAttribute('data-lang')); } catch (error) {} });
       });
-      if (language === 'ru') document.getElementById('privacy').href = '/ru/privacy';
+      if (here === 'en') {
+        var chosen = null;
+        try { chosen = localStorage.getItem('stowa.download_lang'); } catch (error) {}
+        if (!chosen) {
+          var wanted = (navigator.languages || [navigator.language || 'en']).map(function (one) { return String(one).slice(0, 2).toLowerCase(); });
+          for (var i = 0; i < wanted.length; i++) {
+            if (wanted[i] === 'en') break;
+            if (['ru', 'uk', 'ro', 'pl', 'de', 'es'].indexOf(wanted[i]) >= 0) { location.replace('/download/' + wanted[i] + '/' + location.hash); return; }
+          }
+        }
+      }
 
-      // своя система — по браузеру; iPad с macOS-строкой узнаётся по касаниям
-      function guessPlatform() {
+      // цвета папок приложения (lib/core/theme/folder_palette.dart): подпись, её подложка и
+      // стикер, тронутый цветом папки на графите
+      var folders = {
+        recipes: ['#FFA098', 'rgba(255,160,152,.18)', '#3E3233'], work: ['#F89EC1', 'rgba(248,158,193,.18)', '#3D3239'],
+        trips: ['#FEC766', 'rgba(254,199,102,.18)', '#3E372C'], reading: ['#76D5A4', 'rgba(118,213,164,.18)', '#2B3935'],
+        ideas: ['#BCB1FF', 'rgba(188,177,255,.18)', '#353442'], shop: ['#B5E285', 'rgba(181,226,133,.18)', '#343B31'],
+        none: ['#B0B1B6', 'rgba(176,177,182,.16)', '#26272B']
+      };
+      var clock = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/></svg>';
+      var pin = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></svg>';
+
+      function text(node, value) { node.textContent = value; return node; }
+      function make(tag, cls) { var node = document.createElement(tag); if (cls) node.className = cls; return node; }
+
+      function noteNode(note) {
+        var colors = folders[note.folder];
+        var card = make('div', 'note');
+        card.style.background = colors[2];
+        card.appendChild(text(make('b'), note.title));
+        if (note.body) card.appendChild(text(make('div', 'body'), note.body));
+        (note.checks || []).forEach(function (one) { card.appendChild(text(make('div', 'check'), one)); });
+        if (note.pill) {
+          var tag = make('span', 'tag');
+          tag.innerHTML = note.at === 'place' ? pin : clock;
+          tag.appendChild(document.createTextNode(note.pill));
+          card.appendChild(make('div')).appendChild(tag);
+        }
+        var foot = card.appendChild(make('div', 'foot'));
+        var folder = text(make('span', 'folder'), t.folders[note.folder]);
+        folder.style.background = colors[1];
+        folder.style.color = colors[0];
+        foot.appendChild(folder);
+        foot.appendChild(text(make('span', 'time'), note.time || t.now));
+        var slot = make('div', 'slot');
+        slot.appendChild(make('div')).appendChild(card);
+        return slot;
+      }
+
+      // высота стикера на глаз — по ней выбирается самая короткая колонка
+      function height(note) { return 92 + (note.body ? 22 : 0) + (note.checks || []).length * 26 + (note.pill ? 38 : 0); }
+
+      var board = document.getElementById('board');
+      var columns = [];
+      var sums = [];
+      function shortest() { return sums.indexOf(Math.min.apply(null, sums)); }
+      function layout() {
+        var count = board.clientWidth < 560 ? 2 : 3;
+        if (count === columns.length) return;
+        board.textContent = '';
+        columns = [];
+        sums = [];
+        for (var i = 0; i < count; i++) { columns.push(board.appendChild(make('div', 'column'))); sums.push(0); }
+        t.start.forEach(function (note) {
+          var index = shortest();
+          columns[index].appendChild(noteNode(note));
+          sums[index] += height(note);
+        });
+      }
+      layout();
+      addEventListener('resize', layout);
+
+      // новая заметка встаёт наверх колонки и раскрывается, отодвигая соседей вниз;
+      // нижние уходят под растворение внизу доски
+      var drops = 0;
+      function drop(note) {
+        var index = shortest();
+        var slot = noteNode(note);
+        if (!still) slot.className = 'slot ' + (++drops % 2 ? 'grow-a' : 'grow-b');
+        columns[index].insertBefore(slot, columns[index].firstChild);
+        sums[index] += height(note);
+        while (columns[index].children.length > 5) columns[index].removeChild(columns[index].lastChild);
+      }
+
+      // строка: пока её не трогают, в ней печатаются примеры, и каждый падает на доску
+      var form = document.getElementById('line');
+      var input = document.getElementById('line-text');
+      var reply = document.getElementById('reply');
+      var step = 0, chars = 0, hold = 0, focused = false;
+      function say(value) { reply.textContent = value; reply.style.opacity = value ? 1 : 0; }
+      function idle() { input.className = 'idle'; input.placeholder = t.placeholder; }
+      function tick() {
+        if (focused || input.value) return;
+        var example = t.examples[step];
+        input.className = 'demo';
+        if (chars < example.text.length) { chars++; input.placeholder = example.text.slice(0, chars); return; }
+        if (hold === 0) say(example.reply);
+        if (hold === 6) drop(example.note);
+        if (hold++ < 34) return;
+        step = (step + 1) % t.examples.length;
+        chars = 0;
+        hold = 0;
+        say('');
+      }
+      if (!still) setInterval(tick, 70);
+      say('');
+      input.addEventListener('focus', function () { focused = true; idle(); say(input.value ? t.reply_typing : t.reply_focus); });
+      input.addEventListener('blur', function () { focused = false; if (!input.value) { say(''); chars = 0; hold = 0; } });
+      input.addEventListener('input', function () { say(input.value ? t.reply_typing : t.reply_focus); });
+      // набранное уходит на stowa.work после #: туда браузер серверу ничего не шлёт.
+      // Строку заполняет сайт (web/index.html), сохраняет заметку сам человек
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var value = input.value.trim();
+        location.href = value ? '/#text=' + encodeURIComponent(value) : '/';
+      });
+
+      // где скачать: своё устройство первым, ссылки — из /downloads.json, только https
+      var platforms = [
+        { id: 'linux', title: 'Linux', sub: t.linux_sub },
+        { id: 'android', title: 'Android', soon: t.soon_android },
+        { id: 'iphone', title: t.iphone, soon: t.soon_iphone },
+        { id: 'windows', title: 'Windows' },
+        { id: 'macos', title: 'macOS' }
+      ];
+      function guess() {
         var agent = navigator.userAgent || '';
         var hint = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
         if (/iPhone|iPad|iPod/i.test(agent) || (/Mac/i.test(hint) && navigator.maxTouchPoints > 1)) return 'iphone';
@@ -225,61 +405,38 @@
         if (/Linux|X11|CrOS/i.test(hint + agent)) return 'linux';
         return null;
       }
-
-      // «Скачать» залитая со стрелкой или серая «Скоро». [tag] — 'a' сама ссылка, 'span' — внутри
-      // строки-ссылки (ссылка в ссылке браузер разорвал бы)
-      function pill(link, small, tag) {
-        var node = document.createElement(link ? tag : 'span');
-        node.className = 'pill ' + (link ? 'accent' : 'soon') + (small ? ' small' : '');
-        if (link && tag === 'a') { node.href = link; node.rel = 'noopener'; }
-        if (link) node.innerHTML = '<span class="icon" aria-hidden="true"></span>';
-        node.appendChild(document.createTextNode(link ? t.download : t.soon));
-        return node;
-      }
-
-      function row(platform, link) {
-        var node = document.createElement(link ? 'a' : 'div');
-        node.className = 'row';
-        if (link) { node.href = link; node.rel = 'noopener'; }
-        node.innerHTML = '<div class="circle"><span class="icon" aria-hidden="true"></span></div><span class="name"></span>';
-        node.querySelector('.icon').textContent = platform.icon;
-        node.querySelector('.name').textContent = platform.title;
-        node.appendChild(pill(link, true, 'span'));
-        return node;
-      }
-
-      // ссылка годится только https: файл правят руками
       function linkOf(links, id) {
         var value = links && typeof links[id] === 'string' ? links[id].trim() : '';
         return /^https:\/\/[^\s/]+/.test(value) ? value : null;
       }
-
-      function render(links) {
-        var desktop = document.getElementById('desktop');
-        var phone = document.getElementById('phone');
-        desktop.textContent = '';
-        phone.textContent = '';
-        var any = false;
-        platforms.forEach(function (platform) {
-          var link = linkOf(links, platform.id);
-          if (link) any = true;
-          (platform.desktop ? desktop : phone).appendChild(row(platform, link));
-        });
-        document.getElementById('lead').textContent = any ? t.lead : t.soonLead;
-
-        var mineId = guessPlatform();
-        var mine = platforms.filter(function (one) { return one.id === mineId; })[0];
-        var card = document.getElementById('mine');
-        if (!mine) { card.hidden = true; return; }
-        document.getElementById('mine-icon').textContent = mine.icon;
-        // неразрывные пробелы: «Stowa · iPhone» не рвётся по строкам
-        document.getElementById('mine-name').textContent = 'Stowa · ' + mine.title;
-        var slot = document.getElementById('mine-action');
-        slot.textContent = '';
-        slot.appendChild(pill(linkOf(links, mine.id), false, 'a'));
-        card.hidden = false;
+      function card(title, sub, act, href, mine) {
+        var node = make(href ? 'a' : 'div', 'platform' + (href ? ' link' : ''));
+        if (href) { node.href = href; node.rel = 'noopener'; }
+        var left = node.appendChild(make('span'));
+        if (mine) left.appendChild(text(make('span', 'mine'), t.mine));
+        left.appendChild(text(make('b'), title));
+        if (sub) left.appendChild(text(make('small'), sub));
+        node.appendChild(text(make('span', 'act'), act));
+        return node;
       }
-
+      function render(links) {
+        var box = document.getElementById('platforms');
+        box.textContent = '';
+        var mineId = guess();
+        var ordered = platforms.slice().sort(function (a, b) { return (b.id === mineId) - (a.id === mineId); });
+        var cards = [];
+        ordered.forEach(function (one) {
+          var link = linkOf(links, one.id);
+          var mine = one.id === mineId;
+          cards.push(card(one.title, link ? one.sub : null, link ? t.download + ' ↓' : (one.soon || t.soon), link, mine));
+        });
+        var browser = card(t.browser, t.browser_sub, t.open_short + ' ↗', '/', false);
+        // светлая — та, что нажмут первой: своя система, если её можно скачать, иначе браузер
+        var first = mineId && linkOf(links, mineId) ? cards[0] : browser;
+        first.classList.add('first');
+        if (first === cards[0]) { box.appendChild(cards[0]); box.appendChild(browser); cards.slice(1).forEach(function (one) { box.appendChild(one); }); }
+        else { box.appendChild(browser); cards.forEach(function (one) { box.appendChild(one); }); }
+      }
       render(null);
       fetch('/downloads.json', { cache: 'no-cache' })
         .then(function (response) { return response.ok ? response.json() : null; })
