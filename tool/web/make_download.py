@@ -455,8 +455,8 @@ TEMPLATE = '''<!DOCTYPE html>
       // где скачать: своё устройство первым, ссылки — из /downloads.json, только https
       var platforms = [
         {{ id: 'linux', title: 'Linux', sub: t.linux_sub }},
-        {{ id: 'android', title: 'Android', soon: t.soon_android }},
-        {{ id: 'iphone', title: t.iphone, soon: t.soon_iphone }},
+        {{ id: 'android', title: 'Android', soon: t.soon_android, store: 'Google Play' }},
+        {{ id: 'iphone', title: t.iphone, soon: t.soon_iphone, store: 'App Store' }},
         {{ id: 'windows', title: 'Windows' }},
         {{ id: 'macos', title: 'macOS' }}
       ];
@@ -493,7 +493,9 @@ TEMPLATE = '''<!DOCTYPE html>
         ordered.forEach(function (one) {{
           var link = linkOf(links, one.id);
           var mine = one.id === mineId;
-          cards.push(card(one.title, link ? one.sub : null, link ? t.download + ' ↓' : (one.soon || t.soon), link, mine));
+          // магазин — ссылкой на него, файл — «Скачать»
+          var act = link ? (one.store ? one.store + ' ↗' : t.download + ' ↓') : (one.soon || t.soon);
+          cards.push(card(one.title, link ? one.sub : null, act, link, mine));
         }});
         var browser = card(t.browser, t.browser_sub, t.open_short + ' ↗', '/', false);
         // светлая — та, что нажмут первой: своя система, если её можно скачать, иначе браузер
