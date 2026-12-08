@@ -1,0 +1,4 @@
+{
+  "ru-RU": "Новая главная: заметки стикерами в две колонки, сверху календарь дней. Листаешь его, и лента едет следом. Можно выбрать вид «Чат с собой» или ленту по дням. В чате закреплённые и напоминания стоят одной строкой, она листается пальцем. У каждого действия своя вибрация, удаление — тремя затухающими толчками. Заметки больше не двоятся копией «(Stowa)» при правке и синхронизации. Текстовые файлы через «Поделиться» приходят вложением.",
+  "en-US": "A new home screen: notes as stickers in two columns, with a day carousel on top. Scroll it and the feed follows. You can switch to “Chat with yourself” or a daily timeline. In chat view, pinned notes and reminders share one line you can swipe. Every action has its own haptic feedback; deleting gives three fading pulses. Notes no longer get duplicated as “(Stowa)” copies when edited or synced. Text files shared to Stowa now arrive as attachments."
+}
