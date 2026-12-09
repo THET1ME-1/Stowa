@@ -43,6 +43,7 @@ import '../../core/clipboard/paste_router.dart' show pastedFileName;
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:mime/mime.dart' show extensionFromMime, lookupMimeType;
 import '../composer/line_dock.dart';
+import '../composer/markdown_edit.dart' show continueLists;
 import '../workspace/workspace_shell.dart' show CaptureTarget, WorkspaceController, WorkspaceScope, WsTabScope;
 
 import '../../core/fs/paths.dart' as p;
@@ -1631,6 +1632,8 @@ Future<String?> _askText(BuildContext context, {required String hint, String? in
             minLines: multiline ? 4 : 1,
             maxLines: multiline ? 12 : 1,
             keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
+            // текст карточки рисуется с разметкой: Enter продолжает список, как в заметке
+            inputFormatters: [if (multiline) TextInputFormatter.withFunction(continueLists)],
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               hintText: hint,

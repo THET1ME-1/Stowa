@@ -21,6 +21,7 @@ import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pressable.dart';
 import '../../domain/json_canvas.dart' show CanvasSide;
 import '../../l10n/app_localizations.dart';
+import '../composer/markdown_edit.dart' show continueLists;
 import '../composer/smart_punctuation.dart';
 
 /// Общее у двух холстов — папки (`CanvasView`) и файла `.canvas` (`CanvasFileScreen`):
@@ -521,7 +522,8 @@ Future<String?> askCanvasNote(BuildContext context) {
                 autofocus: true,
                 minLines: 2,
                 maxLines: 6,
-                inputFormatters: [TextInputFormatter.withFunction(smartPunctuation)],
+                // записка станет заметкой: Enter продолжает список, как в заметке
+                inputFormatters: [TextInputFormatter.withFunction(continueLists), TextInputFormatter.withFunction(smartPunctuation)],
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(hintText: l.canvasNoteHint),
               ),

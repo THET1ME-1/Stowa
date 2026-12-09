@@ -314,6 +314,32 @@ void main() {
     expect(find.text('Купить затирку'), findsWidgets);
   });
 
+  testWidgets('в записке и тексте карточки Enter продолжает список, как в заметке', (tester) async {
+    await canvas(CanvasDoc.empty().addText('Замер', x: 0, y: 0));
+    await openWide(tester);
+    final empty = nodeRect(tester, (await stored()).nodes.single.id).bottomRight + const Offset(200, 150);
+    await tester.tapAt(empty, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(empty, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    final note = find.byKey(const ValueKey('canvas-note-field'));
+    await tester.enterText(note, '- затирка');
+    await tester.enterText(note, '- затирка\n');
+    expect(tester.widget<TextField>(note).controller!.text, '- затирка\n- ');
+    await tester.tap(find.byKey(const ValueKey('canvas-note-done')));
+    await tester.pump(const Duration(seconds: 4));
+    await saved(tester);
+
+    await tester.tap(find.byKey(const ValueKey('canvas-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Текст'));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('canvas-text-field'));
+    await tester.enterText(card, '1. плитка');
+    await tester.enterText(card, '1. плитка\n');
+    expect(tester.widget<TextField>(card).controller!.text, '1. плитка\n2. ');
+  });
+
   testWidgets('мышь: щелчок по стрелке выбирает её, Delete убирает', (tester) async {
     var doc = CanvasDoc.empty().addText('Замер', x: 0, y: 0).addText('Заказ', x: 600, y: 0);
     doc = doc.connect(doc.nodes.first.id, doc.nodes.last.id);
