@@ -212,6 +212,7 @@ class TestWorld {
         if (browserVaults case final browserVaults?) browserVaultsRootProvider.overrideWithValue(browserVaults),
         // тесты изображают телефон; с [inBrowser] — сайт, где галереи нет
         galleryInTrayProvider.overrideWithValue(!inBrowser),
+        clipboardPeekProvider.overrideWithValue(!inBrowser),
         fileOpenerProvider.overrideWithValue((path, mime) async {
           openedFiles.add(path);
           return canOpenFiles;

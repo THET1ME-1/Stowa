@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/composer/line_dock.dart';
+import 'package:stowa/features/item/item_screen.dart';
 import 'package:stowa/features/workspace/workspace_home.dart';
 import 'package:stowa/features/workspace/workspace_model.dart';
 import 'package:stowa/features/workspace/workspace_shell.dart';
@@ -65,6 +66,37 @@ void main() {
       await scrollAllToEnd(tester, area);
       expect(hiddenUnderLine(tester, area), isEmpty, reason: 'раздел «$section»');
     }
+  });
+
+  // хозяин 09.12 со снимка: в строке «книга», она раскрыта, а последнее предложение заметки
+  // прижато к ней. Окна оставляют под строкой её настоящую высоту, а не высоту капсулы в покое
+  testWidgets('строка раскрыта текстом — конец заметки докручивается над ней с зазором', (tester) async {
+    final body = [for (var line = 1; line <= 60; line++) 'строка $line', 'чувстве прогресса'].join('\n');
+    final at = world.now.subtract(const Duration(days: 1));
+    await world.db.into(world.db.items).insert(
+      ItemsCompanion.insert(id: 'long', kind: ItemKind.note, title: 'Книги и сериалы', body: Value(body), sortState: const Value(SortState.sorted), createdAt: at, updatedAt: at),
+    );
+    final shell = await open(tester);
+    shell.open(const WsTab.item('long'));
+    await tester.pumpAndSettle();
+    // в покое строка — капсула; щелчок раскрывает поле
+    await tester.tap(find.byKey(const ValueKey('composer')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.descendant(of: find.byType(LineDock), matching: find.byType(TextField)), 'книга');
+    // щелчок в окно заметки: строка с текстом остаётся раскрытой, панель находок уходит
+    await tester.tapAt(tester.getRect(find.byType(ItemScreen)).topCenter + const Offset(0, 120));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    for (var round = 0; round < 3; round++) {
+      for (final state in tester.stateList<ScrollableState>(find.descendant(of: find.byType(ItemScreen), matching: find.byType(Scrollable)))) {
+        if (state.position.axis == Axis.vertical) state.position.jumpTo(state.position.maxScrollExtent);
+      }
+      await tester.pumpAndSettle();
+    }
+    final last = find.textContaining('чувстве прогресса', findRichText: true).last;
+    final card = tester.getRect(find.byKey(const ValueKey('composer')));
+    expect(card.height, greaterThan(90), reason: 'строка раскрыта');
+    expect(tester.getRect(last).bottom, lessThanOrEqualTo(card.top - 16));
   });
 
   testWidgets('календарь столбиком кончается над общей строкой и листается колесом мыши', (tester) async {

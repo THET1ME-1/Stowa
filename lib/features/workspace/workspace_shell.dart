@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
@@ -58,8 +59,11 @@ const _gap = 8.0;
 /// с ней не хватает места, выезжает поверх.
 const _centerMin = 620.0;
 
-/// Место общей строки внизу центра: капсула 60 и отступы вокруг.
+/// Место общей строки внизу центра в покое: капсула 60 и отступы вокруг.
 const _lineSpace = 80.0;
+
+/// Зазор между раскрытой строкой и концом того, что листается в окне над ней.
+const _lineGap = 8.0;
 const _blockRadius = 20.0;
 const _prefsKey = 'workspace_layout';
 
@@ -150,9 +154,26 @@ class WorkspaceController extends ChangeNotifier {
   /// Открыть [tab] своим узким окном справа от окна с фокусом (календарь рядом с лентой).
   void openBeside(WsTab tab) => update((ws) => ws.openBeside(tab));
 
+  /// Сколько места снизу нижних окон занимает общая строка сейчас: в покое капсула
+  /// ([_lineSpace]), с текстом строка раскрыта выше. Окна оставляют под ней это место, иначе
+  /// конец заметки уходил под раскрытую строку (хозяин 09.12).
+  final lineSpace = ValueNotifier<double>(_lineSpace);
+  Timer? _lineTimer;
+
+  /// Строка сообщает, сколько она занимает от низа. Окна пересобираются, когда строка
+  /// перестала расти или сжиматься, а не на каждом кадре её анимации.
+  void reportLine(double space) {
+    final next = math.max(_lineSpace, space + _lineGap);
+    _lineTimer?.cancel();
+    if ((next - lineSpace.value).abs() < 1) return;
+    _lineTimer = Timer(const Duration(milliseconds: 120), () => lineSpace.value = next);
+  }
+
   @override
   void dispose() {
     _save?.cancel();
+    _lineTimer?.cancel();
+    lineSpace.dispose();
     super.dispose();
   }
 }
@@ -962,17 +983,17 @@ class _PaneView extends StatelessWidget {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     // экраны внутри меряют себя по окну, а не по всему экрану; у нижних окон
-                    // низ занят общей строкой — как вырез экрана телефона, его обходят сами
-                    final under = EdgeInsets.only(bottom: atBottom ? _lineSpace : 0);
+                    // низ занят общей строкой — как вырез экрана телефона, его обходят сами.
+                    // Сколько она занимает, знает [_PaneKeyboard]: строка бывает раскрыта
                     final media = MediaQuery.of(context).copyWith(
                       size: constraints.biggest,
-                      padding: under,
-                      viewPadding: under,
+                      padding: EdgeInsets.zero,
+                      viewPadding: EdgeInsets.zero,
                       viewInsets: EdgeInsets.zero,
                     );
                     return _PaneKeyboard(
                       media: media,
-                      atBottom: atBottom,
+                      line: atBottom ? controller.lineSpace : null,
                       child: Theme(
                         data: Theme.of(context).copyWith(scaffoldBackgroundColor: _block),
                         child: _PaneDrop(
@@ -1082,12 +1103,15 @@ class _BarePaneState extends State<_BarePane> {
 /// поэтому экранам внутри отступ клавиатуры не виден. Но когда пишут прямо в этом окне —
 /// правят заметку, — экран должен о клавиатуре знать, иначе текст и курсор уходят под неё
 /// (ревью 04.12.2026). Окну с фокусом ввода — отступ клавиатуры и место под общую строку,
-/// поднятую над ней; остальным — ноль, как раньше.
+/// поднятую над ней; остальным — ноль, как раньше. Нижнему окну ещё отступ снизу под общую
+/// строку — сколько она занимает сейчас ([line]).
 class _PaneKeyboard extends StatefulWidget {
-  const _PaneKeyboard({required this.media, required this.atBottom, required this.child});
+  const _PaneKeyboard({required this.media, required this.line, required this.child});
 
   final MediaQueryData media;
-  final bool atBottom;
+
+  /// Место общей строки снизу; null — окно не нижнее, строки под ним нет.
+  final ValueListenable<double>? line;
   final Widget child;
 
   @override
@@ -1101,12 +1125,27 @@ class _PaneKeyboardState extends State<_PaneKeyboard> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_check);
+    widget.line?.addListener(_lineMoved);
+  }
+
+  @override
+  void didUpdateWidget(_PaneKeyboard old) {
+    super.didUpdateWidget(old);
+    if (old.line != widget.line) {
+      old.line?.removeListener(_lineMoved);
+      widget.line?.addListener(_lineMoved);
+    }
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeListener(_check);
+    widget.line?.removeListener(_lineMoved);
     super.dispose();
+  }
+
+  void _lineMoved() {
+    if (mounted) setState(() {});
   }
 
   void _check() {
@@ -1118,13 +1157,15 @@ class _PaneKeyboardState extends State<_PaneKeyboard> {
 
   @override
   Widget build(BuildContext context) {
-    var media = widget.media;
+    final line = widget.line?.value ?? 0;
+    final under = EdgeInsets.only(bottom: line);
+    var media = widget.media.copyWith(padding: under, viewPadding: under);
     if (_focused) {
       // как подъём строки (`_KeyboardLift`): клавиатура за вычетом полосы «домой» и зазора;
       // у нижнего окна сверху ещё общая строка
       final keyboard = math.max(0.0, MediaQuery.viewInsetsOf(context).bottom - MediaQuery.viewPaddingOf(context).bottom - _gap);
       if (keyboard > 0) {
-        media = media.copyWith(viewInsets: EdgeInsets.only(bottom: keyboard + (widget.atBottom ? _lineSpace : 0)), padding: EdgeInsets.zero);
+        media = media.copyWith(viewInsets: EdgeInsets.only(bottom: keyboard + line), padding: EdgeInsets.zero);
       }
     }
     return MediaQuery(data: media, child: widget.child);

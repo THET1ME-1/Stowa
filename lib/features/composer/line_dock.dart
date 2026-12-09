@@ -460,6 +460,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   Future<void> _loadSuggestions() async {
     if (_line.text.isNotEmpty) return;
+    // в браузере буфер сам не читается: иначе каждый заход — окно «разрешить доступ к буферу».
+    // Галереи там тоже нет, подсказывать нечего
+    if (!ref.read(clipboardPeekProvider)) return;
     // в полке «Под рукой» буфер не читается сам: Android сообщает о каждом чтении. Спрашиваем
     // только, есть ли там текст (без сообщения), а читаем по касанию подсказки
     if (widget.elsewhere != null) {
@@ -1074,6 +1077,19 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     });
   }
 
+  /// Сколько строка занимает от низа своего места — рабочему пространству сайта: его нижние
+  /// окна оставляют под ней это место. На весь экран строка закрывает окна целиком, не сообщаем.
+  void _reportSpace() {
+    if (!mounted || _full) return;
+    final workspace = context.getInheritedWidgetOfExactType<WorkspaceScope>()?.notifier;
+    final card = _cardKey.currentContext?.findRenderObject();
+    final dock = context.findRenderObject();
+    if (workspace == null || card is! RenderBox || dock is! RenderBox || !card.hasSize || !dock.hasSize) return;
+    final top = card.localToGlobal(Offset.zero).dy;
+    final bottom = dock.localToGlobal(Offset(0, dock.size.height)).dy;
+    workspace.reportLine(bottom - top);
+  }
+
   // самая нижняя строка панели, на которую встают стрелки: пояснение не выбирается
   int get _firstPickable => _panel.rows.length > 1 && _panel.rows.first is ExplainRow ? 1 : 0;
 
@@ -1124,6 +1140,16 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       // строки вверх и с последней вниз (или когда по панели уже идут стрелками)
       if (_manual || !_caretLeavesLine(up)) {
         _move(up ? 1 : -1);
+        return KeyEventResult.handled;
+      }
+    }
+    // на кнопке не «Закинуть», а «Открыть» (найденное выбрано стрелками или само), тег, папка
+    // или команда — Enter делает то, что написано на кнопке. На «Закинуть» Enter — новая строка,
+    // отправляет Ctrl+Enter (хозяин 09.12)
+    if (key == LogicalKeyboardKey.enter && !shift && _panel.rows.isNotEmpty) {
+      final row = _panel.rows[_shownSelected.clamp(0, _panel.rows.length - 1)];
+      if (row is! SaveRow && row is! ExplainRow) {
+        _actRow(row);
         return KeyEventResult.handled;
       }
     }
@@ -1284,7 +1310,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                     ),
             ),
           );
-    final composer = _composer(l, now);
+    // на сайте окна над строкой оставляют под ней столько места, сколько она занимает
+    // сейчас: меряем карточку после каждой смены её размера
+    final composer = NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _reportSpace());
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(child: _composer(l, now)),
+    );
 
     return PopScope(
       canPop: !_active,

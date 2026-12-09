@@ -1082,6 +1082,11 @@ final dropSourceProvider = Provider<DropSource?>((ref) {
 /// На iPhone место одно — папка приложения в «Файлах».
 final manyVaultsProvider = Provider((ref) => ref.watch(vaultHomeProvider) == null || ref.watch(storedInBrowserProvider));
 
+/// Строка сама заглядывает в буфер, чтобы подсказать скопированную ссылку. В браузере — нет:
+/// каждое такое чтение браузер встречает просьбой доступа к буферу (хозяин 09.12: «бесит, каждый
+/// заход на сайт»). Там вставляют сами — Ctrl+V или «Вставить ссылку».
+final clipboardPeekProvider = Provider<bool>((ref) => !isWeb);
+
 /// Лоток «+» читает галерею телефона сам (плитки последних фото). В браузере и на компьютере
 /// галереи нет: там фото выбирают окном выбора файлов. Тесты изображают телефон.
 final galleryInTrayProvider = Provider<bool>((ref) => isAndroid || isIOS);

@@ -131,6 +131,10 @@ void main() {
     // капсула широкого экрана: касание раскрывает строку с полем
     await tester.tap(find.byKey(const ValueKey('capsule')));
     await tester.pumpAndSettle();
+    // раскрытая строка сообщает окнам свою высоту, когда перестала расти (`reportLine`, 120 мс):
+    // окна один раз сдвигают низ под неё. Здесь меряем только клавиатуру
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
     expect(field(), findsOneWidget);
     final heavy = {'LeftDock', 'RightDock', 'NoteCard', 'WorkspaceHome', '_PaneView', '_SplitView', '_TabChip', '_TopBar', 'LinePanel'};
     final built = <String, int>{};

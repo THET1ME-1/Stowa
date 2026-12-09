@@ -154,6 +154,85 @@ void main() {
     expect(item.body, contains('- [ ] молоко\n- [ ] хлеб\n1. первое\n2. второе'));
   });
 
+  // хозяин 09.12: выбрана «Закинуть» — Enter перенос, Ctrl+Enter отправляет; стрелками выбрал
+  // найденное («Открыть») — Enter сразу открывает его
+  testWidgets('компьютер: стрелкой выбрал найденное — Enter открывает, на «Закинуть» Enter не отправляет', (tester) async {
+    await note('plot', 'Сюжет', body: 'Идея про книги и героев');
+    await note('series', 'Сериалы', body: 'Книги и сериалы, которые держатся на атмосфере');
+    await open(tester);
+    await type(tester, 'книга');
+    expect(find.text('Закинуть'), findsWidgets);
+    expect(find.text('Открыть'), findsNothing);
+    // на «Закинуть» Enter заметку не делает
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(await world.db.select(world.db.items).get(), hasLength(2));
+    expect(find.byType(ItemScreen), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(find.text('Открыть'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemScreen), findsOneWidget);
+    expect(await world.db.select(world.db.items).get(), hasLength(2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('компьютер: точное совпадение — на кнопке «Открыть», Enter открывает сразу', (tester) async {
+    await note('wifi', 'Пароль от Wi-Fi', body: 'Пароль от Wi-Fi\nСеть Keenetic');
+    await open(tester);
+    await type(tester, 'пароль');
+    expect(find.text('Открыть'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemScreen), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('компьютер: на «Закинуть» Ctrl+Enter закидывает', (tester) async {
+    await note('plot', 'Сюжет', body: 'Идея про книги и героев');
+    await open(tester);
+    await type(tester, 'книга');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    expect(await world.db.select(world.db.items).get(), hasLength(2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  // хозяин 09.12: «разрешение просится каждый раз на сайте» — браузер спрашивал доступ к буферу,
+  // потому что строка сама читала его при открытии ради подсказки ссылки
+  Future<List<String>> clipboardCalls(WidgetTester tester) async {
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method.startsWith('Clipboard.')) calls.add(call.method);
+      if (call.method == 'Clipboard.getData') return {'text': 'https://example.com/article'};
+      if (call.method == 'Clipboard.hasStrings') return {'value': true};
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    return calls;
+  }
+
+  testWidgets('сайт: строка сама буфер не читает — браузер не просит разрешения', (tester) async {
+    world.inBrowser = true;
+    final calls = await clipboardCalls(tester);
+    await open(tester);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    // `hasStrings` здесь зовёт само поле Flutter; в браузере оно его не зовёт (_WebClipboardStatusNotifier)
+    expect(calls.where((call) => call != 'Clipboard.hasStrings'), isEmpty);
+    expect(find.byKey(const ValueKey('sclip')), findsNothing);
+  });
+
+  testWidgets('телефон: открыл строку — скопированная ссылка подсказкой, как раньше', (tester) async {
+    final calls = await clipboardCalls(tester);
+    await open(tester);
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(calls, contains('Clipboard.getData'));
+    expect(find.byKey(const ValueKey('sclip')), findsOneWidget);
+  });
+
   testWidgets('на весь экран Ctrl+Enter закидывает, как в свёрнутой строке', (tester) async {
     await open(tester);
     await type(tester, 'мысль на весь экран');
