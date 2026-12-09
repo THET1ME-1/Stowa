@@ -154,6 +154,69 @@ void main() {
     expect(item.body, contains('- [ ] молоко\n- [ ] хлеб\n1. первое\n2. второе'));
   });
 
+  testWidgets('на весь экран Ctrl+Enter закидывает, как в свёрнутой строке', (tester) async {
+    await open(tester);
+    await type(tester, 'мысль на весь экран');
+    await tester.tap(find.byTooltip('На весь экран'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    expect(await world.db.select(world.db.items).get(), hasLength(1));
+  });
+
+  testWidgets('в тексте из нескольких строк стрелки ходят по строкам, панель — только с края', (tester) async {
+    await open(tester);
+    await type(tester, '- молоко\n- хлеб');
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    // курсор поднялся на первую строку
+    expect(line.selection.baseOffset, lessThanOrEqualTo(8));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(line.selection.baseOffset, greaterThan(9));
+  });
+
+  testWidgets('длинный абзац перенёсся сам — стрелка вверх ходит по его строкам, а не в панель', (tester) async {
+    await open(tester);
+    await type(tester, List.filled(30, 'длинная мысль').join(' '));
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final end = line.selection.baseOffset;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(line.selection.baseOffset, lessThan(end));
+  });
+
+  testWidgets('из панели стрелка вниз возвращает в текст: курсор доходит до второй строки', (tester) async {
+    await open(tester);
+    await type(tester, '- молоко\n- хлеб');
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    line.selection = const TextSelection.collapsed(offset: 3);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(line.selection.baseOffset, 3);
+    for (var press = 0; press < 6 && line.selection.baseOffset <= 9; press++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(line.selection.baseOffset, greaterThan(9));
+    expect(line.text, '- молоко\n- хлеб');
+    expect(await world.db.select(world.db.items).get(), isEmpty);
+  });
+
+  testWidgets('тег в конце пункта и Enter: тег уходит в чип, следующий пункт начат, курсор в нём', (tester) async {
+    await open(tester);
+    await type(tester, '- молоко #еда');
+    await type(tester, '- молоко #еда\n');
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(line.text, '- молоко\n- ');
+    expect(line.selection.baseOffset, line.text.length);
+    expect(find.textContaining('еда'), findsWidgets);
+  });
+
   testWidgets('Tab в формуле в строке ведёт к следующему полю, как в заметке', (tester) async {
     await open(tester);
     await tester.showKeyboard(find.byType(TextField));

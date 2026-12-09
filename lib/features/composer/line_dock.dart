@@ -1069,11 +1069,26 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   void _move(int step) {
     if (_panel.rows.isEmpty) return;
     setState(() {
-      // стрелки пояснение пропускают: оно не выбирается
-      final first = _panel.rows.length > 1 && _panel.rows.first is ExplainRow ? 1 : 0;
-      _selected = (_shownSelected + step).clamp(first, _panel.rows.length - 1);
+      _selected = (_shownSelected + step).clamp(_firstPickable, _panel.rows.length - 1);
       _manual = true;
     });
+  }
+
+  // самая нижняя строка панели, на которую встают стрелки: пояснение не выбирается
+  int get _firstPickable => _panel.rows.length > 1 && _panel.rows.first is ExplainRow ? 1 : 0;
+
+  /// Есть ли куда шагнуть курсору стрелкой: строка выше (или ниже) на экране — и после
+  /// Enter, и там, где длинный абзац перенёсся сам.
+  bool _caretLeavesLine(bool up) {
+    final text = _line.text;
+    final caret = _line.selection.isValid ? _line.selection.extentOffset : text.length;
+    final editable = _focus.context?.findAncestorStateOfType<EditableTextState>()?.renderEditable;
+    if (editable != null && editable.hasSize) {
+      final row = editable.getLineAtOffset(TextPosition(offset: caret, affinity: _line.selection.affinity));
+      return up ? row.start > 0 : row.end < text.length;
+    }
+    if (up) return caret > 0 && text.lastIndexOf('\n', caret - 1) >= 0;
+    return caret < text.length && text.indexOf('\n', caret) >= 0;
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -1084,6 +1099,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     if (key == LogicalKeyboardKey.backspace && collapsedAtStart && _line.dropLastChip()) return KeyEventResult.handled;
     // Tab в формуле — к следующему полю, как в заметке; вне формулы Tab выбирает строку панели
     if (mathTabKey(_line, event) == KeyEventResult.handled) return KeyEventResult.handled;
+    // Ctrl+Enter отправляет всегда, и на весь экран тоже
+    final control = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
+    if (key == LogicalKeyboardKey.enter && !shift && control) {
+      _act();
+      return KeyEventResult.handled;
+    }
     if (_full) {
       if (key == LogicalKeyboardKey.escape) {
         _setFull(false);
@@ -1091,14 +1112,24 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       }
       return KeyEventResult.ignored;
     }
-    if ((key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) && _panel.rows.isNotEmpty) {
-      _move(key == LogicalKeyboardKey.arrowUp ? 1 : -1);
-      return KeyEventResult.handled;
+    final up = key == LogicalKeyboardKey.arrowUp;
+    if ((up || key == LogicalKeyboardKey.arrowDown) && _panel.rows.isNotEmpty) {
+      // по панели шли стрелками и спустились к самой нижней строке: следующая «вниз»
+      // возвращает в текст, курсор идёт строкой ниже, если она есть
+      if (_manual && !up && _shownSelected <= _firstPickable) {
+        setState(() => _manual = false);
+        return _caretLeavesLine(false) ? KeyEventResult.ignored : KeyEventResult.handled;
+      }
+      // в тексте из нескольких строк стрелка сперва ходит по строкам, в панель — с первой
+      // строки вверх и с последней вниз (или когда по панели уже идут стрелками)
+      if (_manual || !_caretLeavesLine(up)) {
+        _move(up ? 1 : -1);
+        return KeyEventResult.handled;
+      }
     }
     // клавиша Enter (физическая или клавиатура, что шлёт её клавишей) слушается той же
-    // настройки, что и Enter на экранной клавиатуре; Ctrl+Enter отправляет всегда
-    final control = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
-    if (key == LogicalKeyboardKey.enter && !shift && (control || (ref.read(enterSendsProvider).value ?? false))) {
+    // настройки, что и Enter на экранной клавиатуре
+    if (key == LogicalKeyboardKey.enter && !shift && (ref.read(enterSendsProvider).value ?? false)) {
       _act();
       return KeyEventResult.handled;
     }

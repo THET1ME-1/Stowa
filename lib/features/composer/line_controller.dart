@@ -276,7 +276,17 @@ class LineController extends TextEditingController {
         if (found == null) continue;
         _folder = found;
       }
-      cuts.add((match.start, match.end + 1));
+      // вместе с меткой уходит пробел за ней; перенос за ней остаётся (иначе пункт списка
+      // «- молоко #еда⏎- » склеивался со следующим), тогда уходит пробел перед ней.
+      // Метка одна на своей строке уходит вместе со строкой
+      final source = value.text;
+      final taken = cuts.isEmpty ? 0 : cuts.last.$2;
+      final spaceBefore = match.start - 1 >= taken && source[match.start - 1] == ' ';
+      if (source[match.end] != ' ' && spaceBefore) {
+        cuts.add((match.start - 1, match.end));
+      } else {
+        cuts.add((match.start, match.end + 1));
+      }
     }
     if (cuts.isEmpty) return value;
 

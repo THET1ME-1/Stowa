@@ -121,6 +121,25 @@ void main() {
     expect(line.selection.baseOffset, line.text.length);
   });
 
+  test('тег в конце пункта и перенос: строки не склеиваются, тег в чипах', () {
+    line.value = _typed('- молоко #еда\n- хлеб');
+    line.value = _typed('- молоко #еда\n- хлеб ');
+    expect(line.text, '- молоко\n- хлеб ');
+    expect(line.tags, ['еда']);
+  });
+
+  test('тег один на своей строке уходит вместе со строкой', () {
+    line.value = _typed('#еда\nмолоко');
+    line.value = _typed('#еда\nмолоко ');
+    expect(line.text, 'молоко ');
+    expect(line.tags, ['еда']);
+  });
+
+  test('тег посреди строки уходит с пробелом за ним', () {
+    line.value = _typed('купить #еда молоко');
+    expect(line.text, 'купить молоко');
+  });
+
   test('при сохранении метки забираются из текста: тег в чипы, имя папки отдельно', () {
     line.value = _typed('@референс #фото_груди Это фото #лето');
     expect(line.takeMarks(), 'референс');
