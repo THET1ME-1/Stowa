@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/core/theme/tokens.dart';
+import 'package:stowa/features/composer/markdown_edit.dart' show continueLists;
 import 'package:stowa/features/item/markdown_controller.dart';
 
 void main() {

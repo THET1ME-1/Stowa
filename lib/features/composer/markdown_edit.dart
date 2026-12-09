@@ -3,6 +3,32 @@ import 'package:flutter/widgets.dart';
 import '../../domain/note_blocks.dart' show TableAlign, alignNamed, alignedLine, embedLine;
 import 'math_edit.dart' show mathTabOut;
 
+final _listLead = RegExp(r'^(\s*)([-*•] \[[ xX]\] |[-*•] |(\d{1,3})([.)]) )');
+
+/// Enter в конце пункта, галочки или номера начинает следующий такой же; Enter на
+/// пустом пункте снимает значок и выходит из списка. Срабатывает только на один
+/// набранный перенос, вставку текста не трогает. Стоит в каждом поле с разметкой:
+/// в заметке и в строке главной (свёрнутой и на весь экран).
+TextEditingValue continueLists(TextEditingValue old, TextEditingValue next) {
+  final caret = next.selection.baseOffset;
+  final typedNewline = next.text.length == old.text.length + 1 && caret > 0 && next.selection.isCollapsed && next.text[caret - 1] == '\n';
+  if (!typedNewline) return next;
+  final lineStart = next.text.lastIndexOf('\n', caret - 2) + 1;
+  final line = next.text.substring(lineStart, caret - 1);
+  final lead = _listLead.firstMatch(line);
+  if (lead == null) return next;
+  // пустой пункт: значок уходит вместе с переносом
+  if (line.trim() == lead.group(0)!.trim()) {
+    final text = next.text.replaceRange(lineStart, caret, '');
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: lineStart));
+  }
+  final number = lead.group(3);
+  // следующая галочка всегда пустая: сделанной она станет сама
+  final prefix = '${lead.group(1)}${number != null ? '${int.parse(number) + 1}${lead.group(4)} ' : lead.group(2)!.replaceFirst(RegExp('[xX]'), ' ')}';
+  final text = next.text.replaceRange(caret, caret, prefix);
+  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: caret + prefix.length));
+}
+
 /// [math] — обернуть в `$…$`, [mathNext] — к следующему полю формулы.
 enum MarkdownAction { heading, bold, italic, strike, bullets, checklist, quote, code, link, math, mathNext }
 

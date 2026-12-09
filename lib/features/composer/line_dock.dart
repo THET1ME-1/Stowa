@@ -55,7 +55,7 @@ import 'wiki_link_edit.dart';
 import 'wiki_suggestions.dart';
 import 'markdown_bar.dart';
 import 'markdown_edit.dart';
-import 'math_edit.dart' show mathInput;
+import 'math_edit.dart' show mathInput, mathTabKey;
 import 'panel_model.dart';
 import 'panel_text.dart';
 import 'start_card.dart';
@@ -1082,6 +1082,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final collapsedAtStart = _line.selection.isCollapsed && _line.selection.baseOffset == 0;
     if (key == LogicalKeyboardKey.backspace && collapsedAtStart && _line.dropLastChip()) return KeyEventResult.handled;
+    // Tab в формуле — к следующему полю, как в заметке; вне формулы Tab выбирает строку панели
+    if (mathTabKey(_line, event) == KeyEventResult.handled) return KeyEventResult.handled;
     if (_full) {
       if (key == LogicalKeyboardKey.escape) {
         _setFull(false);
@@ -1373,6 +1375,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         style: fieldStyle,
         // второй «[» дописывает «]]»; под замком подсказки нет, но скобки закрываются; << >> -- — в « » —
         inputFormatters: [
+          // Enter продолжает список, как в заметке (хозяин 09.12: в строке не продолжал)
+          TextInputFormatter.withFunction(continueLists),
           TextInputFormatter.withFunction(closeWikiBrackets),
           // формулы набираются так же, как в заметке: пары, сокращения, дробь
           TextInputFormatter.withFunction(mathInput),

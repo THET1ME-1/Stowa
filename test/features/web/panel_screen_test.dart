@@ -71,6 +71,15 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const ValueKey('panel-field'))).controller!.text, isEmpty);
   });
 
+  testWidgets('Enter в лёгкой панели продолжает список, как в заметке', (tester) async {
+    await show(tester);
+    final field = find.byKey(const ValueKey('panel-field'));
+    await tester.enterText(field, '- молоко');
+    await tester.enterText(field, '- молоко\n');
+    await tester.pump();
+    expect(tester.widget<TextField>(field).controller!.text, '- молоко\n- ');
+  });
+
   testWidgets('набранное ищется через вкладку, касание найденного открывает его во вкладке', (tester) async {
     await show(tester);
     await tester.enterText(find.byKey(const ValueKey('panel-field')), 'шины');

@@ -15,6 +15,7 @@ import '../../l10n/app_language.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/panel_bridge.dart';
 import '../composer/line_dock.dart' show SendButton;
+import '../composer/markdown_edit.dart' show continueLists;
 import 'tab_busy_screen.dart';
 
 /// Боковая панель браузера при открытой вкладке Stowa (STOWA-9). Хранилище держит вкладка,
@@ -335,6 +336,8 @@ class _PanelScreenState extends State<PanelScreen> {
                   maxLines: 6,
                   keyboardType: TextInputType.multiline,
                   textCapitalization: TextCapitalization.sentences,
+                  // Enter продолжает список, как в заметке и в строке главной
+                  inputFormatters: [TextInputFormatter.withFunction(continueLists)],
                   onChanged: _changed,
                   cursorColor: Tokens.accent,
                   style: fieldStyle,

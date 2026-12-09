@@ -89,6 +89,24 @@ void main() {
     });
   });
 
+  // хозяин 09.12: в строке разметка списков должна вести себя как в заметке — значок нумерованного
+  // и вложенного пункта приглушён так же, как «- »
+  testWidgets('значки всех списков и заголовков до шестого приглушены, как в заметке', (tester) async {
+    line.value = _typed('#### План\n1. первое\n  - вложенный\n* звёздочка\n• точка\n2) второе\n- [ ] дело');
+    late TextSpan span;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
+      span = line.buildTextSpan(context: context, withComposing: false);
+      return const SizedBox();
+    })));
+    final muted = <String>[];
+    span.visitChildren((child) {
+      final piece = child as TextSpan;
+      if (piece.text != null && piece.style?.color != null && piece.style?.backgroundColor == null) muted.add(piece.text!);
+      return true;
+    });
+    expect(muted, ['#### ', '1. ', '  - ', '* ', '• ', '2) ', '- [ ] ']);
+  });
+
   test('«после работы» — по концу рабочего дня из настроек', () {
     final mine = LineController(clock: () => now, workEnd: () => 17 * 60 + 30);
     addTearDown(mine.dispose);

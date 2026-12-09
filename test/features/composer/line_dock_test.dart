@@ -124,6 +124,48 @@ void main() {
     expect(line.text, 'Фильм «Солярис» —');
   });
 
+  // хозяин 09.12: в заметке Enter продолжал список, а в строке главной — нет, ни свёрнутой, ни на весь экран
+  testWidgets('Enter в строке продолжает список, галочки и номера; на пустом пункте выходит из списка', (tester) async {
+    await open(tester);
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    await type(tester, '- молоко');
+    await type(tester, '- молоко\n');
+    expect(line.text, '- молоко\n- ');
+    expect(line.selection.baseOffset, line.text.length);
+    await type(tester, '- молоко\n- \n');
+    expect(line.text, '- молоко\n');
+
+    await tester.tap(find.byTooltip('На весь экран'));
+    await tester.pumpAndSettle();
+    await type(tester, '1. позвонить');
+    await type(tester, '1. позвонить\n');
+    expect(line.text, '1. позвонить\n2. ');
+    await type(tester, '- [x] сделано');
+    await type(tester, '- [x] сделано\n');
+    expect(line.text, '- [x] сделано\n- [ ] ');
+  });
+
+  testWidgets('список из строки ложится в заметку как есть и показывается списком', (tester) async {
+    await open(tester);
+    await type(tester, 'Купить\n- [ ] молоко\n- [ ] хлеб\n1. первое\n2. второе');
+    await tester.tap(find.text('Закинуть').last);
+    await tester.pumpAndSettle();
+    final item = await world.db.select(world.db.items).getSingle();
+    expect(item.body, contains('- [ ] молоко\n- [ ] хлеб\n1. первое\n2. второе'));
+  });
+
+  testWidgets('Tab в формуле в строке ведёт к следующему полю, как в заметке', (tester) async {
+    await open(tester);
+    await tester.showKeyboard(find.byType(TextField));
+    final line = tester.widget<TextField>(find.byType(TextField)).controller!;
+    line.value = const TextEditingValue(text: r'дробь $\frac{a}{}$', selection: TextSelection.collapsed(offset: 14));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(line.text, r'дробь $\frac{a}{}$');
+    expect(line.selection.baseOffset, 16);
+  });
+
   testWidgets('под замком подсказки «[[» нет: строка ничего из базы не показывает', (tester) async {
     await note('beer', 'Пиво я очень люблю');
     addTearDown(() => tester.pumpWidget(const SizedBox()));
