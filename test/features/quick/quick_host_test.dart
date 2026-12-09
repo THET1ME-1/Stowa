@@ -281,7 +281,12 @@ void main() {
     expect(find.text('Создать'), findsNothing);
     // и фоном «@пок» не подсвечен: папкой он здесь не станет
     final field = find.byType(EditableText).first;
-    expect(tester.widget<EditableText>(field).controller.buildTextSpan(context: tester.element(field), withComposing: false).children, isNull);
+    final shaded = <String>[];
+    tester.widget<EditableText>(field).controller.buildTextSpan(context: tester.element(field), withComposing: false).visitChildren((child) {
+      if (child is TextSpan && child.style?.backgroundColor != null) shaded.add(child.text ?? '');
+      return true;
+    });
+    expect(shaded, isEmpty);
 
     // имя целиком с пробелом чипом не встаёт: иначе по чипу видно, что такая папка есть
     await type(tester, '@покупки ');

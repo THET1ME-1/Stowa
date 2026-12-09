@@ -91,20 +91,50 @@ void main() {
 
   // хозяин 09.12: в строке разметка списков должна вести себя как в заметке — значок нумерованного
   // и вложенного пункта приглушён так же, как «- »
-  testWidgets('значки всех списков и заголовков до шестого приглушены, как в заметке', (tester) async {
-    line.value = _typed('#### План\n1. первое\n  - вложенный\n* звёздочка\n• точка\n2) второе\n- [ ] дело');
+  Future<List<TextSpan>> drawn(WidgetTester tester) async {
     late TextSpan span;
     await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) {
       span = line.buildTextSpan(context: context, withComposing: false);
       return const SizedBox();
     })));
-    final muted = <String>[];
+    final pieces = <TextSpan>[];
     span.visitChildren((child) {
-      final piece = child as TextSpan;
-      if (piece.text != null && piece.style?.color != null && piece.style?.backgroundColor == null) muted.add(piece.text!);
+      if (child is TextSpan && child.text != null) pieces.add(child);
       return true;
     });
-    expect(muted, ['#### ', '1. ', '  - ', '* ', '• ', '2) ', '- [ ] ']);
+    return pieces;
+  }
+
+  TextSpan pieceOf(List<TextSpan> pieces, String text) => pieces.firstWhere((piece) => piece.text == text);
+
+  testWidgets('значки всех списков приглушены, как в заметке', (tester) async {
+    line.value = _typed('1. первое\n  - вложенный\n* звёздочка\n• точка\n2) второе\n- [ ] дело');
+    final pieces = await drawn(tester);
+    for (final lead in ['1. ', '  - ', '* ', '• ', '2) ', '- [ ] ']) {
+      expect(pieceOf(pieces, lead).style?.color, isNotNull, reason: lead);
+    }
+  });
+
+  // хозяин 09.12: в строке «Жирный» ставил серые ** вокруг обычного слова, а в заметке слово жирное
+  testWidgets('текст в строке выглядит как в заметке: жирное, курсив, зачёркнутое, заголовок, сделанное', (tester) async {
+    line.value = _typed('## План\nкупить **хлеб** и _сыр_, ~~кефир~~\n- [x] молоко\nконец');
+    final pieces = await drawn(tester);
+    expect(pieceOf(pieces, 'хлеб').style?.fontWeight, FontWeight.w700);
+    expect(pieceOf(pieces, 'сыр').style?.fontStyle, FontStyle.italic);
+    expect(pieceOf(pieces, 'кефир').style?.decoration, TextDecoration.lineThrough);
+    expect(pieceOf(pieces, 'План').style?.fontWeight, FontWeight.w700);
+    expect(pieceOf(pieces, 'молоко').style?.decoration, TextDecoration.lineThrough);
+    // курсор в другой строке: звёздочки и решётки спрятаны, как в заметке
+    expect(pieceOf(pieces, '**').style?.color, Colors.transparent);
+    expect(pieceOf(pieces, '## ').style?.color, Colors.transparent);
+  });
+
+  testWidgets('дата в жирном: и жирная, и подчёркнута точками', (tester) async {
+    line.value = _typed('**завтра в 9** позвонить');
+    final pieces = await drawn(tester);
+    final date = pieces.where((piece) => piece.style?.decorationStyle == TextDecorationStyle.dotted).toList();
+    expect(date, isNotEmpty);
+    expect(date.every((piece) => piece.style?.fontWeight == FontWeight.w700), isTrue);
   });
 
   test('«после работы» — по концу рабочего дня из настроек', () {

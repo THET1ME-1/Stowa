@@ -4,10 +4,10 @@ import '../../core/theme/tokens.dart';
 import '../../data/repositories/folders_repository.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/line_query.dart';
-import '../../domain/note_links.dart' show wikiPieces;
 import '../../domain/place_cue.dart';
 import '../../domain/reminder_parser.dart';
 import '../../domain/tag_name.dart';
+import '../item/markdown_controller.dart';
 
 // тег и папка по тем же правилам, что в тексте вещи, и уже с пробелом после
 final _finishedMark = RegExp(r'(?<![\p{L}\p{N}_#@])([#@])([\p{L}\p{N}_][^\s#@]*)(?=\s)', unicode: true);
@@ -19,12 +19,47 @@ final _tagName = RegExp(r'^[\p{L}_][\p{L}\p{N}_]*$', unicode: true);
 final _commandMark = RegExp(r'^/\S+');
 // значки строк — те же, что приглушает поле заметки: заголовки до шестого, пункты с отступом,
 // галочки, номера «1.» и «1)», цитата
-final _markdown = RegExp(r'^(#{1,6} |[ \t]*[-*•] \[[ xX]\] |[ \t]*[-*•] |[ \t]*\d{1,3}[.)] |> ?)|\*\*|~~|`', multiLine: true);
+
+/// Кладёт метки строки (время, место, ссылка, команда, набираемый тег) поверх уже
+/// нарисованного текста: кусок режется по краям меток, стиль метки добавляется к его стилю.
+/// Спрятанные значки разметки остаются спрятанными.
+List<InlineSpan> _overlay(List<InlineSpan> spans, List<(int, int, TextStyle)> marks) {
+  final out = <InlineSpan>[];
+  var at = 0;
+  for (final span in spans) {
+    final hidden = span.style?.color == Colors.transparent;
+    if (span is! TextSpan || span.text == null || (span.children?.isNotEmpty ?? false) || hidden) {
+      out.add(span);
+      at += span.toPlainText(includeSemanticsLabels: false).length;
+      continue;
+    }
+    final piece = span.text!;
+    final end = at + piece.length;
+    final cuts = <int>{at, end};
+    for (final (from, to, _) in marks) {
+      if (from > at && from < end) cuts.add(from);
+      if (to > at && to < end) cuts.add(to);
+    }
+    final points = cuts.toList()..sort();
+    for (var index = 0; index < points.length - 1; index++) {
+      final from = points[index];
+      final to = points[index + 1];
+      var style = span.style;
+      for (final (markFrom, markTo, mark) in marks) {
+        if (markFrom <= from && to <= markTo) style = (style ?? const TextStyle()).merge(mark);
+      }
+      out.add(TextSpan(text: piece.substring(from - at, to - at), style: style));
+    }
+    at = end;
+  }
+  return out;
+}
 
 /// Текст строки ввода. Дописанный `#тег ` и `@папка ` уходят из текста в чипы
-/// над строкой, дата становится напоминанием, ссылка, команда и разметка
-/// подсвечиваются на месте.
-class LineController extends TextEditingController {
+/// над строкой, дата становится напоминанием, ссылка и команда подсвечиваются на месте.
+/// Разметку текст показывает как поле заметки ([MarkdownController]): жирное жирным,
+/// сделанное зачёркнуто, значки спрятаны, пока курсор не рядом.
+class LineController extends MarkdownController {
   LineController({DateTime Function()? clock, int Function()? workEnd, this.resolveFolder, this.folderMarks = true}) : _clock = clock ?? DateTime.now, _workEnd = workEnd ?? (() => defaultWorkEnd);
 
   /// Строка знает папки. Нет — «@слово» остаётся обычным текстом: так под замком в окне виджета.
@@ -333,19 +368,6 @@ class LineController extends TextEditingController {
         TextStyle(color: Tokens.onSurfaceVariant, decoration: TextDecoration.underline, decorationColor: Tokens.onSurfaceVariant),
       ));
     }
-    // [[ссылка]] как в Obsidian: видно название ссылкой, скобки спрятаны, пока курсор не внутри
-    final caret = selection.isValid && selection.isCollapsed ? selection.baseOffset : -1;
-    for (final piece in wikiPieces(text)) {
-      final open = caret >= piece.start && caret <= piece.end;
-      final aside = open ? TextStyle(color: Tokens.muted) : const TextStyle(fontSize: 0.01, color: Colors.transparent, letterSpacing: 0);
-      marks
-        ..add((piece.start, piece.shownStart, aside))
-        ..add((piece.shownStart, piece.shownEnd, TextStyle(fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: Tokens.onSurface)))
-        ..add((piece.shownEnd, piece.end, aside));
-    }
-    for (final match in _markdown.allMatches(text)) {
-      marks.add((match.start, match.end, TextStyle(color: Tokens.muted)));
-    }
     // тег или папка, которые пишутся сейчас, подсвечены фоном: ширина букв та же, курсор не прыгает
     if (selection.isValid && selection.isCollapsed && selection.extentOffset <= text.length) {
       final typing = _typingMark.firstMatch(text.substring(0, selection.extentOffset));
@@ -353,19 +375,9 @@ class LineController extends TextEditingController {
         marks.add((typing.start, typing.end, TextStyle(backgroundColor: Tokens.onSurface.withValues(alpha: 0.15))));
       }
     }
-    if (marks.isEmpty) return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
-
-    marks.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : b.$2.compareTo(a.$2));
-    final children = <TextSpan>[];
-    var at = 0;
-    for (final (start, end, mark) in marks) {
-      // пересечения не красим дважды: первая метка главнее
-      if (start < at) continue;
-      if (start > at) children.add(TextSpan(text: text.substring(at, start)));
-      children.add(TextSpan(text: text.substring(start, end), style: mark));
-      at = end;
-    }
-    if (at < text.length) children.add(TextSpan(text: text.substring(at)));
-    return TextSpan(style: style, children: children);
+    // сам текст — как в поле заметки (жирное, заголовки, списки, [[ссылки]]), метки строки поверх
+    final drawn = super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    if (marks.isEmpty) return drawn;
+    return TextSpan(style: style, children: _overlay(drawn.children ?? const [], marks));
   }
 }
