@@ -115,7 +115,7 @@ void main() {
     final strip = tester.getRect(find.byKey(const ValueKey('desk-edit-bar')));
     expect(strip.height, lessThanOrEqualTo(56));
     expect(strip.width, lessThanOrEqualTo(772));
-    for (final tip in ['Жирный', 'Отменить', 'Фото']) {
+    for (final tip in ['Жирный', 'Отменить', 'Прикрепить']) {
       expect(find.descendant(of: find.byKey(const ValueKey('desk-edit-bar')), matching: find.byTooltip(tip)), findsOneWidget, reason: tip);
     }
 
