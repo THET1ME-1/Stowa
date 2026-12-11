@@ -1,0 +1,4 @@
+{
+  "ru-RU": "Скрепка в правке заметки умеет всё, что скрепка в строке: галерея, камера, видео, файлы и ссылка из буфера. Фото встают в текст там, где курсор. В строке на главной Enter продолжает список и чек-лист, жирное видно жирным, сделанное зачёркнуто. В записках на холсте Enter тоже продолжает список. На сайте строка больше не просит доступ к буферу и не закрывает конец заметки, когда раскрыта.",
+  "en-US": "The paperclip in the note editor now does everything the one in the input line does: gallery, camera, video, files and a link from the clipboard. Photos land in the text right at the cursor. In the home input line, Enter continues lists and checklists, bold shows as bold, and done items are struck through. Enter continues lists in canvas notes too. On the web, the input line no longer asks for clipboard access and no longer covers the end of a note when expanded."
+}
