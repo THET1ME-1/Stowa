@@ -257,7 +257,6 @@
   "itemEditDone": "Готово",
   "itemTitleHint": "Заголовок",
   "itemBodyHint": "Текст, списки, - [ ] дела",
-  "itemAddPhoto": "Фото",
   "itemRemind": "Напомнить",
   "itemReminderChange": "Другое время",
   "itemReminderRemove": "Убрать напоминание",
@@ -1616,5 +1615,6 @@
   "lineCleared": "Текст стёрт",
   "wsCalendar": "Календарь",
   "wsMoveBlock": "Перетащить",
-  "chatPinnedAll": "Все закреплённые"
+  "chatPinnedAll": "Все закреплённые",
+  "trayAddCount": "Добавить · {count}"
 }

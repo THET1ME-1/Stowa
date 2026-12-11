@@ -1192,10 +1192,6 @@
   "@itemBodyHint": {
     "description": "Empty body field"
   },
-  "itemAddPhoto": "Photo",
-  "@itemAddPhoto": {
-    "description": "Edit bar: attach a photo"
-  },
   "itemRemind": "Remind",
   "@itemRemind": {
     "description": "Edit bar: set a reminder"
@@ -7092,5 +7088,14 @@
   "chatPinnedAll": "All pinned",
   "@chatPinnedAll": {
     "description": "Кнопка в строке закреплённых в виде «чат с собой»: открывает список всех закреплённых заметок"
+  },
+  "trayAddCount": "Add · {count}",
+  "@trayAddCount": {
+    "description": "Button under the gallery in the note editor's attach sheet: adds the selected photos and videos to the note",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -893,9 +893,6 @@ class LRu extends L {
   String get itemBodyHint => 'Текст, списки, - [ ] дела';
 
   @override
-  String get itemAddPhoto => 'Фото';
-
-  @override
   String get itemRemind => 'Напомнить';
 
   @override
@@ -5860,4 +5857,9 @@ class LRu extends L {
 
   @override
   String get chatPinnedAll => 'Все закреплённые';
+
+  @override
+  String trayAddCount(int count) {
+    return 'Добавить · $count';
+  }
 }

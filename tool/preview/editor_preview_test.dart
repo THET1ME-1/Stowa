@@ -42,7 +42,7 @@ void main() {
   };
 
   for (final MapEntry(key: theme, value: appearance) in themes.entries) {
-    for (final screen in ['read', 'edit', 'color', 'mark', 'heading', 'align']) {
+    for (final screen in ['read', 'edit', 'color', 'mark', 'heading', 'align', 'attach']) {
       testWidgets('editor $theme $screen', (tester) async {
         final world = TestWorld()..appearance = appearance;
         addTearDown(world.dispose);
@@ -70,6 +70,15 @@ void main() {
           if (tool != null) await tester.ensureVisible(find.byTooltip(tool));
           if (tool != null) {
             await tester.tap(find.byTooltip(tool));
+            await tester.pumpAndSettle();
+          }
+          // скрепка: галерея спрашивает плагин, ответ приходит только в настоящем времени
+          if (screen == 'attach') {
+            await tester.tap(find.byTooltip('Прикрепить'));
+            for (var step = 0; step < 10; step++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 100));
+            }
             await tester.pumpAndSettle();
           }
         }

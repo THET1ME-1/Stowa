@@ -1336,5 +1336,6 @@
   "lineCleared": "Text șters",
   "wsCalendar": "Calendar",
   "wsMoveBlock": "Trage pentru a muta",
-  "chatPinnedAll": "Toate fixate"
+  "chatPinnedAll": "Toate fixate",
+  "trayAddCount": "Adaugă · {count}"
 }

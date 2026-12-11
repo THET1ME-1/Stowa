@@ -1336,5 +1336,6 @@
   "lineCleared": "Tekst usunięty",
   "wsCalendar": "Kalendarz",
   "wsMoveBlock": "Przeciągnij",
-  "chatPinnedAll": "Wszystkie przypięte"
+  "chatPinnedAll": "Wszystkie przypięte",
+  "trayAddCount": "Dodaj · {count}"
 }

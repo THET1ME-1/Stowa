@@ -1336,5 +1336,6 @@
   "lineCleared": "Text gelöscht",
   "wsCalendar": "Kalender",
   "wsMoveBlock": "Zum Verschieben ziehen",
-  "chatPinnedAll": "Alle angehefteten"
+  "chatPinnedAll": "Alle angehefteten",
+  "trayAddCount": "Hinzufügen · {count}"
 }

@@ -7,6 +7,8 @@ import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/capture_service.dart' show PickedFile;
+import 'picked_files.dart' show pickedFrom;
 
 /// Доступ к галерее с местом съёмки: фото встаёт на карту там, где снято.
 /// Отдельного окна у места нет, Android даёт его вместе с фото.
@@ -19,6 +21,13 @@ Future<Uint8List?> galleryThumb(AssetEntity asset) async {
   if (_thumbs.containsKey(asset.id)) return _thumbs[asset.id];
   final data = await asset.thumbnailDataWithSize(const ThumbnailSize.square(240));
   return _thumbs[asset.id] = data;
+}
+
+/// Файл фото или ролика из галереи: оригинал, а нет его — то, что отдаст система.
+Future<PickedFile> pickedFromAsset(AssetEntity asset) async {
+  final file = await asset.originFile ?? await asset.file;
+  if (file == null) throw StateError('файл недоступен');
+  return pickedFrom(file.path, hint: asset.mimeType);
 }
 
 /// Вложения прямо над строкой: вкладки, выбранная раскрывается в пилюлю с подписью,

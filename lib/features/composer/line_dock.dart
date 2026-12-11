@@ -643,7 +643,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       return;
     }
     final mime = asset.mimeType ?? (asset.type == AssetType.video ? 'video/mp4' : 'image/jpeg');
-    final attached = _Attached(key: asset.id, mime: mime, thumb: thumb, future: _resolveAsset(asset));
+    final attached = _Attached(key: asset.id, mime: mime, thumb: thumb, future: pickedFromAsset(asset));
     setState(() => _files.add(attached));
     attached.future
         .then((file) {
@@ -652,12 +652,6 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         .catchError((Object _) {
           if (mounted) setState(() => _files.remove(attached));
         });
-  }
-
-  Future<PickedFile> _resolveAsset(AssetEntity asset) async {
-    final file = await asset.originFile ?? await asset.file;
-    if (file == null) throw StateError('файл недоступен');
-    return pickedFrom(file.path, hint: asset.mimeType);
   }
 
   Future<void> _pasteLink() async {

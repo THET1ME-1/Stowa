@@ -1336,5 +1336,6 @@
   "lineCleared": "Текст стерто",
   "wsCalendar": "Календар",
   "wsMoveBlock": "Перетягнути",
-  "chatPinnedAll": "Усі закріплені"
+  "chatPinnedAll": "Усі закріплені",
+  "trayAddCount": "Додати · {count}"
 }

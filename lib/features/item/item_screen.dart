@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart' show ImagePicker, XFile;
 import 'package:intl/intl.dart';
 import '../../core/fs/paths.dart' as p;
 import 'package:share_plus/share_plus.dart';
@@ -51,6 +51,7 @@ import '../../domain/shopping.dart';
 import '../../domain/vault_note.dart' show unpackVaultProperties;
 import '../../l10n/app_localizations.dart';
 import '../../services/capture_service.dart' show CaptureInput, PickedFile;
+import '../composer/attach_tray.dart' show pickedFromAsset;
 import '../composer/line_dock.dart';
 import '../composer/markdown_bar.dart';
 import '../composer/markdown_edit.dart';
@@ -72,6 +73,7 @@ import 'copying_bar.dart';
 import 'facts_block.dart';
 import 'history_screen.dart';
 import 'math_view.dart';
+import 'note_attach_sheet.dart';
 import 'note_place_sheet.dart';
 import 'edit_toggle.dart';
 import 'item_actions.dart' show changeItemDate, folderPath, toggleNoticed, togglePinned;
@@ -733,19 +735,57 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     showUndo(messenger, message: l.shoppingReady, label: l.actionOpen, onUndo: () => open(id), overDock: true, restores: false);
   }
 
-  /// Фото в правке встают в текст на место курсора строками `![[имя]]`, как в Obsidian.
-  /// Имя своё и с датой: на него ссылается текст, а у галереи имена вроде «1000012345.jpg».
-  Future<void> _addPhotos() async {
+  /// Скрепка в правке — тот же лоток, что у строки на главной: галерея, камера, видео, файл,
+  /// ссылка. Фото встают в текст на место курсора строками `![[имя]]`, как в Obsidian,
+  /// остальное ложится в «Файлы» заметки, ссылка — в текст.
+  Future<void> _attach() async {
     final caret = _body.value;
-    // клавиатура под системным окном выбора только мешает
+    // клавиатура под листом и системным окном выбора только мешает
     FocusScope.of(context).unfocus();
+    final choice = await showNoteAttachSheet(
+      context,
+      gallery: ref.read(galleryInTrayProvider),
+      // камеру открывает система телефона; сайт на телефоне — тоже
+      camera: defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS,
+    );
+    if (choice == null || !mounted) return;
+    if (choice is AttachLink) return _insertLink(caret);
     try {
-      final picked = await ImagePicker().pickMultiImage();
-      if (picked.isEmpty) return;
-      await _insertFiles(picked, caret);
-    } catch (_) {
+      final files = switch (choice) {
+        AttachAssets(:final assets) => await Future.wait(assets.map(pickedFromAsset)),
+        AttachPicker(:final pick) => await pick(),
+        AttachLink() => const <PickedFile>[],
+      };
+      if (files.isEmpty) return;
+      await _insertFiles(files, caret);
+    } catch (error, stack) {
+      // молча проглоченная ошибка не оставляла следа: в отчёт уходит вид и код, без путей
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: 'note attach', silent: true));
       if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).attachFailed);
     }
+  }
+
+  /// Ссылка из буфера встаёт в текст на место курсора, отделённая пробелом от слова перед ней.
+  Future<void> _insertLink(TextEditingValue caret) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final noLink = L.of(context).trayNoLink;
+    final data = await Clipboard.getData(Clipboard.kTextPlain).catchError((_) => null);
+    final url = firstUrl(data?.text ?? '');
+    if (!mounted) return;
+    if (url == null) {
+      showNote(messenger, noLink);
+      return;
+    }
+    final text = caret.text;
+    final selection = caret.selection.isValid ? caret.selection : TextSelection.collapsed(offset: text.length);
+    final before = text.substring(0, selection.start);
+    final glue = before.isEmpty || before.endsWith(' ') || before.endsWith('\n') ? '' : ' ';
+    final insert = '$glue$url';
+    _body.value = TextEditingValue(
+      text: before + insert + text.substring(selection.end),
+      selection: TextSelection.collapsed(offset: selection.start + insert.length),
+    );
+    _bodyFocus.requestFocus();
   }
 
   late final PasteRouter _paste;
@@ -759,7 +799,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (full == null || !mounted) return;
     if (!_editing) _startEditing(full.item, append: true);
     try {
-      await _insertFiles(files, _body.value);
+      await _insertFiles(await Future.wait(files.map((file) => pickedFromXFile(file))), _body.value);
     } catch (_) {
       if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).attachFailed);
     }
@@ -767,15 +807,14 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   /// Файлы во вложения заметки; картинки ещё и в текст строками на место [caret]. Остальные
   /// файлы (документ из проводника) видны в «Файлах» заметки.
-  Future<void> _insertFiles(List<XFile> files, TextEditingValue caret) async {
+  Future<void> _insertFiles(List<PickedFile> files, TextEditingValue caret) async {
     final taken = {
       for (final file in ref.read(itemProvider(_id)).value?.attachments ?? const <Attachment>[]) p.basename(file.path).replaceFirst(RegExp(r'^\d+_'), '').toLowerCase(),
     };
     final now = _clock();
     final attached = <PickedFile>[];
     final pictures = <String>[];
-    for (final file in files) {
-      final one = await pickedFromXFile(file);
+    for (final one in files) {
       if (!showsAsImage(one.mime)) {
         attached.add(one);
         continue;
@@ -1163,7 +1202,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                     builder: (context, history, _) => _Dock(
                       height: 64,
                       buttons: [
-                        _DockButton(icon: 'add_photo_alternate', tooltip: l.itemAddPhoto, onTap: _addPhotos),
+                        _DockButton(icon: 'attach_file', tooltip: l.composerAttach, onTap: _attach),
                         _DockButton(icon: 'undo', tooltip: l.mdUndo, onTap: history.canUndo ? _undo.undo : null),
                         _DockButton(icon: 'redo', tooltip: l.mdRedo, onTap: history.canRedo ? _undo.redo : null),
                       ],
@@ -1287,7 +1326,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                       children: [
                         Expanded(child: MarkdownBar(onAction: _markdown, onLineFormat: _lineFormat, onTransform: _transform, undo: _undo, field: _bodyWindow)),
                         SizedBox(height: 22, child: VerticalDivider(width: 9, thickness: 1, color: Tokens.outline)),
-                        _DeskIcon(action: _DeskAction(icon: 'add_photo_alternate', tooltip: l.itemAddPhoto, onTap: _addPhotos)),
+                        _DeskIcon(action: _DeskAction(icon: 'attach_file', tooltip: l.composerAttach, onTap: _attach)),
                       ],
                     ),
                   ),
@@ -1705,7 +1744,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   /// Кнопки заметки в полосе справа, сверху вниз: правка, напомнить, тег, переложить, закрепить,
   /// история, поделиться, «⋮»; внизу «Дописать» (у ссылки «Открыть», у ролика «Смотреть»).
-  /// В правке — фото, отменить, вернуть, «⋮» и «Готово».
+  /// В правке — скрепка, отменить, вернуть, «⋮» и «Готово».
   ({Widget body, Widget accent}) _stripOf(
     Item item,
     List<Attachment> attachments,
@@ -1723,7 +1762,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           valueListenable: _undo,
           builder: (context, history, _) => StripButtons(
             actions: [
-              (icon: 'add_photo_alternate', tooltip: l.itemAddPhoto, onTap: _addPhotos, active: false),
+              (icon: 'attach_file', tooltip: l.composerAttach, onTap: _attach, active: false),
               (icon: 'undo', tooltip: l.mdUndo, onTap: history.canUndo ? _undo.undo : null, active: false),
               (icon: 'redo', tooltip: l.mdRedo, onTap: history.canRedo ? _undo.redo : null, active: false),
               (icon: 'more_vert', tooltip: l.itemMore, onTap: () => _menu(item), active: false),

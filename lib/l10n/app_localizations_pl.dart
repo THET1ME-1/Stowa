@@ -891,9 +891,6 @@ class LPl extends L {
   String get itemBodyHint => 'Text, lists, - [ ] tasks';
 
   @override
-  String get itemAddPhoto => 'Photo';
-
-  @override
   String get itemRemind => 'Remind';
 
   @override
@@ -5861,4 +5858,9 @@ class LPl extends L {
 
   @override
   String get chatPinnedAll => 'Wszystkie przypięte';
+
+  @override
+  String trayAddCount(int count) {
+    return 'Dodaj · $count';
+  }
 }

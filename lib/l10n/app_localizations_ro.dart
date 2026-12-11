@@ -892,9 +892,6 @@ class LRo extends L {
   String get itemBodyHint => 'Text, lists, - [ ] tasks';
 
   @override
-  String get itemAddPhoto => 'Photo';
-
-  @override
   String get itemRemind => 'Remind';
 
   @override
@@ -5827,4 +5824,9 @@ class LRo extends L {
 
   @override
   String get chatPinnedAll => 'Toate fixate';
+
+  @override
+  String trayAddCount(int count) {
+    return 'Adaugă · $count';
+  }
 }

@@ -893,9 +893,6 @@ class LDe extends L {
   String get itemBodyHint => 'Text, lists, - [ ] tasks';
 
   @override
-  String get itemAddPhoto => 'Photo';
-
-  @override
   String get itemRemind => 'Remind';
 
   @override
@@ -5814,4 +5811,9 @@ class LDe extends L {
 
   @override
   String get chatPinnedAll => 'Alle angehefteten';
+
+  @override
+  String trayAddCount(int count) {
+    return 'Hinzufügen · $count';
+  }
 }

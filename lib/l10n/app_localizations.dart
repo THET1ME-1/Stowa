@@ -1649,12 +1649,6 @@ abstract class L {
   /// **'Text, lists, - [ ] tasks'**
   String get itemBodyHint;
 
-  /// Edit bar: attach a photo
-  ///
-  /// In en, this message translates to:
-  /// **'Photo'**
-  String get itemAddPhoto;
-
   /// Edit bar: set a reminder
   ///
   /// In en, this message translates to:
@@ -9808,6 +9802,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'All pinned'**
   String get chatPinnedAll;
+
+  /// Button under the gallery in the note editor's attach sheet: adds the selected photos and videos to the note
+  ///
+  /// In en, this message translates to:
+  /// **'Add · {count}'**
+  String trayAddCount(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
