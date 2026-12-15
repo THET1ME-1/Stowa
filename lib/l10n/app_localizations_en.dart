@@ -5782,4 +5782,19 @@ class LEn extends L {
 
   @override
   String get themeLightFrom => 'Light from';
+
+  @override
+  String get noteSwipeTitle => 'Swiping between notes';
+
+  @override
+  String get noteSwipeOlder => 'Right to left — previous';
+
+  @override
+  String get noteSwipeOlderAbout => 'Left to right opens the next note.';
+
+  @override
+  String get noteSwipeNewer => 'Right to left — next';
+
+  @override
+  String get noteSwipeNewerAbout => 'Left to right opens the previous note.';
 }

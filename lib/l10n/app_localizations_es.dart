@@ -5805,4 +5805,21 @@ class LEs extends L {
 
   @override
   String get themeLightFrom => 'Clara desde';
+
+  @override
+  String get noteSwipeTitle => 'Pasar notas';
+
+  @override
+  String get noteSwipeOlder => 'De derecha a izquierda — anterior';
+
+  @override
+  String get noteSwipeOlderAbout =>
+      'De izquierda a derecha abre la siguiente nota.';
+
+  @override
+  String get noteSwipeNewer => 'De derecha a izquierda — siguiente';
+
+  @override
+  String get noteSwipeNewerAbout =>
+      'De izquierda a derecha abre la nota anterior.';
 }

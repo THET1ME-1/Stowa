@@ -76,6 +76,7 @@ import 'history_screen.dart';
 import 'math_view.dart';
 import 'note_attach_sheet.dart';
 import 'note_place_sheet.dart';
+import 'note_swipe.dart';
 import 'edit_toggle.dart';
 import 'item_actions.dart' show changeItemDate, folderPath, toggleNoticed, togglePinned;
 import 'page_card.dart';
@@ -93,12 +94,22 @@ import '../places/no_fix_text.dart';
 import '../../services/pdf_export.dart';
 
 /// Страница вырастает из нажатой карточки и складывается в неё (переход темы);
-/// открытая уведомлением или ссылкой — въезжает справа.
-Route<void> itemRoute(String id, {bool startEditing = false}) => MaterialPageRoute(builder: (_) => ItemScreen(id: id, startEditing: startEditing));
+/// открытая уведомлением или ссылкой — въезжает справа. Свайпом вбок листаются соседние по
+/// времени заметки среди [scope] ([NoteSwiper]); перелистнули — [onSwitched].
+Route<void> itemRoute(String id, {bool startEditing = false, NoteScope scope = const NoteScope.all(), ValueChanged<String>? onSwitched}) => MaterialPageRoute(
+  builder: (_) => NoteSwiper(
+    id: id,
+    scope: scope,
+    onSwitched: onSwitched,
+    builder: (shown, first) => ItemScreen(id: shown, startEditing: first && startEditing),
+  ),
+);
 
 /// Без перехода: Duo сложили с открытой в правой половине заметкой — она уже на экране и
 /// просто занимает его целиком. «Назад» складывает её как обычно.
-Route<void> itemRouteInPlace(String id) => _InPlaceRoute(builder: (_) => ItemScreen(id: id));
+Route<void> itemRouteInPlace(String id, {ValueChanged<String>? onSwitched}) => _InPlaceRoute(
+  builder: (_) => NoteSwiper(id: id, onSwitched: onSwitched, builder: (shown, _) => ItemScreen(id: shown)),
+);
 
 class _InPlaceRoute extends MaterialPageRoute<void> {
   _InPlaceRoute({required super.builder});
@@ -1065,6 +1076,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final now = _clock();
     if (full == null) return const Scaffold();
     final item = full.item;
+    // листать свайпом нельзя в правке (палец посреди текста не должен уводить на другую
+    // заметку) и у холста, базы, рисунка: у них свои жесты во всю ширину
+    NoteSwipeScope.maybeOf(context)?.locked = _editing || item.kind == ItemKind.canvas || item.kind == ItemKind.base || item.kind == ItemKind.drawing;
     // холст, база и рисунок Obsidian — свои экраны; все пути открытия заметки ведут сюда же
     if (item.kind == ItemKind.canvas) return CanvasFileScreen(item: item);
     if (item.kind == ItemKind.base) return BaseFileScreen(item: item);

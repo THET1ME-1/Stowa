@@ -283,6 +283,13 @@ class SettingsScreen extends ConsumerWidget {
                   value: homeLayoutLabel(l, ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers),
                   onTap: () => showSettingsSheet(context, const _HomeLayoutSheet()),
                 ),
+                SettingsRow(
+                  key: const ValueKey('settings-note-swipe'),
+                  icon: 'swipe',
+                  title: l.noteSwipeTitle,
+                  value: (ref.watch(noteSwipeReversedProvider).value ?? false) ? l.noteSwipeNewer : l.noteSwipeOlder,
+                  onTap: () => showSettingsSheet(context, const _NoteSwipeSheet()),
+                ),
               ],
             ),
             SettingsHint(l.noteOpenHint),
@@ -1332,6 +1339,43 @@ class _NoteOpenSheet extends ConsumerWidget {
       children: [
         for (final (mode, icon) in [(NoteOpenMode.empty, 'note_add'), (NoteOpenMode.edit, 'edit'), (NoteOpenMode.read, 'chrome_reader_mode')])
           SheetOption(key: ValueKey('note-open-${mode.name}'), title: noteOpenLabel(l, mode), icon: icon, selected: current == mode, onTap: () => pick(mode)),
+      ],
+    );
+  }
+}
+
+/// Листание заметок свайпом: какая сторона ведёт к прошлой заметке, какая к следующей.
+class _NoteSwipeSheet extends ConsumerWidget {
+  const _NoteSwipeSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final reversed = ref.watch(noteSwipeReversedProvider).value ?? false;
+    Future<void> pick(bool value) async {
+      await ref.read(settingsRepositoryProvider).setNoteSwipeReversed(value);
+      if (context.mounted) Navigator.pop(context);
+    }
+
+    return SheetOptionsBody(
+      title: l.noteSwipeTitle,
+      children: [
+        SheetOption(
+          key: const ValueKey('note-swipe-older'),
+          title: l.noteSwipeOlder,
+          subtitle: l.noteSwipeOlderAbout,
+          icon: 'swipe_left',
+          selected: !reversed,
+          onTap: () => pick(false),
+        ),
+        SheetOption(
+          key: const ValueKey('note-swipe-newer'),
+          title: l.noteSwipeNewer,
+          subtitle: l.noteSwipeNewerAbout,
+          icon: 'swipe_right',
+          selected: reversed,
+          onTap: () => pick(true),
+        ),
       ],
     );
   }

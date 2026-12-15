@@ -9820,6 +9820,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Light from'**
   String get themeLightFrom;
+
+  /// Settings row and sheet title: which swipe direction opens the previous or next note
+  ///
+  /// In en, this message translates to:
+  /// **'Swiping between notes'**
+  String get noteSwipeTitle;
+
+  /// Swipe option: finger moving right to left opens the previous (older) note
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left — previous'**
+  String get noteSwipeOlder;
+
+  /// Swipe option subtitle for the default direction
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right opens the next note.'**
+  String get noteSwipeOlderAbout;
+
+  /// Swipe option: finger moving right to left opens the next (newer) note
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left — next'**
+  String get noteSwipeNewer;
+
+  /// Swipe option subtitle for the reversed direction
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right opens the previous note.'**
+  String get noteSwipeNewerAbout;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

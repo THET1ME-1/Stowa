@@ -1339,5 +1339,10 @@
   "chatPinnedAll": "Todas las fijadas",
   "trayAddCount": "Añadir · {count}",
   "themeDarkFrom": "Oscura desde",
-  "themeLightFrom": "Clara desde"
+  "themeLightFrom": "Clara desde",
+  "noteSwipeTitle": "Pasar notas",
+  "noteSwipeOlder": "De derecha a izquierda — anterior",
+  "noteSwipeOlderAbout": "De izquierda a derecha abre la siguiente nota.",
+  "noteSwipeNewer": "De derecha a izquierda — siguiente",
+  "noteSwipeNewerAbout": "De izquierda a derecha abre la nota anterior."
 }

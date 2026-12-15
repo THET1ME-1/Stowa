@@ -7113,5 +7113,25 @@
   "themeLightFrom": "Light from",
   "@themeLightFrom": {
     "description": "Appearance: time picker title and button label for when the light theme starts"
+  },
+  "noteSwipeTitle": "Swiping between notes",
+  "@noteSwipeTitle": {
+    "description": "Settings row and sheet title: which swipe direction opens the previous or next note"
+  },
+  "noteSwipeOlder": "Right to left — previous",
+  "@noteSwipeOlder": {
+    "description": "Swipe option: finger moving right to left opens the previous (older) note"
+  },
+  "noteSwipeOlderAbout": "Left to right opens the next note.",
+  "@noteSwipeOlderAbout": {
+    "description": "Swipe option subtitle for the default direction"
+  },
+  "noteSwipeNewer": "Right to left — next",
+  "@noteSwipeNewer": {
+    "description": "Swipe option: finger moving right to left opens the next (newer) note"
+  },
+  "noteSwipeNewerAbout": "Left to right opens the previous note.",
+  "@noteSwipeNewerAbout": {
+    "description": "Swipe option subtitle for the reversed direction"
   }
 }

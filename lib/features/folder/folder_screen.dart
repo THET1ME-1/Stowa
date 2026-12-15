@@ -102,7 +102,8 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
   void _open(String id) {
     final workspace = WorkspaceScope.maybeOf(context);
     if (workspace != null) return workspace.open(WsTab.item(id));
-    Navigator.of(context).push(itemRoute(id));
+    // свайпом листаются заметки этой папки, а не все подряд
+    Navigator.of(context).push(itemRoute(id, scope: NoteScope.folder(widget.folderId)));
   }
 
   void _tap(ItemCard card) => _selecting ? _toggle(card) : _open(card.id);

@@ -453,6 +453,17 @@ class SettingsRepository {
 
   Future<void> setNoteOpenMode(NoteOpenMode value) => _set(() => _prefs.setString('note_open_mode', value.name));
 
+  /// Листание заметок свайпом наоборот. По умолчанию палец справа налево — прошлая заметка,
+  /// слева направо — следующая; включено — стороны меняются местами.
+  bool get noteSwipeReversed => _prefs.getBool('note_swipe_reversed') ?? false;
+
+  Stream<bool> watchNoteSwipeReversed() async* {
+    yield noteSwipeReversed;
+    yield* _changes.stream.map((_) => noteSwipeReversed).distinct();
+  }
+
+  Future<void> setNoteSwipeReversed(bool value) => _set(() => _prefs.setBool('note_swipe_reversed', value));
+
   HomeLayout get homeLayout => HomeLayout.values.asNameMap()[_prefs.getString('home_layout')] ?? HomeLayout.stickers;
 
   Stream<HomeLayout> watchHomeLayout() async* {

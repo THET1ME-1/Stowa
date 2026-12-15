@@ -5837,4 +5837,20 @@ class LRo extends L {
 
   @override
   String get themeLightFrom => 'Luminoasă de la';
+
+  @override
+  String get noteSwipeTitle => 'Răsfoirea notițelor';
+
+  @override
+  String get noteSwipeOlder => 'Dreapta–stânga — anterioara';
+
+  @override
+  String get noteSwipeOlderAbout => 'Stânga–dreapta deschide notița următoare.';
+
+  @override
+  String get noteSwipeNewer => 'Dreapta–stânga — următoarea';
+
+  @override
+  String get noteSwipeNewerAbout =>
+      'Stânga–dreapta deschide notița anterioară.';
 }

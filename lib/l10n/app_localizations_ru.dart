@@ -5870,4 +5870,19 @@ class LRu extends L {
 
   @override
   String get themeLightFrom => 'Светлая с';
+
+  @override
+  String get noteSwipeTitle => 'Листание заметок';
+
+  @override
+  String get noteSwipeOlder => 'Справа налево — прошлая';
+
+  @override
+  String get noteSwipeOlderAbout => 'Слева направо — следующая заметка.';
+
+  @override
+  String get noteSwipeNewer => 'Справа налево — следующая';
+
+  @override
+  String get noteSwipeNewerAbout => 'Слева направо — прошлая заметка.';
 }

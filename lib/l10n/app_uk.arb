@@ -1339,5 +1339,10 @@
   "chatPinnedAll": "Усі закріплені",
   "trayAddCount": "Додати · {count}",
   "themeDarkFrom": "Темна з",
-  "themeLightFrom": "Світла з"
+  "themeLightFrom": "Світла з",
+  "noteSwipeTitle": "Гортання нотаток",
+  "noteSwipeOlder": "Справа наліво — попередня",
+  "noteSwipeOlderAbout": "Зліва направо — наступна нотатка.",
+  "noteSwipeNewer": "Справа наліво — наступна",
+  "noteSwipeNewerAbout": "Зліва направо — попередня нотатка."
 }

@@ -1618,5 +1618,10 @@
   "chatPinnedAll": "Все закреплённые",
   "trayAddCount": "Добавить · {count}",
   "themeDarkFrom": "Тёмная с",
-  "themeLightFrom": "Светлая с"
+  "themeLightFrom": "Светлая с",
+  "noteSwipeTitle": "Листание заметок",
+  "noteSwipeOlder": "Справа налево — прошлая",
+  "noteSwipeOlderAbout": "Слева направо — следующая заметка.",
+  "noteSwipeNewer": "Справа налево — следующая",
+  "noteSwipeNewerAbout": "Слева направо — прошлая заметка."
 }

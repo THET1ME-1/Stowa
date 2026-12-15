@@ -39,6 +39,18 @@ class ItemFull {
   final int copying;
 }
 
+/// Среди каких заметок листать свайпом: среди всех (главная, поиск, уведомление) или только в
+/// одной папке, из которой заметку открыли.
+class NoteScope {
+  const NoteScope.all() : inFolder = false, folderId = null;
+
+  /// [folderId] пустой — «Без папки».
+  const NoteScope.folder(this.folderId) : inFolder = true;
+
+  final bool inFolder;
+  final String? folderId;
+}
+
 /// Карточка для лент: то, что нужно, чтобы нарисовать вещь в списке.
 class ItemCard {
   const ItemCard({
@@ -867,6 +879,27 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
         )
         .watch()
         .map((rows) => [for (final row in rows) _card(row)]);
+  }
+
+  /// Соседняя заметка для листания свайпом: [older] — та, что раньше этой, иначе — та, что позже.
+  /// Порядок тот же, что в ленте (время, при равном — id). Холст, база и рисунок — свои экраны во
+  /// всю ширину со своими жестами, листание их пропускает. Нет соседа — `null`.
+  Future<String?> neighbor(String id, NoteScope scope, {required bool older}) async {
+    final compare = older ? '<' : '>';
+    final order = older ? 'DESC' : 'ASC';
+    final folderId = scope.folderId;
+    final inFolder = !scope.inFolder ? '' : (folderId == null ? 'AND n.folder_id IS NULL ' : 'AND n.folder_id = ? ');
+    final rows = await _db
+        .customSelect(
+          'SELECT n.id FROM items n, items c WHERE c.id = ? AND n.deleted_at IS NULL AND n.id <> c.id '
+          "AND n.kind NOT IN ('${ItemKind.canvas.name}', '${ItemKind.base.name}', '${ItemKind.drawing.name}') $inFolder"
+          'AND (n.created_at $compare c.created_at OR (n.created_at = c.created_at AND n.id $compare c.id)) '
+          'ORDER BY n.created_at $order, n.id $order LIMIT 1',
+          variables: [Variable.withString(id), if (scope.inFolder && folderId != null) Variable.withString(folderId)],
+          readsFrom: {_db.items},
+        )
+        .get();
+    return rows.isEmpty ? null : rows.first.read<String>('id');
   }
 
   /// Вещь целиком и дальше при каждой правке.

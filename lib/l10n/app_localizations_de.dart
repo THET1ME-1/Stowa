@@ -5824,4 +5824,19 @@ class LDe extends L {
 
   @override
   String get themeLightFrom => 'Hell ab';
+
+  @override
+  String get noteSwipeTitle => 'Notizen wischen';
+
+  @override
+  String get noteSwipeOlder => 'Nach links — vorherige';
+
+  @override
+  String get noteSwipeOlderAbout => 'Nach rechts öffnet die nächste Notiz.';
+
+  @override
+  String get noteSwipeNewer => 'Nach links — nächste';
+
+  @override
+  String get noteSwipeNewerAbout => 'Nach rechts öffnet die vorherige Notiz.';
 }

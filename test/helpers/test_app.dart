@@ -279,6 +279,7 @@ class TestWorld {
           titleDateProvider.overrideWith((ref) => Stream.value(TitleDate.shot)),
           noteOpenModeProvider.overrideWith((ref) => Stream.value(noteOpenMode)),
           homeLayoutProvider.overrideWith((ref) => Stream.value(homeLayout)),
+          noteSwipeReversedProvider.overrideWith((ref) => Stream.value(noteSwipeReversed)),
           // карточку «Возвращать сохранённое?» в чужих тестах уже закрыли
           returnsAskedProvider.overrideWith((ref) => Stream.value(true)),
           dismissedSuggestionsProvider.overrideWith((ref) async* {
@@ -436,6 +437,9 @@ class TestWorld {
 
   /// Вид главной, когда настоящих настроек нет.
   HomeLayout homeLayout = HomeLayout.stickers;
+
+  /// Листание заметок свайпом наоборот, когда настоящих настроек нет.
+  bool noteSwipeReversed = false;
 
   /// Известные хранилища и открытое, когда настоящих настроек нет.
   VaultList vaults = (current: 'stowa', all: const <KnownVault>[]);

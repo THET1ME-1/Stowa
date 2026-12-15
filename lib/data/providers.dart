@@ -197,6 +197,16 @@ final noteOpenModeProvider = StreamProvider<NoteOpenMode>((ref) {
   }
 });
 
+/// Листание заметок свайпом наоборот. Без настроек (окна без базы) — как по умолчанию: палец
+/// справа налево — прошлая заметка.
+final noteSwipeReversedProvider = StreamProvider<bool>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchNoteSwipeReversed();
+  } on Object {
+    return Stream.value(false);
+  }
+});
+
 /// Вид главной. Без настроек (окна без базы) — стикеры, как по умолчанию.
 final homeLayoutProvider = StreamProvider<HomeLayout>((ref) {
   try {

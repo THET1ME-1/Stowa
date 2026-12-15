@@ -1339,5 +1339,10 @@
   "chatPinnedAll": "Alle angehefteten",
   "trayAddCount": "Hinzufügen · {count}",
   "themeDarkFrom": "Dunkel ab",
-  "themeLightFrom": "Hell ab"
+  "themeLightFrom": "Hell ab",
+  "noteSwipeTitle": "Notizen wischen",
+  "noteSwipeOlder": "Nach links — vorherige",
+  "noteSwipeOlderAbout": "Nach rechts öffnet die nächste Notiz.",
+  "noteSwipeNewer": "Nach links — nächste",
+  "noteSwipeNewerAbout": "Nach rechts öffnet die vorherige Notiz."
 }

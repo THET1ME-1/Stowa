@@ -64,6 +64,13 @@ class UnfoldPageTransitionsBuilder extends PageTransitionsBuilder {
   static final Expando<_UnfoldSession> _sessions =
       Expando<_UnfoldSession>('unfold session');
 
+  /// Экран [route] больше не о карточке, из которой вырос (заметку перелистнули свайпом):
+  /// карточка возвращается в ленту, а «назад» не складывает экран в чужую карточку.
+  static void forgetSource(Route<dynamic>? route) {
+    if (route is UnfoldRoute) return route._session.forgetSource();
+    if (route is PageRoute) _sessions[route]?.forgetSource();
+  }
+
   // Длительность у строителя одна на все маршруты, поэтому берём штатную:
   // пружина окна успокаивается раньше, а запасной переход идёт как шёл.
   @override

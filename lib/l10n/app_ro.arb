@@ -1339,5 +1339,10 @@
   "chatPinnedAll": "Toate fixate",
   "trayAddCount": "Adaugă · {count}",
   "themeDarkFrom": "Întunecată de la",
-  "themeLightFrom": "Luminoasă de la"
+  "themeLightFrom": "Luminoasă de la",
+  "noteSwipeTitle": "Răsfoirea notițelor",
+  "noteSwipeOlder": "Dreapta–stânga — anterioara",
+  "noteSwipeOlderAbout": "Stânga–dreapta deschide notița următoare.",
+  "noteSwipeNewer": "Dreapta–stânga — următoarea",
+  "noteSwipeNewerAbout": "Stânga–dreapta deschide notița anterioară."
 }

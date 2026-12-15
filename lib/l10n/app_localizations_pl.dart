@@ -5871,4 +5871,19 @@ class LPl extends L {
 
   @override
   String get themeLightFrom => 'Jasny od';
+
+  @override
+  String get noteSwipeTitle => 'Przewijanie notatek';
+
+  @override
+  String get noteSwipeOlder => 'Z prawej w lewo — poprzednia';
+
+  @override
+  String get noteSwipeOlderAbout => 'Z lewej w prawo — następna notatka.';
+
+  @override
+  String get noteSwipeNewer => 'Z prawej w lewo — następna';
+
+  @override
+  String get noteSwipeNewerAbout => 'Z lewej w prawo — poprzednia notatka.';
 }

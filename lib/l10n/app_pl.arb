@@ -1339,5 +1339,10 @@
   "chatPinnedAll": "Wszystkie przypięte",
   "trayAddCount": "Dodaj · {count}",
   "themeDarkFrom": "Ciemny od",
-  "themeLightFrom": "Jasny od"
+  "themeLightFrom": "Jasny od",
+  "noteSwipeTitle": "Przewijanie notatek",
+  "noteSwipeOlder": "Z prawej w lewo — poprzednia",
+  "noteSwipeOlderAbout": "Z lewej w prawo — następna notatka.",
+  "noteSwipeNewer": "Z prawej w lewo — następna",
+  "noteSwipeNewerAbout": "Z lewej w prawo — poprzednia notatka."
 }

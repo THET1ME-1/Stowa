@@ -5858,4 +5858,19 @@ class LUk extends L {
 
   @override
   String get themeLightFrom => 'Світла з';
+
+  @override
+  String get noteSwipeTitle => 'Гортання нотаток';
+
+  @override
+  String get noteSwipeOlder => 'Справа наліво — попередня';
+
+  @override
+  String get noteSwipeOlderAbout => 'Зліва направо — наступна нотатка.';
+
+  @override
+  String get noteSwipeNewer => 'Справа наліво — наступна';
+
+  @override
+  String get noteSwipeNewerAbout => 'Зліва направо — попередня нотатка.';
 }

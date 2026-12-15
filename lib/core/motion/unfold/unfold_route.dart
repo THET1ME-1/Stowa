@@ -553,6 +553,19 @@ class _UnfoldSession {
 
   void showSource() => _origin?.show();
 
+  /// Экран больше не о той карточке, из которой вырос (заметку перелистнули свайпом): карточка
+  /// возвращается на место, а закрытие не складывает экран в неё — как у удалённой записи.
+  void forgetSource() {
+    final origin = _origin;
+    if (origin == null) return;
+    _origin = null;
+    if (grows) _whenSafe(origin.show);
+    for (final flier in fliers) {
+      flier.dispose();
+    }
+    fliers.clear();
+  }
+
   /// Куда лететь общим элементам, известно только после первой раскладки
   /// нового экрана.
   void resolveTargets(_UnfoldTransitionState view) {

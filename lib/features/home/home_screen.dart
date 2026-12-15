@@ -612,12 +612,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       return;
     }
     _paneId = id;
-    _show(itemRoute(id), id);
+    _show((switched) => itemRoute(id, onSwitched: switched), id);
   }
 
   /// Заметка экраном поверх главной. Закрыли её — раскрытый Duo покажет справа её же, но
-  /// следующее складывание экран не откроет: человек её уже закрыл.
-  void _show(Route<void> route, String id) {
+  /// следующее складывание экран не откроет: человек её уже закрыл. Перелистнули свайпом на
+  /// другую — раскрытый Duo покажет ту, что на экране сейчас.
+  void _show(Route<void> Function(ValueChanged<String> switched) make, String id) {
+    late final Route<void> route;
+    route = make((shown) {
+      if (_pushed?.route == route) _pushed = (id: shown, route: route);
+      _paneId = shown;
+    });
     _pushed = (id: id, route: route);
     Navigator.of(context).push(route).then((_) {
       if (_pushed?.route != route) return;
@@ -679,7 +685,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final id = _paneId;
     // поверх главной уже что-то открыто (настройки, папка) — заметку на него не кладём
     if (!_paneChosen || id == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    _show(itemRouteInPlace(id), id);
+    _show((switched) => itemRouteInPlace(id, onSwitched: switched), id);
   }
 
   @override
