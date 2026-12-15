@@ -59,6 +59,9 @@ void main() {
   });
 
   testWidgets('по времени суток: часы тёмной и светлой выбираются и сохраняются', (tester) async {
+    // окно времени Flutter принимает «22» в поле часа только при 24-часовом формате телефона
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
     await open(tester);
     await tester.tap(find.byKey(const ValueKey('mode-byTime')));
     await tester.pumpAndSettle();
@@ -72,11 +75,15 @@ void main() {
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pumpAndSettle();
       final fields = find.descendant(of: find.byType(Dialog), matching: find.byType(TextField));
-      await tester.enterText(fields.at(0), hour);
-      await tester.enterText(fields.at(1), minute);
+      for (final (index, value) in [hour, minute].indexed) {
+        await tester.enterText(fields.at(index), value);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+      }
       final ok = MaterialLocalizations.of(tester.element(find.byType(Dialog))).okButtonLabel;
       await tester.tap(find.text(ok));
       await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
     }
 
     await pick('theme-dark-from', '22', '30');
