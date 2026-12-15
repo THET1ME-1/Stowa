@@ -71,4 +71,21 @@ void main() {
     // со всеми — подряд, папка не важна
     expect(await items.neighbor('b1', const NoteScope.all(), older: false), 'loose1');
   });
+
+  test('видимый список (фильтр, сортировка по имени): листается по нему, удалённые и холст пропускаются', () async {
+    await _item(db, 'k', 1);
+    await _item(db, 'm', 2);
+    await _item(db, 'gone', 3, deleted: true);
+    await _item(db, 'canvas', 4, kind: ItemKind.canvas);
+    await _item(db, 'z', 5);
+    // порядок экрана: от прошлой к следующей
+    const scope = NoteScope.list(['z', 'gone', 'canvas', 'k', 'm']);
+    expect(await items.neighbor('k', scope, older: true), 'z');
+    expect(await items.neighbor('z', scope, older: false), 'k');
+    expect(await items.neighbor('k', scope, older: false), 'm');
+    expect(await items.neighbor('m', scope, older: false), isNull);
+    expect(await items.neighbor('z', scope, older: true), isNull);
+    // заметки нет в списке (открыли не из него) — листать некуда
+    expect(await items.neighbor('none', scope, older: true), isNull);
+  });
 }

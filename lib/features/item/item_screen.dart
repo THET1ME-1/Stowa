@@ -101,14 +101,14 @@ Route<void> itemRoute(String id, {bool startEditing = false, NoteScope scope = c
     id: id,
     scope: scope,
     onSwitched: onSwitched,
-    builder: (shown, first) => ItemScreen(id: shown, startEditing: first && startEditing),
+    builder: (shown, first) => ItemScreen(id: shown, startEditing: first && startEditing, forReading: !first),
   ),
 );
 
 /// Без перехода: Duo сложили с открытой в правой половине заметкой — она уже на экране и
 /// просто занимает его целиком. «Назад» складывает её как обычно.
 Route<void> itemRouteInPlace(String id, {ValueChanged<String>? onSwitched}) => _InPlaceRoute(
-  builder: (_) => NoteSwiper(id: id, onSwitched: onSwitched, builder: (shown, _) => ItemScreen(id: shown)),
+  builder: (_) => NoteSwiper(id: id, onSwitched: onSwitched, builder: (shown, first) => ItemScreen(id: shown, forReading: !first)),
 );
 
 class _InPlaceRoute extends MaterialPageRoute<void> {
@@ -167,13 +167,17 @@ enum _MenuAction { pin, notice, copy, shareLink, pdf, date, place, property, his
 /// панель действий и «Дописать». Карандаш или касание по тексту открывают правку
 /// на месте, тогда панель становится панелью разметки.
 class ItemScreen extends ConsumerStatefulWidget {
-  const ItemScreen({super.key, required this.id, this.startEditing = false});
+  const ItemScreen({super.key, required this.id, this.startEditing = false, this.forReading = false});
 
   final String id;
 
   /// Открыть сразу в правке, что бы ни стояло в настройках: заметку только что создали,
   /// чтобы писать (заметка из связи).
   final bool startEditing;
+
+  /// Открыть для чтения, что бы ни стояло в настройках: на заметку перелистнули свайпом — её
+  /// смотрят, а клавиатура на каждой и замок листания в правке мешали бы листать дальше.
+  final bool forReading;
 
   @override
   ConsumerState<ItemScreen> createState() => _ItemScreenState();
@@ -1088,11 +1092,12 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       _openDecided = true;
       // пустая — совсем ничего: ни текста, ни файлов, ни ссылки
       final empty = item.kind == ItemKind.note && item.body.trim().isEmpty && full.attachments.isEmpty && item.url == null;
-      final edit = widget.startEditing || switch (openMode) {
+      final chosen = widget.startEditing || switch (openMode) {
         NoteOpenMode.edit => true,
         NoteOpenMode.read => false,
         NoteOpenMode.empty => empty,
       };
+      final edit = chosen && !widget.forReading;
       if (edit) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && !_editing) _startEditing(item);

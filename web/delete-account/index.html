@@ -78,7 +78,21 @@
     (function () {
       var choice = null;
       try { choice = JSON.parse(localStorage.getItem('flutter.appearance_choice')); } catch (error) {}
-      var light = choice === 'light' || ((!choice || choice === 'system' || choice === 'daytime') && matchMedia('(prefers-color-scheme: light)').matches);
+      // «по времени суток»: тёмная с appearance_dark_from до appearance_light_from (минуты суток), как в приложении
+      var night = function () {
+        var from = null, until = null;
+        try {
+          from = JSON.parse(localStorage.getItem('flutter.appearance_dark_from'));
+          until = JSON.parse(localStorage.getItem('flutter.appearance_light_from'));
+        } catch (error) {}
+        if (typeof from !== 'number') from = 20 * 60;
+        if (typeof until !== 'number') until = 7 * 60;
+        var now = new Date();
+        var minute = now.getHours() * 60 + now.getMinutes();
+        if (from === until) return false;
+        return from < until ? minute >= from && minute < until : minute >= from || minute < until;
+      };
+      var light = choice === 'light' || ((!choice || choice === 'system') && matchMedia('(prefers-color-scheme: light)').matches) || (choice === 'byTime' && !night());
       if (light) document.documentElement.setAttribute('data-theme', 'light');
     })();
   </script>

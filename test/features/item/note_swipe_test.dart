@@ -28,7 +28,8 @@ void main() {
       );
     }
     addTearDown(() => tester.pumpWidget(const SizedBox()));
-    await tester.pumpWidget(world.wrap(NoteSwiper(id: id, builder: (shown, _) => ItemScreen(id: shown))));
+    // как в itemRoute: перелистнутые открываются для чтения
+    await tester.pumpWidget(world.wrap(NoteSwiper(id: id, builder: (shown, first) => ItemScreen(id: shown, forReading: !first))));
     await tester.pumpAndSettle();
   }
 
@@ -95,6 +96,52 @@ void main() {
     expect(shows('b'), isTrue);
     await swipe(tester, -260, from: 392);
     expect(shows('b'), isTrue);
+  });
+
+  testWidgets('на пустую заметку перелистнули — она для чтения, листать можно дальше', (tester) async {
+    // пустая по умолчанию открывается в правке, но не когда на неё перелистнули
+    await open(tester, 'b', bodies: {'a': ''});
+    await swipe(tester, -260);
+    expect(shows('a'), isTrue);
+    expect(find.text('Готово'), findsNothing);
+    await swipe(tester, 260);
+    expect(shows('b'), isTrue);
+  });
+
+  testWidgets('палец на блоке кода с прокруткой вбок двигает код, а не листает', (tester) async {
+    await open(tester, 'b', bodies: {'b': '```\n${'x' * 400}\n```'});
+    final code = find.byWidgetPredicate((widget) => widget is SingleChildScrollView && widget.scrollDirection == Axis.horizontal);
+    expect(code, findsWidgets);
+    await tester.dragFrom(tester.getCenter(code.first), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(shows('b'), isTrue);
+    expect(shows('a'), isFalse);
+  });
+
+  testWidgets('с главной: перелистнули и вернулись — ошибок нет, карточки на месте', (tester) async {
+    tester.view.physicalSize = const Size(400, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (index, note) in ['a', 'b', 'c'].indexed) {
+      final at = world.now.subtract(Duration(minutes: 10 - index));
+      await world.db.into(world.db.items).insert(
+        ItemsCompanion.insert(id: note, kind: ItemKind.note, title: 'Заметка $note', body: Value('текст $note'), createdAt: at, updatedAt: at),
+      );
+    }
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Заметка b').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteSwiper), findsOneWidget);
+    await swipe(tester, -260);
+    expect(find.descendant(of: find.byType(NoteSwiper), matching: find.text('Заметка a')), findsWidgets);
+    Navigator.of(tester.element(find.byType(ItemScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(NoteSwiper), findsNothing);
+    // карточка, из которой заметка выросла, снова видна и нажимается
+    expect(find.text('Заметка b').hitTestable(), findsWidgets);
   });
 
   test('мёртвые полосы — не уже системных и не уже 24 точек у краёв', () {

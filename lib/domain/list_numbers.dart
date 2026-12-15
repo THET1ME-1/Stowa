@@ -9,24 +9,24 @@ final _fence = RegExp(r'^[ \t]*(```|~~~)');
 
 /// Номера списка идут подряд после правки строк: удалили пункт — следующие сдвинулись, удалили
 /// первый — новый первый получил его номер, Enter посреди списка — номера ниже выросли на один.
+/// Стёрли номер у пункта (так на телефоне стирают строку по буквам) — список ниже продолжает с
+/// его номера; номер вернули — пункт снова в списке.
 ///
-/// Срабатывает только на правку, которая убрала или вставила перенос строки, и только в списках,
-/// которых эта правка коснулась: остальной текст и чужие файлы с номерами по-своему не трогаются.
-/// Номер, исправленный руками внутри строки, остаётся как набран.
+/// Срабатывает только на правку, которая убрала или вставила перенос строки либо сделала строку
+/// пунктом или обычной строкой, и только в списках, которых она коснулась. Номер, исправленный
+/// руками внутри пункта, остаётся как набран.
 TextEditingValue renumberLists(TextEditingValue old, TextEditingValue next) {
   if (old.text == next.text) return next;
   final edit = editedRange(old.text, next.text);
   final insertedEnd = edit.end + edit.delta;
   final removed = old.text.substring(edit.start, edit.end);
   final inserted = next.text.substring(edit.start, insertedEnd);
-  if (!removed.contains('\n') && !inserted.contains('\n')) return next;
+  if (!removed.contains('\n') && !inserted.contains('\n')) return _lineChanged(old, next, edit.start);
 
   final lines = _Lines(next.text);
-  final first = lines.indexAt(edit.start);
-  final last = lines.indexAt(insertedEnd);
   final replacements = <_Replacement>[];
   final done = <(int, String)>{};
-  for (var index = first; index <= last; index++) {
+  for (var index = lines.indexAt(edit.start); index <= lines.indexAt(insertedEnd); index++) {
     final item = lines.item(index);
     if (item == null) continue;
     final block = lines.blockAround(index, item.indent);
@@ -35,17 +35,48 @@ TextEditingValue renumberLists(TextEditingValue old, TextEditingValue next) {
     // номер первого пункта правка не задела — с него и считаем; задела — берём прежнее начало списка
     final headNumberEnd = lines.starts[block.first] + head.indent.length + head.number.length;
     final start = headNumberEnd <= edit.start ? int.parse(head.number) : _startBefore(old.text, edit.start, head.indent) ?? int.parse(head.number);
-    var number = start;
-    for (final line in block.items) {
-      final current = lines.item(line)!;
-      final wanted = '$number';
-      if (current.number != wanted) {
-        final at = lines.starts[line] + current.indent.length;
-        replacements.add(_Replacement(at, at + current.number.length, wanted));
-      }
-      number++;
+    lines.number(block.items, start, replacements);
+  }
+  return _applied(next, replacements);
+}
+
+/// Правка внутри одной строки: перенумеровать стоит, только если строка стала пунктом или
+/// перестала им быть. Набранные буквы проверяются двумя выражениями по одной строке — весь
+/// текст разбирается, лишь когда номер действительно появился или пропал.
+TextEditingValue _lineChanged(TextEditingValue old, TextEditingValue next, int at) {
+  final was = _item.firstMatch(_lineAt(old.text, at));
+  final now = _item.firstMatch(_lineAt(next.text, at));
+  if ((was == null) == (now == null)) return next;
+  final lines = _Lines(next.text);
+  final index = lines.indexAt(at);
+  if (lines.fenced[index]) return next;
+  final replacements = <_Replacement>[];
+  if (now != null) {
+    // строка стала пунктом и встала в список: номера по нему подряд с его начала
+    final block = lines.blockAround(index, now.group(1)!);
+    final head = lines.item(block.first)!;
+    lines.number(block.items, int.parse(head.number), replacements);
+  } else {
+    // у пункта стёрли номер: список под ним продолжает с этого номера
+    final indent = was!.group(1)!;
+    final below = index + 1;
+    if (below < lines.lines.length && lines.item(below)?.indent == indent) {
+      final block = lines.blockAround(below, indent);
+      if (block.first == below) lines.number(block.items, int.parse(was.group(2)!), replacements);
     }
   }
+  return _applied(next, replacements);
+}
+
+/// Строка текста, в которой стоит [offset].
+String _lineAt(String text, int offset) {
+  final start = offset == 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
+  final end = text.indexOf('\n', offset);
+  return text.substring(start, end < 0 ? text.length : end);
+}
+
+/// Новые номера в тексте; курсор и набираемое слово остаются у своих букв.
+TextEditingValue _applied(TextEditingValue next, List<_Replacement> replacements) {
   if (replacements.isEmpty) return next;
   replacements.sort((a, b) => a.start.compareTo(b.start));
 
@@ -156,6 +187,20 @@ class _Lines {
     if (line.trim().isEmpty) return false;
     final own = line.length - line.trimLeft().length;
     return own > indent.length;
+  }
+
+  /// Пункты [items] получают номера подряд с [start]: что отличается — в [replacements].
+  void number(List<int> items, int start, List<_Replacement> replacements) {
+    var number = start;
+    for (final line in items) {
+      final current = item(line)!;
+      final wanted = '$number';
+      if (current.number != wanted) {
+        final at = starts[line] + current.indent.length;
+        replacements.add(_Replacement(at, at + current.number.length, wanted));
+      }
+      number++;
+    }
   }
 
   /// Список с отступом [indent] вокруг пункта [index]: первая строка и его пункты по порядку.

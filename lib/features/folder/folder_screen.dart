@@ -102,9 +102,12 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
   void _open(String id) {
     final workspace = WorkspaceScope.maybeOf(context);
     if (workspace != null) return workspace.open(WsTab.item(id));
-    // свайпом листаются заметки этой папки, а не все подряд
-    Navigator.of(context).push(itemRoute(id, scope: NoteScope.folder(widget.folderId)));
+    // свайпом листаются заметки этой папки с её фильтром и порядком, а не все подряд
+    Navigator.of(context).push(itemRoute(id, scope: NoteScope.list(_swipeOrder)));
   }
+
+  /// Видимые заметки от прошлой к следующей — для листания свайпом.
+  List<String> _swipeOrder = const [];
 
   void _tap(ItemCard card) => _selecting ? _toggle(card) : _open(card.id);
 
@@ -326,6 +329,10 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
     ];
     final tags = folderTags(cards);
     final shown = orderCards(cards.where((card) => board ? (_tag == null || card.tags.contains(_tag)) : (_kind == null || card.kind == _kind)), _order);
+    // листание свайпом идёт по тому, что видно: от прошлой к следующей. Новые сверху — прошлая
+    // ниже; старые сверху, по имени и по цвету — прошлая выше
+    final ids = [for (final card in shown) card.id];
+    _swipeOrder = _order == FolderOrder.newest ? ids.reversed.toList() : ids;
 
     // вещь могла уйти из папки, пока была выбрана
     _selected.removeWhere((id) => !cards.any((card) => card.id == id));

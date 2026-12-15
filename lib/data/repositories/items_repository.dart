@@ -39,16 +39,20 @@ class ItemFull {
   final int copying;
 }
 
-/// Среди каких заметок листать свайпом: среди всех (главная, поиск, уведомление) или только в
-/// одной папке, из которой заметку открыли.
+/// Среди каких заметок листать свайпом: среди всех по времени (главная, поиск, уведомление),
+/// в одной папке по времени или по видимому списку экрана — с его фильтром и сортировкой.
 class NoteScope {
-  const NoteScope.all() : inFolder = false, folderId = null;
+  const NoteScope.all() : inFolder = false, folderId = null, ids = null;
 
   /// [folderId] пустой — «Без папки».
-  const NoteScope.folder(this.folderId) : inFolder = true;
+  const NoteScope.folder(this.folderId) : inFolder = true, ids = null;
+
+  /// Заметки в порядке от прошлой к следующей, как их видно на экране.
+  const NoteScope.list(List<String> this.ids) : inFolder = false, folderId = null;
 
   final bool inFolder;
   final String? folderId;
+  final List<String>? ids;
 }
 
 /// Карточка для лент: то, что нужно, чтобы нарисовать вещь в списке.
@@ -885,6 +889,7 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
   /// Порядок тот же, что в ленте (время, при равном — id). Холст, база и рисунок — свои экраны во
   /// всю ширину со своими жестами, листание их пропускает. Нет соседа — `null`.
   Future<String?> neighbor(String id, NoteScope scope, {required bool older}) async {
+    if (scope.ids case final ids?) return _neighborInList(id, ids, older: older);
     final compare = older ? '<' : '>';
     final order = older ? 'DESC' : 'ASC';
     final folderId = scope.folderId;
@@ -900,6 +905,25 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
         )
         .get();
     return rows.isEmpty ? null : rows.first.read<String>('id');
+  }
+
+  // сосед по списку экрана: список снят при открытии, поэтому удалённое с тех пор пропускается
+  Future<String?> _neighborInList(String id, List<String> ids, {required bool older}) async {
+    final at = ids.indexOf(id);
+    if (at < 0) return null;
+    final ahead = older ? ids.sublist(0, at).reversed.toList() : ids.sublist(at + 1);
+    if (ahead.isEmpty) return null;
+    final rows = await _db
+        .customSelect(
+          'SELECT id FROM items WHERE deleted_at IS NULL '
+          "AND kind NOT IN ('${ItemKind.canvas.name}', '${ItemKind.base.name}', '${ItemKind.drawing.name}') "
+          'AND id IN (${List.filled(ahead.length, '?').join(', ')})',
+          variables: [for (final one in ahead) Variable.withString(one)],
+          readsFrom: {_db.items},
+        )
+        .get();
+    final alive = {for (final row in rows) row.read<String>('id')};
+    return ahead.where(alive.contains).firstOrNull;
   }
 
   /// Вещь целиком и дальше при каждой правке.

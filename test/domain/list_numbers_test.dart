@@ -83,6 +83,31 @@ void main() {
     expect(edit(before, after, caret: 0).selection.baseOffset, 0);
   });
 
+  test('первый пункт стёрли по буквам, потом перенос — список снова с единицы', () {
+    // так стирают на телефоне: Backspace с конца строки, потом склейка с пустой строкой
+    var text = '1. хлеб\n2. молоко\n3. сыр';
+    TextEditingValue back(String value, int caret) => TextEditingValue(text: value.replaceRange(caret - 1, caret, ''), selection: TextSelection.collapsed(offset: caret - 1));
+    for (var caret = '1. хлеб'.length; caret > 0; caret--) {
+      text = renumberLists(TextEditingValue(text: text, selection: TextSelection.collapsed(offset: caret)), back(text, caret)).text;
+    }
+    // строка опустела; ниже номера уже с единицы
+    expect(text, '\n1. молоко\n2. сыр');
+    text = renumberLists(TextEditingValue(text: text, selection: const TextSelection.collapsed(offset: 1)), back(text, 1)).text;
+    expect(text, '1. молоко\n2. сыр');
+  });
+
+  test('убрали номер у пункта — ниже номера продолжают с него; вернули номер — список целый', () {
+    // «2. » стёрли: строка стала продолжением, список ниже начинается с её номера
+    expect(edit('1. а\n2. б\n3. в', '1. а\n2.б\n3. в', caret: 7).text, '1. а\n2.б\n2. в');
+    // снова поставили пробел — пункт вернулся, номера подряд
+    expect(edit('1. а\n2.б\n2. в', '1. а\n2. б\n2. в', caret: 8).text, '1. а\n2. б\n3. в');
+  });
+
+  test('номер в блоке кода стёрли — список ниже кода не трогается', () {
+    const before = '```\n1. а\n```\n2. б';
+    expect(edit(before, '```\n1.а\n```\n2. б', caret: 6).text, '```\n1.а\n```\n2. б');
+  });
+
   test('без правки текст возвращается как был', () {
     const value = TextEditingValue(text: '1. а\n3. б', selection: TextSelection.collapsed(offset: 2));
     expect(renumberLists(value, value), value);
