@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/core/widgets/windowed_text_field.dart';
+import 'package:stowa/domain/list_numbers.dart';
 import 'package:stowa/domain/text_pieces.dart';
 import 'package:stowa/features/composer/smart_punctuation.dart';
 
@@ -28,7 +29,13 @@ class _Field {
 // проверяются касания и правка, а не ленивость (её проверяют тесты экрана заметки)
 var _sliver = false;
 
-Future<_Field> _pump(WidgetTester tester, String text, {int? caret, List<TextInputFormatter>? formatters}) async {
+Future<_Field> _pump(
+  WidgetTester tester,
+  String text, {
+  int? caret,
+  List<TextInputFormatter>? formatters,
+  TextEditingValue Function(TextEditingValue old, TextEditingValue next)? documentFormatter,
+}) async {
   final document = TextEditingController(text: text)..selection = TextSelection.collapsed(offset: caret ?? text.length);
   final window = TextEditingController()..value = WindowedTextField.windowFor(document.value);
   final field = _Field(document, window, FocusNode(), UndoHistoryController());
@@ -39,6 +46,7 @@ Future<_Field> _pump(WidgetTester tester, String text, {int? caret, List<TextInp
     focusNode: field.focus,
     undoController: field.undo,
     inputFormatters: formatters,
+    documentFormatter: documentFormatter,
     style: _style,
     decoration: _decoration,
     sliver: sliver,
@@ -521,6 +529,50 @@ void _suite() {
     await tester.pump();
     expect(field.document.text, typed);
     expect(_composed(tester), typed);
+  });
+
+  testWidgets('удалили пункт длинного списка — номера подряд и за краем окна, отмена одним шагом', (tester) async {
+    String list(Iterable<int> numbers) => [for (final (index, number) in numbers.indexed) '${index + 1}. пункт $number, длинный, чтобы переносился по ширине поля'].join('\n');
+    final text = list(List.generate(200, (index) => index));
+    final field = await _pump(tester, text, caret: text.length ~/ 2, documentFormatter: renumberLists);
+    await _focus(tester, field);
+    final local = field.window.value;
+    final caret = local.selection.baseOffset;
+    // строка с курсором целиком, с её переносом
+    final lineStart = local.text.lastIndexOf('\n', caret - 1) + 1;
+    final lineEnd = local.text.indexOf('\n', caret) + 1;
+    final removed = local.text.substring(lineStart, lineEnd);
+    final gone = int.parse(RegExp(r'пункт (\d+)').firstMatch(removed)!.group(1)!);
+    await _type(tester, field, TextEditingValue(text: local.text.replaceRange(lineStart, lineEnd, ''), selection: TextSelection.collapsed(offset: lineStart)));
+    await tester.pump();
+    final expected = list([for (var index = 0; index < 200; index++) if (index != gone) index]);
+    expect(field.document.text, expected);
+    expect(_composed(tester), expected);
+    await tester.pump(const Duration(milliseconds: 600));
+    field.undo.undo();
+    await tester.pump();
+    await tester.pump();
+    expect(field.document.text, text);
+    expect(_composed(tester), text);
+  });
+
+  testWidgets('отмена возвращает номера как были, даже не по порядку', (tester) async {
+    // чужой файл с номерами по-своему: удаление пункта их выровняло, отмена возвращает как было
+    const odd = '1. а\n1. б\n1. в';
+    final head = '${_long(150)}\n';
+    final text = '$head$odd\n${_long(150)}';
+    final field = await _pump(tester, text, caret: head.length + 5, documentFormatter: renumberLists);
+    await _focus(tester, field);
+    final local = field.window.value;
+    final at = local.text.indexOf('1. б\n');
+    await _type(tester, field, TextEditingValue(text: local.text.replaceRange(at, at + 5, ''), selection: TextSelection.collapsed(offset: at)));
+    await tester.pump();
+    expect(field.document.text, '${head}1. а\n2. в\n${_long(150)}');
+    await tester.pump(const Duration(milliseconds: 600));
+    field.undo.undo();
+    await tester.pump();
+    await tester.pump();
+    expect(field.document.text, text);
   });
 
   testWidgets('Ctrl+Z отменяет правку всего текста, а не окна', (tester) async {

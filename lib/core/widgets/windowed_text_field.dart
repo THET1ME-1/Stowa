@@ -39,6 +39,7 @@ class WindowedTextField extends StatefulWidget {
     this.decoration,
     this.undoController,
     this.inputFormatters,
+    this.documentFormatter,
     this.contextMenuBuilder,
     this.contentInsertionConfiguration,
     this.textCapitalization = TextCapitalization.none,
@@ -66,6 +67,12 @@ class WindowedTextField extends StatefulWidget {
   final InputDecoration? decoration;
   final UndoHistoryController? undoController;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Правило набора по всему тексту, а не по окну: [inputFormatters] видят только живое поле, и
+  /// то, что тянется за его край (номера списка ниже окна), правится здесь. Зовётся после набора
+  /// в окне (не после отмены и правок снаружи) с прежним и новым документом; поправленное ложится
+  /// в документ тем же шагом отмены, что и сама правка.
+  final TextEditingValue Function(TextEditingValue old, TextEditingValue next)? documentFormatter;
   final EditableTextContextMenuBuilder? contextMenuBuilder;
   final ContentInsertionConfiguration? contentInsertionConfiguration;
   final TextCapitalization textCapitalization;
@@ -458,6 +465,7 @@ class _WindowedTextFieldState extends State<WindowedTextField> with UndoManagerC
     // буква или курсор — человек занят: фон и пересчёты ждут (UserFirst)
     userFirst.type();
     final local = widget.window.value;
+    final previous = _docText;
     var text = _docText;
     if (local.text != _windowText) {
       final edit = editedRange(_windowText, local.text);
@@ -473,6 +481,18 @@ class _WindowedTextFieldState extends State<WindowedTextField> with UndoManagerC
     _syncing = false;
     if (changed) _record(doc);
     _watch();
+    // правило по всему тексту: окно уже его применило к себе, здесь — то, что за его краем.
+    // Ложится следующей задачей, а не посреди правки поля; история склеит её с правкой в один
+    // шаг (обе записи — до таймера истории)
+    final rule = widget.documentFormatter;
+    if (changed && rule != null && !_whole) {
+      final fixed = rule(TextEditingValue(text: previous), doc);
+      if (fixed.text != doc.text) {
+        scheduleMicrotask(() {
+          if (mounted && widget.document.text == doc.text) widget.document.value = fixed;
+        });
+      }
+    }
   }
 
   /// Правка документа снаружи (разметка, ссылка, картинка, отмена): в окно, если она в нём.

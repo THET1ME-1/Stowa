@@ -44,6 +44,7 @@ import '../../data/repositories/folders_repository.dart';
 import '../../data/repositories/items_repository.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/item_title.dart';
+import '../../domain/list_numbers.dart' show renumberLists;
 import '../../domain/models.dart';
 import '../../domain/note_blocks.dart';
 import '../../domain/note_links.dart';
@@ -1631,6 +1632,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                         TextInputFormatter.withFunction(mathInput),
                                         TextInputFormatter.withFunction(smartPunctuation),
                                       ],
+                                      // номера списка подряд и за краем окна: удалили пункт — ниже сдвинулись все
+                                      documentFormatter: renumberLists,
                                       textCapitalization: TextCapitalization.sentences,
                                       // строка с курсором не прячется под плавающую панель и полосу разметки над ней
                                       scrollPadding: const EdgeInsets.only(bottom: _editDockHeight + _dockGap * 2 + 24),

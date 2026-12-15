@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../domain/list_numbers.dart' show renumberLists;
 import '../../domain/note_blocks.dart' show TableAlign, alignNamed, alignedLine, embedLine;
 import 'math_edit.dart' show mathTabOut;
 
@@ -9,7 +10,12 @@ final _listLead = RegExp(r'^(\s*)([-*•] \[[ xX]\] |[-*•] |(\d{1,3})([.)]) )'
 /// пустом пункте снимает значок и выходит из списка. Срабатывает только на один
 /// набранный перенос, вставку текста не трогает. Стоит в каждом поле с разметкой:
 /// в заметке и в строке главной (свёрнутой и на весь экран).
-TextEditingValue continueLists(TextEditingValue old, TextEditingValue next) {
+///
+/// Следом номера списка, которого коснулась правка строк, встают подряд ([renumberLists]):
+/// удалили пункт — 1, 2, 3 вместо 1, 3; новый пункт посреди списка сдвигает номера ниже.
+TextEditingValue continueLists(TextEditingValue old, TextEditingValue next) => renumberLists(old, _continueLists(old, next));
+
+TextEditingValue _continueLists(TextEditingValue old, TextEditingValue next) {
   final caret = next.selection.baseOffset;
   final typedNewline = next.text.length == old.text.length + 1 && caret > 0 && next.selection.isCollapsed && next.text[caret - 1] == '\n';
   if (!typedNewline) return next;
