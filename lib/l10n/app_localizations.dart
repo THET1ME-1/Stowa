@@ -3695,11 +3695,11 @@ abstract class L {
   /// **'By time of day'**
   String get themeByTime;
 
-  /// Подсказка под режимом «по времени»
+  /// Appearance: dark theme hours in the by-time-of-day mode
   ///
   /// In en, this message translates to:
-  /// **'Dark from 20:00 to 7:00'**
-  String get themeByTimeHint;
+  /// **'Dark from {from} to {until}'**
+  String themeByTimeHint(String from, String until);
 
   /// Заголовок раздела цвета темы
   ///
@@ -8285,16 +8285,16 @@ abstract class L {
   /// **'Edits from all your devices are kept on the server: every edit for a month, then the last one of each day for a year. See what changed and bring back any version or deleted file.'**
   String get featureHistoryHint;
 
-  /// Что даёт подписка
+  /// Subscription feature: share a note or a folder by a public link
   ///
   /// In en, this message translates to:
-  /// **'Share a board by link'**
+  /// **'Notes and folders by link'**
   String get featureLinks;
 
-  /// Что даёт подписка
+  /// Subscription feature hint: what a share link gives
   ///
   /// In en, this message translates to:
-  /// **'Show a board to anyone. The key lives in the link itself, so the server can\'t read it.'**
+  /// **'Show a note or a folder to anyone, no Stowa needed.'**
   String get featureLinksHint;
 
   /// Пометка у ещё не вышедшей возможности
@@ -9808,6 +9808,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Add · {count}'**
   String trayAddCount(int count);
+
+  /// Appearance: time picker title and button label for when the dark theme starts
+  ///
+  /// In en, this message translates to:
+  /// **'Dark from'**
+  String get themeDarkFrom;
+
+  /// Appearance: time picker title and button label for when the light theme starts
+  ///
+  /// In en, this message translates to:
+  /// **'Light from'**
+  String get themeLightFrom;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

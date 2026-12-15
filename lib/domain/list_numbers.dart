@@ -114,7 +114,7 @@ class _Lines {
       final end = newline < 0 ? text.length : newline;
       final line = text.substring(start, end);
       starts.add(start);
-      this.lines.add(line);
+      lines.add(line);
       final fence = _fence.hasMatch(line);
       fenced.add(inFence || fence);
       if (fence) inFence = !inFence;

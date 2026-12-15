@@ -2243,7 +2243,9 @@ class LEs extends L {
   String get themeByTime => 'Según la hora';
 
   @override
-  String get themeByTimeHint => 'Oscura de 20:00 a 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Oscura de $from a $until';
+  }
 
   @override
   String get appearanceColor => 'Color';
@@ -4872,11 +4874,11 @@ class LEs extends L {
       'Los cambios de todos tus dispositivos se guardan en el servidor: todos durante un mes y luego el último de cada día durante un año. Ves qué cambió y recuperas cualquier versión o archivo borrado.';
 
   @override
-  String get featureLinks => 'Tablero por enlace';
+  String get featureLinks => 'Notas y carpetas por enlace';
 
   @override
   String get featureLinksHint =>
-      'Enseña un tablero a quien quieras. La clave va dentro del enlace, así que el servidor no puede leerlo.';
+      'Enseña una nota o una carpeta a quien quieras, sin necesidad de Stowa.';
 
   @override
   String get soon => 'Pronto';
@@ -5797,4 +5799,10 @@ class LEs extends L {
   String trayAddCount(int count) {
     return 'Añadir · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Oscura desde';
+
+  @override
+  String get themeLightFrom => 'Clara desde';
 }

@@ -342,7 +342,7 @@
   "themeDark": "Oscura",
   "themeSystem": "Como el sistema",
   "themeByTime": "Según la hora",
-  "themeByTimeHint": "Oscura de 20:00 a 7:00",
+  "themeByTimeHint": "Oscura de {from} a {until}",
   "appearanceColor": "Color",
   "colorGraphite": "Grafito",
   "colorCustom": "Color propio",
@@ -1081,8 +1081,8 @@
   "featurePanelHint": "Apunta y busca sin salir de la página.",
   "featureHistory": "Historial de versiones",
   "featureHistoryHint": "Los cambios de todos tus dispositivos se guardan en el servidor: todos durante un mes y luego el último de cada día durante un año. Ves qué cambió y recuperas cualquier versión o archivo borrado.",
-  "featureLinks": "Tablero por enlace",
-  "featureLinksHint": "Enseña un tablero a quien quieras. La clave va dentro del enlace, así que el servidor no puede leerlo.",
+  "featureLinks": "Notas y carpetas por enlace",
+  "featureLinksHint": "Enseña una nota o una carpeta a quien quieras, sin necesidad de Stowa.",
   "soon": "Pronto",
   "planMonth": "Mes",
   "planQuarter": "3 meses",
@@ -1337,5 +1337,7 @@
   "wsCalendar": "Calendario",
   "wsMoveBlock": "Arrastrar para mover",
   "chatPinnedAll": "Todas las fijadas",
-  "trayAddCount": "Añadir · {count}"
+  "trayAddCount": "Añadir · {count}",
+  "themeDarkFrom": "Oscura desde",
+  "themeLightFrom": "Clara desde"
 }

@@ -55,7 +55,35 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('mode-byTime')));
     await tester.pumpAndSettle();
     expect(settings.appearance.choice, ThemeChoice.byTime);
-    expect(find.text('Тёмная с 20:00 до 7:00'), findsOneWidget);
+    expect(find.text('Тёмная с 20:00 до 07:00'), findsOneWidget);
+  });
+
+  testWidgets('по времени суток: часы тёмной и светлой выбираются и сохраняются', (tester) async {
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('mode-byTime')));
+    await tester.pumpAndSettle();
+    expect(find.text('20:00'), findsOneWidget);
+    expect(find.text('07:00'), findsOneWidget);
+
+    // выбор времени — полем: в часы и минуты печатают цифры
+    Future<void> pick(String key, String hour, String minute) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(of: find.byType(Dialog), matching: find.byType(TextField));
+      await tester.enterText(fields.at(0), hour);
+      await tester.enterText(fields.at(1), minute);
+      final ok = MaterialLocalizations.of(tester.element(find.byType(Dialog))).okButtonLabel;
+      await tester.tap(find.text(ok));
+      await tester.pumpAndSettle();
+    }
+
+    await pick('theme-dark-from', '22', '30');
+    expect(settings.appearance.darkFrom, 22 * 60 + 30);
+    await pick('theme-light-from', '6', '15');
+    expect(settings.appearance.lightFrom, 6 * 60 + 15);
+    expect(find.text('Тёмная с 22:30 до 06:15'), findsOneWidget);
   });
 
   testWidgets('цвет и насыщенность; графит снимает цвет', (tester) async {
@@ -165,6 +193,13 @@ void main() {
     await addFolder('c', 'Третий уровень вложенности с длинным именем', parentId: 'b');
     await openFolders(tester, size: const Size(320, 700), textScale: 1.3);
     expect(find.byKey(const ValueKey('folder-look-c')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('320 точек и крупный шрифт: часы «по времени суток» влезают', (tester) async {
+    await settings.setAppearance(const Appearance(choice: ThemeChoice.byTime));
+    await open(tester, size: const Size(320, 700), textScale: 1.3, summary: 'По времени суток · Графит');
+    expect(find.byKey(const ValueKey('theme-dark-from')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

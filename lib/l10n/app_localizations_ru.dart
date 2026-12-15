@@ -2291,7 +2291,9 @@ class LRu extends L {
   String get themeByTime => 'По времени суток';
 
   @override
-  String get themeByTimeHint => 'Тёмная с 20:00 до 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Тёмная с $from до $until';
+  }
 
   @override
   String get appearanceColor => 'Цвет';
@@ -4936,11 +4938,11 @@ class LRu extends L {
       'Правки со всех устройств хранятся на сервере: за месяц — все, до года — последняя за каждый день. Видно, что поменялось, можно вернуть любую версию и удалённое.';
 
   @override
-  String get featureLinks => 'Доска по ссылке';
+  String get featureLinks => 'Заметки и папки по ссылке';
 
   @override
   String get featureLinksHint =>
-      'Покажите доску кому угодно. Ключ лежит в самой ссылке, сервер её не прочтёт.';
+      'Заметку или папку можно показать кому угодно, Stowa для этого не нужна.';
 
   @override
   String get soon => 'Скоро';
@@ -5862,4 +5864,10 @@ class LRu extends L {
   String trayAddCount(int count) {
     return 'Добавить · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Тёмная с';
+
+  @override
+  String get themeLightFrom => 'Светлая с';
 }

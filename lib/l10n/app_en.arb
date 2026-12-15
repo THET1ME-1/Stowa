@@ -2847,9 +2847,17 @@
   "@themeByTime": {
     "description": "Режим темы"
   },
-  "themeByTimeHint": "Dark from 20:00 to 7:00",
+  "themeByTimeHint": "Dark from {from} to {until}",
   "@themeByTimeHint": {
-    "description": "Подсказка под режимом «по времени»"
+    "description": "Appearance: dark theme hours in the by-time-of-day mode",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
   },
   "appearanceColor": "Color",
   "@appearanceColor": {
@@ -5918,13 +5926,13 @@
   "@featureHistoryHint": {
     "description": "Подсказка пункта «История версий» на экране покупки: сроки хранения как на сервере"
   },
-  "featureLinks": "Share a board by link",
+  "featureLinks": "Notes and folders by link",
   "@featureLinks": {
-    "description": "Что даёт подписка"
+    "description": "Subscription feature: share a note or a folder by a public link"
   },
-  "featureLinksHint": "Show a board to anyone. The key lives in the link itself, so the server can't read it.",
+  "featureLinksHint": "Show a note or a folder to anyone, no Stowa needed.",
   "@featureLinksHint": {
-    "description": "Что даёт подписка"
+    "description": "Subscription feature hint: what a share link gives"
   },
   "soon": "Soon",
   "@soon": {
@@ -7097,5 +7105,13 @@
         "type": "int"
       }
     }
+  },
+  "themeDarkFrom": "Dark from",
+  "@themeDarkFrom": {
+    "description": "Appearance: time picker title and button label for when the dark theme starts"
+  },
+  "themeLightFrom": "Light from",
+  "@themeLightFrom": {
+    "description": "Appearance: time picker title and button label for when the light theme starts"
   }
 }

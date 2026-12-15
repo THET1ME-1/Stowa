@@ -2287,7 +2287,9 @@ class LUk extends L {
   String get themeByTime => 'За часом доби';
 
   @override
-  String get themeByTimeHint => 'Темна з 20:00 до 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Темна з $from до $until';
+  }
 
   @override
   String get appearanceColor => 'Колір';
@@ -4923,11 +4925,11 @@ class LUk extends L {
       'Правки з усіх пристроїв зберігаються на сервері: за місяць — усі, до року — остання за кожен день. Видно, що змінилося, можна повернути будь-яку версію й видалене.';
 
   @override
-  String get featureLinks => 'Дошка за посиланням';
+  String get featureLinks => 'Нотатки й папки за посиланням';
 
   @override
   String get featureLinksHint =>
-      'Покажіть дошку будь-кому. Ключ лежить у самому посиланні, сервер його не прочитає.';
+      'Нотатку чи папку можна показати будь-кому, Stowa для цього не потрібна.';
 
   @override
   String get soon => 'Незабаром';
@@ -5850,4 +5852,10 @@ class LUk extends L {
   String trayAddCount(int count) {
     return 'Додати · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Темна з';
+
+  @override
+  String get themeLightFrom => 'Світла з';
 }

@@ -2260,7 +2260,9 @@ class LRo extends L {
   String get themeByTime => 'După ora zilei';
 
   @override
-  String get themeByTimeHint => 'Întunecată de la 20:00 la 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Întunecată de la $from la $until';
+  }
 
   @override
   String get appearanceColor => 'Culoare';
@@ -4900,11 +4902,11 @@ class LRo extends L {
       'Modificările de pe toate dispozitivele rămân pe server: toate timp de o lună, apoi ultima din fiecare zi timp de un an. Vezi ce s-a schimbat și poți recupera orice versiune sau fișier șters.';
 
   @override
-  String get featureLinks => 'Tablă prin link';
+  String get featureLinks => 'Notițe și dosare prin link';
 
   @override
   String get featureLinksHint =>
-      'Arată o tablă oricui. Cheia stă chiar în link, așa că serverul nu o poate citi.';
+      'Arată o notiță sau un dosar oricui, fără să aibă nevoie de Stowa.';
 
   @override
   String get soon => 'În curând';
@@ -5829,4 +5831,10 @@ class LRo extends L {
   String trayAddCount(int count) {
     return 'Adaugă · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Întunecată de la';
+
+  @override
+  String get themeLightFrom => 'Luminoasă de la';
 }

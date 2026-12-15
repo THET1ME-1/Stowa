@@ -109,7 +109,9 @@ class _StowaAppState extends ConsumerState<StowaApp> with WidgetsBindingObserver
     _switch?.cancel();
     _switch = null;
     if (appearance.choice != ThemeChoice.byTime) return;
-    _switch = Timer(nextThemeSwitch(now).difference(now), () {
+    final next = nextThemeSwitch(appearance, now);
+    if (next == null) return;
+    _switch = Timer(next.difference(now), () {
       if (mounted) setState(() {});
     });
   }

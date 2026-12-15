@@ -2240,7 +2240,9 @@ class LEn extends L {
   String get themeByTime => 'By time of day';
 
   @override
-  String get themeByTimeHint => 'Dark from 20:00 to 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Dark from $from to $until';
+  }
 
   @override
   String get appearanceColor => 'Color';
@@ -4855,11 +4857,11 @@ class LEn extends L {
       'Edits from all your devices are kept on the server: every edit for a month, then the last one of each day for a year. See what changed and bring back any version or deleted file.';
 
   @override
-  String get featureLinks => 'Share a board by link';
+  String get featureLinks => 'Notes and folders by link';
 
   @override
   String get featureLinksHint =>
-      'Show a board to anyone. The key lives in the link itself, so the server can\'t read it.';
+      'Show a note or a folder to anyone, no Stowa needed.';
 
   @override
   String get soon => 'Soon';
@@ -5774,4 +5776,10 @@ class LEn extends L {
   String trayAddCount(int count) {
     return 'Add · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Dark from';
+
+  @override
+  String get themeLightFrom => 'Light from';
 }

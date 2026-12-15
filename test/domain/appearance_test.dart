@@ -31,10 +31,47 @@ void main() {
     });
 
     test('ближайшая смена по времени', () {
-      expect(nextThemeSwitch(DateTime(2026, 11, 7, 10)), DateTime(2026, 11, 7, 20));
-      expect(nextThemeSwitch(DateTime(2026, 11, 7, 5)), DateTime(2026, 11, 7, 7));
-      expect(nextThemeSwitch(DateTime(2026, 11, 7, 21)), DateTime(2026, 11, 8, 7));
-      expect(nextThemeSwitch(DateTime(2026, 11, 7, 20)), DateTime(2026, 11, 8, 7));
+      const byTime = Appearance(choice: ThemeChoice.byTime);
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 10)), DateTime(2026, 11, 7, 20));
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 5)), DateTime(2026, 11, 7, 7));
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 21)), DateTime(2026, 11, 8, 7));
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 20)), DateTime(2026, 11, 8, 7));
+    });
+
+    test('свои часы: тёмная с 22:30 до 6:15', () {
+      const byTime = Appearance(choice: ThemeChoice.byTime, darkFrom: 22 * 60 + 30, lightFrom: 6 * 60 + 15);
+      Brightness at(int hour, int minute) => brightnessFor(byTime, Brightness.light, DateTime(2026, 11, 7, hour, minute));
+      expect(at(22, 29), Brightness.light);
+      expect(at(22, 30), Brightness.dark);
+      expect(at(3, 0), Brightness.dark);
+      expect(at(6, 14), Brightness.dark);
+      expect(at(6, 15), Brightness.light);
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 12)), DateTime(2026, 11, 7, 22, 30));
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 23)), DateTime(2026, 11, 8, 6, 15));
+    });
+
+    test('тёмная внутри одних суток: с 13:00 до 15:00', () {
+      const byTime = Appearance(choice: ThemeChoice.byTime, darkFrom: 13 * 60, lightFrom: 15 * 60);
+      Brightness at(int hour) => brightnessFor(byTime, Brightness.light, DateTime(2026, 11, 7, hour));
+      expect(at(12), Brightness.light);
+      expect(at(13), Brightness.dark);
+      expect(at(14), Brightness.dark);
+      expect(at(15), Brightness.light);
+      expect(at(23), Brightness.light);
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 16)), DateTime(2026, 11, 8, 13));
+    });
+
+    test('начало и конец совпали — тёмной нет, смен нет', () {
+      const byTime = Appearance(choice: ThemeChoice.byTime, darkFrom: 7 * 60, lightFrom: 7 * 60);
+      for (final hour in [0, 7, 12, 20]) {
+        expect(brightnessFor(byTime, Brightness.dark, DateTime(2026, 11, 7, hour)), Brightness.light);
+      }
+      expect(nextThemeSwitch(byTime, DateTime(2026, 11, 7, 12)), isNull);
+    });
+
+    test('часы входят в равенство: другие часы — другое оформление', () {
+      expect(const Appearance(darkFrom: 21 * 60), isNot(const Appearance()));
+      expect(const Appearance().copyWith(darkFrom: 21 * 60, lightFrom: 8 * 60), const Appearance(darkFrom: 21 * 60, lightFrom: 8 * 60));
     });
   });
 

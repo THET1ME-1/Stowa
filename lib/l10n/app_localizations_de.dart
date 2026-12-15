@@ -2247,7 +2247,9 @@ class LDe extends L {
   String get themeByTime => 'Nach Tageszeit';
 
   @override
-  String get themeByTimeHint => 'Dunkel von 20:00 bis 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Dunkel von $from bis $until';
+  }
 
   @override
   String get appearanceColor => 'Farbe';
@@ -4890,11 +4892,11 @@ class LDe extends L {
       'Änderungen von allen Geräten liegen auf dem Server: einen Monat lang alle, danach ein Jahr lang die letzte jedes Tages. Du siehst, was sich geändert hat, und holst jede Version und Gelöschtes zurück.';
 
   @override
-  String get featureLinks => 'Board per Link teilen';
+  String get featureLinks => 'Notizen und Ordner per Link';
 
   @override
   String get featureLinksHint =>
-      'Zeig ein Board, wem du willst. Der Schlüssel steckt im Link selbst, der Server kann es nicht lesen.';
+      'Zeig eine Notiz oder einen Ordner, wem du willst, ganz ohne Stowa.';
 
   @override
   String get soon => 'Bald';
@@ -5816,4 +5818,10 @@ class LDe extends L {
   String trayAddCount(int count) {
     return 'Hinzufügen · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Dunkel ab';
+
+  @override
+  String get themeLightFrom => 'Hell ab';
 }

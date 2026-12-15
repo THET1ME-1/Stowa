@@ -598,7 +598,7 @@
   "themeDark": "Тёмная",
   "themeSystem": "Как в системе",
   "themeByTime": "По времени суток",
-  "themeByTimeHint": "Тёмная с 20:00 до 7:00",
+  "themeByTimeHint": "Тёмная с {from} до {until}",
   "appearanceColor": "Цвет",
   "colorGraphite": "Графит",
   "colorCustom": "Свой цвет",
@@ -1363,8 +1363,8 @@
   "featurePanelHint": "Записать и найти, не уходя со страницы.",
   "featureHistory": "История версий",
   "featureHistoryHint": "Правки со всех устройств хранятся на сервере: за месяц — все, до года — последняя за каждый день. Видно, что поменялось, можно вернуть любую версию и удалённое.",
-  "featureLinks": "Доска по ссылке",
-  "featureLinksHint": "Покажите доску кому угодно. Ключ лежит в самой ссылке, сервер её не прочтёт.",
+  "featureLinks": "Заметки и папки по ссылке",
+  "featureLinksHint": "Заметку или папку можно показать кому угодно, Stowa для этого не нужна.",
   "soon": "Скоро",
   "planMonth": "Месяц",
   "planQuarter": "3 месяца",
@@ -1616,5 +1616,7 @@
   "wsCalendar": "Календарь",
   "wsMoveBlock": "Перетащить",
   "chatPinnedAll": "Все закреплённые",
-  "trayAddCount": "Добавить · {count}"
+  "trayAddCount": "Добавить · {count}",
+  "themeDarkFrom": "Тёмная с",
+  "themeLightFrom": "Светлая с"
 }

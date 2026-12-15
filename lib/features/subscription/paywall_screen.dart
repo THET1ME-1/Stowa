@@ -36,7 +36,7 @@ final List<_Feature> _features = [
   (icon: 'cloud_sync', tint: 'sky', title: (l) => l.featureSync, hint: (l) => l.featureSyncHint, soon: false),
   (icon: 'photo_library', tint: 'teal', title: (l) => l.featureFiles, hint: (l) => l.featureFilesHint, soon: false),
   (icon: 'history', tint: 'amber', title: (l) => l.featureHistory, hint: (l) => l.featureHistoryHint, soon: false),
-  (icon: 'link', tint: 'rose', title: (l) => l.featureLinks, hint: (l) => l.featureLinksHint, soon: true),
+  (icon: 'link', tint: 'rose', title: (l) => l.featureLinks, hint: (l) => l.featureLinksHint, soon: false),
 ];
 
 enum _Phase { choose, waiting, done }

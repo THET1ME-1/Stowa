@@ -13,9 +13,25 @@ final kThemeSeeds = [
 
 /// Выбор человека в «Оформлении». По умолчанию — Stowa как была: тёмный графит.
 class Appearance {
-  const Appearance({this.choice = ThemeChoice.dark, this.seed, this.vibrant = true, this.wallpaper = false, this.amoled = false});
+  const Appearance({
+    this.choice = ThemeChoice.dark,
+    this.seed,
+    this.vibrant = true,
+    this.wallpaper = false,
+    this.amoled = false,
+    this.darkFrom = defaultDarkFrom,
+    this.lightFrom = defaultLightFrom,
+  });
+
+  /// «По времени»: тёмная с 20:00 до 7:00, пока человек не выбрал своё.
+  static const defaultDarkFrom = 20 * 60;
+  static const defaultLightFrom = 7 * 60;
 
   final ThemeChoice choice;
+
+  /// «По времени»: с какой минуты суток тёмная и с какой снова светлая. Совпали — тёмной нет.
+  final int darkFrom;
+  final int lightFrom;
 
   /// Цвет ARGB; пусто — графит.
   final int? seed;
@@ -29,39 +45,58 @@ class Appearance {
   /// Чистый чёрный фон в тёмной теме.
   final bool amoled;
 
-  Appearance copyWith({ThemeChoice? choice, int? Function()? seed, bool? vibrant, bool? wallpaper, bool? amoled}) => Appearance(
+  Appearance copyWith({ThemeChoice? choice, int? Function()? seed, bool? vibrant, bool? wallpaper, bool? amoled, int? darkFrom, int? lightFrom}) => Appearance(
     choice: choice ?? this.choice,
     seed: seed == null ? this.seed : seed(),
     vibrant: vibrant ?? this.vibrant,
     wallpaper: wallpaper ?? this.wallpaper,
     amoled: amoled ?? this.amoled,
+    darkFrom: darkFrom ?? this.darkFrom,
+    lightFrom: lightFrom ?? this.lightFrom,
   );
 
   @override
   bool operator ==(Object other) =>
-      other is Appearance && other.choice == choice && other.seed == seed && other.vibrant == vibrant && other.wallpaper == wallpaper && other.amoled == amoled;
+      other is Appearance &&
+      other.choice == choice &&
+      other.seed == seed &&
+      other.vibrant == vibrant &&
+      other.wallpaper == wallpaper &&
+      other.amoled == amoled &&
+      other.darkFrom == darkFrom &&
+      other.lightFrom == lightFrom;
 
   @override
-  int get hashCode => Object.hash(choice, seed, vibrant, wallpaper, amoled);
+  int get hashCode => Object.hash(choice, seed, vibrant, wallpaper, amoled, darkFrom, lightFrom);
 }
 
-/// Ночь для «по времени»: с 20:00 до 7:00.
-bool _night(DateTime now) => now.hour >= 20 || now.hour < 7;
+/// Ночь для «по времени»: с [Appearance.darkFrom] до [Appearance.lightFrom], через полночь или
+/// внутри одних суток.
+bool _night(Appearance appearance, DateTime now) {
+  final minute = now.hour * 60 + now.minute;
+  final from = appearance.darkFrom;
+  final until = appearance.lightFrom;
+  if (from == until) return false;
+  return from < until ? minute >= from && minute < until : minute >= from || minute < until;
+}
 
 Brightness brightnessFor(Appearance appearance, Brightness platform, DateTime now) => switch (appearance.choice) {
   ThemeChoice.light => Brightness.light,
   ThemeChoice.dark => Brightness.dark,
   ThemeChoice.system => platform,
-  ThemeChoice.byTime => _night(now) ? Brightness.dark : Brightness.light,
+  ThemeChoice.byTime => _night(appearance, now) ? Brightness.dark : Brightness.light,
 };
 
-/// Когда «по времени» сменит тему в следующий раз: в 7:00 или в 20:00.
-DateTime nextThemeSwitch(DateTime now) {
-  final morning = DateTime(now.year, now.month, now.day, 7);
-  final evening = DateTime(now.year, now.month, now.day, 20);
-  if (now.isBefore(morning)) return morning;
-  if (now.isBefore(evening)) return evening;
-  return DateTime(now.year, now.month, now.day + 1, 7);
+/// Когда «по времени» сменит тему в следующий раз: ближайшее начало тёмной или светлой позже
+/// [now]. Начало и конец совпали — смен нет, `null`.
+DateTime? nextThemeSwitch(Appearance appearance, DateTime now) {
+  if (appearance.darkFrom == appearance.lightFrom) return null;
+  DateTime at(int day, int minute) => DateTime(now.year, now.month, now.day + day, minute ~/ 60, minute % 60);
+  final candidates = [
+    for (final day in [0, 1])
+      for (final minute in [appearance.darkFrom, appearance.lightFrom]) at(day, minute),
+  ].where((moment) => moment.isAfter(now)).toList()..sort();
+  return candidates.first;
 }
 
 /// Палитра для выбора и яркости. [wallpaper] — схема системы из обоев, если она есть.

@@ -140,28 +140,29 @@ void main() {
     await settle(tester);
   }
 
-  // история версий вышла 23.11.2026: «Скоро» осталось только у доски по ссылке. Боковая панель
-  // в подписку не входит: хозяин 23.11 — «по сути это расширение, а его любой поставить может»
-  testWidgets('четыре пункта, один — скоро, панели браузера нет', (tester) async {
+  // история версий вышла 23.11.2026, ссылки на заметки и папки — 29.11.2026: «Скоро» нет ни у
+  // одного пункта. Боковая панель в подписку не входит: хозяин 23.11 — «по сути это расширение,
+  // а его любой поставить может»
+  testWidgets('четыре пункта, все готовы, панели браузера нет', (tester) async {
     await open(tester);
-    for (final title in ['Синхронизация с шифрованием', 'Облако для файлов', 'История версий', 'Доска по ссылке']) {
+    for (final title in ['Синхронизация с шифрованием', 'Облако для файлов', 'История версий', 'Заметки и папки по ссылке']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.text('Боковая панель в браузере'), findsNothing);
-    expect(find.text('Скоро'), findsOneWidget);
+    expect(find.text('Скоро'), findsNothing);
     expect(find.textContaining('за месяц — все'), findsOneWidget);
   });
 
-  // App Store: подписка описывает только то, что уже работает (правила 2.1 и 3.1.2) —
-  // несделанного «Скоро» в сборке магазина нет
-  testWidgets('сборка App Store: только готовое, без «Скоро»', (tester) async {
+  // App Store: подписка описывает только то, что уже работает (правила 2.1 и 3.1.2) — там те же
+  // четыре пункта
+  testWidgets('сборка App Store: все четыре пункта, без «Скоро»', (tester) async {
     world
       ..storeChannel = StoreChannel.appstore
       ..storeBilling = FakeStore();
     await signedIn();
     await open(tester);
     expect(find.text('Скоро'), findsNothing);
-    expect(find.text('Доска по ссылке'), findsNothing);
+    expect(find.text('Заметки и папки по ссылке'), findsOneWidget);
     expect(find.text('История версий'), findsOneWidget);
   });
 

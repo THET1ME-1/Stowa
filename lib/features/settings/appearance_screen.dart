@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
@@ -66,6 +67,12 @@ class AppearanceScreen extends ConsumerWidget {
     }
 
     final hintStyle = text.bodySmall!.copyWith(color: Tokens.onSurfaceVariant, height: 1.4);
+    // «20:00» — как в часах уведомлений
+    String clock(int minutes) => DateFormat.Hm(l.localeName).format(DateTime(2026, 1, 1, minutes ~/ 60, minutes % 60));
+    Future<int?> pickTime(int minutes, String help) async {
+      final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60), helpText: help);
+      return picked == null ? null : picked.hour * 60 + picked.minute;
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -94,7 +101,41 @@ class AppearanceScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(themeChoiceLabel(l, appearance.choice), style: text.titleMedium),
-                if (appearance.choice == ThemeChoice.byTime) ...[const SizedBox(height: 2), Text(l.themeByTimeHint, style: hintStyle)],
+                if (appearance.choice == ThemeChoice.byTime) ...[
+                  const SizedBox(height: 2),
+                  Text(l.themeByTimeHint(clock(appearance.darkFrom), clock(appearance.lightFrom)), style: hintStyle),
+                  const SizedBox(height: 14),
+                  // часы тёмной и светлой: касание открывает выбор времени
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _TimeChoice(
+                          key: const ValueKey('theme-dark-from'),
+                          icon: 'dark_mode',
+                          label: l.themeDarkFrom,
+                          time: clock(appearance.darkFrom),
+                          onTap: () async {
+                            final minutes = await pickTime(appearance.darkFrom, l.themeDarkFrom);
+                            if (minutes != null) await save(appearance.copyWith(darkFrom: minutes));
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _TimeChoice(
+                          key: const ValueKey('theme-light-from'),
+                          icon: 'light_mode',
+                          label: l.themeLightFrom,
+                          time: clock(appearance.lightFrom),
+                          onTap: () async {
+                            final minutes = await pickTime(appearance.lightFrom, l.themeLightFrom);
+                            if (minutes != null) await save(appearance.copyWith(lightFrom: minutes));
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
             if (!usesWallpaper) ...[
@@ -317,6 +358,50 @@ class _ModeButton extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(color: selected ? Tokens.accent : Tokens.containerHighest, borderRadius: BorderRadius.circular(selected ? 18 : 100)),
             child: Icon(symbolIcon(icon, filled: selected), size: 24, color: selected ? Tokens.onAccent : Tokens.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Час смены темы: значок, «Тёмная с» и время крупно. Касание открывает выбор времени.
+class _TimeChoice extends StatelessWidget {
+  const _TimeChoice({super.key, required this.icon, required this.label, required this.time, required this.onTap});
+
+  final String icon;
+  final String label;
+  final String time;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: '$label $time',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.fromLTRB(16, 8, 18, 8),
+          decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(100)),
+          child: Row(
+            children: [
+              Icon(symbolIcon(icon), size: 22, color: Tokens.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label, style: text.labelMedium!.copyWith(color: Tokens.onSurfaceVariant)),
+                    Text(time, style: text.titleMedium!.copyWith(color: Tokens.onSurface)),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

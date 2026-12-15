@@ -2286,7 +2286,9 @@ class LPl extends L {
   String get themeByTime => 'Według pory dnia';
 
   @override
-  String get themeByTimeHint => 'Ciemny od 20:00 do 7:00';
+  String themeByTimeHint(String from, String until) {
+    return 'Ciemny od $from do $until';
+  }
 
   @override
   String get appearanceColor => 'Kolor';
@@ -4932,11 +4934,11 @@ class LPl extends L {
       'Zmiany ze wszystkich urządzeń są na serwerze: przez miesiąc wszystkie, potem do roku ostatnia z każdego dnia. Widać, co się zmieniło, i można przywrócić każdą wersję oraz usunięte pliki.';
 
   @override
-  String get featureLinks => 'Tablica przez link';
+  String get featureLinks => 'Notatki i foldery przez link';
 
   @override
   String get featureLinksHint =>
-      'Pokaż tablicę komu chcesz. Klucz jest w samym linku, więc serwer jej nie odczyta.';
+      'Pokaż notatkę lub folder komu chcesz, Stowa nie jest do tego potrzebna.';
 
   @override
   String get soon => 'Wkrótce';
@@ -5863,4 +5865,10 @@ class LPl extends L {
   String trayAddCount(int count) {
     return 'Dodaj · $count';
   }
+
+  @override
+  String get themeDarkFrom => 'Ciemny od';
+
+  @override
+  String get themeLightFrom => 'Jasny od';
 }

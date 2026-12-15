@@ -342,7 +342,7 @@
   "themeDark": "Ciemny",
   "themeSystem": "Jak w systemie",
   "themeByTime": "Według pory dnia",
-  "themeByTimeHint": "Ciemny od 20:00 do 7:00",
+  "themeByTimeHint": "Ciemny od {from} do {until}",
   "appearanceColor": "Kolor",
   "colorGraphite": "Grafit",
   "colorCustom": "Własny kolor",
@@ -1081,8 +1081,8 @@
   "featurePanelHint": "Zapisuj i szukaj, nie wychodząc ze strony.",
   "featureHistory": "Historia wersji",
   "featureHistoryHint": "Zmiany ze wszystkich urządzeń są na serwerze: przez miesiąc wszystkie, potem do roku ostatnia z każdego dnia. Widać, co się zmieniło, i można przywrócić każdą wersję oraz usunięte pliki.",
-  "featureLinks": "Tablica przez link",
-  "featureLinksHint": "Pokaż tablicę komu chcesz. Klucz jest w samym linku, więc serwer jej nie odczyta.",
+  "featureLinks": "Notatki i foldery przez link",
+  "featureLinksHint": "Pokaż notatkę lub folder komu chcesz, Stowa nie jest do tego potrzebna.",
   "soon": "Wkrótce",
   "planMonth": "Miesiąc",
   "planQuarter": "3 miesiące",
@@ -1337,5 +1337,7 @@
   "wsCalendar": "Kalendarz",
   "wsMoveBlock": "Przeciągnij",
   "chatPinnedAll": "Wszystkie przypięte",
-  "trayAddCount": "Dodaj · {count}"
+  "trayAddCount": "Dodaj · {count}",
+  "themeDarkFrom": "Ciemny od",
+  "themeLightFrom": "Jasny od"
 }

@@ -502,6 +502,8 @@ class SettingsRepository {
       vibrant: _prefs.getBool('appearance_vibrant') ?? true,
       wallpaper: _prefs.getBool('appearance_wallpaper') ?? false,
       amoled: _prefs.getBool('appearance_amoled') ?? false,
+      darkFrom: _prefs.getInt('appearance_dark_from') ?? Appearance.defaultDarkFrom,
+      lightFrom: _prefs.getInt('appearance_light_from') ?? Appearance.defaultLightFrom,
     );
   }
 
@@ -520,6 +522,8 @@ class SettingsRepository {
     }
     await _prefs.setBool('appearance_vibrant', value.vibrant);
     await _prefs.setBool('appearance_wallpaper', value.wallpaper);
+    await _prefs.setInt('appearance_dark_from', value.darkFrom);
+    await _prefs.setInt('appearance_light_from', value.lightFrom);
     return _prefs.setBool('appearance_amoled', value.amoled);
   });
 

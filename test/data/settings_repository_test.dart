@@ -115,7 +115,7 @@ void main() {
 
   test('оформление: по умолчанию тёмный графит; выбор и цвет сохраняются, цвет снимается', () async {
     expect(settings.appearance, const Appearance());
-    const chosen = Appearance(choice: ThemeChoice.byTime, seed: 0xFF92BFFF, vibrant: false, wallpaper: true, amoled: true);
+    const chosen = Appearance(choice: ThemeChoice.byTime, seed: 0xFF92BFFF, vibrant: false, wallpaper: true, amoled: true, darkFrom: 22 * 60 + 30, lightFrom: 6 * 60);
     await settings.setAppearance(chosen);
     expect(settings.appearance, chosen);
     expect(await settings.watchAppearance().first, chosen);

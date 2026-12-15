@@ -342,7 +342,7 @@
   "themeDark": "Întunecată",
   "themeSystem": "Ca în sistem",
   "themeByTime": "După ora zilei",
-  "themeByTimeHint": "Întunecată de la 20:00 la 7:00",
+  "themeByTimeHint": "Întunecată de la {from} la {until}",
   "appearanceColor": "Culoare",
   "colorGraphite": "Grafit",
   "colorCustom": "Culoare proprie",
@@ -1081,8 +1081,8 @@
   "featurePanelHint": "Notezi și cauți fără să părăsești pagina.",
   "featureHistory": "Istoricul versiunilor",
   "featureHistoryHint": "Modificările de pe toate dispozitivele rămân pe server: toate timp de o lună, apoi ultima din fiecare zi timp de un an. Vezi ce s-a schimbat și poți recupera orice versiune sau fișier șters.",
-  "featureLinks": "Tablă prin link",
-  "featureLinksHint": "Arată o tablă oricui. Cheia stă chiar în link, așa că serverul nu o poate citi.",
+  "featureLinks": "Notițe și dosare prin link",
+  "featureLinksHint": "Arată o notiță sau un dosar oricui, fără să aibă nevoie de Stowa.",
   "soon": "În curând",
   "planMonth": "Lună",
   "planQuarter": "3 luni",
@@ -1337,5 +1337,7 @@
   "wsCalendar": "Calendar",
   "wsMoveBlock": "Trage pentru a muta",
   "chatPinnedAll": "Toate fixate",
-  "trayAddCount": "Adaugă · {count}"
+  "trayAddCount": "Adaugă · {count}",
+  "themeDarkFrom": "Întunecată de la",
+  "themeLightFrom": "Luminoasă de la"
 }

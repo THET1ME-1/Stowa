@@ -342,7 +342,7 @@
   "themeDark": "Dunkel",
   "themeSystem": "Wie im System",
   "themeByTime": "Nach Tageszeit",
-  "themeByTimeHint": "Dunkel von 20:00 bis 7:00",
+  "themeByTimeHint": "Dunkel von {from} bis {until}",
   "appearanceColor": "Farbe",
   "colorGraphite": "Graphit",
   "colorCustom": "Eigene Farbe",
@@ -1081,8 +1081,8 @@
   "featurePanelHint": "Notieren und finden, ohne die Seite zu verlassen.",
   "featureHistory": "Versionsverlauf",
   "featureHistoryHint": "Änderungen von allen Geräten liegen auf dem Server: einen Monat lang alle, danach ein Jahr lang die letzte jedes Tages. Du siehst, was sich geändert hat, und holst jede Version und Gelöschtes zurück.",
-  "featureLinks": "Board per Link teilen",
-  "featureLinksHint": "Zeig ein Board, wem du willst. Der Schlüssel steckt im Link selbst, der Server kann es nicht lesen.",
+  "featureLinks": "Notizen und Ordner per Link",
+  "featureLinksHint": "Zeig eine Notiz oder einen Ordner, wem du willst, ganz ohne Stowa.",
   "soon": "Bald",
   "planMonth": "Monat",
   "planQuarter": "3 Monate",
@@ -1337,5 +1337,7 @@
   "wsCalendar": "Kalender",
   "wsMoveBlock": "Zum Verschieben ziehen",
   "chatPinnedAll": "Alle angehefteten",
-  "trayAddCount": "Hinzufügen · {count}"
+  "trayAddCount": "Hinzufügen · {count}",
+  "themeDarkFrom": "Dunkel ab",
+  "themeLightFrom": "Hell ab"
 }
