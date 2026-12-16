@@ -236,9 +236,16 @@ class _NoteSwiperState extends ConsumerState<NoteSwiper> with SingleTickerProvid
       _pageId = _id;
       _page = KeyedSubtree(key: ValueKey(_id), child: widget.builder(_id, _id == widget.id && _page == null));
     }
-    Widget page = _page!;
-    if (_fade < 1) page = Opacity(opacity: _fade, child: page);
-    if (_shift != 0) page = Transform.translate(offset: Offset(_shift, 0), child: page);
+    // обёртки стоят всегда: если добавлять их только на время хода, дерево меняет форму,
+    // экран заметки строится с нуля и на кадр мигает пустым. Под заметкой — фон приложения,
+    // иначе за уехавшей и погасшей заметкой видно чёрное окно
+    final page = ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Transform.translate(
+        offset: Offset(_shift, 0),
+        child: Opacity(opacity: _fade, child: _page),
+      ),
+    );
     return NoteSwipeScope(
       gate: _gate,
       child: RawGestureDetector(

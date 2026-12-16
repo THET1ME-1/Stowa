@@ -118,6 +118,36 @@ void main() {
     expect(shows('a'), isFalse);
   });
 
+  // хозяин 17.12.2026: «пролистывание заметок сопровождается чёрным фоном… мигает, если быстро
+  // листать, почему не фоном приложения»
+  testWidgets('за сдвинутой заметкой — фон приложения, а не чёрная пустота', (tester) async {
+    await open(tester, 'b');
+    final gesture = await tester.startGesture(const Offset(200, 520));
+    await gesture.moveBy(const Offset(-40, 0));
+    await gesture.moveBy(const Offset(-80, 0));
+    await tester.pump();
+    final moving = find.descendant(of: find.byType(NoteSwiper), matching: find.byType(Transform));
+    final fill = find.ancestor(of: moving.first, matching: find.byType(ColoredBox)).evaluate().map((element) => element.widget as ColoredBox);
+    final background = Theme.of(tester.element(find.byType(NoteSwiper))).scaffoldBackgroundColor;
+    expect(fill.any((box) => box.color == background), isTrue);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('палец тронул заметку — экран не строится заново и не мигает пустым', (tester) async {
+    await open(tester, 'b');
+    final before = tester.state(find.byType(ItemScreen));
+    final gesture = await tester.startGesture(const Offset(200, 520));
+    await gesture.moveBy(const Offset(-40, 0));
+    await gesture.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    expect(tester.state(find.byType(ItemScreen)), same(before));
+    expect(shows('b'), isTrue);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(ItemScreen)), same(before));
+  });
+
   testWidgets('с главной: перелистнули и вернулись — ошибок нет, карточки на месте', (tester) async {
     tester.view.physicalSize = const Size(400, 880);
     tester.view.devicePixelRatio = 1;
