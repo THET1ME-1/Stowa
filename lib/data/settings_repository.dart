@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/ai_providers.dart';
 import '../domain/appearance.dart';
+import '../domain/backdrop.dart';
 import '../domain/edge_settings.dart';
 import '../domain/known_vaults.dart' as known;
 import '../domain/reminder_parser.dart' show defaultWorkEnd;
@@ -536,6 +537,31 @@ class SettingsRepository {
     await _prefs.setInt('appearance_dark_from', value.darkFrom);
     await _prefs.setInt('appearance_light_from', value.lightFrom);
     return _prefs.setBool('appearance_amoled', value.amoled);
+  });
+
+  /// Своё фото на фоне главной, папок и заметок. Живёт на устройстве, как тема.
+  Backdrop get backdrop => Backdrop(
+    photo: _prefs.getString('backdrop_photo'),
+    dim: _prefs.getInt('backdrop_dim') ?? Backdrop.defaultDim,
+    blur: _prefs.getInt('backdrop_blur') ?? 0,
+    notes: _prefs.getBool('backdrop_notes') ?? true,
+  );
+
+  Stream<Backdrop> watchBackdrop() async* {
+    yield backdrop;
+    yield* _changes.stream.map((_) => backdrop).distinct();
+  }
+
+  Future<void> setBackdrop(Backdrop value) => _set(() async {
+    final photo = value.photo;
+    if (photo == null) {
+      await _prefs.remove('backdrop_photo');
+    } else {
+      await _prefs.setString('backdrop_photo', photo);
+    }
+    await _prefs.setInt('backdrop_dim', value.dim);
+    await _prefs.setInt('backdrop_blur', value.blur);
+    return _prefs.setBool('backdrop_notes', value.notes);
   });
 
   /// «Под рукой»: корешки у края поверх других приложений.

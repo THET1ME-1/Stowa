@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 
 import '../theme/motion.dart';
+import '../theme/tokens.dart';
+import 'backdrop.dart';
 
 // Движение двигает и проявляет готовый слой: FadeTransition и MatrixTransition не
 // перерисовывают содержимое на каждом кадре, поэтому на телефоне кадры не пропускаются.
@@ -104,6 +106,8 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
 
 /// Край, который тает в цвет фона: наложенный градиент вместо маски. Маска
 /// перерисовывает слой на каждом кадре и рвёт анимацию, градиент почти бесплатен.
+/// Край в цвет фона экрана рисует [BackdropFill]: над своим фото он тает в то же фото,
+/// а не тёмной полосой; без фото это тот же градиент.
 class EdgeFade extends StatelessWidget {
   const EdgeFade({super.key, required this.color, this.toRight = false, this.toTop = false, this.toBottom = false});
 
@@ -125,6 +129,11 @@ class EdgeFade extends StatelessWidget {
         : toBottom
         ? (Alignment.topCenter, Alignment.bottomCenter)
         : (Alignment.centerLeft, Alignment.centerRight);
+    if (color == Tokens.background) {
+      return IgnorePointer(
+        child: BackdropFill(mask: LinearGradient(begin: begin, end: end, colors: const [Color(0x00000000), Color(0xFF000000)])),
+      );
+    }
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(

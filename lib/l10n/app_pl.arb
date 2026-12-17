@@ -1344,5 +1344,17 @@
   "noteSwipeOlder": "Z prawej w lewo — poprzednia",
   "noteSwipeOlderAbout": "Z lewej w prawo — następna notatka.",
   "noteSwipeNewer": "Z prawej w lewo — następna",
-  "noteSwipeNewerAbout": "Z lewej w prawo — poprzednia notatka."
+  "noteSwipeNewerAbout": "Z lewej w prawo — poprzednia notatka.",
+  "backdropSection": "Tło",
+  "backdropTitleNone": "Bez zdjęcia",
+  "backdropTitleOwn": "Twoje zdjęcie",
+  "backdropHint": "Zdjęcie będzie pod ekranem głównym, folderami i notatkami.",
+  "backdropPick": "Wybierz zdjęcie",
+  "backdropChange": "Inne zdjęcie",
+  "backdropRemove": "Usuń",
+  "backdropDim": "Przyciemnienie",
+  "backdropBlur": "Rozmycie",
+  "backdropNotes": "Także w notatkach",
+  "backdropNotesHint": "Otwarta notatka też leży na zdjęciu.",
+  "backdropFailed": "Nie udało się otworzyć zdjęcia, wybierz inne"
 }

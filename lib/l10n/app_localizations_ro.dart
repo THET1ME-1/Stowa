@@ -5853,4 +5853,41 @@ class LRo extends L {
   @override
   String get noteSwipeNewerAbout =>
       'Stânga–dreapta deschide notița anterioară.';
+
+  @override
+  String get backdropSection => 'Fundal';
+
+  @override
+  String get backdropTitleNone => 'Fără fotografie';
+
+  @override
+  String get backdropTitleOwn => 'Fotografia ta';
+
+  @override
+  String get backdropHint =>
+      'Fotografia stă în spatele paginii principale, al dosarelor și al notițelor.';
+
+  @override
+  String get backdropPick => 'Alege o fotografie';
+
+  @override
+  String get backdropChange => 'Altă fotografie';
+
+  @override
+  String get backdropRemove => 'Elimină';
+
+  @override
+  String get backdropDim => 'Întunecare';
+
+  @override
+  String get backdropBlur => 'Estompare';
+
+  @override
+  String get backdropNotes => 'Și în notițe';
+
+  @override
+  String get backdropNotesHint => 'Și notița deschisă stă pe fotografie.';
+
+  @override
+  String get backdropFailed => 'Fotografia nu s-a deschis, alege alta';
 }

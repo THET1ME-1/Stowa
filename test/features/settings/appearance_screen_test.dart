@@ -150,6 +150,9 @@ void main() {
     await open(tester, size: size, textScale: textScale);
     final row = find.byKey(const ValueKey('appearance-folders'));
     await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    // строка могла встать у самого края экрана: касание попало бы мимо
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
   }

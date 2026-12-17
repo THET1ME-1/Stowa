@@ -7133,5 +7133,53 @@
   "noteSwipeNewerAbout": "Left to right opens the previous note.",
   "@noteSwipeNewerAbout": {
     "description": "Swipe option subtitle for the reversed direction"
+  },
+  "backdropSection": "Background",
+  "@backdropSection": {
+    "description": "Раздел «Оформления»: своё фото на фоне"
+  },
+  "backdropTitleNone": "No photo",
+  "@backdropTitleNone": {
+    "description": "Фото для фона не выбрано"
+  },
+  "backdropTitleOwn": "Your photo",
+  "@backdropTitleOwn": {
+    "description": "Фото для фона выбрано"
+  },
+  "backdropHint": "The photo goes behind home, folders and notes.",
+  "@backdropHint": {
+    "description": "Подсказка под выбором фото, одно предложение"
+  },
+  "backdropPick": "Choose photo",
+  "@backdropPick": {
+    "description": "Кнопка: открыть галерею"
+  },
+  "backdropChange": "Another photo",
+  "@backdropChange": {
+    "description": "Кнопка: сменить фото фона"
+  },
+  "backdropRemove": "Remove",
+  "@backdropRemove": {
+    "description": "Кнопка: убрать фото с фона"
+  },
+  "backdropDim": "Dimming",
+  "@backdropDim": {
+    "description": "Ползунок: насколько фото затянуто цветом темы"
+  },
+  "backdropBlur": "Blur",
+  "@backdropBlur": {
+    "description": "Ползунок: размытие фото"
+  },
+  "backdropNotes": "In notes too",
+  "@backdropNotes": {
+    "description": "Выключатель: фото и под открытой заметкой"
+  },
+  "backdropNotesHint": "An open note sits on the photo too.",
+  "@backdropNotesHint": {
+    "description": "Подсказка к выключателю, одно предложение"
+  },
+  "backdropFailed": "This photo didn't open, choose another one",
+  "@backdropFailed": {
+    "description": "Плашка: выбранный файл не картинка"
   }
 }

@@ -1344,5 +1344,17 @@
   "noteSwipeOlder": "Dreapta–stânga — anterioara",
   "noteSwipeOlderAbout": "Stânga–dreapta deschide notița următoare.",
   "noteSwipeNewer": "Dreapta–stânga — următoarea",
-  "noteSwipeNewerAbout": "Stânga–dreapta deschide notița anterioară."
+  "noteSwipeNewerAbout": "Stânga–dreapta deschide notița anterioară.",
+  "backdropSection": "Fundal",
+  "backdropTitleNone": "Fără fotografie",
+  "backdropTitleOwn": "Fotografia ta",
+  "backdropHint": "Fotografia stă în spatele paginii principale, al dosarelor și al notițelor.",
+  "backdropPick": "Alege o fotografie",
+  "backdropChange": "Altă fotografie",
+  "backdropRemove": "Elimină",
+  "backdropDim": "Întunecare",
+  "backdropBlur": "Estompare",
+  "backdropNotes": "Și în notițe",
+  "backdropNotesHint": "Și notița deschisă stă pe fotografie.",
+  "backdropFailed": "Fotografia nu s-a deschis, alege alta"
 }

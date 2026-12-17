@@ -5873,4 +5873,40 @@ class LUk extends L {
 
   @override
   String get noteSwipeNewerAbout => 'Зліва направо — попередня нотатка.';
+
+  @override
+  String get backdropSection => 'Тло';
+
+  @override
+  String get backdropTitleNone => 'Без фото';
+
+  @override
+  String get backdropTitleOwn => 'Своє фото';
+
+  @override
+  String get backdropHint => 'Фото ляже під головну, теки й нотатки.';
+
+  @override
+  String get backdropPick => 'Вибрати фото';
+
+  @override
+  String get backdropChange => 'Інше фото';
+
+  @override
+  String get backdropRemove => 'Прибрати';
+
+  @override
+  String get backdropDim => 'Затемнення';
+
+  @override
+  String get backdropBlur => 'Розмиття';
+
+  @override
+  String get backdropNotes => 'У нотатках теж';
+
+  @override
+  String get backdropNotesHint => 'Відкрита нотатка теж лежить на фото.';
+
+  @override
+  String get backdropFailed => 'Це фото не відкрилося, виберіть інше';
 }

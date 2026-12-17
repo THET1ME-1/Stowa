@@ -5,6 +5,7 @@ import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pressable.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Цвет значков группы из палитры папок: разделы различаются с первого взгляда.
 Color settingsTint(String key) => FolderPalette.colors[key]!;
@@ -236,6 +237,55 @@ class SettingsSwitchRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Подпись, число на подложке и ползунок под ними во всю ширину блока. Касание числа —
+/// калькулятор: ползунком точное значение не поймать (хозяин 21.11).
+class SettingsSliderRow extends StatelessWidget {
+  const SettingsSliderRow({super.key, this.valueKey, required this.label, required this.value, required this.slider, required this.onValueTap});
+
+  final Key? valueKey;
+  final String label;
+  final String value;
+  final Widget slider;
+  final VoidCallback onValueTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: text.titleMedium)),
+            // число на подложке: видно, что его можно нажать
+            Tooltip(
+              message: L.of(context).numberPadOpen,
+              child: Pressable(
+                key: valueKey,
+                onTap: onValueTap,
+                radius: BorderRadius.circular(100),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
+                  decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(100)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(value, style: text.titleMedium!.copyWith(color: Tokens.onSurface, fontFeatures: const [FontFeature.tabularFigures()])),
+                      const SizedBox(width: 6),
+                      Icon(symbolIcon('dialpad'), size: 16, color: Tokens.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        slider,
+      ],
     );
   }
 }

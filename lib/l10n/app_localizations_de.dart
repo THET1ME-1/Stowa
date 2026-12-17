@@ -5839,4 +5839,43 @@ class LDe extends L {
 
   @override
   String get noteSwipeNewerAbout => 'Nach rechts öffnet die vorherige Notiz.';
+
+  @override
+  String get backdropSection => 'Hintergrund';
+
+  @override
+  String get backdropTitleNone => 'Kein Foto';
+
+  @override
+  String get backdropTitleOwn => 'Eigenes Foto';
+
+  @override
+  String get backdropHint =>
+      'Das Foto liegt hinter der Startseite, den Ordnern und Notizen.';
+
+  @override
+  String get backdropPick => 'Foto wählen';
+
+  @override
+  String get backdropChange => 'Anderes Foto';
+
+  @override
+  String get backdropRemove => 'Entfernen';
+
+  @override
+  String get backdropDim => 'Abdunkeln';
+
+  @override
+  String get backdropBlur => 'Unschärfe';
+
+  @override
+  String get backdropNotes => 'Auch in Notizen';
+
+  @override
+  String get backdropNotesHint =>
+      'Auch die geöffnete Notiz liegt auf dem Foto.';
+
+  @override
+  String get backdropFailed =>
+      'Das Foto ließ sich nicht öffnen, wähle ein anderes';
 }

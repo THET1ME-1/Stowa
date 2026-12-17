@@ -24,6 +24,7 @@ import '../graph/graph_screen.dart';
 import '../item/item_screen.dart';
 import '../map/map_screen.dart';
 import '../returns/return_screen.dart';
+import '../../core/widgets/backdrop.dart';
 import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pointer_kind.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -465,8 +466,9 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
             _ => null,
           };
           final drawerWidth = math.min(340.0, width * 0.86);
+          // своё фото лежит вместо подложки, как обои рабочего стола: доки и окна над ним плотные
           return ColoredBox(
-            color: _page,
+            color: BackdropScope.photoOf(context) ? const Color(0x00000000) : _page,
             // отступ снизу — постоянный (полоса «домой» iPad): клавиатура его не съедает, и
             // окна с доками не меняют высоту на каждом кадре её выезда
             child: SafeArea(

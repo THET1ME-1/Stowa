@@ -5886,4 +5886,41 @@ class LPl extends L {
 
   @override
   String get noteSwipeNewerAbout => 'Z lewej w prawo — poprzednia notatka.';
+
+  @override
+  String get backdropSection => 'Tło';
+
+  @override
+  String get backdropTitleNone => 'Bez zdjęcia';
+
+  @override
+  String get backdropTitleOwn => 'Twoje zdjęcie';
+
+  @override
+  String get backdropHint =>
+      'Zdjęcie będzie pod ekranem głównym, folderami i notatkami.';
+
+  @override
+  String get backdropPick => 'Wybierz zdjęcie';
+
+  @override
+  String get backdropChange => 'Inne zdjęcie';
+
+  @override
+  String get backdropRemove => 'Usuń';
+
+  @override
+  String get backdropDim => 'Przyciemnienie';
+
+  @override
+  String get backdropBlur => 'Rozmycie';
+
+  @override
+  String get backdropNotes => 'Także w notatkach';
+
+  @override
+  String get backdropNotesHint => 'Otwarta notatka też leży na zdjęciu.';
+
+  @override
+  String get backdropFailed => 'Nie udało się otworzyć zdjęcia, wybierz inne';
 }

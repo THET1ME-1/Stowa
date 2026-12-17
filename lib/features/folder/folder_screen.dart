@@ -11,6 +11,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/shapes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/above_system_bar.dart';
+import '../../core/widgets/backdrop.dart';
 import '../../core/widgets/hint_banner.dart';
 import '../../core/widgets/motion_bits.dart';
 import '../../core/widgets/pressable.dart';
@@ -23,6 +24,7 @@ import '../../data/repositories/folders_repository.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/tags_repository.dart';
+import '../../domain/backdrop.dart';
 import '../../domain/folder_tree.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart' show formatTotal;
@@ -491,7 +493,12 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _clear();
       },
-      child: Scaffold(
+      // под папкой — своё фото, если выбрано, как под главной
+      child: BackdropLayer(
+      area: BackdropArea.app,
+      child: Builder(
+      builder: (context) => Scaffold(
+        backgroundColor: BackdropScope.scaffoldColor(context),
         body: _besideStrip(
           strip,
           [
@@ -615,11 +622,9 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
               right: 0,
               bottom: 0,
               child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    // прозрачный край того же цвета: от прозрачного чёрного светлая тема серела бы
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Tokens.background.withValues(alpha: 0), Tokens.background], stops: const [0, 0.3]),
-                  ),
+                // край тает в фон экрана: в цвет темы или, над своим фото, в то же фото
+                child: BackdropFill(
+                  mask: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.3]),
                   child: const AboveSystemBar(lift: _dockSpace),
                 ),
               ),
@@ -648,6 +653,8 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
           ],
         ),
         ),
+      ),
+      ),
       ),
     );
   }

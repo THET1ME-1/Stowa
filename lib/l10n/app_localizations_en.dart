@@ -5797,4 +5797,40 @@ class LEn extends L {
 
   @override
   String get noteSwipeNewerAbout => 'Left to right opens the previous note.';
+
+  @override
+  String get backdropSection => 'Background';
+
+  @override
+  String get backdropTitleNone => 'No photo';
+
+  @override
+  String get backdropTitleOwn => 'Your photo';
+
+  @override
+  String get backdropHint => 'The photo goes behind home, folders and notes.';
+
+  @override
+  String get backdropPick => 'Choose photo';
+
+  @override
+  String get backdropChange => 'Another photo';
+
+  @override
+  String get backdropRemove => 'Remove';
+
+  @override
+  String get backdropDim => 'Dimming';
+
+  @override
+  String get backdropBlur => 'Blur';
+
+  @override
+  String get backdropNotes => 'In notes too';
+
+  @override
+  String get backdropNotesHint => 'An open note sits on the photo too.';
+
+  @override
+  String get backdropFailed => 'This photo didn\'t open, choose another one';
 }

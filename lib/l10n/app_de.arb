@@ -1344,5 +1344,17 @@
   "noteSwipeOlder": "Nach links — vorherige",
   "noteSwipeOlderAbout": "Nach rechts öffnet die nächste Notiz.",
   "noteSwipeNewer": "Nach links — nächste",
-  "noteSwipeNewerAbout": "Nach rechts öffnet die vorherige Notiz."
+  "noteSwipeNewerAbout": "Nach rechts öffnet die vorherige Notiz.",
+  "backdropSection": "Hintergrund",
+  "backdropTitleNone": "Kein Foto",
+  "backdropTitleOwn": "Eigenes Foto",
+  "backdropHint": "Das Foto liegt hinter der Startseite, den Ordnern und Notizen.",
+  "backdropPick": "Foto wählen",
+  "backdropChange": "Anderes Foto",
+  "backdropRemove": "Entfernen",
+  "backdropDim": "Abdunkeln",
+  "backdropBlur": "Unschärfe",
+  "backdropNotes": "Auch in Notizen",
+  "backdropNotesHint": "Auch die geöffnete Notiz liegt auf dem Foto.",
+  "backdropFailed": "Das Foto ließ sich nicht öffnen, wähle ein anderes"
 }

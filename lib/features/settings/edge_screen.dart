@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/icons/icon_registry.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
@@ -147,8 +146,9 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
                   ],
                 ),
                 const SizedBox(height: 20),
-                _SliderRow(
+                SettingsSliderRow(
                   key: const ValueKey('edge-alpha'),
+                  valueKey: const ValueKey('edge-alpha-value'),
                   label: l.edgeAlpha,
                   value: '${settings.alpha} %',
                   onValueTap: () async {
@@ -339,50 +339,3 @@ class _SideChoice extends StatelessWidget {
 }
 
 /// Подпись и значение над ползунком.
-class _SliderRow extends StatelessWidget {
-  const _SliderRow({super.key, required this.label, required this.value, required this.slider, required this.onValueTap});
-
-  final String label;
-  final String value;
-  final Widget slider;
-
-  /// Касание числа — калькулятор: ползунком точное значение не поймать (хозяин 21.11).
-  final VoidCallback onValueTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(label, style: text.titleMedium)),
-            // число на подложке: видно, что его можно нажать
-            Tooltip(
-              message: L.of(context).numberPadOpen,
-              child: Pressable(
-                key: const ValueKey('edge-alpha-value'),
-                onTap: onValueTap,
-                radius: BorderRadius.circular(100),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-                  decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(100)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(value, style: text.titleMedium!.copyWith(color: Tokens.onSurface, fontFeatures: const [FontFeature.tabularFigures()])),
-                      const SizedBox(width: 6),
-                      Icon(symbolIcon('dialpad'), size: 16, color: Tokens.muted),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        slider,
-      ],
-    );
-  }
-}

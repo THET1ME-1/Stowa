@@ -1623,5 +1623,17 @@
   "noteSwipeOlder": "Справа налево — прошлая",
   "noteSwipeOlderAbout": "Слева направо — следующая заметка.",
   "noteSwipeNewer": "Справа налево — следующая",
-  "noteSwipeNewerAbout": "Слева направо — прошлая заметка."
+  "noteSwipeNewerAbout": "Слева направо — прошлая заметка.",
+  "backdropSection": "Фон",
+  "backdropTitleNone": "Без фото",
+  "backdropTitleOwn": "Своё фото",
+  "backdropHint": "Фото ляжет под главную, папки и заметки.",
+  "backdropPick": "Выбрать фото",
+  "backdropChange": "Другое фото",
+  "backdropRemove": "Убрать",
+  "backdropDim": "Затемнение",
+  "backdropBlur": "Размытие",
+  "backdropNotes": "В заметках тоже",
+  "backdropNotesHint": "Открытая заметка тоже лежит на фото.",
+  "backdropFailed": "Это фото не открылось, выберите другое"
 }

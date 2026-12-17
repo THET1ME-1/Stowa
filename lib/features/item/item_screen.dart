@@ -22,6 +22,7 @@ import '../../core/theme/app_theme.dart' show bodyFont;
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/backdrop.dart';
 import '../../core/widgets/file_picture.dart';
 import '../../core/widgets/hint_banner.dart';
 import '../../core/haptics.dart';
@@ -1078,7 +1079,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final folders = ref.watch(foldersProvider).value ?? const <FolderCard>[];
     final filesRoot = ref.watch(filesRootProvider);
     final now = _clock();
-    if (full == null) return const Scaffold();
+    // над своим фото экран прозрачный: и пока заметка грузится, иначе фото мигало бы цветом
+    if (full == null) return Scaffold(backgroundColor: BackdropScope.scaffoldColor(context));
     final item = full.item;
     // листать свайпом нельзя в правке (палец посреди текста не должен уводить на другую
     // заметку) и у холста, базы, рисунка: у них свои жесты во всю ширину
@@ -1281,6 +1283,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       child: Listener(
         onPointerDown: (_) => _claimPaste(),
         child: Scaffold(
+        backgroundColor: BackdropScope.scaffoldColor(context),
         body: _besideStrip(
           strip,
           strip > 0 ? _stripOf(item, full.attachments, folders, filesRoot, linkLike: linkLike, playable: videoLink || videoFile != null, openMain: openMain) : null,

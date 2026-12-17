@@ -5885,4 +5885,40 @@ class LRu extends L {
 
   @override
   String get noteSwipeNewerAbout => 'Слева направо — прошлая заметка.';
+
+  @override
+  String get backdropSection => 'Фон';
+
+  @override
+  String get backdropTitleNone => 'Без фото';
+
+  @override
+  String get backdropTitleOwn => 'Своё фото';
+
+  @override
+  String get backdropHint => 'Фото ляжет под главную, папки и заметки.';
+
+  @override
+  String get backdropPick => 'Выбрать фото';
+
+  @override
+  String get backdropChange => 'Другое фото';
+
+  @override
+  String get backdropRemove => 'Убрать';
+
+  @override
+  String get backdropDim => 'Затемнение';
+
+  @override
+  String get backdropBlur => 'Размытие';
+
+  @override
+  String get backdropNotes => 'В заметках тоже';
+
+  @override
+  String get backdropNotesHint => 'Открытая заметка тоже лежит на фото.';
+
+  @override
+  String get backdropFailed => 'Это фото не открылось, выберите другое';
 }

@@ -9850,6 +9850,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Left to right opens the previous note.'**
   String get noteSwipeNewerAbout;
+
+  /// Раздел «Оформления»: своё фото на фоне
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get backdropSection;
+
+  /// Фото для фона не выбрано
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get backdropTitleNone;
+
+  /// Фото для фона выбрано
+  ///
+  /// In en, this message translates to:
+  /// **'Your photo'**
+  String get backdropTitleOwn;
+
+  /// Подсказка под выбором фото, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'The photo goes behind home, folders and notes.'**
+  String get backdropHint;
+
+  /// Кнопка: открыть галерею
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get backdropPick;
+
+  /// Кнопка: сменить фото фона
+  ///
+  /// In en, this message translates to:
+  /// **'Another photo'**
+  String get backdropChange;
+
+  /// Кнопка: убрать фото с фона
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get backdropRemove;
+
+  /// Ползунок: насколько фото затянуто цветом темы
+  ///
+  /// In en, this message translates to:
+  /// **'Dimming'**
+  String get backdropDim;
+
+  /// Ползунок: размытие фото
+  ///
+  /// In en, this message translates to:
+  /// **'Blur'**
+  String get backdropBlur;
+
+  /// Выключатель: фото и под открытой заметкой
+  ///
+  /// In en, this message translates to:
+  /// **'In notes too'**
+  String get backdropNotes;
+
+  /// Подсказка к выключателю, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'An open note sits on the photo too.'**
+  String get backdropNotesHint;
+
+  /// Плашка: выбранный файл не картинка
+  ///
+  /// In en, this message translates to:
+  /// **'This photo didn\'t open, choose another one'**
+  String get backdropFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

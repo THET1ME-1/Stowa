@@ -18,6 +18,7 @@ import '../../core/theme/motion.dart';
 import '../../core/theme/shapes.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/above_system_bar.dart';
+import '../../core/widgets/backdrop.dart';
 import '../../core/widgets/hint_banner.dart';
 import '../../core/widgets/shape_badge.dart';
 import '../../core/widgets/sheet_options.dart' show SheetChoice, showOptionsSheet;
@@ -26,6 +27,7 @@ import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../data/settings_repository.dart' show HomeLayout, VaultMode;
+import '../../domain/backdrop.dart';
 import '../../domain/hints.dart' show Tip, visibleStep;
 import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
@@ -760,19 +762,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }
     // ширина экрана от клавиатуры не меняется: это решение не пересобирает главную при её выезде
     final wideNow = strip == 0 && size.width >= workspaceWidth(context, apple: apple);
-    return Scaffold(
-      // рабочее пространство под клавиатурой не сжимается: иначе окна, доки и карточки
-      // меняли бы высоту на каждом кадре её выезда (iPad). Строку поднимает оболочка сама
-      resizeToAvoidBottomInset: !wideNow,
-      // широкое окно (браузер, компьютер) — рабочее пространство с доками и вкладками;
-      // обходы, слежка за хранилищем и синхронизация остаются здесь, при любой ширине
-      // iPad включает его раньше, с 744 точек (`workspaceWidth`); у Duo с полосой его нет
-      body: LayoutBuilder(
-        builder: (context, constraints) => strip == 0 && constraints.maxWidth >= workspaceWidth(context, apple: apple)
-            ? wide
-            : panes
-            ? NotePaneScope(open: _open, child: body)
-            : body,
+    // под главной — своё фото, если выбрано: экран тогда прозрачный
+    return BackdropLayer(
+      area: BackdropArea.app,
+      child: Builder(
+        builder: (context) => Scaffold(
+          backgroundColor: BackdropScope.scaffoldColor(context),
+          // рабочее пространство под клавиатурой не сжимается: иначе окна, доки и карточки
+          // меняли бы высоту на каждом кадре её выезда (iPad). Строку поднимает оболочка сама
+          resizeToAvoidBottomInset: !wideNow,
+          // широкое окно (браузер, компьютер) — рабочее пространство с доками и вкладками;
+          // обходы, слежка за хранилищем и синхронизация остаются здесь, при любой ширине
+          // iPad включает его раньше, с 744 точек (`workspaceWidth`); у Duo с полосой его нет
+          body: LayoutBuilder(
+            builder: (context, constraints) => strip == 0 && constraints.maxWidth >= workspaceWidth(context, apple: apple)
+                ? wide
+                : panes
+                ? NotePaneScope(open: _open, child: body)
+                : body,
+          ),
+        ),
       ),
     );
   }
@@ -1044,9 +1053,9 @@ class _PinnedCarousel extends SliverPersistentHeaderDelegate {
   double get maxExtent => extent;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
+  // полоса закрывает ленту под собой куском фона: над своим фото — тем же куском фото
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => BackdropFill(
     key: boxKey,
-    color: Tokens.background,
     child: Padding(padding: const EdgeInsets.fromLTRB(Space.screen, 4, Space.screen, 10), child: carousel),
   );
 

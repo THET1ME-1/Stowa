@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ import 'package:stowa/data/providers.dart';
 import 'package:stowa/data/settings_repository.dart';
 import 'package:stowa/domain/known_vaults.dart' show KnownVault, VaultList;
 import 'package:stowa/domain/appearance.dart';
+import 'package:stowa/domain/backdrop.dart';
 import 'package:stowa/domain/hints.dart';
 import 'package:stowa/domain/article_text.dart';
 import 'package:stowa/domain/edge_settings.dart';
@@ -105,6 +107,12 @@ class TestWorld {
 
   /// Оформление без настоящих настроек.
   var appearance = const Appearance();
+
+  /// Своё фото на фоне без настоящих настроек; файл фото тест кладёт в [files] сам.
+  var backdrop = const Backdrop();
+
+  /// Что «выбрали» окном выбора фото для фона; null — окно закрыли.
+  ({Uint8List bytes, String extension})? backdropPick;
 
   /// Схемы из обоев; пусто — как Android до 12.
   ({ColorScheme light, ColorScheme dark})? wallpaper;
@@ -207,6 +215,7 @@ class TestWorld {
         vaultMissingProvider.overrideWithValue(vaultMissing),
         vaultPickerProvider.overrideWithValue(() async => pickedFolder),
         bookmarksPickerProvider.overrideWithValue(() async => pickedFile),
+        backdropPickerProvider.overrideWithValue(() async => backdropPick),
         browserImportPickerProvider.overrideWithValue(({required bool file}) async => browserImport),
         vaultHomeProvider.overrideWithValue(vaultHome),
         if (browserVaults case final browserVaults?) browserVaultsRootProvider.overrideWithValue(browserVaults),
@@ -271,6 +280,7 @@ class TestWorld {
           articleImagesProvider.overrideWith((ref) => Stream.value(false)),
           startScreenProvider.overrideWithValue(startScreen),
           appearanceProvider.overrideWith((ref) => Stream.value(appearance)),
+          backdropProvider.overrideWith((ref) => Stream.value(backdrop)),
           startScreenChoiceProvider.overrideWith((ref) => Stream.value(startScreen)),
           titleByShotProvider.overrideWithValue(() => true),
           aiFirstProvider.overrideWithValue(() => settings?.ai.aiFirst ?? false),

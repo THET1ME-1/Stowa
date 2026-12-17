@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -24,6 +25,7 @@ import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 
 import '../l10n/app_localizations.dart' show lookupL;
 import '../domain/article_text.dart';
+import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
 import '../domain/hints.dart';
 import '../domain/known_vaults.dart' show VaultList;
@@ -33,6 +35,7 @@ import '../services/ai_image.dart';
 import '../services/ai_worker.dart';
 import '../services/auto_sorter.dart';
 import '../services/edge_channel.dart';
+import '../services/backdrop_store.dart';
 import '../services/backup_service.dart';
 import '../services/background.dart';
 import '../services/capture_service.dart';
@@ -240,6 +243,22 @@ final startScreenChoiceProvider = StreamProvider((ref) => ref.watch(settingsRepo
 
 /// Оформление, выбранное в настройках.
 final appearanceProvider = StreamProvider((ref) => ref.watch(settingsRepositoryProvider).watchAppearance());
+
+/// Своё фото на фоне главной, папок и заметок.
+final backdropProvider = StreamProvider<Backdrop>((ref) => ref.watch(settingsRepositoryProvider).watchBackdrop());
+
+/// Где лежит фото фона: папка приложения (на сайте — хранилище браузера).
+final backdropStoreProvider = Provider((ref) => BackdropStore(ref.watch(appSupportProvider)));
+
+/// Выбор фото для фона окном системы; в тестах — готовые байты.
+final backdropPickerProvider = Provider<Future<({Uint8List bytes, String extension})?> Function()>(
+  (ref) => () async {
+    final picked = await FilePicker.pickFiles(dialogTitle: 'Stowa', type: FileType.image).catchError((_) => <PlatformFile>[]);
+    final file = picked.firstOrNull;
+    if (file == null) return null;
+    return (bytes: await file.readAsBytes(), extension: file.extension ?? 'jpg');
+  },
+);
 
 /// Схемы из обоев (Android 12+). Пусто — система цвета не даёт, строки в настройках нет.
 final wallpaperProvider = FutureProvider<({ColorScheme light, ColorScheme dark})?>((ref) async {

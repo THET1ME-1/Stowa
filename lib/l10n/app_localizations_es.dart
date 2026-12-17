@@ -5822,4 +5822,42 @@ class LEs extends L {
   @override
   String get noteSwipeNewerAbout =>
       'De izquierda a derecha abre la nota anterior.';
+
+  @override
+  String get backdropSection => 'Fondo';
+
+  @override
+  String get backdropTitleNone => 'Sin foto';
+
+  @override
+  String get backdropTitleOwn => 'Tu foto';
+
+  @override
+  String get backdropHint =>
+      'La foto queda detrás de la portada, las carpetas y las notas.';
+
+  @override
+  String get backdropPick => 'Elegir foto';
+
+  @override
+  String get backdropChange => 'Otra foto';
+
+  @override
+  String get backdropRemove => 'Quitar';
+
+  @override
+  String get backdropDim => 'Oscurecer';
+
+  @override
+  String get backdropBlur => 'Desenfoque';
+
+  @override
+  String get backdropNotes => 'También en las notas';
+
+  @override
+  String get backdropNotesHint =>
+      'La nota abierta también queda sobre la foto.';
+
+  @override
+  String get backdropFailed => 'No se pudo abrir la foto, elige otra';
 }
