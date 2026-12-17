@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../domain/item_title.dart' show isTitleLine;
+import '../domain/note_blocks.dart' show plainMarks;
 
 /// Напоминание вещи: что показать и когда.
 typedef Reminder = ({String id, String title, String body, DateTime at});
@@ -45,20 +46,19 @@ bool isPinnedNotification({String? channelId, String? groupKey}) => channelId ==
 
 // значки разметки в начале строки и выделение внутри
 final _lineMarks = RegExp(r'^(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|>\s+|\d+[.)]\s+)');
-final _inlineMarks = RegExp(r'\*\*|__|`|~~');
 // картинки и вложения (`![[a.png]]`, `![alt](адрес)`) человеку в уведомлении не читаются
 final _embeds = RegExp(r'!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)');
 // ссылки — своими словами: `[[Заметка|подпись]]` → подпись, `[[Заметка]]` → Заметка, `[текст](адрес)` → текст
 final _wikiLinks = RegExp(r'\[\[([^\]|]*)(?:\|([^\]]*))?\]\]');
 final _webLinks = RegExp(r'\[([^\]]*)\]\([^)]*\)');
 
-String _plainLine(String raw) => raw
-    .replaceAll(_embeds, '')
-    .replaceAllMapped(_wikiLinks, (match) => match[2] ?? match[1]!)
-    .replaceAllMapped(_webLinks, (match) => match[1]!)
-    .trim()
-    .replaceFirst(_lineMarks, '')
-    .replaceAll(_inlineMarks, '')
+// жирный, курсив, цвет и маркер — текстом, вложенные тоже
+String _plainLine(String raw) => plainMarks(raw
+        .replaceAll(_embeds, '')
+        .replaceAllMapped(_wikiLinks, (match) => match[2] ?? match[1]!)
+        .replaceAllMapped(_webLinks, (match) => match[1]!)
+        .trim()
+        .replaceFirst(_lineMarks, ''))
     .replaceAll(RegExp(r'\s{2,}'), ' ')
     .trim();
 

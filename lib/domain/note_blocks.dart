@@ -614,50 +614,48 @@ final _leadKinds = RegExp(r'^(#{1,6} |\s*[-*] \[([ xX])\] |\s*[-*•] |> ?)');
     }
     final lineStart = out.length;
     out.write(calloutTitle);
-    // разметка и [[ссылки]] по порядку; наложившиеся не берутся
-    final found = <(int start, int end, int innerStart, int innerEnd, MarkupStyle? style)>[
-      for (final match in inlineMarks.allMatches(line, at - from))
-        if ((match.group(1) != null || match.group(4) != null || match.group(6) != null ? 2 : 1) case final width)
-          (
-            match.start,
-            match.end,
-            match.start + width,
-            match.end - width,
-            match.group(1) != null
-                ? MarkupStyle.bold
-                : match.group(4) != null
-                ? MarkupStyle.strike
-                // формула в подсказке и ленте — исходником моноширинным, как код
-                : match.group(5) != null || match.group(6) != null || match.group(7) != null
-                ? MarkupStyle.code
-                : MarkupStyle.italic,
-          ),
-      // цвет, фон и маркер: теги и «==» уходят, текст внутри остаётся
-      for (final match in colorWraps.allMatches(line, at - from))
-        if (match.group(5) != null)
-          (match.start, match.end, match.start + 2, match.end - 2, null)
-        else
-          (match.start, match.end, match.start + match.group(0)!.indexOf('>') + 1, match.end - (match.group(2) != null ? '</span>' : '</mark>').length, null),
-      // [[Заметка]] — видна без скобок, [[Заметка|подпись]] — подписью
-      for (final match in wikiLink.allMatches(line, at - from))
-        if (match.group(2) case final label? when label.trim().isNotEmpty)
-          (match.start, match.end, match.end - 2 - label.length, match.end - 2, null)
-        else
-          (match.start, match.end, match.start + 2, match.start + 2 + match.group(1)!.length, null),
-    ]..sort((a, b) => a.$1.compareTo(b.$1));
-    var lastEnd = at - from;
-    for (final (start, end, innerStart, innerEnd, style) in found) {
-      if (start < lastEnd) continue;
-      keep(at, from + start);
-      drop(from + start, from + innerStart);
-      final shownStart = out.length;
-      keep(from + innerStart, from + innerEnd);
-      if (style != null) styles.add((shownStart, out.length - shownStart, style));
-      drop(from + innerEnd, from + end);
-      at = from + end;
-      lastEnd = end;
+    // разметка и [[ссылки]] по порядку; наложившиеся не берутся. Внутри жирного, курсива,
+    // зачёркнутого и цвета — снова разметка: «~~_**слово**_~~» даёт все три стиля
+    void inline(int start, int end) {
+      final part = text.substring(start, end);
+      final found = <(int start, int end, int innerStart, int innerEnd, MarkupStyle? style, bool nests)>[
+        // формула в подсказке и ленте — исходником моноширинным, как код
+        for (final match in inlineMarks.allMatches(part))
+          if (inlineMarkOf(match) case final mark) (match.start, match.end, match.start + mark.width, match.end - mark.width, mark.style, mark.nests),
+        // цвет, фон и маркер: теги и «==» уходят, текст внутри остаётся
+        for (final match in colorWraps.allMatches(part))
+          if (match.group(5) != null)
+            (match.start, match.end, match.start + 2, match.end - 2, null, true)
+          else
+            (match.start, match.end, match.start + match.group(0)!.indexOf('>') + 1, match.end - (match.group(2) != null ? '</span>' : '</mark>').length, null, true),
+        // [[Заметка]] — видна без скобок, [[Заметка|подпись]] — подписью
+        for (final match in wikiLink.allMatches(part))
+          if (match.group(2) case final label? when label.trim().isNotEmpty)
+            (match.start, match.end, match.end - 2 - label.length, match.end - 2, null, false)
+          else
+            (match.start, match.end, match.start + 2, match.start + 2 + match.group(1)!.length, null, false),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+      var cursor = start;
+      var lastEnd = 0;
+      for (final (markStart, markEnd, innerStart, innerEnd, style, nests) in found) {
+        if (markStart < lastEnd) continue;
+        keep(cursor, start + markStart);
+        drop(start + markStart, start + innerStart);
+        final shownStart = out.length;
+        if (nests) {
+          inline(start + innerStart, start + innerEnd);
+        } else {
+          keep(start + innerStart, start + innerEnd);
+        }
+        if (style != null) styles.add((shownStart, out.length - shownStart, style));
+        drop(start + innerEnd, start + markEnd);
+        cursor = start + markEnd;
+        lastEnd = markEnd;
+      }
+      keep(cursor, end);
     }
-    keep(at, contentEnd);
+
+    inline(at, contentEnd);
     if (contentEnd < lineEnd) drop(contentEnd, lineEnd);
     if (lineStyle != null && out.length > lineStart) styles.add((lineStart, out.length - lineStart, lineStyle));
     if (lineEnd < text.length) {
@@ -693,11 +691,43 @@ typedef InlinePiece = ({String text, bool bold, bool italic, bool strike, bool c
 // выделение только по краям слова: «snake_case» и «2*3» остаются как есть. Формула — как
 // в Obsidian: после открывающего `$` и перед закрывающим нет пробела, за закрывающим нет
 // цифры, `\$` — просто знак. Поэтому «$5 и $10» — текст. `$$…$$` внутри строки — тоже формула
-/// Строчная разметка: 1 — жирный, 2 и 3 — курсив, 4 — зачёркнутый, 5 — код, 6 и 7 — формула.
+/// Строчная разметка: 1 и 2 — жирный (`**`, `__`), 3 и 4 — курсив (`*`, `_`), 5 — зачёркнутый,
+/// 6 — код, 7 и 8 — формула. Что нашлось и как его читать — [inlineMarkOf]. Закрывающие `**`
+/// не стоят перед ещё одной `*`: в «***слово***» жирный берёт «*слово*», а внутри — курсив.
 final inlineMarks = RegExp(
-  r'\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)|~~(.+?)~~|`(.+?)`'
+  r'\*\*(.+?)\*\*(?!\*)|(?<![\w_])__(?!\s)(.+?)(?<!\s)__(?![\w_])'
+  r'|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])|~~(.+?)~~|`(.+?)`'
   r'|(?<![\\$])\$\$(?!\s)(.+?)(?<![\s\\])\$\$|(?<![\\$\w])\$(?![\s$])([^$\n]*?[^\s\\$])\$(?![\d$])',
 );
+
+/// Кусок, найденный [inlineMarks]: его оформление, сколько знаков разметки с каждой стороны
+/// и можно ли внутри снова разметку. Жирный, курсив и зачёркнутый вкладываются друг в друга
+/// («~~_**слово**_~~», как пишет полоса разметки, — всё сразу), код и формула — нет.
+({MarkupStyle style, int width, bool nests, bool math}) inlineMarkOf(Match match) {
+  if (match.group(1) != null || match.group(2) != null) return (style: MarkupStyle.bold, width: 2, nests: true, math: false);
+  if (match.group(3) != null || match.group(4) != null) return (style: MarkupStyle.italic, width: 1, nests: true, math: false);
+  if (match.group(5) != null) return (style: MarkupStyle.strike, width: 2, nests: true, math: false);
+  if (match.group(6) != null) return (style: MarkupStyle.code, width: 1, nests: false, math: false);
+  return (style: MarkupStyle.code, width: match.group(7) != null ? 2 : 1, nests: false, math: true);
+}
+
+/// Текст куска без знаков разметки по краям.
+String inlineMarkInner(Match match) {
+  final whole = match.group(0)!;
+  final width = inlineMarkOf(match).width;
+  return whole.substring(width, whole.length - width);
+}
+
+/// Строка без строчной разметки, для заголовка и уведомлений: жирный, курсив, зачёркнутый,
+/// код, цвет, фон и маркер — текстом, вложенные тоже. Формула и `[[ссылки]]` остаются как есть.
+String plainMarks(String line) {
+  final uncolored = line.replaceAllMapped(colorWraps, (match) => plainMarks(match.group(2) ?? match.group(4) ?? match.group(5)!));
+  return uncolored.replaceAllMapped(inlineMarks, (match) {
+    final mark = inlineMarkOf(match);
+    if (mark.math) return match.group(0)!;
+    return mark.nests ? plainMarks(inlineMarkInner(match)) : inlineMarkInner(match);
+  });
+}
 
 InlinePiece _piece(String text, {bool bold = false, bool italic = false, bool strike = false, bool code = false, String? url, bool math = false}) =>
     (text: text, bold: bold, italic: italic, strike: strike, code: code, url: url, math: math, color: null, mark: null, highlight: false);
@@ -760,28 +790,36 @@ List<InlinePiece> _parseLinks(String text) {
   return pieces;
 }
 
-List<InlinePiece> _parseMarks(String text) {
+// [bold], [italic], [strike] — оформление снаружи: внутри жирного, курсива и зачёркнутого
+// разметка разбирается снова, и кусок получает всё сразу
+List<InlinePiece> _parseMarks(String text, {bool bold = false, bool italic = false, bool strike = false}) {
   final pieces = <InlinePiece>[];
   void plain(String part) {
     var last = 0;
     for (final match in urlMatches(part)) {
-      if (match.start > last) pieces.add(_piece(part.substring(last, match.start)));
+      if (match.start > last) pieces.add(_piece(part.substring(last, match.start), bold: bold, italic: italic, strike: strike));
       final raw = match.group(0)!;
-      pieces.add(_piece(raw, url: raw.contains('://') ? raw : 'https://$raw'));
+      pieces.add(_piece(raw, url: raw.contains('://') ? raw : 'https://$raw', bold: bold, italic: italic, strike: strike));
       last = match.end;
     }
-    if (last < part.length) pieces.add(_piece(part.substring(last)));
+    if (last < part.length) pieces.add(_piece(part.substring(last), bold: bold, italic: italic, strike: strike));
   }
 
   var last = 0;
   for (final match in inlineMarks.allMatches(text)) {
     if (match.start > last) plain(text.substring(last, match.start));
-    final bold = match.group(1);
-    final italic = match.group(2) ?? match.group(3);
-    final strike = match.group(4);
-    final code = match.group(5);
-    final math = match.group(6) ?? match.group(7);
-    pieces.add(_piece(bold ?? italic ?? strike ?? code ?? math!, bold: bold != null, italic: italic != null, strike: strike != null, code: code != null, math: math != null));
+    final mark = inlineMarkOf(match);
+    final inner = inlineMarkInner(match);
+    if (mark.nests) {
+      pieces.addAll(_parseMarks(
+        inner,
+        bold: bold || mark.style == MarkupStyle.bold,
+        italic: italic || mark.style == MarkupStyle.italic,
+        strike: strike || mark.style == MarkupStyle.strike,
+      ));
+    } else {
+      pieces.add(_piece(inner, bold: bold, italic: italic, strike: strike, code: !mark.math, math: mark.math));
+    }
     last = match.end;
   }
   if (last < text.length) plain(text.substring(last));

@@ -4,6 +4,7 @@
 /// напоминание, а мысль перед глазами.
 library;
 
+import '../domain/note_blocks.dart' show plainMarks;
 import 'reminder_service.dart';
 
 /// Закреплённая заметка: адрес (id или `hidden:id`), заголовок и текст под ним.
@@ -21,7 +22,6 @@ int noticeNotificationId(String itemId) => notificationId('notice:$itemId');
 
 // значки разметки в начале строки и выделение внутри
 final _lineMarks = RegExp(r'^(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|>\s+|\d+[.)]\s+)');
-final _inlineMarks = RegExp(r'\*\*|__|`|~~|==');
 
 /// Текст уведомления: строки под заголовком без разметки, до четырёх и 400 знаков — в шторке
 /// уведомление раскрывается и видно мысль целиком, а не одну строку.
@@ -32,7 +32,8 @@ String noticeText(String title, String body) {
     // картинки, строки кавычек кода и знаки блочной формулы в уведомлении не нужны
     final bare = raw.trim();
     if (bare.startsWith('![[') || bare == r'$$' || bare.startsWith('```') || bare.startsWith('~~~')) continue;
-    final line = bare.replaceFirst(_lineMarks, '').replaceAll(_inlineMarks, '').trim();
+    // жирный, курсив, цвет и маркер — текстом, вложенные тоже
+    final line = plainMarks(bare.replaceFirst(_lineMarks, '')).trim();
     if (line.isEmpty) continue;
     if (first || line == title.trim()) {
       first = false;

@@ -136,20 +136,26 @@ class MarkdownController extends TextEditingController {
       }
       match as RegExpMatch;
       if (match.start > last) out.add(TextSpan(text: line.substring(last, match.start), style: base));
-      final (width, inner) = switch (match) {
-        _ when match.group(1) != null => (2, const TextStyle(fontWeight: FontWeight.w700)),
-        _ when match.group(2) != null || match.group(3) != null => (1, const TextStyle(fontStyle: FontStyle.italic)),
-        _ when match.group(4) != null => (2, const TextStyle(decoration: TextDecoration.lineThrough)),
+      final kind = inlineMarkOf(match);
+      final width = kind.width;
+      final inner = switch (kind.style) {
+        MarkupStyle.bold => const TextStyle(fontWeight: FontWeight.w700),
+        MarkupStyle.italic => const TextStyle(fontStyle: FontStyle.italic),
+        MarkupStyle.strike => const TextStyle(decoration: TextDecoration.lineThrough),
         // подложка как у кода на странице: поле правки само цвета containerHigh
-        _ => (1, TextStyle(fontFamily: 'monospace', backgroundColor: Tokens.containerLowest)),
+        _ => TextStyle(fontFamily: 'monospace', backgroundColor: Tokens.containerLowest),
       };
       final whole = match.group(0)!;
       // знаки видны, пока курсор в куске или у его края: видно, куда ляжет буква
       final edge = caret >= match.start && caret <= match.end ? mark : base.merge(_hidden);
-      out
-        ..add(TextSpan(text: whole.substring(0, width), style: edge))
-        ..add(TextSpan(text: whole.substring(width, whole.length - width), style: base.merge(inner)))
-        ..add(TextSpan(text: whole.substring(whole.length - width), style: edge));
+      out.add(TextSpan(text: whole.substring(0, width), style: edge));
+      // жирный, курсив и зачёркнутый вкладываются: внутри снова разметка («~~_**слово**_~~»)
+      if (kind.nests) {
+        _marks(whole.substring(width, whole.length - width), start < 0 ? -1 : start + match.start + width, base.merge(inner), out);
+      } else {
+        out.add(TextSpan(text: whole.substring(width, whole.length - width), style: base.merge(inner)));
+      }
+      out.add(TextSpan(text: whole.substring(whole.length - width), style: edge));
       last = match.end;
     }
     if (last < line.length) out.add(TextSpan(text: line.substring(last), style: base));

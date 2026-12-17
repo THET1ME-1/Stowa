@@ -34,6 +34,28 @@ void main() {
     return continueLists(old, typed);
   }
 
+  // тестировщица 17.12.2026: цвет, зачёркивание, курсив и жирный разом — в поле видны «_****_»
+  testWidgets('вложенная разметка в поле: слово сразу жирное, курсивом и зачёркнутое', (tester) async {
+    late List<TextSpan> result;
+    const nested = '<span style="color:#FFA098">~~_**рпрарп**_~~</span>';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            result = flat(MarkdownController(text: nested).buildTextSpan(context: context, style: const TextStyle(fontSize: 16), withComposing: false));
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(result.map((span) => span.text).join(), nested);
+    final word = result.singleWhere((span) => span.text == 'рпрарп').style!;
+    expect(word.fontWeight, FontWeight.w700);
+    expect(word.fontStyle, FontStyle.italic);
+    expect(word.decoration, TextDecoration.lineThrough);
+    expect(word.color, isNot(isNull));
+  });
+
   test('Enter в конце пункта начинает следующий такой же', () {
     expect(enter('- [ ] паспорт').text, '- [ ] паспорт\n- [ ] ');
     expect(enter('- [x] билеты').text, '- [x] билеты\n- [ ] ');

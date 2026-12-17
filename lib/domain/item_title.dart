@@ -1,3 +1,5 @@
+import 'note_blocks.dart' show plainMarks;
+
 const titleLimit = 80;
 
 final _markdownLead = RegExp(r'^(#{1,6}\s+|- \[[ xX]\]\s+|[-*>]\s+)');
@@ -70,10 +72,11 @@ String? bodyWithTitleLine(String body, String title) {
 
 /// Заголовок вещи: первая строка без разметки и тегов, с заглавной буквы,
 /// не длиннее [titleLimit]. Без текста — имя первого файла, если его давал человек.
+/// Жирный, курсив, зачёркнутый, цвет и маркер уходят и вложенными («~~_**слово**_~~»).
 String titleFor(String text, {String? fileName}) {
   final lines = [
     for (final raw in text.split('\n'))
-      raw.replaceAll(_styleTags, '').replaceAllMapped(_highlight, (match) => match.group(1)!).trim().replaceFirst(_markdownLead, '').replaceAll(_inlineTag, '').replaceAll(RegExp(r'\s+'), ' ').trim(),
+      plainMarks(raw).replaceAll(_styleTags, '').replaceAllMapped(_highlight, (match) => match.group(1)!).trim().replaceFirst(_markdownLead, '').replaceAll(_inlineTag, '').replaceAll(RegExp(r'\s+'), ' ').trim(),
   ];
   // ссылка в заголовке не читается: берём слова вокруг неё, а голую ссылку оставляем как есть
   final words = lines.map((line) => line.replaceAll(_url, ' ').replaceAll(RegExp(r'\s+'), ' ').replaceAll(_danglingPunctuation, '').trim());

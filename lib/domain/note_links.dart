@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import 'models.dart';
+import 'note_blocks.dart' show plainMarks;
 import 'word_forms.dart' show foldText, wordsOf;
 
 /// `[[Заметка]]` и `[[Заметка|подпись]]`, но не вставка картинки `![[фото.jpg]]`.
@@ -112,8 +113,11 @@ List<WikiPiece> wikiPieces(String text) => [
 
 /// Заголовок для глаз: `[[Название|подпись]]` показывается подписью, `[[Название]]` — названием.
 /// Сам заголовок не меняется: по нему заметку находят ссылки и первая строка текста.
-String shownTitle(String title) =>
-    title.contains('[[') ? title.replaceAllMapped(wikiLink, (match) => (match.group(2)?.trim().isNotEmpty ?? false) ? match.group(2)!.trim() : match.group(1)!.trim()) : title;
+// без значков разметки: у заметок до 17.12.2026 в заголовке оставались «**», «~~» и теги цвета
+String shownTitle(String title) {
+  final plain = plainMarks(title);
+  return plain.contains('[[') ? plain.replaceAllMapped(wikiLink, (match) => (match.group(2)?.trim().isNotEmpty ?? false) ? match.group(2)!.trim() : match.group(1)!.trim()) : plain;
+}
 
 /// Заголовки из `[[…]]` по порядку, без повторов и пустых.
 List<String> wikiTitles(String text) {
