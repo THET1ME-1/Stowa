@@ -5896,7 +5896,8 @@ class LRu extends L {
   String get backdropTitleOwn => 'Своё фото';
 
   @override
-  String get backdropHint => 'Фото ляжет под главную, папки и заметки.';
+  String get backdropHint =>
+      'Фото ляжет под главную и папки, у заметок фон свой.';
 
   @override
   String get backdropPick => 'Выбрать фото';
@@ -5914,11 +5915,11 @@ class LRu extends L {
   String get backdropBlur => 'Размытие';
 
   @override
-  String get backdropNotes => 'В заметках тоже';
-
-  @override
-  String get backdropNotesHint => 'Открытая заметка тоже лежит на фото.';
-
-  @override
   String get backdropFailed => 'Это фото не открылось, выберите другое';
+
+  @override
+  String get noteBackdropTitle => 'Фон заметки';
+
+  @override
+  String get noteBackdropHint => 'Фото ляжет только под эту заметку.';
 }

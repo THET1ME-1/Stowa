@@ -12,6 +12,7 @@ import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/item/item_screen.dart';
 import 'package:stowa/features/item/note_swipe.dart';
 import 'package:stowa/services/backdrop_store.dart';
+import 'package:stowa/services/note_backdrop.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -44,8 +45,9 @@ void main() {
     }
   }
 
+  // слой фона заметки стоит внутри её экрана
   ui.Image? shownUnder(WidgetTester tester, Finder screen) =>
-      tester.widget<BackdropScope>(find.ancestor(of: screen, matching: find.byType(BackdropScope)).first).image;
+      tester.widget<BackdropScope>(find.descendant(of: screen, matching: find.byType(BackdropScope)).first).image;
 
   Future<void> note(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 880);
@@ -65,18 +67,16 @@ void main() {
     expect(page.backgroundColor, isNull);
   });
 
-  testWidgets('своё фото лежит под открытой заметкой, экран заметки над ним прозрачный', (tester) async {
-    world.backdrop = Backdrop(photo: await photo(tester));
+  testWidgets('свой фон заметки лежит под ней, экран заметки над ним прозрачный', (tester) async {
+    final name = await photo(tester);
+    await tester.runAsync(() async {
+      final bytes = File('${world.files.path}/backdrop/$name').readAsBytesSync();
+      await NoteBackdrops(vault: world.files, cache: BackdropStore(world.files)).setPhoto('a', bytes);
+    });
     await note(tester);
     expect(shownUnder(tester, find.byType(ItemScreen)), isNotNull);
     final page = tester.widget<Scaffold>(find.descendant(of: find.byType(ItemScreen), matching: find.byType(Scaffold)).first);
     expect(page.backgroundColor, Colors.transparent);
-  });
-
-  testWidgets('«В заметках тоже» выключено — под заметкой цвет темы', (tester) async {
-    world.backdrop = Backdrop(photo: await photo(tester), notes: false);
-    await note(tester);
-    expect(shownUnder(tester, find.byType(ItemScreen)), isNull);
   });
 
   testWidgets('своё фото лежит под главной', (tester) async {
@@ -119,7 +119,6 @@ void main() {
         RepaintBoundary(
           key: shot,
           child: const BackdropLayer(
-            area: BackdropArea.app,
             // полоса во всю ширину внизу, на синей половине фото
             child: Stack(children: [Positioned(left: 0, right: 0, bottom: 0, height: 100, child: BackdropFill())]),
           ),

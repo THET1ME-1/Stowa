@@ -27,7 +27,6 @@ import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../data/settings_repository.dart' show HomeLayout, VaultMode;
-import '../../domain/backdrop.dart';
 import '../../domain/hints.dart' show Tip, visibleStep;
 import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
@@ -764,7 +763,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final wideNow = strip == 0 && size.width >= workspaceWidth(context, apple: apple);
     // под главной — своё фото, если выбрано: экран тогда прозрачный
     return BackdropLayer(
-      area: BackdropArea.app,
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: BackdropScope.scaffoldColor(context),

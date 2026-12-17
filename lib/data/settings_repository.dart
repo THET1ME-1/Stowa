@@ -539,12 +539,11 @@ class SettingsRepository {
     return _prefs.setBool('appearance_amoled', value.amoled);
   });
 
-  /// Своё фото на фоне главной, папок и заметок. Живёт на устройстве, как тема.
+  /// Своё фото на фоне главной и папок. Живёт на устройстве, как тема; у заметок фон свой.
   Backdrop get backdrop => Backdrop(
     photo: _prefs.getString('backdrop_photo'),
     dim: _prefs.getInt('backdrop_dim') ?? Backdrop.defaultDim,
     blur: _prefs.getInt('backdrop_blur') ?? 0,
-    notes: _prefs.getBool('backdrop_notes') ?? true,
   );
 
   Stream<Backdrop> watchBackdrop() async* {
@@ -560,8 +559,7 @@ class SettingsRepository {
       await _prefs.setString('backdrop_photo', photo);
     }
     await _prefs.setInt('backdrop_dim', value.dim);
-    await _prefs.setInt('backdrop_blur', value.blur);
-    return _prefs.setBool('backdrop_notes', value.notes);
+    return _prefs.setInt('backdrop_blur', value.blur);
   });
 
   /// «Под рукой»: корешки у края поверх других приложений.

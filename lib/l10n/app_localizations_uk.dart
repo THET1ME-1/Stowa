@@ -5884,7 +5884,8 @@ class LUk extends L {
   String get backdropTitleOwn => 'Своє фото';
 
   @override
-  String get backdropHint => 'Фото ляже під головну, теки й нотатки.';
+  String get backdropHint =>
+      'Фото ляже під головну й теки, у нотаток тло своє.';
 
   @override
   String get backdropPick => 'Вибрати фото';
@@ -5902,11 +5903,11 @@ class LUk extends L {
   String get backdropBlur => 'Розмиття';
 
   @override
-  String get backdropNotes => 'У нотатках теж';
-
-  @override
-  String get backdropNotesHint => 'Відкрита нотатка теж лежить на фото.';
-
-  @override
   String get backdropFailed => 'Це фото не відкрилося, виберіть інше';
+
+  @override
+  String get noteBackdropTitle => 'Тло нотатки';
+
+  @override
+  String get noteBackdropHint => 'Фото ляже лише під цю нотатку.';
 }

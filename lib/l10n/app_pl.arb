@@ -1348,13 +1348,13 @@
   "backdropSection": "Tło",
   "backdropTitleNone": "Bez zdjęcia",
   "backdropTitleOwn": "Twoje zdjęcie",
-  "backdropHint": "Zdjęcie będzie pod ekranem głównym, folderami i notatkami.",
+  "backdropHint": "Zdjęcie będzie pod ekranem głównym i folderami, notatki mają własne tło.",
   "backdropPick": "Wybierz zdjęcie",
   "backdropChange": "Inne zdjęcie",
   "backdropRemove": "Usuń",
   "backdropDim": "Przyciemnienie",
   "backdropBlur": "Rozmycie",
-  "backdropNotes": "Także w notatkach",
-  "backdropNotesHint": "Otwarta notatka też leży na zdjęciu.",
-  "backdropFailed": "Nie udało się otworzyć zdjęcia, wybierz inne"
+  "backdropFailed": "Nie udało się otworzyć zdjęcia, wybierz inne",
+  "noteBackdropTitle": "Tło notatki",
+  "noteBackdropHint": "Zdjęcie będzie tylko pod tą notatką."
 }

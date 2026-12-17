@@ -16,6 +16,7 @@ import 'package:stowa/data/settings_repository.dart';
 import 'package:stowa/domain/appearance.dart';
 import 'package:stowa/domain/backdrop.dart';
 import 'package:stowa/services/backdrop_store.dart';
+import 'package:stowa/services/note_backdrop.dart';
 import 'package:stowa/features/settings/appearance_screen.dart';
 
 import '../../test/helpers/test_app.dart';
@@ -88,6 +89,27 @@ void main() {
       await _shot(tester, '$name-заметка');
     });
   }
+
+  // у главной море, у заметки «Купить к выходным» — свои цветы
+  testWidgets('заметка со своим фоном', (tester) async {
+    photo();
+    world.backdrop = const Backdrop(photo: 'photo-1.webp');
+    await tester.runAsync(() async {
+      await seedHomeLayout(world);
+      final notes = NoteBackdrops(vault: world.files, cache: BackdropStore(world.files));
+      await notes.setPhoto('s1', File('design/mockup/img/p82.webp').readAsBytesSync());
+      await notes.setLook('s1', dim: 45, blur: 0);
+    });
+    await open(tester, world.app());
+    await tester.tap(find.text('Купить к выходным').first);
+    await tester.pumpAndSettle();
+    await _shot(tester, 'заметка-свой-фон');
+    await tester.tap(find.byTooltip('Ещё'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Фон заметки'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'лист-фон-заметки');
+  });
 
   testWidgets('широкое окно', (tester) async {
     photo();

@@ -8,8 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/motion/unfold/unfold_route.dart';
-import '../../core/widgets/backdrop.dart';
-import '../../domain/backdrop.dart';
 import '../../core/theme/motion.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show NoteScope;
@@ -239,11 +237,11 @@ class _NoteSwiperState extends ConsumerState<NoteSwiper> with SingleTickerProvid
       _page = KeyedSubtree(key: ValueKey(_id), child: widget.builder(_id, _id == widget.id && _page == null));
     }
     // обёртки стоят всегда: если добавлять их только на время хода, дерево меняет форму,
-    // экран заметки строится с нуля и на кадр мигает пустым. Под заметкой — фон приложения
-    // (своё фото, если выбрано), иначе за уехавшей и погасшей заметкой видно чёрное окно.
-    // Фото стоит на месте, а заметки едут над ним
-    final page = BackdropLayer(
-      area: BackdropArea.notes,
+    // экран заметки строится с нуля и на кадр мигает пустым. Под заметкой — цвет темы, иначе
+    // за уехавшей и погасшей заметкой видно чёрное окно. Свой фон у каждой заметки рисует
+    // она сама и уезжает вместе с ним
+    final page = ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Transform.translate(
         offset: Offset(_shift, 0),
         child: Opacity(opacity: _fade, child: _page),

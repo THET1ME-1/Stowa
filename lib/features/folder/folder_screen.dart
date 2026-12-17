@@ -24,7 +24,6 @@ import '../../data/repositories/folders_repository.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/tags_repository.dart';
-import '../../domain/backdrop.dart';
 import '../../domain/folder_tree.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart' show formatTotal;
@@ -495,7 +494,6 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
       },
       // под папкой — своё фото, если выбрано, как под главной
       child: BackdropLayer(
-      area: BackdropArea.app,
       child: Builder(
       builder: (context) => Scaffold(
         backgroundColor: BackdropScope.scaffoldColor(context),

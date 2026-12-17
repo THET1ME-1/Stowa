@@ -1348,13 +1348,13 @@
   "backdropSection": "Hintergrund",
   "backdropTitleNone": "Kein Foto",
   "backdropTitleOwn": "Eigenes Foto",
-  "backdropHint": "Das Foto liegt hinter der Startseite, den Ordnern und Notizen.",
+  "backdropHint": "Das Foto liegt hinter Startseite und Ordnern, Notizen haben ihren eigenen Hintergrund.",
   "backdropPick": "Foto wählen",
   "backdropChange": "Anderes Foto",
   "backdropRemove": "Entfernen",
   "backdropDim": "Abdunkeln",
   "backdropBlur": "Unschärfe",
-  "backdropNotes": "Auch in Notizen",
-  "backdropNotesHint": "Auch die geöffnete Notiz liegt auf dem Foto.",
-  "backdropFailed": "Das Foto ließ sich nicht öffnen, wähle ein anderes"
+  "backdropFailed": "Das Foto ließ sich nicht öffnen, wähle ein anderes",
+  "noteBackdropTitle": "Notizhintergrund",
+  "noteBackdropHint": "Das Foto liegt nur hinter dieser Notiz."
 }

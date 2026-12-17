@@ -1,11 +1,9 @@
-/// Где лежит фото фона: под главной и папками или под открытой заметкой.
-enum BackdropArea { app, notes }
-
 /// Своё фото на фоне (хозяин 17.12.2026: «выбор кастомного фото на фон приложения и
-/// заметок»). Фото лежит в папке приложения `backdrop/`, здесь — только его имя и как его
-/// показывать. Живёт на устройстве, как и тема.
+/// заметок»). У приложения фото лежит в папке приложения `backdrop/` и живёт на устройстве,
+/// как тема; у заметки — своё, в хранилище (`NoteBackdrops`): «в каждой заметке свой фон,
+/// а не тот, что на фоне приложения». Здесь — какое фото и как его показывать.
 class Backdrop {
-  const Backdrop({this.photo, this.dim = defaultDim, this.blur = 0, this.notes = true});
+  const Backdrop({this.photo, this.dim = defaultDim, this.blur = 0});
 
   static const defaultDim = 55;
   static const minDim = 20;
@@ -14,7 +12,7 @@ class Backdrop {
   /// Самое сильное размытие — на картинке шириной [BackdropStore.blurWidth].
   static const maxSigma = 24.0;
 
-  /// Имя файла в `backdrop/`; пусто — фото нет.
+  /// Фото: у приложения — имя файла в `backdrop/`, у заметки — путь; пусто — фото нет.
   final String? photo;
 
   /// Насколько фото затянуто цветом темы, проценты: текст поверх читается на любом снимке.
@@ -23,27 +21,21 @@ class Backdrop {
   /// Размытие, проценты от самого сильного.
   final int blur;
 
-  /// Фото и под открытой заметкой.
-  final bool notes;
-
-  bool shownIn(BackdropArea area) => photo != null && (area == BackdropArea.app || notes);
-
   /// Доля затемнения 0–1.
   double get dimShare => dim.clamp(minDim, maxDim) / 100;
 
   /// Сила размытия для `ImageFilter.blur`; 0 — без размытия.
   double get blurSigma => blur.clamp(0, 100) / 100 * maxSigma;
 
-  Backdrop copyWith({String? Function()? photo, int? dim, int? blur, bool? notes}) => Backdrop(
+  Backdrop copyWith({String? Function()? photo, int? dim, int? blur}) => Backdrop(
     photo: photo == null ? this.photo : photo(),
     dim: dim ?? this.dim,
     blur: blur ?? this.blur,
-    notes: notes ?? this.notes,
   );
 
   @override
-  bool operator ==(Object other) => other is Backdrop && other.photo == photo && other.dim == dim && other.blur == blur && other.notes == notes;
+  bool operator ==(Object other) => other is Backdrop && other.photo == photo && other.dim == dim && other.blur == blur;
 
   @override
-  int get hashCode => Object.hash(photo, dim, blur, notes);
+  int get hashCode => Object.hash(photo, dim, blur);
 }

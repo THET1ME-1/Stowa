@@ -5865,7 +5865,7 @@ class LRo extends L {
 
   @override
   String get backdropHint =>
-      'Fotografia stă în spatele paginii principale, al dosarelor și al notițelor.';
+      'Fotografia stă în spatele paginii principale și al dosarelor, notițele au fundalul lor.';
 
   @override
   String get backdropPick => 'Alege o fotografie';
@@ -5883,11 +5883,12 @@ class LRo extends L {
   String get backdropBlur => 'Estompare';
 
   @override
-  String get backdropNotes => 'Și în notițe';
-
-  @override
-  String get backdropNotesHint => 'Și notița deschisă stă pe fotografie.';
-
-  @override
   String get backdropFailed => 'Fotografia nu s-a deschis, alege alta';
+
+  @override
+  String get noteBackdropTitle => 'Fundalul notiței';
+
+  @override
+  String get noteBackdropHint =>
+      'Fotografia stă doar în spatele acestei notițe.';
 }

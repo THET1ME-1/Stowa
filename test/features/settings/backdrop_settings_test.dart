@@ -67,7 +67,8 @@ void main() {
     expect(find.text('Другое фото'), findsOneWidget);
     expect(find.text('Затемнение'), findsOneWidget);
     expect(find.text('Размытие'), findsOneWidget);
-    expect(find.text('В заметках тоже'), findsOneWidget);
+    // у заметок фон свой: выключателя «в заметках тоже» больше нет
+    expect(find.text('В заметках тоже'), findsNothing);
   });
 
   testWidgets('«Убрать» снимает фото и стирает его файл', (tester) async {
@@ -76,18 +77,10 @@ void main() {
     await tapText(tester, 'Выбрать фото');
     await tapText(tester, 'Убрать');
     expect(settings.backdrop.photo, isNull);
-    expect(Directory('${world.files.path}/backdrop').existsSync(), isFalse);
+    expect(Directory('${world.files.path}/backdrop').listSync().whereType<File>(), isEmpty);
     expect(find.text('Без фото'), findsOneWidget);
   });
 
-  testWidgets('«В заметках тоже» выключается и включается', (tester) async {
-    world.backdropPick = (bytes: await png(tester), extension: 'png');
-    await open(tester);
-    await tapText(tester, 'Выбрать фото');
-    expect(settings.backdrop.notes, isTrue);
-    await tapText(tester, 'В заметках тоже');
-    expect(settings.backdrop.notes, isFalse);
-  });
 
   testWidgets('ползунок затемнения меняет настройку, когда палец отпустили', (tester) async {
     world.backdropPick = (bytes: await png(tester), extension: 'png');

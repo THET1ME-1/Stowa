@@ -5851,7 +5851,7 @@ class LDe extends L {
 
   @override
   String get backdropHint =>
-      'Das Foto liegt hinter der Startseite, den Ordnern und Notizen.';
+      'Das Foto liegt hinter Startseite und Ordnern, Notizen haben ihren eigenen Hintergrund.';
 
   @override
   String get backdropPick => 'Foto wählen';
@@ -5869,13 +5869,12 @@ class LDe extends L {
   String get backdropBlur => 'Unschärfe';
 
   @override
-  String get backdropNotes => 'Auch in Notizen';
-
-  @override
-  String get backdropNotesHint =>
-      'Auch die geöffnete Notiz liegt auf dem Foto.';
-
-  @override
   String get backdropFailed =>
       'Das Foto ließ sich nicht öffnen, wähle ein anderes';
+
+  @override
+  String get noteBackdropTitle => 'Notizhintergrund';
+
+  @override
+  String get noteBackdropHint => 'Das Foto liegt nur hinter dieser Notiz.';
 }

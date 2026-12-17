@@ -1627,13 +1627,13 @@
   "backdropSection": "Фон",
   "backdropTitleNone": "Без фото",
   "backdropTitleOwn": "Своё фото",
-  "backdropHint": "Фото ляжет под главную, папки и заметки.",
+  "backdropHint": "Фото ляжет под главную и папки, у заметок фон свой.",
   "backdropPick": "Выбрать фото",
   "backdropChange": "Другое фото",
   "backdropRemove": "Убрать",
   "backdropDim": "Затемнение",
   "backdropBlur": "Размытие",
-  "backdropNotes": "В заметках тоже",
-  "backdropNotesHint": "Открытая заметка тоже лежит на фото.",
-  "backdropFailed": "Это фото не открылось, выберите другое"
+  "backdropFailed": "Это фото не открылось, выберите другое",
+  "noteBackdropTitle": "Фон заметки",
+  "noteBackdropHint": "Фото ляжет только под эту заметку."
 }

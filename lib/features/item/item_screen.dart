@@ -84,6 +84,7 @@ import 'page_card.dart';
 import 'item_media.dart';
 import 'pdf_panel.dart';
 import 'markdown_controller.dart';
+import 'note_backdrop_sheet.dart';
 import 'note_body.dart';
 import 'photo_viewer.dart';
 import 'properties_block.dart';
@@ -161,7 +162,7 @@ const _wikiMax = 232.0;
 /// а пустая строка в конце сохраняться не должна.
 final _trailingSpace = RegExp(r'\s+$');
 
-enum _MenuAction { pin, notice, copy, shareLink, pdf, date, place, property, history, delete }
+enum _MenuAction { pin, notice, copy, shareLink, pdf, date, place, property, backdrop, history, delete }
 
 /// Вещь целиком, по образцу поста Togetherly: шапка с пилюлей папки, заголовок,
 /// теги и напоминание отдельными блоками, текст своей карточкой, внизу плавающая
@@ -948,6 +949,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         SheetChoice(value: _MenuAction.date, title: l.itemDateChange, icon: 'calendar_today'),
         SheetChoice(value: _MenuAction.place, title: item.latitude == null ? l.itemPlaceAdd : l.itemPlaceTitle, icon: 'location_on'),
         SheetChoice(value: _MenuAction.property, title: l.propertyAdd, icon: 'list_alt'),
+        SheetChoice(value: _MenuAction.backdrop, title: l.noteBackdropTitle, icon: 'wallpaper'),
         if (hasHistory) SheetChoice(value: _MenuAction.history, title: l.historyTitle, icon: 'history'),
         SheetChoice(value: _MenuAction.delete, title: l.itemDelete, icon: 'delete', danger: true),
       ],
@@ -970,6 +972,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await editNotePlace(context, ref, item);
       case _MenuAction.property:
         await _addProperty(item);
+      case _MenuAction.backdrop:
+        await showNoteBackdropSheet(context, _id);
       case _MenuAction.history:
         await _history();
       case _MenuAction.delete:
@@ -1079,8 +1083,11 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final folders = ref.watch(foldersProvider).value ?? const <FolderCard>[];
     final filesRoot = ref.watch(filesRootProvider);
     final now = _clock();
-    // над своим фото экран прозрачный: и пока заметка грузится, иначе фото мигало бы цветом
-    if (full == null) return Scaffold(backgroundColor: BackdropScope.scaffoldColor(context));
+    // свой фон заметки: экран над ним прозрачный. Слой фона стоит сверху и пока заметка
+    // грузится — фото не пропадает и не грузится заново, когда заметка пришла
+    final ownBackdrop = ref.watch(noteBackdropProvider(_id)).value?.photo != null;
+    final page = ownBackdrop ? Colors.transparent : null;
+    if (full == null) return BackdropLayer(note: _id, child: Scaffold(backgroundColor: page));
     final item = full.item;
     // листать свайпом нельзя в правке (палец посреди текста не должен уводить на другую
     // заметку) и у холста, базы, рисунка: у них свои жесты во всю ширину
@@ -1273,7 +1280,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
               ),
     );
 
-    return PopScope(
+    return BackdropLayer(
+      note: _id,
+      child: PopScope(
       // «назад» посреди правки сначала закрывает правку, сохранив текст
       canPop: !_editing,
       onPopInvokedWithResult: (didPop, _) {
@@ -1283,7 +1292,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       child: Listener(
         onPointerDown: (_) => _claimPaste(),
         child: Scaffold(
-        backgroundColor: BackdropScope.scaffoldColor(context),
+        backgroundColor: page,
         body: _besideStrip(
           strip,
           strip > 0 ? _stripOf(item, full.attachments, folders, filesRoot, linkLike: linkLike, playable: videoLink || videoFile != null, openMain: openMain) : null,
@@ -1749,6 +1758,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
           ),
         ),
         ),
+      ),
       ),
       ),
     );

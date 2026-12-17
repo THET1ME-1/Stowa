@@ -7146,9 +7146,9 @@
   "@backdropTitleOwn": {
     "description": "Фото для фона выбрано"
   },
-  "backdropHint": "The photo goes behind home, folders and notes.",
+  "backdropHint": "The photo goes behind home and folders, notes have their own.",
   "@backdropHint": {
-    "description": "Подсказка под выбором фото, одно предложение"
+    "description": "Подсказка под выбором фото фона приложения, одно предложение"
   },
   "backdropPick": "Choose photo",
   "@backdropPick": {
@@ -7170,16 +7170,16 @@
   "@backdropBlur": {
     "description": "Ползунок: размытие фото"
   },
-  "backdropNotes": "In notes too",
-  "@backdropNotes": {
-    "description": "Выключатель: фото и под открытой заметкой"
-  },
-  "backdropNotesHint": "An open note sits on the photo too.",
-  "@backdropNotesHint": {
-    "description": "Подсказка к выключателю, одно предложение"
-  },
   "backdropFailed": "This photo didn't open, choose another one",
   "@backdropFailed": {
     "description": "Плашка: выбранный файл не картинка"
+  },
+  "noteBackdropTitle": "Note background",
+  "@noteBackdropTitle": {
+    "description": "Пункт меню заметки и заголовок листа: своё фото под этой заметкой"
+  },
+  "noteBackdropHint": "The photo goes behind this note only.",
+  "@noteBackdropHint": {
+    "description": "Подсказка в листе фона заметки, одно предложение"
   }
 }

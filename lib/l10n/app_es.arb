@@ -1348,13 +1348,13 @@
   "backdropSection": "Fondo",
   "backdropTitleNone": "Sin foto",
   "backdropTitleOwn": "Tu foto",
-  "backdropHint": "La foto queda detrás de la portada, las carpetas y las notas.",
+  "backdropHint": "La foto queda detrás de la portada y las carpetas, las notas tienen su propio fondo.",
   "backdropPick": "Elegir foto",
   "backdropChange": "Otra foto",
   "backdropRemove": "Quitar",
   "backdropDim": "Oscurecer",
   "backdropBlur": "Desenfoque",
-  "backdropNotes": "También en las notas",
-  "backdropNotesHint": "La nota abierta también queda sobre la foto.",
-  "backdropFailed": "No se pudo abrir la foto, elige otra"
+  "backdropFailed": "No se pudo abrir la foto, elige otra",
+  "noteBackdropTitle": "Fondo de la nota",
+  "noteBackdropHint": "La foto queda solo detrás de esta nota."
 }

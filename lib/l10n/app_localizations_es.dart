@@ -5834,7 +5834,7 @@ class LEs extends L {
 
   @override
   String get backdropHint =>
-      'La foto queda detrás de la portada, las carpetas y las notas.';
+      'La foto queda detrás de la portada y las carpetas, las notas tienen su propio fondo.';
 
   @override
   String get backdropPick => 'Elegir foto';
@@ -5852,12 +5852,11 @@ class LEs extends L {
   String get backdropBlur => 'Desenfoque';
 
   @override
-  String get backdropNotes => 'También en las notas';
-
-  @override
-  String get backdropNotesHint =>
-      'La nota abierta también queda sobre la foto.';
-
-  @override
   String get backdropFailed => 'No se pudo abrir la foto, elige otra';
+
+  @override
+  String get noteBackdropTitle => 'Fondo de la nota';
+
+  @override
+  String get noteBackdropHint => 'La foto queda solo detrás de esta nota.';
 }

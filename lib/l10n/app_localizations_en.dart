@@ -5808,7 +5808,8 @@ class LEn extends L {
   String get backdropTitleOwn => 'Your photo';
 
   @override
-  String get backdropHint => 'The photo goes behind home, folders and notes.';
+  String get backdropHint =>
+      'The photo goes behind home and folders, notes have their own.';
 
   @override
   String get backdropPick => 'Choose photo';
@@ -5826,11 +5827,11 @@ class LEn extends L {
   String get backdropBlur => 'Blur';
 
   @override
-  String get backdropNotes => 'In notes too';
-
-  @override
-  String get backdropNotesHint => 'An open note sits on the photo too.';
-
-  @override
   String get backdropFailed => 'This photo didn\'t open, choose another one';
+
+  @override
+  String get noteBackdropTitle => 'Note background';
+
+  @override
+  String get noteBackdropHint => 'The photo goes behind this note only.';
 }

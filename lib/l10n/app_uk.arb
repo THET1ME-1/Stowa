@@ -1348,13 +1348,13 @@
   "backdropSection": "Тло",
   "backdropTitleNone": "Без фото",
   "backdropTitleOwn": "Своє фото",
-  "backdropHint": "Фото ляже під головну, теки й нотатки.",
+  "backdropHint": "Фото ляже під головну й теки, у нотаток тло своє.",
   "backdropPick": "Вибрати фото",
   "backdropChange": "Інше фото",
   "backdropRemove": "Прибрати",
   "backdropDim": "Затемнення",
   "backdropBlur": "Розмиття",
-  "backdropNotes": "У нотатках теж",
-  "backdropNotesHint": "Відкрита нотатка теж лежить на фото.",
-  "backdropFailed": "Це фото не відкрилося, виберіть інше"
+  "backdropFailed": "Це фото не відкрилося, виберіть інше",
+  "noteBackdropTitle": "Тло нотатки",
+  "noteBackdropHint": "Фото ляже лише під цю нотатку."
 }

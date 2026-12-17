@@ -49,10 +49,37 @@ class BackdropStore {
     return baked;
   }
 
-  /// Фото убрали: папка фона больше не нужна.
-  Future<void> clear() async {
-    if (await _folder.exists()) await _folder.delete(recursive: true);
+  /// Размытая копия чужого фото (фон заметки) в `backdrop/cache/`: копия своя у каждого
+  /// устройства и в хранилище не идёт. В имени — размер и время фото: сменили фото —
+  /// копия считается заново, прежние копии с тем же [key] стираются.
+  Future<File> blurredCopy(File original, int strength, {required String key}) async {
+    final stat = await original.stat();
+    final cache = Directory(p.join(_folder.path, 'cache'));
+    final name = '$key-${stat.size}-${stat.modified.millisecondsSinceEpoch}-blur$strength.png';
+    final baked = File(p.join(cache.path, name));
+    if (!await baked.exists()) {
+      await cache.create(recursive: true);
+      final png = await _blur(await original.readAsBytes(), strength.clamp(0, 100) / 100 * Backdrop.maxSigma);
+      final part = File('${baked.path}.part');
+      await part.writeAsBytes(png, flush: true);
+      await part.rename(baked.path);
+    }
+    await dropCopies(key, keep: name);
+    return baked;
   }
+
+  /// Стирает размытые копии с этим [key], кроме [keep].
+  Future<void> dropCopies(String key, {String? keep}) async {
+    final cache = Directory(p.join(_folder.path, 'cache'));
+    if (!await cache.exists()) return;
+    await for (final entry in cache.list()) {
+      final name = p.basename(entry.path);
+      if (entry is File && name.startsWith('$key-') && name != keep) await entry.delete();
+    }
+  }
+
+  /// Фото приложения убрали: стираются оно и его размытие. Копии фонов заметок остаются.
+  Future<void> clear() => _dropAllBut(const {});
 
   Future<void> _dropAllBut(Set<String> keep) async {
     if (!await _folder.exists()) return;

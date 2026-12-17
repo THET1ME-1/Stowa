@@ -45,22 +45,55 @@ void paintBackdrop(Canvas canvas, Rect area, {required ui.Image image, required 
   canvas.restore();
 }
 
-/// Файл фото на экране — само фото или его готовое размытие. Пересчитывается только от фото
-/// и размытия: затемнение рисуется поверх и файла не меняет.
-final backdropFileProvider = FutureProvider<File?>((ref) async {
+/// Файл, который рисуется на экране, и время его правки: фото заметки меняют на месте, и без
+/// времени кэш картинок показал бы прежнее.
+class BackdropShown {
+  const BackdropShown(this.file, this.stamp);
+
+  final File file;
+  final int stamp;
+
+  ImageProvider image(int longest) => ResizeImage(_StampedFile(file, stamp), width: longest, height: longest, policy: ResizeImagePolicy.fit);
+}
+
+class _StampedFile extends FileImage {
+  const _StampedFile(super.file, this.stamp);
+
+  final int stamp;
+
+  @override
+  bool operator ==(Object other) => other is _StampedFile && other.file.path == file.path && other.stamp == stamp;
+
+  @override
+  int get hashCode => Object.hash(file.path, stamp);
+}
+
+Future<BackdropShown> _stamped(File file) async => BackdropShown(file, (await file.lastModified()).microsecondsSinceEpoch);
+
+/// Фото приложения на экране — само фото или его готовое размытие. Пересчитывается только от
+/// фото и размытия: затемнение рисуется поверх и файла не меняет.
+final backdropFileProvider = FutureProvider<BackdropShown?>((ref) async {
   final (photo, blur) = ref.watch(backdropProvider.select((value) => (value.value?.photo, value.value?.blur ?? 0)));
   if (photo == null) return null;
-  return ref.watch(backdropStoreProvider).shown(Backdrop(photo: photo, blur: blur));
+  return _stamped(await ref.watch(backdropStoreProvider).shown(Backdrop(photo: photo, blur: blur)));
 });
 
-/// Фон экрана: цвет темы, а если выбрано своё фото — фото с затемнением. Экраны внутри
-/// узнают о фото через [BackdropScope] и не рисуют свой фон.
+/// Фото заметки на экране — её собственное, не приложения.
+final noteBackdropFileProvider = FutureProvider.family<BackdropShown?, String>((ref, id) async {
+  final look = await ref.watch(noteBackdropProvider(id).future);
+  if (look == null) return null;
+  return _stamped(await ref.watch(noteBackdropsProvider).shown(id, look));
+});
+
+/// Фон экрана: цвет темы, а если выбрано своё фото — фото с затемнением. [note] — экран
+/// заметки: под ней её собственный фон; без него — фон приложения (главная, папки).
+/// Экраны внутри узнают о фото через [BackdropScope] и не рисуют свой фон.
 ///
 /// Дерево одно и то же с фото и без: иначе экран внутри строился бы заново при смене фото.
 class BackdropLayer extends ConsumerStatefulWidget {
-  const BackdropLayer({super.key, required this.area, required this.child});
+  const BackdropLayer({super.key, this.note, required this.child});
 
-  final BackdropArea area;
+  final String? note;
   final Widget child;
 
   @override
@@ -114,16 +147,23 @@ class _BackdropLayerState extends ConsumerState<BackdropLayer> {
 
   @override
   Widget build(BuildContext context) {
-    final backdrop = ref.watch(backdropProvider).value ?? const Backdrop();
-    final shown = backdrop.shownIn(widget.area);
-    final file = shown ? ref.watch(backdropFileProvider).value : null;
+    final note = widget.note;
+    final Backdrop backdrop;
+    final BackdropShown? shown;
+    if (note == null) {
+      backdrop = ref.watch(backdropProvider).value ?? const Backdrop();
+      shown = backdrop.photo == null ? null : ref.watch(backdropFileProvider).value;
+    } else {
+      backdrop = ref.watch(noteBackdropProvider(note)).value ?? const Backdrop();
+      shown = backdrop.photo == null ? null : ref.watch(noteBackdropFileProvider(note)).value;
+    }
     // фото декодируется не крупнее длинной стороны экрана, с шагом 512: поворот и клавиатура
     // не заставляют декодировать заново
     final media = MediaQuery.of(context);
     final longest = ((media.size.longestSide * media.devicePixelRatio / 512).ceil() * 512).clamp(512, 4096);
-    _watch(file == null ? null : ResizeImage(FileImage(file), width: longest, height: longest, policy: ResizeImagePolicy.fit));
+    _watch(shown?.image(longest));
     final base = Tokens.background;
-    final image = file == null ? null : _info?.image;
+    final image = shown == null ? null : _info?.image;
     return BackdropScope(
       image: image,
       dim: backdrop.dimShare,

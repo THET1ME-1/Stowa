@@ -95,10 +95,13 @@ void main() {
     expect(store.fileOf(photo).existsSync(), isTrue);
   });
 
-  test('убрали фото — папка фона пустеет', () async {
+  test('убрали фото — стираются оно и его размытие, копии фонов заметок остаются', () async {
     final photo = await store.keep(await _halves(), extension: 'png');
     await store.shown(Backdrop(photo: photo, blur: 50));
+    final note = File('${root.path}/note.png')..writeAsBytesSync(await _halves());
+    final copy = await store.blurredCopy(note, 40, key: 'note-a');
     await store.clear();
-    expect(Directory('${root.path}/backdrop').existsSync(), isFalse);
+    expect(Directory('${root.path}/backdrop').listSync().whereType<File>(), isEmpty);
+    expect(copy.existsSync(), isTrue);
   });
 }

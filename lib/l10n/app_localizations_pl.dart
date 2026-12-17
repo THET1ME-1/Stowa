@@ -5898,7 +5898,7 @@ class LPl extends L {
 
   @override
   String get backdropHint =>
-      'Zdjęcie będzie pod ekranem głównym, folderami i notatkami.';
+      'Zdjęcie będzie pod ekranem głównym i folderami, notatki mają własne tło.';
 
   @override
   String get backdropPick => 'Wybierz zdjęcie';
@@ -5916,11 +5916,11 @@ class LPl extends L {
   String get backdropBlur => 'Rozmycie';
 
   @override
-  String get backdropNotes => 'Także w notatkach';
-
-  @override
-  String get backdropNotesHint => 'Otwarta notatka też leży na zdjęciu.';
-
-  @override
   String get backdropFailed => 'Nie udało się otworzyć zdjęcia, wybierz inne';
+
+  @override
+  String get noteBackdropTitle => 'Tło notatki';
+
+  @override
+  String get noteBackdropHint => 'Zdjęcie będzie tylko pod tą notatką.';
 }

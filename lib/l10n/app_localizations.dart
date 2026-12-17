@@ -9869,10 +9869,10 @@ abstract class L {
   /// **'Your photo'**
   String get backdropTitleOwn;
 
-  /// Подсказка под выбором фото, одно предложение
+  /// Подсказка под выбором фото фона приложения, одно предложение
   ///
   /// In en, this message translates to:
-  /// **'The photo goes behind home, folders and notes.'**
+  /// **'The photo goes behind home and folders, notes have their own.'**
   String get backdropHint;
 
   /// Кнопка: открыть галерею
@@ -9905,23 +9905,23 @@ abstract class L {
   /// **'Blur'**
   String get backdropBlur;
 
-  /// Выключатель: фото и под открытой заметкой
-  ///
-  /// In en, this message translates to:
-  /// **'In notes too'**
-  String get backdropNotes;
-
-  /// Подсказка к выключателю, одно предложение
-  ///
-  /// In en, this message translates to:
-  /// **'An open note sits on the photo too.'**
-  String get backdropNotesHint;
-
   /// Плашка: выбранный файл не картинка
   ///
   /// In en, this message translates to:
   /// **'This photo didn\'t open, choose another one'**
   String get backdropFailed;
+
+  /// Пункт меню заметки и заголовок листа: своё фото под этой заметкой
+  ///
+  /// In en, this message translates to:
+  /// **'Note background'**
+  String get noteBackdropTitle;
+
+  /// Подсказка в листе фона заметки, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'The photo goes behind this note only.'**
+  String get noteBackdropHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

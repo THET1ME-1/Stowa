@@ -222,12 +222,18 @@ String articlesDir(String itemId) => SealedSpace.place(itemId, plainArticlesDir(
 
 String plainArticlesDir(String itemId) => '$serviceFolder/articles/$itemId';
 
+/// Свой фон заметки: фото и как его показывать. Едет с синхронизацией, в файлы заметки не идёт.
+String noteBackgroundDir(String itemId) => SealedSpace.place(itemId, plainNoteBackgroundDir(itemId));
+
+String plainNoteBackgroundDir(String itemId) => '$serviceFolder/backgrounds/$itemId';
+
 /// Производные файлы заметки, которые ищутся по id, а не по пути в базе: путями от корня
 /// хранилища или открытой папки. Обложка — по `cover_path` заметки.
 List<String> derivedPaths(String itemId) => [
   plainFramesDir(itemId),
   plainPageCopyFile(itemId),
   plainArticlesDir(itemId),
+  plainNoteBackgroundDir(itemId),
 ];
 
 String tagIconFile(String fileName) => '$serviceFolder/tag-icons/$fileName';

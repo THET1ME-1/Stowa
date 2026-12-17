@@ -36,6 +36,7 @@ import '../services/ai_worker.dart';
 import '../services/auto_sorter.dart';
 import '../services/edge_channel.dart';
 import '../services/backdrop_store.dart';
+import '../services/note_backdrop.dart';
 import '../services/backup_service.dart';
 import '../services/background.dart';
 import '../services/capture_service.dart';
@@ -249,6 +250,13 @@ final backdropProvider = StreamProvider<Backdrop>((ref) => ref.watch(settingsRep
 
 /// Где лежит фото фона: папка приложения (на сайте — хранилище браузера).
 final backdropStoreProvider = Provider((ref) => BackdropStore(ref.watch(appSupportProvider)));
+
+/// Свой фон каждой заметки: в хранилище, рядом с обложками.
+final noteBackdropsProvider = Provider((ref) => NoteBackdrops(vault: ref.watch(filesRootProvider), cache: ref.watch(backdropStoreProvider)));
+
+/// Фон заметки: фото, затемнение, размытие; своего фона нет — null. После правки фона его
+/// перечитывает `ref.invalidate`.
+final noteBackdropProvider = FutureProvider.family<Backdrop?, String>((ref, id) => ref.watch(noteBackdropsProvider).read(id));
 
 /// Выбор фото для фона окном системы; в тестах — готовые байты.
 final backdropPickerProvider = Provider<Future<({Uint8List bytes, String extension})?> Function()>(
