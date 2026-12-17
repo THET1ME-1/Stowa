@@ -114,6 +114,8 @@ void main() {
 
   testWidgets('настройки', (tester) async {
     photo();
+    // кадры лежат в tool/, а не в test/: анализатор не узнаёт в них тест
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({'backdrop_photo': 'photo-1.webp', 'backdrop_blur': 30});
     await tester.runAsync(() => BackdropStore(world.files).shown(const Backdrop(photo: 'photo-1.webp', blur: 30)));
     world.settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
