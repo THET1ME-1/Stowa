@@ -79,7 +79,12 @@ void paintSpineHandle(
 
 /// Предпросмотр «Под рукой»: слева весь телефон — у какого края и на какой высоте корешки,
 /// справа лупа в настоящий размер — какие они: цвета закреплённых заметок, толщина, заметность.
-/// Высоту меняют, ведя пальцем по телефону; правка уходит одна, когда палец отпущен.
+/// Высоту меняют, ведя пальцем по телефону, или касанием — корешки встают туда; правка уходит
+/// одна, когда палец отпущен.
+///
+/// [teach] — человек ещё ни разу не тянул (тестировщики 17.12.2026: «я сам не понимал, потом
+/// разобрался»): по корешкам медленно проходит призрачный палец, они едут за ним и возвращаются,
+/// ручка тихо дышит. Без слов. Первая протяжка или касание зовёт [onLearned].
 class EdgePreview extends StatefulWidget {
   const EdgePreview({
     super.key,
@@ -88,7 +93,12 @@ class EdgePreview extends StatefulWidget {
     required this.screen,
     required this.heightLabel,
     required this.onHeight,
+    this.teach = false,
+    this.onLearned,
   });
+
+  final bool teach;
+  final VoidCallback? onLearned;
 
   final EdgeSettings settings;
   final List<Spine> spines;
@@ -105,13 +115,24 @@ class EdgePreview extends StatefulWidget {
   State<EdgePreview> createState() => _EdgePreviewState();
 }
 
-class _EdgePreviewState extends State<EdgePreview> {
+class _EdgePreviewState extends State<EdgePreview> with SingleTickerProviderStateMixin {
   static const _tall = 272.0;
   static const _bezel = 5.0;
 
   /// Высота под пальцем, пока его ведут; отпустили — ждём, пока настройка её подтвердит.
   double? _drag;
   int? _pending;
+
+  // один круг призрачного пальца: появился, повёл корешки, вернул, исчез, пауза
+  late final _ghost = AnimationController(vsync: this, duration: const Duration(milliseconds: 3800));
+  // уже потянули сами: подсказка погашена до конца жизни экрана, даже если снаружи ещё не дошло
+  var _learned = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncGhost();
+  }
 
   @override
   void didUpdateWidget(EdgePreview old) {
@@ -120,6 +141,62 @@ class _EdgePreviewState extends State<EdgePreview> {
       _pending = null;
       _drag = null;
     }
+    _syncGhost();
+  }
+
+  @override
+  void dispose() {
+    _ghost.dispose();
+    super.dispose();
+  }
+
+  // палец ходит, пока подсказка нужна; «убрать анимацию» в системе — не ходит
+  void _syncGhost() {
+    final run = widget.teach && !_learned && !MediaQuery.disableAnimationsOf(context);
+    if (run && !_ghost.isAnimating) {
+      _ghost.repeat();
+    } else if (!run && (_ghost.isAnimating || _ghost.value != 0)) {
+      _ghost
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  void _learn() {
+    if (_learned || !widget.teach) return;
+    _learned = true;
+    _syncGhost();
+    widget.onLearned?.call();
+  }
+
+  /// Что палец делает на круге [t]: насколько сдвинул корешки (в процентах высоты),
+  /// насколько виден и прижат. Ход мягкий, без рывков: появился, повёл, подержал, вернул.
+  ({double shift, double finger, double press}) _ghostAt(double t, double height) {
+    // ведёт туда, где есть место: от верха — вниз, от низа — вверх
+    final amplitude = height > 50 ? -24.0 : 24.0;
+    double ease(double from, double to) => Curves.easeInOutCubic.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
+    final shift = t < 0.56 ? amplitude * ease(0.16, 0.48) : amplitude * (1 - ease(0.62, 0.9));
+    final finger = t < 0.12 ? ease(0, 0.12) : (t > 0.9 ? 1 - ease(0.9, 0.98) : 1.0);
+    final press = t < 0.16 ? ease(0.06, 0.16) : (t > 0.86 ? 1 - ease(0.86, 0.94) : 1.0);
+    return (shift: shift, finger: finger, press: press);
+  }
+
+  // высота корешков, середина которых встанет на [dy] телефона, — по той же раскладке, что рисует
+  int _heightAt(double dy) {
+    final screen = widget.screen;
+    final unit = (_tall - _bezel * 2) / screen.height;
+    final length = widget.settings.size.height;
+    final margin = ((screen.height - length) / 2).clamp(0.0, 80.0);
+    final room = math.max(screen.height - margin * 2 - length, 1.0);
+    return (((dy - _bezel) / unit - margin - length / 2) / room * 100).clamp(0.0, 100.0).round();
+  }
+
+  void _tap(TapUpDetails details) {
+    _learn();
+    final value = _heightAt(details.localPosition.dy);
+    if (value == widget.settings.height) return;
+    HapticFeedback.selectionClick();
+    widget.onHeight(value);
   }
 
   double get _height => _drag ?? widget.settings.height.toDouble();
@@ -159,10 +236,16 @@ class _EdgePreviewState extends State<EdgePreview> {
     final still = MediaQuery.disableAnimationsOf(context);
     final screen = widget.screen;
     final phoneWidth = (_tall * screen.width / screen.height).clamp(96.0, 168.0);
-    final height = _height;
-    final label = widget.heightLabel(height.round());
+    final label = widget.heightLabel(_height.round());
 
-    return TweenAnimationBuilder<SpineLook>(
+    return AnimatedBuilder(
+      animation: _ghost,
+      builder: (context, _) {
+        // призрачный палец двигает корешки только на картинке: настройка не меняется
+        final teaching = _ghost.isAnimating;
+        final ghost = teaching ? _ghostAt(_ghost.value, _height) : (shift: 0.0, finger: 0.0, press: 0.0);
+        final height = (_height + ghost.shift).clamp(0.0, 100.0);
+        return TweenAnimationBuilder<SpineLook>(
       tween: _LookTween(end: SpineLook.of(widget.settings)),
       duration: still ? Duration.zero : Motion.medium,
       curve: Motion.emphasized,
@@ -182,17 +265,25 @@ class _EdgePreviewState extends State<EdgePreview> {
               child: GestureDetector(
                 key: const ValueKey('edge-preview'),
                 behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: (_) => setState(() => _drag = _height),
+                onVerticalDragStart: (_) {
+                  _learn();
+                  setState(() => _drag = _height);
+                },
                 onVerticalDragUpdate: (details) => _move(details.delta.dy, _tall),
                 onVerticalDragEnd: (_) => _release(),
                 onVerticalDragCancel: _release,
+                onTapUp: _tap,
                 child: SizedBox(
                   width: phoneWidth,
                   child: CustomPaint(
                     painter: _PhonePainter(
                       look: look,
                       height: height,
-                      dragging: _drag != null && _pending == null,
+                      // пока палец-призрак ведёт, виден и ход корешков вдоль края
+                      dragging: (_drag != null && _pending == null) || ghost.press > 0.5,
+                      finger: ghost.finger,
+                      press: ghost.press,
+                      breath: teaching ? math.sin(_ghost.value * math.pi * 2) : 0,
                       spines: widget.spines,
                       screen: screen,
                       enabled: widget.settings.enabled,
@@ -240,16 +331,23 @@ class _EdgePreviewState extends State<EdgePreview> {
           ],
         ),
       ),
+        );
+      },
     );
   }
 }
 
 /// Телефон целиком: рамка, обои в цвет темы, значки рабочего стола и корешки на своём месте.
+/// [finger] и [press] — призрачный палец подсказки на ручке (0 — нет), [breath] — ручка
+/// тихо дышит, пока подсказка идёт (от −1 до 1).
 class _PhonePainter extends CustomPainter {
   _PhonePainter({
     required this.look,
     required this.height,
     required this.dragging,
+    this.finger = 0,
+    this.press = 0,
+    this.breath = 0,
     required this.spines,
     required this.screen,
     required this.enabled,
@@ -264,6 +362,9 @@ class _PhonePainter extends CustomPainter {
   final SpineLook look;
   final double height;
   final bool dragging;
+  final double finger;
+  final double press;
+  final double breath;
   final List<Spine> spines;
   final Size screen;
   final bool enabled;
@@ -343,13 +444,31 @@ class _PhonePainter extends CustomPainter {
 
     // ручка рядом с корешками: их можно тянуть вверх и вниз
     final handleX = look.right >= 0.5 ? glass.right - width - 14 : glass.left + width + 14;
-    _grip(canvas, Offset(handleX, top + tall / 2), dragging);
+    final grip = Offset(handleX, top + tall / 2);
+    _grip(canvas, grip, dragging, breath);
+    if (finger > 0) _finger(canvas, grip, finger, press);
     canvas.restore();
   }
 
-  /// Капсула цвета акцента со стрелками вверх и вниз; пока тянут — крупнее.
-  void _grip(Canvas canvas, Offset center, bool active) {
-    final scale = active ? 1.15 : 1.0;
+  /// Призрачный палец на ручке: мягкое светлое пятно с кольцом, как след касания. Прижат —
+  /// пятно чуть меньше и плотнее, кольцо расходится.
+  void _finger(Canvas canvas, Offset center, double shown, double pressed) {
+    final radius = lerpDouble(17, 14, pressed)!;
+    canvas.drawCircle(center, radius, Paint()..color = ink.withValues(alpha: 0.16 * shown + 0.08 * pressed * shown));
+    canvas.drawCircle(
+      center,
+      radius + 3 + 3 * pressed,
+      Paint()
+        ..color = ink.withValues(alpha: 0.32 * shown * (1 - 0.4 * pressed))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  /// Капсула цвета акцента со стрелками вверх и вниз; пока тянут — крупнее, пока идёт
+  /// подсказка — едва заметно дышит.
+  void _grip(Canvas canvas, Offset center, bool active, double breath) {
+    final scale = (active ? 1.15 : 1.0) + 0.06 * breath;
     final pill = RRect.fromRectAndRadius(Rect.fromCenter(center: center, width: 15 * scale, height: 26 * scale), const Radius.circular(8));
     canvas.drawRRect(pill, Paint()..color = accent);
     final arrow = Paint()
@@ -373,6 +492,9 @@ class _PhonePainter extends CustomPainter {
       old.look != look ||
       old.height != height ||
       old.dragging != dragging ||
+      old.finger != finger ||
+      old.press != press ||
+      old.breath != breath ||
       old.spines != spines ||
       old.enabled != enabled ||
       old.body != body ||

@@ -15,6 +15,8 @@ import 'package:stowa/core/theme/app_theme.dart';
 import 'package:stowa/core/theme/palette.dart';
 import 'package:stowa/core/theme/tokens.dart';
 import 'package:stowa/data/db/database.dart';
+import 'package:stowa/data/hints_repository.dart';
+import 'package:stowa/domain/hints.dart';
 import 'package:stowa/l10n/app_localizations.dart';
 import 'package:stowa/domain/appearance.dart';
 import 'package:stowa/domain/edge_settings.dart';
@@ -32,8 +34,9 @@ Future<void> _loadFonts() async {
   }
 }
 
-Future<void> _shot(WidgetTester tester, String name) async {
-  await tester.pumpAndSettle();
+Future<void> _shot(WidgetTester tester, String name, {bool settle = true}) async {
+  // подсказка с пальцем ходит по кругу: её кадры снимаются как есть, без ожидания покоя
+  if (settle) await tester.pumpAndSettle();
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 2);
@@ -118,4 +121,26 @@ void main() {
       }
     });
   }
+
+  // новичок: призрачный палец ведёт корешки — кадры по ходу одного круга (3,8 с)
+  testWidgets('edge_ghost', (tester) async {
+    final test = await world(tester, const Appearance(), const EdgeSettings(enabled: true));
+    test.hints = HintsRepository.memory(HintsState.fresh);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: ProviderScope(
+          overrides: test.overrides,
+          child: MaterialApp(theme: buildAppTheme(), locale: const Locale('ru'), localizationsDelegates: L.localizationsDelegates, supportedLocales: L.supportedLocales, home: const EdgeScreen()),
+        ),
+      ),
+    );
+    var at = 0;
+    for (final ms in [300, 900, 1500, 2100, 2700, 3300]) {
+      await tester.pump(Duration(milliseconds: ms - at));
+      at = ms;
+      await _shot(tester, 'edge_ghost_$ms', settle: false);
+    }
+  });
 }

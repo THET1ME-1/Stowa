@@ -9,7 +9,9 @@ enum StartStep { stow, search, remind, folder, tag, commands, finish }
 enum StartEvent { stowed, found, reminded, foldered, tagged, commanded }
 
 /// Подсказки по месту, по одной на экран.
-enum Tip { noteBar, longPress, catalog, folderMenu, sort, canvas, base, aiKey, edge }
+/// [edgeDrag] — не плашка, а призрачный палец на макете телефона в «Под рукой» (17.12.2026):
+/// показ считается заходом, первая протяжка или касание макета её закрывает.
+enum Tip { noteBar, longPress, catalog, folderMenu, sort, canvas, base, aiKey, edge, edgeDrag }
 
 /// Действие, которое делает шаг.
 const _eventOf = {

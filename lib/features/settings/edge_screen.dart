@@ -11,7 +11,7 @@ import '../../services/edge_channel.dart' show EdgeKeepAlive, keepAliveMissing;
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../core/widgets/hint_banner.dart';
 import '../../domain/edge_settings.dart';
-import '../../domain/hints.dart' show Tip;
+import '../../domain/hints.dart' show HintsState, Tip, tipVisible;
 import '../../domain/spine_colors.dart';
 import '../../l10n/app_localizations.dart';
 import 'edge_preview.dart';
@@ -41,6 +41,21 @@ class EdgeScreen extends ConsumerStatefulWidget {
 class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObserver {
   // что включено, чтобы корешки возвращались сами; null — ещё не спросили
   EdgeKeepAlive? _keep;
+
+  // показывать ли призрачный палец на макете: решается один раз, когда пришли подсказки, —
+  // этот заход засчитывается, после трёх заходов или первой протяжки палец не ходит
+  bool? _teach;
+
+  void _decideTeach(HintsState hints) {
+    if (_teach != null) return;
+    _teach = tipVisible(hints, Tip.edgeDrag);
+    if (_teach!) ref.read(hintsRepositoryProvider).tipShown(Tip.edgeDrag).ignore();
+  }
+
+  void _learned() {
+    setState(() => _teach = false);
+    ref.read(hintsRepositoryProvider).closeTip(Tip.edgeDrag).ignore();
+  }
 
   @override
   void initState() {
@@ -83,6 +98,8 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final l = L.of(context);
     final settings = ref.watch(edgeSettingsProvider).value ?? const EdgeSettings();
+    final hints = ref.watch(hintsProvider).value;
+    if (hints != null) _decideTeach(hints);
     final control = ref.read(edgeControlProvider);
     final text = Theme.of(context).textTheme;
     // те же корешки, что служба получает от полки: цвета папок закреплённых, под замком — один
@@ -164,6 +181,8 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
                   screen: MediaQuery.sizeOf(context),
                   heightLabel: (height) => _heightLabel(l, height),
                   onHeight: (height) => _change(settings.copyWith(height: height)),
+                  teach: (_teach ?? false) && !(hints?.off ?? true),
+                  onLearned: _learned,
                 ),
                 const SizedBox(height: 10),
                 Text(l.edgeDragHint, textAlign: TextAlign.center, style: text.bodySmall!.copyWith(color: Tokens.onSurfaceVariant, height: 1.4)),

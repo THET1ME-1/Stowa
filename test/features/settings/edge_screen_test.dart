@@ -2,6 +2,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/data/db/database.dart';
+import 'package:stowa/data/hints_repository.dart';
+import 'package:stowa/domain/hints.dart';
 import 'package:stowa/domain/edge_settings.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/settings/edge_preview.dart';
@@ -91,6 +93,26 @@ void main() {
       await open(tester);
       expect(block, findsNothing);
     });
+  });
+
+  // тестировщики 17.12.2026: «я сам не понимал, потом разобрался» — как тянуть корешки
+  testWidgets('новичку палец показывает, как тянуть корешки; первая протяжка закрывает подсказку насовсем', (tester) async {
+    world.edgeSettings = const EdgeSettings(enabled: true);
+    world.hints = HintsRepository.memory(HintsState.fresh);
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.wrap(const EdgeScreen()));
+    for (var step = 0; step < 10; step++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(world.hints.state.shows[Tip.edgeDrag], 1);
+    await tester.drag(find.byKey(const ValueKey('edge-preview')), const Offset(0, -40));
+    await tester.pumpAndSettle();
+    expect(world.hints.state.closed, contains(Tip.edgeDrag));
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('включатель без права ведёт к праву и остаётся выключенным', (tester) async {

@@ -78,4 +78,6 @@ String tipText(L l, Tip tip) => switch (tip) {
   Tip.base => l.tipBase,
   Tip.aiKey => l.tipAiKey,
   Tip.edge => l.tipEdge,
+  // плашкой не показывается: подсказка — призрачный палец на макете телефона
+  Tip.edgeDrag => l.edgeDragHint,
 };
