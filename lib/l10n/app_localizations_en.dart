@@ -5834,4 +5834,29 @@ class LEn extends L {
 
   @override
   String get noteBackdropHint => 'The photo goes behind this note only.';
+
+  @override
+  String get edgeKeepTitle => 'Keep the spines around';
+
+  @override
+  String get edgeKeepHint =>
+      'When Stowa is closed, the system brings the spines back and needs these permissions.';
+
+  @override
+  String get edgeKeepAutostart => 'Autostart';
+
+  @override
+  String get edgeKeepAlarms => 'Exact alarms';
+
+  @override
+  String get edgeKeepBattery => 'No battery restrictions';
+
+  @override
+  String get edgeKeepOn => 'On';
+
+  @override
+  String get edgeKeepOff => 'Turn on';
+
+  @override
+  String get edgeKeepCheck => 'Check';
 }

@@ -1356,5 +1356,13 @@
   "backdropBlur": "Rozmycie",
   "backdropFailed": "Nie udało się otworzyć zdjęcia, wybierz inne",
   "noteBackdropTitle": "Tło notatki",
-  "noteBackdropHint": "Zdjęcie będzie tylko pod tą notatką."
+  "noteBackdropHint": "Zdjęcie będzie tylko pod tą notatką.",
+  "edgeKeepTitle": "Żeby grzbiety nie znikały",
+  "edgeKeepHint": "Gdy Stowa jest zamknięta, grzbiety przywraca system i potrzebuje tych uprawnień.",
+  "edgeKeepAutostart": "Autostart",
+  "edgeKeepAlarms": "Dokładne alarmy",
+  "edgeKeepBattery": "Bateria bez ograniczeń",
+  "edgeKeepOn": "Włączone",
+  "edgeKeepOff": "Włącz",
+  "edgeKeepCheck": "Sprawdź"
 }

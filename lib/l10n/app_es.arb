@@ -1356,5 +1356,13 @@
   "backdropBlur": "Desenfoque",
   "backdropFailed": "No se pudo abrir la foto, elige otra",
   "noteBackdropTitle": "Fondo de la nota",
-  "noteBackdropHint": "La foto queda solo detrás de esta nota."
+  "noteBackdropHint": "La foto queda solo detrás de esta nota.",
+  "edgeKeepTitle": "Para que los lomos no desaparezcan",
+  "edgeKeepHint": "Con Stowa cerrada, el sistema trae de vuelta los lomos y necesita estos permisos.",
+  "edgeKeepAutostart": "Inicio automático",
+  "edgeKeepAlarms": "Alarmas exactas",
+  "edgeKeepBattery": "Batería sin restricciones",
+  "edgeKeepOn": "Activado",
+  "edgeKeepOff": "Activar",
+  "edgeKeepCheck": "Comprobar"
 }

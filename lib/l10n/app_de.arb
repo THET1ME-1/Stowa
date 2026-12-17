@@ -1356,5 +1356,13 @@
   "backdropBlur": "Unschärfe",
   "backdropFailed": "Das Foto ließ sich nicht öffnen, wähle ein anderes",
   "noteBackdropTitle": "Notizhintergrund",
-  "noteBackdropHint": "Das Foto liegt nur hinter dieser Notiz."
+  "noteBackdropHint": "Das Foto liegt nur hinter dieser Notiz.",
+  "edgeKeepTitle": "Damit die Leisten bleiben",
+  "edgeKeepHint": "Ist Stowa geschlossen, holt das System die Leisten zurück und braucht dafür diese Berechtigungen.",
+  "edgeKeepAutostart": "Autostart",
+  "edgeKeepAlarms": "Genaue Wecker",
+  "edgeKeepBattery": "Akku ohne Einschränkungen",
+  "edgeKeepOn": "An",
+  "edgeKeepOff": "Einschalten",
+  "edgeKeepCheck": "Prüfen"
 }

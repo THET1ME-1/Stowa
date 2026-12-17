@@ -41,6 +41,58 @@ void main() {
     expect(world.edge.calls.where((call) => call == 'apply'), hasLength(3));
   });
 
+  // тестировщица 17.12.2026: «приложение нужно постоянно держать в фоне, чтобы писать поверх
+  // других приложений» — на Xiaomi без автозапуска смахнутую Stowa никто не поднимает
+  group('чтобы корешки не пропадали', () {
+    Finder row(String what) => find.byKey(ValueKey('edge-keep-$what'));
+    final block = find.byKey(const ValueKey('edge-keep'));
+
+    testWidgets('чего не хватает — строкой с «Включить», касание ведёт в экран системы', (tester) async {
+      world.edgeSettings = const EdgeSettings(enabled: true);
+      world.edge.keepAnswer = (autostartScreen: true, autostart: false, alarms: false, battery: true);
+      await open(tester);
+      expect(block, findsOneWidget);
+      expect(find.text('ЧТОБЫ КОРЕШКИ НЕ ПРОПАДАЛИ'), findsOneWidget);
+      expect(row('autostart'), findsOneWidget);
+      expect(row('alarms'), findsOneWidget);
+      expect(row('battery'), findsOneWidget);
+      expect(find.descendant(of: row('battery'), matching: find.text('Включено')), findsOneWidget);
+      expect(find.descendant(of: row('autostart'), matching: find.text('Включить')), findsOneWidget);
+      await tester.ensureVisible(row('autostart'));
+      await tester.tap(row('autostart'));
+      await tester.pumpAndSettle();
+      expect(world.edge.keepOpened, ['autostart']);
+      await tester.ensureVisible(row('alarms'));
+      await tester.tap(row('alarms'));
+      await tester.pumpAndSettle();
+      expect(world.edge.keepOpened, ['autostart', 'alarms']);
+    });
+
+    testWidgets('вернулся из настроек — состояние перечитано', (tester) async {
+      world.edgeSettings = const EdgeSettings(enabled: true);
+      world.edge.keepAnswer = (autostartScreen: true, autostart: false, alarms: true, battery: true);
+      await open(tester);
+      expect(row('autostart'), findsOneWidget);
+      world.edge.keepAnswer = (autostartScreen: true, autostart: true, alarms: true, battery: true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(block, findsNothing);
+    });
+
+    testWidgets('всё включено или корешки выключены — блока нет; без экрана автозапуска — нет и строки', (tester) async {
+      world.edgeSettings = const EdgeSettings(enabled: true);
+      world.edge.keepAnswer = (autostartScreen: false, autostart: null, alarms: false, battery: true);
+      await open(tester);
+      expect(row('autostart'), findsNothing);
+      expect(row('alarms'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      world.edgeSettings = const EdgeSettings();
+      await open(tester);
+      expect(block, findsNothing);
+    });
+  });
+
   testWidgets('включатель без права ведёт к праву и остаётся выключенным', (tester) async {
     world.edge.canDrawAnswer = false;
     await open(tester);

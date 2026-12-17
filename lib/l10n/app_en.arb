@@ -7181,5 +7181,37 @@
   "noteBackdropHint": "The photo goes behind this note only.",
   "@noteBackdropHint": {
     "description": "Подсказка в листе фона заметки, одно предложение"
+  },
+  "edgeKeepTitle": "Keep the spines around",
+  "@edgeKeepTitle": {
+    "description": "Раздел «Под рукой»: разрешения, без которых корешки пропадают после закрытия Stowa"
+  },
+  "edgeKeepHint": "When Stowa is closed, the system brings the spines back and needs these permissions.",
+  "@edgeKeepHint": {
+    "description": "Подсказка под блоком, одно предложение"
+  },
+  "edgeKeepAutostart": "Autostart",
+  "@edgeKeepAutostart": {
+    "description": "Разрешение автозапуска (Xiaomi, Huawei, Oppo, Vivo)"
+  },
+  "edgeKeepAlarms": "Exact alarms",
+  "@edgeKeepAlarms": {
+    "description": "Разрешение Android «Будильники и напоминания»"
+  },
+  "edgeKeepBattery": "No battery restrictions",
+  "@edgeKeepBattery": {
+    "description": "Отключить экономию батареи для Stowa"
+  },
+  "edgeKeepOn": "On",
+  "@edgeKeepOn": {
+    "description": "Разрешение уже есть"
+  },
+  "edgeKeepOff": "Turn on",
+  "@edgeKeepOff": {
+    "description": "Разрешения нет: касание ведёт в настройки системы"
+  },
+  "edgeKeepCheck": "Check",
+  "@edgeKeepCheck": {
+    "description": "Система не говорит, включено ли: касание открывает её экран"
   }
 }

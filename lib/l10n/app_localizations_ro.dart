@@ -5891,4 +5891,29 @@ class LRo extends L {
   @override
   String get noteBackdropHint =>
       'Fotografia stă doar în spatele acestei notițe.';
+
+  @override
+  String get edgeKeepTitle => 'Ca marginile să nu dispară';
+
+  @override
+  String get edgeKeepHint =>
+      'Când Stowa e închisă, sistemul readuce marginile și are nevoie de aceste permisiuni.';
+
+  @override
+  String get edgeKeepAutostart => 'Pornire automată';
+
+  @override
+  String get edgeKeepAlarms => 'Alarme exacte';
+
+  @override
+  String get edgeKeepBattery => 'Baterie fără restricții';
+
+  @override
+  String get edgeKeepOn => 'Activat';
+
+  @override
+  String get edgeKeepOff => 'Activează';
+
+  @override
+  String get edgeKeepCheck => 'Verifică';
 }

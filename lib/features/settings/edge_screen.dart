@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
+import '../../services/edge_channel.dart' show EdgeKeepAlive, keepAliveMissing;
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../core/widgets/hint_banner.dart';
 import '../../domain/edge_settings.dart';
@@ -38,10 +39,14 @@ class EdgeScreen extends ConsumerStatefulWidget {
 }
 
 class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObserver {
+  // что включено, чтобы корешки возвращались сами; null — ещё не спросили
+  EdgeKeepAlive? _keep;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _readKeep();
   }
 
   @override
@@ -50,10 +55,23 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  // вернулись из настроек системы: право могли выдать — включатель включится сам
+  // вернулись из настроек системы: право могли выдать — включатель включится сам, а строки
+  // «Чтобы корешки не пропадали» покажут новое
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.read(edgeControlProvider).resumed().ignore();
+    if (state != AppLifecycleState.resumed) return;
+    ref.read(edgeControlProvider).resumed().ignore();
+    _readKeep();
+  }
+
+  Future<void> _readKeep() async {
+    final keep = await ref.read(edgeChannelProvider).keepAlive();
+    if (mounted) setState(() => _keep = keep);
+  }
+
+  Future<void> _openKeep(String what) {
+    HapticFeedback.selectionClick();
+    return ref.read(edgeChannelProvider).openKeepAlive(what);
   }
 
   Future<void> _change(EdgeSettings next) {
@@ -99,6 +117,44 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
                 ),
               ],
             ),
+            // тестировщица 17.12.2026: «приложение нужно постоянно держать в фоне» — смахнутую
+            // Stowa поднимает только система, и на Xiaomi без автозапуска она этого не делает
+            if (_keep case final keep? when settings.enabled && keepAliveMissing(keep)) ...[
+              SettingsSection(l.edgeKeepTitle),
+              SettingsGroup(
+                key: const ValueKey('edge-keep'),
+                tint: settingsTint('sky'),
+                children: [
+                  if (keep.autostartScreen)
+                    SettingsRow(
+                      key: const ValueKey('edge-keep-autostart'),
+                      icon: 'restart_alt',
+                      title: l.edgeKeepAutostart,
+                      value: switch (keep.autostart) {
+                        true => l.edgeKeepOn,
+                        false => l.edgeKeepOff,
+                        null => l.edgeKeepCheck,
+                      },
+                      onTap: () => _openKeep('autostart'),
+                    ),
+                  SettingsRow(
+                    key: const ValueKey('edge-keep-alarms'),
+                    icon: 'alarm',
+                    title: l.edgeKeepAlarms,
+                    value: keep.alarms ? l.edgeKeepOn : l.edgeKeepOff,
+                    onTap: keep.alarms ? null : () => _openKeep('alarms'),
+                  ),
+                  SettingsRow(
+                    key: const ValueKey('edge-keep-battery'),
+                    icon: 'battery_android_full',
+                    title: l.edgeKeepBattery,
+                    value: keep.battery ? l.edgeKeepOn : l.edgeKeepOff,
+                    onTap: keep.battery ? null : () => _openKeep('battery'),
+                  ),
+                ],
+              ),
+              SettingsHint(l.edgeKeepHint),
+            ],
             SettingsSection(l.edgeLook),
             _Block(
               children: [

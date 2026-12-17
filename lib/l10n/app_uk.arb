@@ -1356,5 +1356,13 @@
   "backdropBlur": "Розмиття",
   "backdropFailed": "Це фото не відкрилося, виберіть інше",
   "noteBackdropTitle": "Тло нотатки",
-  "noteBackdropHint": "Фото ляже лише під цю нотатку."
+  "noteBackdropHint": "Фото ляже лише під цю нотатку.",
+  "edgeKeepTitle": "Щоб корінці не зникали",
+  "edgeKeepHint": "Коли Stowa закрита, корінці повертає система, і їй потрібні ці дозволи.",
+  "edgeKeepAutostart": "Автозапуск",
+  "edgeKeepAlarms": "Точні будильники",
+  "edgeKeepBattery": "Батарея без обмежень",
+  "edgeKeepOn": "Увімкнено",
+  "edgeKeepOff": "Увімкнути",
+  "edgeKeepCheck": "Перевірити"
 }

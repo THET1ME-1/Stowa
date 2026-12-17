@@ -5910,4 +5910,29 @@ class LUk extends L {
 
   @override
   String get noteBackdropHint => 'Фото ляже лише під цю нотатку.';
+
+  @override
+  String get edgeKeepTitle => 'Щоб корінці не зникали';
+
+  @override
+  String get edgeKeepHint =>
+      'Коли Stowa закрита, корінці повертає система, і їй потрібні ці дозволи.';
+
+  @override
+  String get edgeKeepAutostart => 'Автозапуск';
+
+  @override
+  String get edgeKeepAlarms => 'Точні будильники';
+
+  @override
+  String get edgeKeepBattery => 'Батарея без обмежень';
+
+  @override
+  String get edgeKeepOn => 'Увімкнено';
+
+  @override
+  String get edgeKeepOff => 'Увімкнути';
+
+  @override
+  String get edgeKeepCheck => 'Перевірити';
 }

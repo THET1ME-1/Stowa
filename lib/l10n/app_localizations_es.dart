@@ -5859,4 +5859,29 @@ class LEs extends L {
 
   @override
   String get noteBackdropHint => 'La foto queda solo detrás de esta nota.';
+
+  @override
+  String get edgeKeepTitle => 'Para que los lomos no desaparezcan';
+
+  @override
+  String get edgeKeepHint =>
+      'Con Stowa cerrada, el sistema trae de vuelta los lomos y necesita estos permisos.';
+
+  @override
+  String get edgeKeepAutostart => 'Inicio automático';
+
+  @override
+  String get edgeKeepAlarms => 'Alarmas exactas';
+
+  @override
+  String get edgeKeepBattery => 'Batería sin restricciones';
+
+  @override
+  String get edgeKeepOn => 'Activado';
+
+  @override
+  String get edgeKeepOff => 'Activar';
+
+  @override
+  String get edgeKeepCheck => 'Comprobar';
 }

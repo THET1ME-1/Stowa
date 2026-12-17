@@ -5923,4 +5923,29 @@ class LPl extends L {
 
   @override
   String get noteBackdropHint => 'Zdjęcie będzie tylko pod tą notatką.';
+
+  @override
+  String get edgeKeepTitle => 'Żeby grzbiety nie znikały';
+
+  @override
+  String get edgeKeepHint =>
+      'Gdy Stowa jest zamknięta, grzbiety przywraca system i potrzebuje tych uprawnień.';
+
+  @override
+  String get edgeKeepAutostart => 'Autostart';
+
+  @override
+  String get edgeKeepAlarms => 'Dokładne alarmy';
+
+  @override
+  String get edgeKeepBattery => 'Bateria bez ograniczeń';
+
+  @override
+  String get edgeKeepOn => 'Włączone';
+
+  @override
+  String get edgeKeepOff => 'Włącz';
+
+  @override
+  String get edgeKeepCheck => 'Sprawdź';
 }

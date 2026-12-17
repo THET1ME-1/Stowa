@@ -1635,5 +1635,13 @@
   "backdropBlur": "Размытие",
   "backdropFailed": "Это фото не открылось, выберите другое",
   "noteBackdropTitle": "Фон заметки",
-  "noteBackdropHint": "Фото ляжет только под эту заметку."
+  "noteBackdropHint": "Фото ляжет только под эту заметку.",
+  "edgeKeepTitle": "Чтобы корешки не пропадали",
+  "edgeKeepHint": "Когда Stowa закрыта, корешки возвращает система, и ей нужны эти разрешения.",
+  "edgeKeepAutostart": "Автозапуск",
+  "edgeKeepAlarms": "Точные будильники",
+  "edgeKeepBattery": "Батарея без ограничений",
+  "edgeKeepOn": "Включено",
+  "edgeKeepOff": "Включить",
+  "edgeKeepCheck": "Проверить"
 }

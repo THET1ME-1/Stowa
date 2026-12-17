@@ -84,6 +84,8 @@ void main() {
   for (final (name, appearance, settings) in cases) {
     testWidgets(name, (tester) async {
       final test = await world(tester, appearance, settings);
+      // телефон Xiaomi, где ничего не включено: виден блок «Чтобы корешки не пропадали»
+      if (name == 'edge_dark' || name == 'edge_light') test.edge.keepAnswer = (autostartScreen: true, autostart: false, alarms: false, battery: true);
       // палитра — как у приложения: светлая и тёмная, графит или от цвета
       final palette = paletteFor(appearance, appearance.choice == ThemeChoice.light ? Brightness.light : Brightness.dark);
       Tokens.use(palette);

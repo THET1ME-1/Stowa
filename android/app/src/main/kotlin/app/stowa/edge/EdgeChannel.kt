@@ -20,6 +20,12 @@ fun registerEdgeChannel(engine: FlutterEngine, activity: Activity) {
                 activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${activity.packageName}")))
                 result.success(null)
             }
+            // что нужно, чтобы корешки возвращались сами, и экраны системы для этого
+            "keepAlive" -> result.success(EdgeKeepAlive.state(activity))
+            "openKeepAlive" -> {
+                EdgeKeepAlive.open(activity, call.arguments as String)
+                result.success(null)
+            }
             "start" -> {
                 EdgeService.start(activity)
                 result.success(null)

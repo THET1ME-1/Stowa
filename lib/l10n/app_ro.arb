@@ -1356,5 +1356,13 @@
   "backdropBlur": "Estompare",
   "backdropFailed": "Fotografia nu s-a deschis, alege alta",
   "noteBackdropTitle": "Fundalul notiței",
-  "noteBackdropHint": "Fotografia stă doar în spatele acestei notițe."
+  "noteBackdropHint": "Fotografia stă doar în spatele acestei notițe.",
+  "edgeKeepTitle": "Ca marginile să nu dispară",
+  "edgeKeepHint": "Când Stowa e închisă, sistemul readuce marginile și are nevoie de aceste permisiuni.",
+  "edgeKeepAutostart": "Pornire automată",
+  "edgeKeepAlarms": "Alarme exacte",
+  "edgeKeepBattery": "Baterie fără restricții",
+  "edgeKeepOn": "Activat",
+  "edgeKeepOff": "Activează",
+  "edgeKeepCheck": "Verifică"
 }

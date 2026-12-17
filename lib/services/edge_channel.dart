@@ -80,6 +80,15 @@ class EdgeDismiss extends EdgeEvent {
   const EdgeDismiss();
 }
 
+/// Что нужно системе, чтобы поднять корешки, когда Stowa закрыта (смахнули из недавних):
+/// [autostartScreen] — у телефона есть свой экран автозапуска (Xiaomi, Huawei, Oppo, Vivo…),
+/// [autostart] — он включён (null — система не говорит), [alarms] — точные будильники
+/// (сторож корешков встаёт за секунды, а не через минуты), [battery] — без ограничений батареи.
+typedef EdgeKeepAlive = ({bool autostartScreen, bool? autostart, bool alarms, bool battery});
+
+/// Чего из [EdgeKeepAlive] не хватает: строки блока «Чтобы корешки не пропадали».
+bool keepAliveMissing(EdgeKeepAlive keep) => !keep.alarms || !keep.battery || (keep.autostartScreen && keep.autostart != true);
+
 /// Канал `stowa/edge`: «Под рукой» со стороны Dart. В главном окне — право и служба,
 /// в окне полки — фокус, закрытие и цвета корешков. На iPhone рисовать поверх других
 /// приложений нельзя: там [NoEdgeChannel].
@@ -98,6 +107,12 @@ abstract class EdgeChannel {
 
   /// Системный экран права «Поверх других приложений» для Stowa.
   Future<void> askDraw();
+
+  /// Что из нужного, чтобы корешки возвращались сами, уже включено.
+  Future<EdgeKeepAlive> keepAlive();
+
+  /// Экран системы для [what]: `autostart`, `alarms` или `battery`.
+  Future<void> openKeepAlive(String what);
   Future<void> start();
   Future<void> stop();
 
@@ -203,6 +218,20 @@ class MethodEdgeChannel implements EdgeChannel {
   Future<void> askDraw() => _channel.invokeMethod('askDraw');
 
   @override
+  Future<EdgeKeepAlive> keepAlive() async {
+    final state = await _channel.invokeMapMethod<String, Object?>('keepAlive') ?? const {};
+    return (
+      autostartScreen: state['autostartScreen'] == true,
+      autostart: state['autostart'] as bool?,
+      alarms: state['alarms'] != false,
+      battery: state['battery'] != false,
+    );
+  }
+
+  @override
+  Future<void> openKeepAlive(String what) => _channel.invokeMethod('openKeepAlive', what);
+
+  @override
   Future<void> start() => _channel.invokeMethod('start');
 
   @override
@@ -258,6 +287,12 @@ class NoEdgeChannel implements EdgeChannel {
 
   @override
   Future<void> askDraw() async {}
+
+  @override
+  Future<EdgeKeepAlive> keepAlive() async => (autostartScreen: false, autostart: null, alarms: true, battery: true);
+
+  @override
+  Future<void> openKeepAlive(String what) async {}
 
   @override
   Future<void> start() async {}
@@ -332,6 +367,18 @@ class FakeEdgeChannel implements EdgeChannel {
 
   @override
   Future<void> askDraw() async => calls.add('askDraw');
+
+  /// Что «включено» для корешков; по умолчанию всё — блока на экране нет.
+  EdgeKeepAlive keepAnswer = (autostartScreen: false, autostart: null, alarms: true, battery: true);
+
+  /// Какие экраны системы открывали — отдельно от [calls], там служба и право.
+  final keepOpened = <String>[];
+
+  @override
+  Future<EdgeKeepAlive> keepAlive() async => keepAnswer;
+
+  @override
+  Future<void> openKeepAlive(String what) async => keepOpened.add(what);
 
   @override
   Future<void> start() async => calls.add('start');

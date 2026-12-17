@@ -350,6 +350,11 @@ class EdgePanel(
                 }
                 "start" -> result.success(null)
                 "canDraw" -> result.success(true)
+                "keepAlive" -> result.success(EdgeKeepAlive.state(context))
+                "openKeepAlive" -> {
+                    EdgeKeepAlive.open(context, call.arguments as String)
+                    result.success(null)
+                }
                 "nearby" -> result.success(EdgeNearby.recent(context))
                 // {on, channel, text}: Dart зовёт до старта записи и после её конца
                 "recording" -> {

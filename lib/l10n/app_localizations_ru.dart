@@ -5922,4 +5922,29 @@ class LRu extends L {
 
   @override
   String get noteBackdropHint => 'Фото ляжет только под эту заметку.';
+
+  @override
+  String get edgeKeepTitle => 'Чтобы корешки не пропадали';
+
+  @override
+  String get edgeKeepHint =>
+      'Когда Stowa закрыта, корешки возвращает система, и ей нужны эти разрешения.';
+
+  @override
+  String get edgeKeepAutostart => 'Автозапуск';
+
+  @override
+  String get edgeKeepAlarms => 'Точные будильники';
+
+  @override
+  String get edgeKeepBattery => 'Батарея без ограничений';
+
+  @override
+  String get edgeKeepOn => 'Включено';
+
+  @override
+  String get edgeKeepOff => 'Включить';
+
+  @override
+  String get edgeKeepCheck => 'Проверить';
 }

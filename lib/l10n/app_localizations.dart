@@ -9922,6 +9922,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The photo goes behind this note only.'**
   String get noteBackdropHint;
+
+  /// Раздел «Под рукой»: разрешения, без которых корешки пропадают после закрытия Stowa
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the spines around'**
+  String get edgeKeepTitle;
+
+  /// Подсказка под блоком, одно предложение
+  ///
+  /// In en, this message translates to:
+  /// **'When Stowa is closed, the system brings the spines back and needs these permissions.'**
+  String get edgeKeepHint;
+
+  /// Разрешение автозапуска (Xiaomi, Huawei, Oppo, Vivo)
+  ///
+  /// In en, this message translates to:
+  /// **'Autostart'**
+  String get edgeKeepAutostart;
+
+  /// Разрешение Android «Будильники и напоминания»
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarms'**
+  String get edgeKeepAlarms;
+
+  /// Отключить экономию батареи для Stowa
+  ///
+  /// In en, this message translates to:
+  /// **'No battery restrictions'**
+  String get edgeKeepBattery;
+
+  /// Разрешение уже есть
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get edgeKeepOn;
+
+  /// Разрешения нет: касание ведёт в настройки системы
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get edgeKeepOff;
+
+  /// Система не говорит, включено ли: касание открывает её экран
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get edgeKeepCheck;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

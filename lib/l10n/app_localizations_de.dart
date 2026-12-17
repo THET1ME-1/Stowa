@@ -5877,4 +5877,29 @@ class LDe extends L {
 
   @override
   String get noteBackdropHint => 'Das Foto liegt nur hinter dieser Notiz.';
+
+  @override
+  String get edgeKeepTitle => 'Damit die Leisten bleiben';
+
+  @override
+  String get edgeKeepHint =>
+      'Ist Stowa geschlossen, holt das System die Leisten zurück und braucht dafür diese Berechtigungen.';
+
+  @override
+  String get edgeKeepAutostart => 'Autostart';
+
+  @override
+  String get edgeKeepAlarms => 'Genaue Wecker';
+
+  @override
+  String get edgeKeepBattery => 'Akku ohne Einschränkungen';
+
+  @override
+  String get edgeKeepOn => 'An';
+
+  @override
+  String get edgeKeepOff => 'Einschalten';
+
+  @override
+  String get edgeKeepCheck => 'Prüfen';
 }
