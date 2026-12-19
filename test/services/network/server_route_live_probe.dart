@@ -8,6 +8,7 @@
 // настоящий edge.stowa.work.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/services/network/server_route.dart';
 
@@ -39,7 +40,7 @@ void main() {
     _install(route);
     final watch = Stopwatch()..start();
     expect(await _account(), 401);
-    print('основной: ${watch.elapsedMilliseconds} мс, onSpare=${route.onSpare}');
+    debugPrint('основной: ${watch.elapsedMilliseconds} мс, onSpare=${route.onSpare}');
     expect(route.onSpare, isFalse);
   }, timeout: const Timeout(Duration(minutes: 1)));
 
@@ -52,10 +53,10 @@ void main() {
     _install(route);
     final watch = Stopwatch()..start();
     expect(await _account(), 401);
-    print('через запасной: ${watch.elapsedMilliseconds} мс, onSpare=${route.onSpare}');
+    debugPrint('через запасной: ${watch.elapsedMilliseconds} мс, onSpare=${route.onSpare}');
     expect(route.onSpare, isTrue);
     watch.reset();
     expect(await _account(), 401);
-    print('второй запрос сразу запасным: ${watch.elapsedMilliseconds} мс');
+    debugPrint('второй запрос сразу запасным: ${watch.elapsedMilliseconds} мс');
   }, timeout: const Timeout(Duration(minutes: 1)));
 }
