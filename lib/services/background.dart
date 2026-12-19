@@ -41,6 +41,7 @@ import 'vault/vault_reader.dart';
 import 'sync/sync_service.dart';
 import 'vault/vault_sync.dart';
 import 'vault/vault_writer.dart';
+import 'network/server_route.dart';
 
 const _aiTask = 'stowa-ai-queue';
 const _fileTask = 'stowa-files';
@@ -142,6 +143,8 @@ Future<void> returnInBackground(AppDatabase db, SharedPreferences prefs, Setting
 void backgroundDispatcher() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
+    // запасной путь к серверу: у фонового движка свои глобалы
+    await ServerRoute.install();
     final prefs = await SharedPreferences.getInstance();
     final settings = SettingsRepository(prefs, const SecureKeyStore());
     // временные файлы (голосовые, входящие бота) и очередь отчётов — во внутренней памяти, не в хранилище

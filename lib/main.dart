@@ -46,6 +46,7 @@ import 'services/web_notifications.dart' if (dart.library.js_interop) 'services/
 import 'services/vault/vault_layout.dart' show attachmentsDefaultFor;
 import 'services/vault/vault_location.dart';
 import 'services/vault/vault_writer.dart';
+import 'services/network/server_route.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -209,6 +210,8 @@ Future<void> _runPanel(PanelClient client, AppDatabase db, Future<void> Function
 Future<void> _run(StowaApp app, StartingNotificationPort? notifications, String window, {DateTime? missedRemindersSince}) async {
   // запоминает, по чему нажали: из этого места вырастет следующий экран
   UnfoldTouch.install();
+  // запасной путь к серверу: у каждого окна свои глобалы, в браузере соединения открывает он сам
+  if (!isWeb) await ServerRoute.install();
   // сюда выбор файлов, камера и «Поделиться» кладут свои копии: их можно переносить, а не копировать
   final cache = isWeb ? webCacheDirectory : await getTemporaryDirectory();
   final prefs = await SharedPreferences.getInstance();
