@@ -5952,13 +5952,13 @@ class LUk extends L {
   String get askRowOffer => 'Напише готові нотатки сам';
 
   @override
-  String get askRowEmpty => 'Наприклад: розпиши справи на завтра';
+  String get askRowEmpty => 'Напиши, що зробити';
 
   @override
   String get askChip => 'Попросити ШІ';
 
   @override
-  String get askHint => 'Склади список покупок на тиждень';
+  String get askHint => 'Склади список покупок';
 
   @override
   String askWorking(String request) {

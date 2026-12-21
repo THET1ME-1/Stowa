@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:stowa/domain/ask_contract.dart';
 import 'package:stowa/services/ai_client.dart';
 
 void main() {
@@ -139,6 +140,31 @@ void main() {
       });
     });
 
+    test('схема поручения строки уходит без массивов типов: вложенные null — через anyOf', () async {
+      late Map<String, Object?> sent;
+      await at(base, (request) async {
+        sent = jsonDecode(request.body) as Map<String, Object?>;
+        return json({
+          'content': [
+            {'type': 'text', 'text': '{}'},
+          ],
+          'stop_reason': 'end_turn',
+        });
+      }).chat(model: 'claude-x', messages: const [{'role': 'user', 'content': 'a'}], responseFormat: askResponseFormat());
+      final schema = ((sent['output_config'] as Map)['format'] as Map)['schema'];
+      void walk(Object? node) {
+        if (node is Map) {
+          expect(node['type'], isNot(isA<List<Object?>>()));
+          node.values.forEach(walk);
+        } else if (node is List) {
+          node.forEach(walk);
+        }
+      }
+
+      walk(schema);
+      expect(jsonEncode(schema), contains('anyOf'));
+    });
+
     test('модель не знает силы размышлений — повтор без неё, дальше сразу без неё', () async {
       final bodies = <Map<String, Object?>>[];
       final client = at(base, (request) async {
@@ -205,6 +231,30 @@ void main() {
       expect(answer, '{}');
       expect(bodies, hasLength(3));
       expect(bodies.last['response_format'], {'type': 'json_object'});
+    });
+
+    test('откат схемы помнится отдельно для каждой: отказ разбора не упрощает поручение строки', () async {
+      final formats = <Object?>[];
+      final strict = <String>{};
+      Future<http.Response> handler(http.Request request) async {
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        final format = body['response_format'] as Map?;
+        formats.add(format?['type']);
+        // модель не берёт строгую схему разбора, а схему поручения берёт
+        final name = (format?['json_schema'] as Map?)?['name'];
+        if (format?['type'] == 'json_schema' && name == 'stowa_sort') return json({'error': {'message': 'schema unsupported'}}, 400);
+        if (format?['type'] == 'json_schema') strict.add(name as String);
+        return ok('{}');
+      }
+
+      final ai = at('https://api.openai.com/v1', handler);
+      const sort = {'type': 'json_schema', 'json_schema': {'name': 'stowa_sort', 'schema': <String, Object?>{}}};
+      const ask = {'type': 'json_schema', 'json_schema': {'name': 'stowa_ask', 'schema': <String, Object?>{}}};
+      await ai.chat(model: 'gpt-x', messages: const [{'role': 'user', 'content': 'a'}], responseFormat: sort);
+      formats.clear();
+      await ai.chat(model: 'gpt-x', messages: const [{'role': 'user', 'content': 'b'}], responseFormat: ask);
+      expect(formats.first, 'json_schema');
+      expect(strict, {'stowa_ask'});
     });
 
     test('знакомый поставщик проверяет ключ сразу списком моделей, Gemini отдаёт имена без models/', () async {

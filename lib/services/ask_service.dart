@@ -35,10 +35,13 @@ sealed class AskResult {
 }
 
 class AskDone extends AskResult {
-  const AskDone({required this.ids, required this.titles});
+  const AskDone({required this.ids, required this.titles, this.folderIds = const []});
 
   final List<String> ids;
   final List<String> titles;
+
+  /// Папки, которые завела модель под это поручение: «Отменить» стирает их, если они пусты.
+  final List<String> folderIds;
 }
 
 class AskFailed extends AskResult {
@@ -52,6 +55,20 @@ class AskFailed extends AskResult {
 
 class AskCancelled extends AskResult {
   const AskCancelled();
+}
+
+/// Поручение не выполнилось, а строки, что его дала, уже нет (ушли из папки, пока модель
+/// думала): следующая строка забирает его себе, чтобы набранное не пропало молча.
+class AskLeftover {
+  AskRequest? _request;
+
+  void keep(AskRequest request) => _request = request;
+
+  AskRequest? take() {
+    final taken = _request;
+    _request = null;
+    return taken;
+  }
 }
 
 /// Сколько заметок уходит модели по одному запросу поиска и всего.
@@ -219,12 +236,33 @@ class AskService {
     return notes;
   }
 
+  /// «Отменить»: созданное — в корзину, папки модели, где ничего не осталось, — стираются.
+  /// Папку, куда человек успел положить своё, не трогаем.
+  Future<void> undo(AskDone done) async {
+    final now = _clock();
+    for (final id in done.ids) {
+      await _items.softDelete(id, now);
+    }
+    for (final folderId in done.folderIds) {
+      final used = await _db
+          .customSelect(
+            'SELECT 1 FROM items WHERE folder_id = ? AND deleted_at IS NULL UNION ALL SELECT 1 FROM folders WHERE parent_id = ? AND deleted_at IS NULL LIMIT 1',
+            variables: [Variable.withString(folderId), Variable.withString(folderId)],
+          )
+          .getSingleOrNull();
+      if (used == null) await (_db.update(_db.folders)..where((t) => t.id.equals(folderId))).write(FoldersCompanion(deletedAt: Value(now)));
+    }
+  }
+
   Future<AskDone> _save(AskRequest request, AskAnswer answer) async {
     final chosen = request.chosenFolderId;
     final inputs = <CaptureInput>[];
+    final known = {for (final folder in await _db.select(_db.folders).get()) folder.id};
+    final created = <String>[];
     for (final note in answer.notes) {
       // папка чипом главнее: новые папки модели тогда не заводятся
       final folderId = chosen != null ? null : note.folderId ?? (note.newFolder == null ? null : await createAiFolder(_db, note.newFolder!.name, note.newFolder!.icon));
+      if (folderId != null && !known.contains(folderId) && !created.contains(folderId)) created.add(folderId);
       inputs.add(
         CaptureInput(
           text: note.body,
@@ -252,6 +290,6 @@ class AskService {
     }
     final saved = await (_db.select(_db.items)..where((t) => t.id.isIn(ids))).get();
     final titles = {for (final item in saved) item.id: item.title};
-    return AskDone(ids: ids, titles: [for (final id in ids) titles[id] ?? '']);
+    return AskDone(ids: ids, titles: [for (final id in ids) titles[id] ?? ''], folderIds: created);
   }
 }

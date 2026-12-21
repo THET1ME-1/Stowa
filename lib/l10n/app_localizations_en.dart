@@ -5876,13 +5876,13 @@ class LEn extends L {
   String get askRowOffer => 'Writes finished notes for you';
 
   @override
-  String get askRowEmpty => 'For example: plan my tasks for tomorrow';
+  String get askRowEmpty => 'Write what to do';
 
   @override
   String get askChip => 'Ask AI';
 
   @override
-  String get askHint => 'Make a grocery list for the week';
+  String get askHint => 'Make a grocery list';
 
   @override
   String askWorking(String request) {

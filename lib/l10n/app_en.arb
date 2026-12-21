@@ -7234,7 +7234,7 @@
   "@askRowOffer": {
     "description": "askRowOffer"
   },
-  "askRowEmpty": "For example: plan my tasks for tomorrow",
+  "askRowEmpty": "Write what to do",
   "@askRowEmpty": {
     "description": "askRowEmpty"
   },
@@ -7242,9 +7242,9 @@
   "@askChip": {
     "description": "Chip and button that switch the line into AI request mode"
   },
-  "askHint": "Make a grocery list for the week",
+  "askHint": "Make a grocery list",
   "@askHint": {
-    "description": "Hint of the line in AI request mode"
+    "description": "askHint"
   },
   "askWorking": "Working on “{request}”",
   "@askWorking": {

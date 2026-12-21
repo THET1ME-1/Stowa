@@ -72,6 +72,14 @@ final _passed = <String, int>{};
 /// Тесты начинают с чистой памяти вариантов.
 void forgetPassedVariants() => _passed.clear();
 
+/// Ключ памяти вариантов: у разбора и поручения строки схемы разные, и отказ одной не должен
+/// упрощать запросы другой до перезапуска.
+String _passedKey(String baseUrl, String model, Map<String, Object?>? format) {
+  final schema = format?['json_schema'];
+  final name = schema is Map ? schema['name'] : null;
+  return '$baseUrl|$model|${format?['type']}${name == null ? '' : ':$name'}';
+}
+
 /// Запрос от полного к простому: поставщик или модель, не знающие настройку, отвечают 400,
 /// и следующий вариант её снимает. Последний вариант — без картинок, он не запоминается:
 /// отказ мог быть из-за одной картинки.
@@ -183,7 +191,7 @@ class _OpenAiClient implements AiClient {
       body(messages, temperature: false),
     ];
     final response = await _relaxing(
-      '${_wire.baseUrl}|$model|${responseFormat?['type']}',
+      _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
       _hasImages(messages) ? body(_withoutImages(messages), temperature: false) : null,
       (body) => _wire.send(
@@ -313,7 +321,7 @@ class _AnthropicClient implements AiClient {
     // старые модели не знают силы размышлений, совсем старые — схемы ответа
     final variants = [body(turns), body(turns, effort: false), body(turns, effort: false, format: false)];
     final response = await _relaxing(
-      '${_wire.baseUrl}|$model|${responseFormat?['type']}',
+      _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
       _hasImages(turns) ? body(_withoutImages(turns), effort: false, format: false) : null,
       (body) => _wire.send(() => _wire.client.post(_wire.url('/messages'), headers: _headers, body: jsonEncode(body)), wait: const Duration(seconds: 90)),

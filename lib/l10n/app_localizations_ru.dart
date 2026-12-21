@@ -5964,13 +5964,13 @@ class LRu extends L {
   String get askRowOffer => 'Напишет готовые заметки сам';
 
   @override
-  String get askRowEmpty => 'Например: распиши дела на завтра';
+  String get askRowEmpty => 'Напиши, что сделать';
 
   @override
   String get askChip => 'Попросить ИИ';
 
   @override
-  String get askHint => 'Составь список покупок на неделю';
+  String get askHint => 'Составь список покупок';
 
   @override
   String askWorking(String request) {

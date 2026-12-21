@@ -5965,13 +5965,13 @@ class LPl extends L {
   String get askRowOffer => 'Sam napisze gotowe notatki';
 
   @override
-  String get askRowEmpty => 'Na przykład: rozpisz zadania na jutro';
+  String get askRowEmpty => 'Napisz, co zrobić';
 
   @override
   String get askChip => 'Poproś AI';
 
   @override
-  String get askHint => 'Zrób listę zakupów na tydzień';
+  String get askHint => 'Zrób listę zakupów';
 
   @override
   String askWorking(String request) {

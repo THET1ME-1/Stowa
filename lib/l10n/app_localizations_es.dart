@@ -5901,13 +5901,13 @@ class LEs extends L {
   String get askRowOffer => 'Escribe las notas por ti';
 
   @override
-  String get askRowEmpty => 'Por ejemplo: organiza mis tareas de mañana';
+  String get askRowEmpty => 'Escribe qué hacer';
 
   @override
   String get askChip => 'Pedir a la IA';
 
   @override
-  String get askHint => 'Haz una lista de la compra para la semana';
+  String get askHint => 'Haz la lista de la compra';
 
   @override
   String askWorking(String request) {

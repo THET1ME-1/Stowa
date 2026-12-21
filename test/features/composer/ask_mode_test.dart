@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/app.dart';
+import 'package:stowa/data/providers.dart';
+import 'package:stowa/features/composer/line_dock.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,13 +77,49 @@ void main() {
     expect(find.byKey(const ValueKey('line-ask')), findsNothing);
   });
 
+  testWidgets('под замком искорки нет: строка только закидывает', (tester) async {
+    await withAi();
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(world.wrap(Scaffold(body: Stack(children: [Positioned.fill(child: LineDock(onOpenItem: (_) {}, writeOnly: true))]))));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('line-ask')), findsNothing);
+    await tester.enterText(find.byType(TextField), 'составь план');
+    await tester.pumpAndSettle();
+    expect(find.text('Сделать через ИИ'), findsNothing);
+  });
+
+  testWidgets('в боковой панели браузера поручений нет', (tester) async {
+    await withAi();
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(ProviderScope(overrides: [...world.overrides, askWindowProvider.overrideWithValue(false)], child: const StowaApp(locale: Locale('ru'))));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('line-ask')), findsNothing);
+  });
+
+  testWidgets('Enter в режиме переносит строку, платный запрос уходит только кнопкой', (tester) async {
+    await withAi();
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('line-ask')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Распиши дела');
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(asked, isEmpty);
+    expect(find.text('Попросить ИИ'), findsWidgets);
+  });
+
   testWidgets('искорка включает режим: чип, подсказка поручения, «Сделать» уносит поручение и кладёт заметку', (tester) async {
     await withAi();
     await open(tester);
     await tester.tap(find.byKey(const ValueKey('line-ask')));
     await tester.pumpAndSettle();
     expect(find.text('Попросить ИИ'), findsWidgets);
-    expect(find.text('Составь список покупок на неделю'), findsOneWidget);
+    expect(find.text('Составь список покупок'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Составь список покупок на неделю в пятницу');
     await tester.pumpAndSettle();
@@ -115,7 +156,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '/попроси ');
     await tester.pumpAndSettle();
     // команда ушла из текста, строка в режиме
-    expect(find.text('Составь список покупок на неделю'), findsOneWidget);
+    expect(field(tester), isEmpty);
+    expect(find.text('Составь список покупок'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Распиши дела на завтра');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Сделать'));

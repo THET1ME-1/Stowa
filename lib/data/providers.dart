@@ -734,6 +734,9 @@ final askServiceProvider = Provider(
   ),
 );
 
+/// Невыполненное поручение закрытой строки: его заберёт следующая.
+final askLeftoverProvider = Provider((ref) => AskLeftover());
+
 /// Окно умеет поручения: в боковой панели браузера база только на чтение, там — нет.
 final askWindowProvider = Provider<bool>((ref) => true);
 

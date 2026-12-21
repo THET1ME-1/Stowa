@@ -5920,13 +5920,13 @@ class LDe extends L {
   String get askRowOffer => 'Schreibt fertige Notizen für dich';
 
   @override
-  String get askRowEmpty => 'Zum Beispiel: plane meine Aufgaben für morgen';
+  String get askRowEmpty => 'Schreib, was zu tun ist';
 
   @override
   String get askChip => 'KI fragen';
 
   @override
-  String get askHint => 'Erstelle eine Einkaufsliste für die Woche';
+  String get askHint => 'Erstelle eine Einkaufsliste';
 
   @override
   String askWorking(String request) {

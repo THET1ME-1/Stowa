@@ -46,7 +46,8 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   setUpAll(_loadFonts);
 
-  for (final width in [320.0, 360.0, 412.0]) {
+  // 390 — между 360 и 412: там знакам строки тесней всего с подписью кнопки
+  for (final width in [320.0, 360.0, 390.0, 412.0]) {
     testWidgets('режим поручения, $width', (tester) async {
       final world = TestWorld();
       addTearDown(world.dispose);

@@ -237,6 +237,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _line.chooseFolder(widget.homeFolder);
+    // поручение не выполнилось, пока прежней строки уже не было: оно возвращается сюда
+    // (до подписки на строку: её слушатель зовёт setState, а экрана ещё нет)
+    if (widget.canAsk && !widget.writeOnly) {
+      final left = ref.read(askLeftoverProvider).take();
+      if (left != null) {
+        final folders = ref.read(foldersProvider).value ?? const <FolderCard>[];
+        _line.restore(text: left.text, tags: left.chosenTags, folder: folders.where((one) => one.id == left.chosenFolderId).firstOrNull ?? widget.homeFolder, asking: true);
+      }
+    }
     _line.addListener(_onLine);
     _focus.addListener(_onFocus);
     // картинка из буфера (Ctrl+V) ложится в строку, если её не забрали заметка или холст
@@ -767,7 +776,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     if (_askVoice) {
       await _startVoice();
     } else {
+      // строка уже в фокусе, а клавиатуру могли спрятать: показать её снова
       _focus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show').ignore();
     }
   }
 
@@ -1011,10 +1022,20 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         putBack();
       },
     );
-    final result = await ref
-        .read(askServiceProvider)
-        .run(AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason), cancelled: () => cancelled);
-    if (cancelled || !mounted) return;
+    final service = ref.read(askServiceProvider);
+    final leftover = ref.read(askLeftoverProvider);
+    final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason);
+    final result = await service.run(asked, cancelled: () => cancelled);
+    // «Отменить» нажали, когда запись уже шла: созданное уходит следом
+    if (cancelled) {
+      if (result is AskDone) await service.undo(result);
+      return;
+    }
+    if (!mounted) {
+      // строку закрыли, пока модель думала (ушли из папки): поручение ждёт следующую строку
+      if (result is AskFailed) leftover.keep(asked);
+      return;
+    }
     switch (result) {
       case AskDone(:final ids, :final titles):
         (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(ids);
@@ -1025,9 +1046,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           onAction: () async {
             Haptics.restore().ignore();
             _hideToast();
-            for (final id in ids) {
-              await ref.read(itemsRepositoryProvider).softDelete(id, _now);
-            }
+            await service.undo(result);
             putBack();
           },
         );
@@ -1316,12 +1335,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // на кнопке не «Закинуть», а «Открыть» (найденное выбрано стрелками или само), тег, папка
     // или команда — Enter делает то, что написано на кнопке. На «Закинуть» Enter — новая строка,
     // отправляет Ctrl+Enter (хозяин 09.12)
-    if (key == LogicalKeyboardKey.enter && !shift && _panel.rows.isNotEmpty) {
-      final row = _panel.rows[_shownSelected.clamp(0, _panel.rows.length - 1)];
-      if (row is! SaveRow && row is! ExplainRow) {
-        _actRow(row);
-        return KeyEventResult.handled;
-      }
+    // поручение — как «Закинуть»: Enter переносит строку, платный запрос уходит только кнопкой
+    // или Ctrl+Enter
+    final pickedRow = _panel.rows.isEmpty ? null : _panel.rows[_shownSelected.clamp(0, _panel.rows.length - 1)];
+    final sendsLikeSave = pickedRow is SaveRow || pickedRow is ExplainRow || (pickedRow is AskRow && !pickedRow.offer);
+    if (key == LogicalKeyboardKey.enter && !shift && pickedRow != null && !sendsLikeSave) {
+      _actRow(pickedRow);
+      return KeyEventResult.handled;
     }
     // клавиша Enter (физическая или клавиатура, что шлёт её клавишей) слушается той же
     // настройки, что и Enter на экранной клавиатуре
@@ -1329,7 +1349,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       _act();
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.tab && _panel.rows.isNotEmpty) {
+    // Tab выбирает подсказку, а поручение не отправляет
+    if (key == LogicalKeyboardKey.tab && pickedRow != null && !(pickedRow is AskRow && !pickedRow.offer)) {
       _actRow(_panel.rows[_shownSelected]);
       return KeyEventResult.handled;
     }
@@ -2026,13 +2047,16 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final voice = _voice;
     final String label;
     final String icon;
+    final picked = rows.isEmpty ? null : rows[_shownSelected.clamp(0, rows.length - 1)];
     final asked = _line.text.trim().isNotEmpty;
-    if (_line.asking && (voice != null || asked)) {
-      // поручение — и набранное, и сказанное: кнопка просит модель, а не закидывает
+    // в режиме кнопка просит модель, только когда её дело — поручение: на подсказке #тега
+    // или @папки она вставляет их, как вне режима
+    final askNow = _line.asking && (voice != null || ((_full || _tray) && asked) || (picked is AskRow && !picked.empty));
+    if (askNow) {
       (label, icon) = (l.actionAsk, 'auto_awesome');
-    } else if (_line.asking) {
-      // пустое поручение говорят голосом; расшифровать нечем — искорка ждёт текст
-      (label, icon) = ('', _askVoice ? 'mic' : 'auto_awesome');
+    } else if (_line.asking && !asked && voice == null && (picked == null || picked is AskRow)) {
+      // пустое поручение говорят голосом; без модели речи кнопка зовёт клавиатуру
+      (label, icon) = ('', _askVoice ? 'mic' : 'keyboard');
     } else if (voice != null || _full) {
       (label, icon) = (l.actionStow, 'arrow_upward');
     } else if (_tray) {
@@ -2058,8 +2082,10 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           )..layout()).width;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final askToggle = _canAsk;
-        final glyphsFit = constraints.maxWidth - 44 - 48 - (labelWidth + 58) >= (askToggle ? 4 : 3) * 34;
+        // место под знаки — без подписи кнопки и «раскрыть»; искорке нужен четвёртый, она выпадает первой
+        final room = constraints.maxWidth - 44 - 48 - (labelWidth + 58);
+        final glyphsFit = room >= 3 * 34;
+        final askToggle = _canAsk && room >= 4 * 34;
         return Row(
           children: [
             _AddButton(open: _tray, tooltip: l.composerAttach, onTap: _toggleTray),

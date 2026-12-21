@@ -10004,7 +10004,7 @@ abstract class L {
   /// askRowEmpty
   ///
   /// In en, this message translates to:
-  /// **'For example: plan my tasks for tomorrow'**
+  /// **'Write what to do'**
   String get askRowEmpty;
 
   /// Chip and button that switch the line into AI request mode
@@ -10013,10 +10013,10 @@ abstract class L {
   /// **'Ask AI'**
   String get askChip;
 
-  /// Hint of the line in AI request mode
+  /// askHint
   ///
   /// In en, this message translates to:
-  /// **'Make a grocery list for the week'**
+  /// **'Make a grocery list'**
   String get askHint;
 
   /// askWorking

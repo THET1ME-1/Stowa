@@ -5933,13 +5933,13 @@ class LRo extends L {
   String get askRowOffer => 'Scrie singur notițele gata';
 
   @override
-  String get askRowEmpty => 'De exemplu: planifică-mi sarcinile de mâine';
+  String get askRowEmpty => 'Scrie ce să fac';
 
   @override
   String get askChip => 'Cere AI';
 
   @override
-  String get askHint => 'Fă o listă de cumpărături pentru săptămână';
+  String get askHint => 'Fă o listă de cumpărături';
 
   @override
   String askWorking(String request) {

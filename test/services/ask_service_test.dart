@@ -154,6 +154,54 @@ void main() {
     expect(saved.reminderAt, DateTime(2026, 12, 22, 10));
   });
 
+  test('«Отменить» уносит заметки в корзину и стирает пустую папку, которую завела модель', () async {
+    replies.add(() => answer(notes: [note({'new_folder': {'name': 'Дача', 'icon': 'yard'}}), note({'folder_id': 'food'})]));
+    final asked = service();
+    final done = await asked.run(const AskRequest(text: 'План на дачу и список еды', sourceReason: 'Источник')) as AskDone;
+    expect(done.folderIds, hasLength(1));
+    await asked.undo(done);
+    final items = await db.select(db.items).get();
+    expect(items.every((item) => item.deletedAt != null), isTrue);
+    final dacha = await (db.select(db.folders)..where((t) => t.id.equals(done.folderIds.single))).getSingle();
+    expect(dacha.deletedAt, isNotNull);
+    // своя папка человека остаётся
+    final food = await (db.select(db.folders)..where((t) => t.id.equals('food'))).getSingle();
+    expect(food.deletedAt, isNull);
+  });
+
+  test('папка модели, куда человек уже положил своё, при отмене остаётся', () async {
+    replies.add(() => answer(notes: [note({'new_folder': {'name': 'Дача', 'icon': 'yard'}})]));
+    final asked = service();
+    final done = await asked.run(const AskRequest(text: 'План на дачу', sourceReason: 'Источник')) as AskDone;
+    await add('mine', 'Своя заметка про дачу', folder: done.folderIds.single);
+    await asked.undo(done);
+    final dacha = await (db.select(db.folders)..where((t) => t.id.equals(done.folderIds.single))).getSingle();
+    expect(dacha.deletedAt, isNull);
+  });
+
+  test('голос: без модели речи — null, с ней — текст расшифровки', () async {
+    expect(await service().transcribe('/нет/файла.m4a'), isNull);
+    expect(sent, isEmpty);
+
+    await settings.setSpeechModel('whisper-1');
+    final audio = File('${home.path}/ask.m4a')..writeAsBytesSync([1, 2, 3]);
+    var heard = '';
+    final speaking = AskService(
+      db,
+      settings: settings,
+      http: MockClient((request) async {
+        heard = request.url.path;
+        return http.Response(jsonEncode({'text': ' Распиши дела на завтра '}), 200, headers: {'content-type': 'application/json'});
+      }),
+      clock: () => now,
+      timeZone: 'Europe/Chisinau',
+      capture: CaptureService(db, tags: TagsRepository(db), filesRoot: home, clock: () => now),
+      items: ItemsRepository(db, clock: () => now),
+    );
+    expect(await speaking.transcribe(audio.path), 'Распиши дела на завтра');
+    expect(heard, endsWith('/audio/transcriptions'));
+  });
+
   test('ключ не принят — пауза, как у очереди', () async {
     replies.add(() => http.Response('{"error":{"message":"invalid api key"}}', 401));
     final result = await service().run(const AskRequest(text: 'Список дел', sourceReason: 'Источник'));
