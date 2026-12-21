@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:stowa/features/account/account_screen.dart';
 import 'package:stowa/features/settings/settings_screen.dart';
 import 'package:stowa/features/settings/sync_screen.dart';
@@ -110,14 +112,18 @@ void main() {
   // подписка кончилась, копия на сервере ждёт 30 дней: человек видит, до какого дня
   testWidgets('подписка кончилась — в настройках и в Stowa Sync видно, до какого дня живёт копия', (tester) async {
     await world.syncAccount.write(SyncAccount(email: 'me@x.io', token: 't1', key: VaultKey.generate().bytes, vaultDb: 'stowa').toJson());
-    final copyUntil = DateTime(2026, 12, 21, 12);
-    account = {'email': 'me@x.io', 'active': false, 'buyer_id': 'b-1', 'paid_until': DateTime(2026, 11, 21).toUtc().toIso8601String(), 'copy_until': copyUntil.toUtc().toIso8601String()};
+    // от сегодняшнего дня: код сверяет срок с настоящими часами, и зашитая дата однажды прошла
+    // (21.12.2026 тест начал падать сам)
+    final copyUntil = DateTime.now().add(const Duration(days: 20));
+    await initializeDateFormatting('ru');
+    final day = DateFormat.MMMMd('ru').format(copyUntil);
+    account = {'email': 'me@x.io', 'active': false, 'buyer_id': 'b-1', 'paid_until': copyUntil.subtract(const Duration(days: 30)).toUtc().toIso8601String(), 'copy_until': copyUntil.toUtc().toIso8601String()};
     await world.subscription.write(jsonEncode(Subscription.fromAccount(account).toJson()));
     await pumpScreen(tester, const SettingsScreen());
-    expect(find.text('Копия в облаке хранится до 21 декабря. Продлите, чтобы она не стёрлась.'), findsOneWidget);
+    expect(find.text('Копия в облаке хранится до $day. Продлите, чтобы она не стёрлась.'), findsOneWidget);
     await pumpScreen(tester, const SyncScreen());
     expect(find.byKey(const ValueKey('sync-copy-until')), findsOneWidget);
-    expect(find.textContaining('Копия в облаке хранится до 21 декабря. Потом сервер её сотрёт'), findsOneWidget);
+    expect(find.textContaining('Копия в облаке хранится до $day. Потом сервер её сотрёт'), findsOneWidget);
   });
 
   testWidgets('копию уже стёрли — обычное предложение подписки, без даты', (tester) async {
