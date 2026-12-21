@@ -186,7 +186,8 @@ class _QuickHostState extends ConsumerState<QuickHost> with WidgetsBindingObserv
             ),
           ),
           Positioned.fill(
-            child: LineDock(key: _dock, onOpenItem: _open, onRest: _finish, writeOnly: guarded),
+            // окно закрывается, как только строка отправила: ответа модели тут некому дождаться
+            child: LineDock(key: _dock, onOpenItem: _open, onRest: _finish, writeOnly: guarded, canAsk: false),
           ),
         ],
       ),

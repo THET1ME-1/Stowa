@@ -448,6 +448,12 @@ class _RowView extends StatelessWidget {
         thumb = _badge('squircle', commandIcons[command]!, selected);
         title = Text('/$key_', style: titleStyle);
         sub = Text(commandHint(l, command), maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
+      case AskRow(:final offer, :final empty):
+        thumb = _badge('cookie9', 'auto_awesome', selected);
+        title = Text(l.askRowTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
+        // в режиме под заголовком само поручение: видно, что уйдёт модели
+        final said = rest.trim().split('\n').first;
+        sub = Text(offer ? l.askRowOffer : (empty || said.isEmpty ? l.askRowEmpty : said), maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
     }
 
     return GestureDetector(

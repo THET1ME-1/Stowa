@@ -389,4 +389,25 @@ void main() {
     quiet.value = _typed('масло #маш');
     expect(await highlighted(tester, quiet), ['#маш']);
   });
+
+  test('в режиме «Попросить ИИ» дата и место — часть поручения, не напоминание', () {
+    line.value = _typed('распиши дела на неделю, напомни дома в пятницу в 10');
+    expect(line.reminder, isNotNull);
+    line.asking = true;
+    expect(line.reminder, isNull);
+    expect(line.placeCue, isNull);
+    expect(line.hasChips, isTrue);
+    // стирание в начале строки снимает режим, как чип
+    expect(line.dropLastChip(), isTrue);
+    expect(line.asking, isFalse);
+    expect(line.reminder, isNotNull);
+  });
+
+  test('отправка сбрасывает режим, «Отменить» возвращает', () {
+    line.asking = true;
+    line.reset();
+    expect(line.asking, isFalse);
+    line.restore(text: 'составь план', tags: const [], asking: true);
+    expect(line.asking, isTrue);
+  });
 }

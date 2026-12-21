@@ -33,6 +33,7 @@ import '../domain/models.dart' show FactKind;
 import '../domain/place_groups.dart' show guessHomeAndWork;
 import '../services/ai_image.dart';
 import '../services/ai_worker.dart';
+import '../services/ask_service.dart';
 import '../services/auto_sorter.dart';
 import '../services/edge_channel.dart';
 import '../services/backdrop_store.dart';
@@ -718,6 +719,31 @@ final aiWorkerProvider = Provider(
     isIcon: hasSymbol,
   ),
 );
+
+/// Поручения строки «Попросить ИИ».
+final askServiceProvider = Provider(
+  (ref) => AskService(
+    ref.watch(databaseProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    http: ref.watch(aiHttpProvider),
+    clock: ref.watch(clockProvider),
+    timeZone: ref.watch(timeZoneProvider),
+    capture: ref.watch(captureServiceProvider),
+    items: ref.watch(itemsRepositoryProvider),
+    isIcon: hasSymbol,
+  ),
+);
+
+/// Окно умеет поручения: в боковой панели браузера база только на чтение, там — нет.
+final askWindowProvider = Provider<bool>((ref) => true);
+
+/// Режим «Попросить ИИ» есть: ключ, разбор включён, поставщику разрешено, окно умеет.
+/// Пауза (ключ не принят, деньги кончились) режим не прячет — поручение скажет причину.
+final askAvailableProvider = Provider<bool>((ref) {
+  if (!ref.watch(askWindowProvider)) return false;
+  final ai = ref.watch(aiSettingsProvider).value;
+  return ai != null && ai.hasKey && ai.enabled && ai.consented;
+});
 
 /// Разобрать всё, что ждёт ИИ. Тесты подменяют пустышкой: ключа и сети там нет.
 final aiDrainProvider = Provider<Future<void> Function()>((ref) => ref.watch(aiWorkerProvider).drain);

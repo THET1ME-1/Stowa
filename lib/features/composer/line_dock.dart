@@ -41,6 +41,7 @@ import '../../domain/note_links.dart' show LinkTarget;
 import '../../domain/place_cue.dart' show KnownPlace;
 import '../../domain/search_query.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/ask_service.dart';
 import '../../services/capture_service.dart';
 import '../../services/launch_actions.dart' show LaunchAction;
 import '../../core/widgets/undo_snack.dart' show deskToasts, showNote;
@@ -84,8 +85,10 @@ class _Attached {
 }
 
 class _Toast {
-  const _Toast({required this.id, required this.icon, required this.message, this.actionLabel, this.onAction});
+  const _Toast({required this.id, required this.icon, required this.message, this.actionLabel, this.onAction, this.busy = false});
 
+  /// Дело идёт (поручение модели): крутилка вместо значка, плашка не уходит сама.
+  final bool busy;
   final int id;
   final String icon;
   final String message;
@@ -141,7 +144,12 @@ class LineDock extends ConsumerStatefulWidget {
     this.maxWidth = double.infinity,
     this.onSaved,
     this.voiceOutside = false,
+    this.canAsk = true,
   });
+
+  /// Строка умеет поручения «Попросить ИИ». Окно виджета и полка «Под рукой» закрываются,
+  /// как только строка отправила: ответ модели там некому дождаться.
+  final bool canAsk;
 
   /// Микрофон стоит снаружи, в полосе справа (iPhone Duo): строка в покое — одна полоса
   /// «+ · подсказка · раскрыть», без своей кнопки. Набор и запись — как обычно.
@@ -298,13 +306,34 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   // словарь команд один на язык: по нему же запоминаются разборы строки (queryOf)
   Map<LineCommand, List<String>>? _keys;
   String? _keysLocale;
+  bool? _keysAsk;
 
   Map<LineCommand, List<String>> _commandKeys(L l) {
-    if (_keys == null || _keysLocale != l.localeName) {
-      _keys = commandKeys(l, documents: !widget.writeOnly);
+    final ask = _canAsk;
+    if (_keys == null || _keysLocale != l.localeName || _keysAsk != ask) {
+      _keys = commandKeys(l, documents: !widget.writeOnly, ask: ask);
       _keysLocale = l.localeName;
+      _keysAsk = ask;
     }
     return _keys!;
+  }
+
+  /// Поручения ИИ доступны: ключ, разбор включён, поставщику разрешено; не под замком.
+  bool get _canAsk => widget.canAsk && !widget.writeOnly && ref.read(askAvailableProvider);
+
+  /// Поручение можно сказать голосом: поставщик расшифровывает и модель речи выбрана.
+  bool get _askVoice {
+    final ai = ref.read(aiSettingsProvider).value;
+    return ai != null && ai.speechModel != null && ai.canTranscribe;
+  }
+
+  /// Включить или выключить режим «Попросить ИИ».
+  void _setAsking(bool on) {
+    if (on && !_canAsk) return;
+    _line.asking = on;
+    _focus.requestFocus();
+    _scheduleSearch();
+    setState(() {});
   }
 
   // язык текста меняется только с разобранным текстом: проверка — раз на него, а не на кадр
@@ -382,6 +411,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     userFirst.type();
     _manual = false;
     if (_line.text.isEmpty) _filter = null;
+    // «/попроси » — команда уходит из текста, строка переходит в режим поручения
+    if (!_line.asking && _line.text.startsWith('/') && _canAsk) {
+      final parsed = parseCommand(_line.text, _commandKeys(L.of(context)));
+      if (parsed.command == LineCommand.ask && RegExp(r'^/\S+\s').hasMatch(_line.text)) {
+        _line.asking = true;
+        _line.value = TextEditingValue(text: parsed.rest, selection: TextSelection.collapsed(offset: parsed.rest.length));
+        return;
+      }
+    }
     if (!_line.settled) {
       _settleTimer?.cancel();
       _settleTimer = Timer(_settleDelay, () {
@@ -421,7 +459,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   // поиск идёт по словам без команды, тегов и папок; чипы — фильтр
   void _scheduleSearch() {
-    if (!mounted || widget.writeOnly) return;
+    // поручение не ищется: его слова — задание модели, а не запрос к заметкам
+    if (!mounted || widget.writeOnly || _line.asking) return;
     final caret = _line.selection.isValid ? _line.selection.extentOffset : _line.text.length;
     if (caretToken(_line.text, caret) != null) return;
     final query = queryOf(_line.text, _commandKeys(L.of(context)));
@@ -600,10 +639,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     });
   }
 
-  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction}) {
+  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction, bool busy = false}) {
     _toastTimer?.cancel();
     final id = ++_toastCount;
-    setState(() => _toast = _Toast(id: id, icon: icon, message: message, actionLabel: actionLabel, onAction: onAction));
+    setState(() => _toast = _Toast(id: id, icon: icon, message: message, actionLabel: actionLabel, onAction: onAction, busy: busy));
+    if (busy) return;
     _toastTimer = Timer(_toastTime, () {
       if (mounted && _toast?.id == id) setState(() => _toast = null);
     });
@@ -722,6 +762,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     await _startVoice();
   }
 
+  /// Пустое поручение: голосом, если есть чем расшифровать; нет — строка ждёт текст.
+  Future<void> _askEmpty() async {
+    if (_askVoice) {
+      await _startVoice();
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
   Future<void> _actRow(PanelRow row) async {
     final caret = _line.selection.isValid ? _line.selection.extentOffset : _line.text.length;
     final token = caretToken(_line.text, caret);
@@ -742,8 +791,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       case NewFolderRow(:final name):
         if (token != null) _line.replaceRange(token.start, token.end, '');
         _line.chooseFolder(await ref.read(foldersRepositoryProvider).create(name));
+      case CommandRow(command: LineCommand.ask):
+        if (token != null) _line.replaceRange(token.start, token.end, '');
+        _setAsking(true);
       case CommandRow(key_: final key):
         if (token != null) _line.replaceRange(token.start, token.end, '/$key ');
+      case AskRow(empty: true):
+        await _askEmpty();
+      case AskRow():
+        await _ask();
       case ExplainRow():
         // пояснение ничего не делает: строка остаётся с фокусом, набирай дальше
         _focus.requestFocus();
@@ -771,6 +827,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   }
 
   Future<void> _save() async {
+    // Ctrl+Enter и «Закинуть» на весь экран в режиме поручения тоже просят модель
+    if (_line.asking) return _ask();
     if (_sending || !_hasContent) return;
     // время и место — по тексту, который уходит, а не по прошлой паузе в наборе
     _settleTimer?.cancel();
@@ -899,6 +957,102 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     }
   }
 
+  /// Поручение модели: строка пустеет сразу (сеть не держит человека), над ней плашка с ходом.
+  /// Готово — заметки в ленте и «Отменить»; не вышло — текст снова в строке, в режиме.
+  /// [text] — сказанное голосом: строку оно не трогает.
+  Future<void> _ask({String? text}) async {
+    if (_sending) return;
+    final l = L.of(context);
+    final typed = (text: _line.text, tags: _line.tags, folder: _line.folder);
+    // #тег и @папка, не ставшие чипами, — решение человека, как у «Закинуть»
+    final newFolder = text == null ? _line.takeMarks() : null;
+    final request = (text ?? _line.text).trim();
+    if (request.isEmpty) {
+      if (text == null) _line.restore(text: typed.text, tags: typed.tags, folder: typed.folder, asking: true);
+      return _askEmpty();
+    }
+    if (newFolder != null) _line.chooseFolder(await ref.read(foldersRepositoryProvider).create(newFolder));
+    if (!mounted) return;
+    final folder = _line.folder;
+    final tags = _line.tags;
+    // вложения поручение не берёт: они остаются в строке до следующей заметки
+    final files = List.of(_files);
+    _clearLine();
+    _files.addAll(files);
+    if (DeskMode.of(context)) {
+      setState(() {
+        _tray = false;
+        _full = false;
+      });
+      _focus.requestFocus();
+    } else {
+      _deactivate();
+    }
+    Haptics.send().ignore();
+    var cancelled = false;
+    void putBack() {
+      // за время ответа человек мог начать новую мысль: её не затираем
+      if (!mounted || _line.text.trim().isNotEmpty) return;
+      _line.restore(text: request, tags: tags, folder: folder, asking: true);
+      _activate();
+      _focus.requestFocus();
+    }
+
+    final shown = request.split('\n').first;
+    _showToast(
+      'auto_awesome',
+      l.askWorking(shown.length > 60 ? '${shown.substring(0, 60)}…' : shown),
+      busy: true,
+      actionLabel: l.undo,
+      onAction: () {
+        cancelled = true;
+        Haptics.restore().ignore();
+        _hideToast();
+        putBack();
+      },
+    );
+    final result = await ref
+        .read(askServiceProvider)
+        .run(AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason), cancelled: () => cancelled);
+    if (cancelled || !mounted) return;
+    switch (result) {
+      case AskDone(:final ids, :final titles):
+        (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(ids);
+        _showToast(
+          'auto_awesome',
+          ids.length == 1 ? l.askDoneOne(titles.single) : l.askDoneMany(ids.length),
+          actionLabel: l.undo,
+          onAction: () async {
+            Haptics.restore().ignore();
+            _hideToast();
+            for (final id in ids) {
+              await ref.read(itemsRepositoryProvider).softDelete(id, _now);
+            }
+            putBack();
+          },
+        );
+        final saved = [for (final id in ids) await ref.read(itemsRepositoryProvider).get(id)];
+        if (mounted && saved.any((one) => one?.item.reminderAt != null)) askNotifications(providersOf(context)).ignore();
+        ref.read(hintsRepositoryProvider).record(const [StartEvent.stowed, StartEvent.commanded]).ignore();
+      case AskFailed(:final reason, :final detail):
+        Haptics.error().ignore();
+        _showToast('error', switch (reason) {
+          AskFailure.off => l.askFailOff,
+          AskFailure.network => l.askFailNetwork,
+          AskFailure.auth => l.askFailAuth,
+          AskFailure.payment => l.askFailPayment,
+          AskFailure.rateLimit => l.askFailRateLimit,
+          AskFailure.timeout => l.askFailTimeout,
+          AskFailure.server => l.askFailServer,
+          AskFailure.empty => l.askFailEmpty,
+          AskFailure.nothingFound => l.askFailNothing(detail ?? shown),
+        });
+        putBack();
+      case AskCancelled():
+        break;
+    }
+  }
+
   Future<void> _append(ResultRow row) async {
     final l = L.of(context);
     final rest = queryOf(_line.text, _commandKeys(l)).rest.trim();
@@ -981,6 +1135,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     session.dispose();
     widget.elsewhere?.recording(false).ignore();
     if (file == null || !mounted) return;
+    // поручение голосом: запись — только способ сказать, заметкой она не ложится
+    if (_line.asking) return _askByVoice(file);
     final id = await ref.read(captureServiceProvider).capture(CaptureInput(files: [file], title: l.voiceTitle));
     if (!mounted) return;
     Haptics.send().ignore();
@@ -996,6 +1152,26 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         if (mounted) _hideToast();
       },
     );
+  }
+
+  Future<void> _askByVoice(PickedFile file) async {
+    final l = L.of(context);
+    _showToast('graphic_eq', l.askWorking('…'), busy: true);
+    String? said;
+    try {
+      said = await ref.read(askServiceProvider).transcribe(file.path);
+    } on Object {
+      said = null;
+    }
+    // запись поручения не хранится; черновики голоса и так подчищает _cleanVoiceDrafts
+    File(file.path).delete().then((_) {}, onError: (_) {}).ignore();
+    if (!mounted) return;
+    if (said == null || said.isEmpty) {
+      Haptics.error().ignore();
+      _showToast('error', l.askVoiceFailed);
+      return;
+    }
+    await _ask(text: said);
   }
 
   void _toggleTray() {
@@ -1177,6 +1353,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final l = L.of(context);
     final now = _now;
     final caret = _line.selection.isValid ? _line.selection.extentOffset : _line.text.length;
+    // ИИ выключили или ключ убрали посреди поручения — строка возвращается в обычный вид
+    final canAsk = widget.canAsk && !widget.writeOnly && ref.watch(askAvailableProvider);
+    ref.watch(aiSettingsProvider);
+    if (!canAsk && _line.asking) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _line.asking = false;
+      });
+    }
     final keys = _commandKeys(l);
     // «только закинуть» базу не читает: ни теги, ни папки, ни правила в панель не попадают
     final shows = !widget.writeOnly;
@@ -1203,6 +1387,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         series: shows ? seriesOf([for (final card in (ref.watch(recentItemsProvider).value ?? const []).take(2)) (folderId: card.folderId, at: card.createdAt)], now) : null,
         writeOnly: widget.writeOnly,
         settledText: _line.settledText,
+        asking: _line.asking,
+        canAsk: canAsk,
       ),
     );
     final rows = _panel.rows;
@@ -1399,7 +1585,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           : Padding(
               key: ValueKey(toast.id),
               padding: const EdgeInsets.only(bottom: 8),
-              child: SavedToast(icon: toast.icon, message: toast.message, actionLabel: toast.actionLabel, onAction: toast.onAction),
+              child: SavedToast(icon: toast.icon, message: toast.message, actionLabel: toast.actionLabel, onAction: toast.onAction, busy: toast.busy),
             ),
     );
   }
@@ -1442,7 +1628,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           TextInputFormatter.withFunction(smartPunctuation),
         ],
         decoration: InputDecoration.collapsed(
-          hintText: _full ? l.fullHint : (widget.homeFolder != null ? l.dropHere : (widget.writeOnly ? l.composerHintNoSearch : l.composerHint)),
+          hintText: _line.asking ? l.askHint : (_full ? l.fullHint : (widget.homeFolder != null ? l.dropHere : (widget.writeOnly ? l.composerHintNoSearch : l.composerHint))),
           hintMaxLines: _full ? null : 1,
           hintStyle: fieldStyle.copyWith(color: Tokens.muted),
         ),
@@ -1549,7 +1735,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      widget.homeFolder != null ? l.dropHere : l.composerHint,
+                      _line.asking ? l.askHint : (widget.homeFolder != null ? l.dropHere : l.composerHint),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodyLarge!.copyWith(fontSize: 16, color: Tokens.muted),
@@ -1629,7 +1815,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    widget.homeFolder != null ? l.dropHere : (widget.writeOnly ? l.composerHintNoSearch : l.composerHint),
+                    _line.asking ? l.askHint : (widget.homeFolder != null ? l.dropHere : (widget.writeOnly ? l.composerHintNoSearch : l.composerHint)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 16, color: Tokens.muted),
@@ -1687,6 +1873,23 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // своя папка экрана чипом не висит: и так видно, где находишься
     final folder = _line.folder?.id == widget.homeFolder?.id ? null : _line.folder;
     final plan = _panel.plan;
+    // режим поручения — первым чипом: видно, что строка сейчас просит модель, а не закидывает
+    if (_line.asking) {
+      chips.add(
+        _LineChip(
+          key: const ValueKey('ask'),
+          leading: ShapeBadge(
+            shape: BadgeShape.cookie9,
+            size: 26,
+            color: Tokens.accent,
+            child: Icon(symbolIcon('auto_awesome', filled: true), size: 16, color: Tokens.onAccent),
+          ),
+          label: l.askChip,
+          removeTooltip: l.removeChip,
+          onRemove: () => _setAsking(false),
+        ),
+      );
+    }
     if (folder != null) {
       chips.add(
         _LineChip(
@@ -1823,7 +2026,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final voice = _voice;
     final String label;
     final String icon;
-    if (voice != null || _full) {
+    final asked = _line.text.trim().isNotEmpty;
+    if (_line.asking && (voice != null || asked)) {
+      // поручение — и набранное, и сказанное: кнопка просит модель, а не закидывает
+      (label, icon) = (l.actionAsk, 'auto_awesome');
+    } else if (_line.asking) {
+      // пустое поручение говорят голосом; расшифровать нечем — искорка ждёт текст
+      (label, icon) = ('', _askVoice ? 'mic' : 'auto_awesome');
+    } else if (voice != null || _full) {
       (label, icon) = (l.actionStow, 'arrow_upward');
     } else if (_tray) {
       (label, icon) = _hasContent ? (l.actionStow, 'arrow_upward') : ('', 'mic');
@@ -1848,7 +2058,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           )..layout()).width;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final glyphsFit = constraints.maxWidth - 44 - 48 - (labelWidth + 58) >= 3 * 34;
+        final askToggle = _canAsk;
+        final glyphsFit = constraints.maxWidth - 44 - 48 - (labelWidth + 58) >= (askToggle ? 4 : 3) * 34;
         return Row(
           children: [
             _AddButton(open: _tray, tooltip: l.composerAttach, onTap: _toggleTray),
@@ -1870,6 +2081,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                           children: [
                             // папку «только закинуть» не выбирает: знака «@» нет
                             for (final glyph in ['#', if (!widget.writeOnly) '@', '/']) _GlyphButton(glyph: glyph, onTap: () => _insertGlyph(glyph)),
+                            if (askToggle) _AskToggle(on: _line.asking, label: l.askChip, onTap: () => _setAsking(!_line.asking)),
                           ],
                         )
                       : const SizedBox(height: 44),
@@ -2284,6 +2496,47 @@ class _AddButton extends StatelessWidget {
             duration: const Duration(milliseconds: 400),
             curve: Motion.spatial,
             child: Icon(symbolIcon('add'), color: open ? Tokens.onAccent : Tokens.onSurface),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Искорка рядом с `# @ /`: включает и выключает режим «Попросить ИИ». Включённая — залита.
+class _AskToggle extends StatelessWidget {
+  const _AskToggle({required this.on, required this.label, required this.onTap});
+
+  final bool on;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          key: const ValueKey('line-ask'),
+          onTap: onTap,
+          radius: 20,
+          child: SizedBox(
+            width: 34,
+            height: 44,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: Motion.short,
+                child: Icon(
+                  symbolIcon('auto_awesome', filled: on),
+                  key: ValueKey(on),
+                  size: 20,
+                  color: on ? Tokens.onSurface : Tokens.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
         ),
       ),

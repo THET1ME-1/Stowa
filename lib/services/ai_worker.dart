@@ -325,45 +325,10 @@ class AiWorker {
       folderId != null &&
       await _db.customSelect('SELECT 1 FROM folders WHERE id = ? AND hidden = 1', variables: [Variable.withString(folderId)]).getSingleOrNull() != null;
 
-  Future<List<FolderForAi>> _foldersForAi() async {
-    final rows = await _db
-        .customSelect(
-          'SELECT folders.id, folders.name, folders.parent_id, '
-          '(SELECT group_concat(name, char(31)) FROM (SELECT tags.name AS name FROM item_tags JOIN tags ON tags.id = item_tags.tag_id '
-          'JOIN items ON items.id = item_tags.item_id WHERE items.folder_id = folders.id AND items.deleted_at IS NULL '
-          'GROUP BY tags.name ORDER BY count(*) DESC LIMIT 3)) AS top_tags, '
-          // образцы раскладки — решения человека и его правил (и заметки из Obsidian), а догадки
-          // ИИ и угадывателя — только подтверждённые: заметку после раскладки открыли и не
-          // переложили (как образцы угадывателя). Неподтверждённая ошибка учила бы следующие
-          "(SELECT group_concat(title, char(31)) FROM (SELECT items.title AS title FROM items WHERE items.folder_id = folders.id AND items.deleted_at IS NULL "
-          "AND (items.sorted_by IN ('user', 'rule') OR (items.sorted_by IN ('ai', 'similar') AND items.opened_at IS NOT NULL)) "
-          "AND trim(items.title) <> '' ORDER BY items.updated_at DESC LIMIT 4)) AS samples "
-          // скрытые папки ИИ не видит даже открытыми: ни имён, ни тегов
-          'FROM folders WHERE folders.deleted_at IS NULL AND folders.hidden = 0 ORDER BY folders.sort_order',
-        )
-        .get();
-    // вложенная папка — полным путём: «Дом / Ремонт / Кухня», а не голая «Кухня»
-    final tree = FolderTree([
-      for (final row in rows) FolderNode(id: row.read<String>('id'), name: row.read<String>('name'), parentId: row.readNullable<String>('parent_id')),
-    ]);
-    return [
-      for (final row in rows)
-        FolderForAi(
-          id: row.read<String>('id'),
-          name: tree.pathLabel(row.read<String>('id')),
-          topTags: (row.readNullable<String>('top_tags') ?? '').split('\x1f').where((tag) => tag.isNotEmpty).toList(),
-          samples: [for (final title in (row.readNullable<String>('samples') ?? '').split('\x1f')) if (title.isNotEmpty) shownTitle(title)],
-        ),
-    ];
-  }
+  Future<List<FolderForAi>> _foldersForAi() => foldersForAi(_db);
 
   Future<SortContext> _context(Item item) async {
-    final tagRows = await _db
-        .customSelect(
-          'SELECT tags.name, count(item_tags.item_id) AS uses FROM tags LEFT JOIN item_tags ON item_tags.tag_id = tags.id '
-          'WHERE ${plainWhere('tags')} GROUP BY tags.id ORDER BY uses DESC LIMIT 60',
-        )
-        .get();
+    final tags = await tagsForAi(_db);
     final examples = await _db
         .customSelect(
           'SELECT items.title, items.body, folders.name AS folder FROM corrections '
@@ -396,7 +361,7 @@ class AiWorker {
     return SortContext(
       item: _itemForAi(item, image),
       folders: await _foldersForAi(),
-      tags: [for (final row in tagRows) TagForAi(name: row.read<String>('name'), count: row.read<int>('uses'))],
+      tags: tags,
       examples: [for (final row in examples) CorrectionExample(text: '${row.read<String>('title')} ${row.read<String>('body')}', folderName: row.read<String>('folder'))],
       candidates: [
         for (final one in candidates) LinkCandidate(id: one.id, title: titles[one.id]!.$1, snippet: titles[one.id]!.$2),
@@ -493,18 +458,7 @@ class AiWorker {
     return id;
   }
 
-  Future<String> _createFolder(String rawName, String icon) async {
-    final name = rawName.trim()[0].toUpperCase() + rawName.trim().substring(1);
-    final same = await (_db.select(_db.folders)..where((t) => t.name.lower().equals(name.toLowerCase()) & t.deletedAt.isNull())).getSingleOrNull();
-    if (same != null) return same.id;
-    final count = await _db.folders.count().getSingle();
-    const shapes = ['cookie9', 'squircle', 'gem', 'pill', 'cookie6'];
-    final id = const Uuid().v4();
-    await _db
-        .into(_db.folders)
-        .insert(FoldersCompanion.insert(id: id, name: name, icon: icon, shape: shapes[count % shapes.length], sortOrder: Value(count), createdByAi: const Value(true)));
-    return id;
-  }
+  Future<String> _createFolder(String rawName, String icon) => createAiFolder(_db, rawName, icon);
 
   Future<void> _fail(AiJob job, String error) async {
     final attempts = job.attempts + 1;
@@ -516,13 +470,71 @@ class AiWorker {
 
   Future<void> _dropJob(String itemId) => (_db.delete(_db.aiJobs)..where((t) => t.itemId.equals(itemId))).go();
 
-  Future<void> _log(String? itemId, List<Map<String, Object?>> messages, String? response, String? error) async {
-    String cut(String text) => text.length > 4000 ? text.substring(0, 4000) : text;
-    // картинку в журнал не кладём: base64 раздувал бы базу
-    final request = cut(jsonEncode(messages).replaceAll(RegExp(r'data:image/jpeg;base64,[A-Za-z0-9+/=]+'), 'data:image/jpeg;base64,…'));
-    await _db
-        .into(_db.aiLog)
-        .insert(AiLogCompanion.insert(at: _clock(), itemId: Value(itemId), request: request, response: Value(response == null ? null : cut(response)), error: Value(error)));
-    await _db.customStatement('DELETE FROM ai_log WHERE id NOT IN (SELECT id FROM ai_log ORDER BY id DESC LIMIT $_logKeep)');
-  }
+  Future<void> _log(String? itemId, List<Map<String, Object?>> messages, String? response, String? error) => writeAiLog(_db, _clock(), itemId, messages, response, error);
+}
+
+/// Запись в журнал запросов к поставщику (экран журнала в настройках). Поручение строки
+/// пишется сюда же, без заметки.
+Future<void> writeAiLog(AppDatabase db, DateTime at, String? itemId, List<Map<String, Object?>> messages, String? response, String? error) async {
+  String cut(String text) => text.length > 4000 ? text.substring(0, 4000) : text;
+  // картинку в журнал не кладём: base64 раздувал бы базу
+  final request = cut(jsonEncode(messages).replaceAll(RegExp(r'data:image/jpeg;base64,[A-Za-z0-9+/=]+'), 'data:image/jpeg;base64,…'));
+  await db.into(db.aiLog).insert(AiLogCompanion.insert(at: at, itemId: Value(itemId), request: request, response: Value(response == null ? null : cut(response)), error: Value(error)));
+  await db.customStatement('DELETE FROM ai_log WHERE id NOT IN (SELECT id FROM ai_log ORDER BY id DESC LIMIT $_logKeep)');
+}
+
+/// Папки, которые видит модель: без скрытых даже открытыми, вложенные — полным путём.
+Future<List<FolderForAi>> foldersForAi(AppDatabase db) async {
+  final rows = await db
+      .customSelect(
+        'SELECT folders.id, folders.name, folders.parent_id, '
+        '(SELECT group_concat(name, char(31)) FROM (SELECT tags.name AS name FROM item_tags JOIN tags ON tags.id = item_tags.tag_id '
+        'JOIN items ON items.id = item_tags.item_id WHERE items.folder_id = folders.id AND items.deleted_at IS NULL '
+        'GROUP BY tags.name ORDER BY count(*) DESC LIMIT 3)) AS top_tags, '
+        // образцы раскладки — решения человека и его правил (и заметки из Obsidian), а догадки
+        // ИИ и угадывателя — только подтверждённые: заметку после раскладки открыли и не
+        // переложили (как образцы угадывателя). Неподтверждённая ошибка учила бы следующие
+        "(SELECT group_concat(title, char(31)) FROM (SELECT items.title AS title FROM items WHERE items.folder_id = folders.id AND items.deleted_at IS NULL "
+        "AND (items.sorted_by IN ('user', 'rule') OR (items.sorted_by IN ('ai', 'similar') AND items.opened_at IS NOT NULL)) "
+        "AND trim(items.title) <> '' ORDER BY items.updated_at DESC LIMIT 4)) AS samples "
+        // скрытые папки ИИ не видит даже открытыми: ни имён, ни тегов
+        'FROM folders WHERE folders.deleted_at IS NULL AND folders.hidden = 0 ORDER BY folders.sort_order',
+      )
+      .get();
+  // вложенная папка — полным путём: «Дом / Ремонт / Кухня», а не голая «Кухня»
+  final tree = FolderTree([
+    for (final row in rows) FolderNode(id: row.read<String>('id'), name: row.read<String>('name'), parentId: row.readNullable<String>('parent_id')),
+  ]);
+  return [
+    for (final row in rows)
+      FolderForAi(
+        id: row.read<String>('id'),
+        name: tree.pathLabel(row.read<String>('id')),
+        topTags: (row.readNullable<String>('top_tags') ?? '').split('\x1f').where((tag) => tag.isNotEmpty).toList(),
+        samples: [for (final title in (row.readNullable<String>('samples') ?? '').split('\x1f')) if (title.isNotEmpty) shownTitle(title)],
+      ),
+  ];
+}
+
+/// Теги для модели, частые первыми; теги скрытого не видны.
+Future<List<TagForAi>> tagsForAi(AppDatabase db) async {
+  final rows = await db
+      .customSelect(
+        'SELECT tags.name, count(item_tags.item_id) AS uses FROM tags LEFT JOIN item_tags ON item_tags.tag_id = tags.id '
+        'WHERE ${plainWhere('tags')} GROUP BY tags.id ORDER BY uses DESC LIMIT 60',
+      )
+      .get();
+  return [for (final row in rows) TagForAi(name: row.read<String>('name'), count: row.read<int>('uses'))];
+}
+
+/// Папка, которую предложила модель: с заглавной, та же по имени не заводится второй раз.
+Future<String> createAiFolder(AppDatabase db, String rawName, String icon) async {
+  final name = rawName.trim()[0].toUpperCase() + rawName.trim().substring(1);
+  final same = await (db.select(db.folders)..where((t) => t.name.lower().equals(name.toLowerCase()) & t.deletedAt.isNull())).getSingleOrNull();
+  if (same != null) return same.id;
+  final count = await db.folders.count().getSingle();
+  const shapes = ['cookie9', 'squircle', 'gem', 'pill', 'cookie6'];
+  final id = const Uuid().v4();
+  await db.into(db.folders).insert(FoldersCompanion.insert(id: id, name: name, icon: icon, shape: shapes[count % shapes.length], sortOrder: Value(count), createdByAi: const Value(true)));
+  return id;
 }

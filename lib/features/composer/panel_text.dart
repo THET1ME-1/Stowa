@@ -15,7 +15,8 @@ import 'panel_model.dart';
 /// Ключи команд: язык интерфейса первым, за ним все остальные языки приложения, чтобы
 /// `/задача`, `/task` и `/aufgabe` работали при любом языке интерфейса.
 /// [documents] — команды холста и базы; строка под замком их не знает: открыть созданное она не может.
-Map<LineCommand, List<String>> commandKeys(L l, {bool documents = true}) {
+/// [ask] — `/попроси`, только когда ИИ работает.
+Map<LineCommand, List<String>> commandKeys(L l, {bool documents = true, bool ask = false}) {
   final languages = [l, for (final locale in L.supportedLocales) lookupL(locale)];
   String key(L one, LineCommand command) => switch (command) {
     LineCommand.remind => one.cmdRemind,
@@ -25,10 +26,11 @@ Map<LineCommand, List<String>> commandKeys(L l, {bool documents = true}) {
     LineCommand.inbox => one.cmdInbox,
     LineCommand.canvas => one.cmdCanvas,
     LineCommand.base => one.cmdBase,
+    LineCommand.ask => one.cmdAsk,
   };
   return {
     for (final command in LineCommand.values)
-      if (documents || !isDocumentCommand(command)) command: {for (final one in languages) key(one, command)}.toList(),
+      if ((documents || !isDocumentCommand(command)) && (ask || command != LineCommand.ask)) command: {for (final one in languages) key(one, command)}.toList(),
   };
 }
 
@@ -40,6 +42,7 @@ String commandHint(L l, LineCommand command) => switch (command) {
   LineCommand.inbox => l.cmdInboxHint,
   LineCommand.canvas => l.cmdCanvasHint,
   LineCommand.base => l.cmdBaseHint,
+  LineCommand.ask => l.cmdAskHint,
 };
 
 String kindsLabel(L l, ItemKind kind) => switch (kind) {
@@ -295,4 +298,7 @@ String documentName(L l, LineCommand command, String rest) {
   TagRow() || FolderRow() || CommandRow() => (label: l.actionInsert, icon: 'keyboard_return'),
   // одно пояснение и ничего на выбор: кнопка как у пустой строки — голос
   ExplainRow() => (label: '', icon: 'mic'),
+  // пустое поручение говорят голосом; есть текст — «Сделать»
+  AskRow(empty: true) => (label: '', icon: 'mic'),
+  AskRow() => (label: l.actionAsk, icon: 'auto_awesome'),
 };

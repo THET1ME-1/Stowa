@@ -5859,4 +5859,88 @@ class LEn extends L {
 
   @override
   String get edgeKeepCheck => 'Check';
+
+  @override
+  String get cmdAsk => 'ask';
+
+  @override
+  String get cmdAskHint => 'AI writes finished notes from your request';
+
+  @override
+  String get actionAsk => 'Do it';
+
+  @override
+  String get askRowTitle => 'Do it with AI';
+
+  @override
+  String get askRowOffer => 'Writes finished notes for you';
+
+  @override
+  String get askRowEmpty => 'For example: plan my tasks for tomorrow';
+
+  @override
+  String get askChip => 'Ask AI';
+
+  @override
+  String get askHint => 'Make a grocery list for the week';
+
+  @override
+  String askWorking(String request) {
+    return 'Working on “$request”';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Done: “$title”';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Done: $count notes',
+      one: 'Done: $count note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Source';
+
+  @override
+  String get askFailOff => 'AI is off: turn it on in settings';
+
+  @override
+  String get askFailNetwork => 'Can’t reach the AI provider';
+
+  @override
+  String get askFailAuth => 'The provider rejected the AI key';
+
+  @override
+  String get askFailPayment => 'The AI key is out of credit';
+
+  @override
+  String get askFailRateLimit => 'The AI provider asks to wait a minute';
+
+  @override
+  String get askFailTimeout => 'The model took too long, try again';
+
+  @override
+  String get askFailServer => 'The AI provider didn’t answer, try again';
+
+  @override
+  String get askFailEmpty =>
+      'The model wrote no notes, try wording it differently';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Found no notes about “$query”';
+  }
+
+  @override
+  String get askVoiceFailed => 'Couldn’t make out the voice';
+
+  @override
+  String get aiConsentAsks => 'Your AI requests and the notes found for them';
 }

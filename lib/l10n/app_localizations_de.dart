@@ -5902,4 +5902,93 @@ class LDe extends L {
 
   @override
   String get edgeKeepCheck => 'Prüfen';
+
+  @override
+  String get cmdAsk => 'frag';
+
+  @override
+  String get cmdAskHint =>
+      'Die KI schreibt fertige Notizen nach deinem Auftrag';
+
+  @override
+  String get actionAsk => 'Erledigen';
+
+  @override
+  String get askRowTitle => 'Mit KI erledigen';
+
+  @override
+  String get askRowOffer => 'Schreibt fertige Notizen für dich';
+
+  @override
+  String get askRowEmpty => 'Zum Beispiel: plane meine Aufgaben für morgen';
+
+  @override
+  String get askChip => 'KI fragen';
+
+  @override
+  String get askHint => 'Erstelle eine Einkaufsliste für die Woche';
+
+  @override
+  String askWorking(String request) {
+    return 'Arbeite an „$request“';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Fertig: „$title“';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fertig: $count Notizen',
+      one: 'Fertig: $count Notiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Quelle';
+
+  @override
+  String get askFailOff => 'KI ist aus: schalte sie in den Einstellungen ein';
+
+  @override
+  String get askFailNetwork => 'Keine Verbindung zum KI-Anbieter';
+
+  @override
+  String get askFailAuth => 'Der Anbieter hat den KI-Schlüssel abgelehnt';
+
+  @override
+  String get askFailPayment => 'Das KI-Guthaben ist aufgebraucht';
+
+  @override
+  String get askFailRateLimit =>
+      'Der KI-Anbieter bittet, eine Minute zu warten';
+
+  @override
+  String get askFailTimeout =>
+      'Das Modell hat zu lange gebraucht, versuch es noch einmal';
+
+  @override
+  String get askFailServer =>
+      'Der KI-Anbieter hat nicht geantwortet, versuch es noch einmal';
+
+  @override
+  String get askFailEmpty =>
+      'Das Modell hat keine Notizen geschrieben, formuliere es anders';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Keine Notizen zu „$query“ gefunden';
+  }
+
+  @override
+  String get askVoiceFailed => 'Die Stimme war nicht zu verstehen';
+
+  @override
+  String get aiConsentAsks =>
+      'Deine KI-Aufträge und die dafür gefundenen Notizen';
 }

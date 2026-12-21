@@ -7,7 +7,8 @@ import 'word_forms.dart';
 
 /// Встроенные команды строки. Плагины встанут рядом с ними.
 /// canvas и base — завести холст или базу Obsidian с именем из строки и сразу открыть.
-enum LineCommand { remind, task, list, find, inbox, canvas, base }
+/// ask — включить режим «Попросить ИИ»: команда уходит из текста, строка пишет поручение.
+enum LineCommand { remind, task, list, find, inbox, canvas, base, ask }
 
 /// Команда заводит документ (холст или базу), а не заметку.
 bool isDocumentCommand(LineCommand? command) => command == LineCommand.canvas || command == LineCommand.base;

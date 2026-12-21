@@ -5935,4 +5935,90 @@ class LUk extends L {
 
   @override
   String get edgeKeepCheck => 'Перевірити';
+
+  @override
+  String get cmdAsk => 'попроси';
+
+  @override
+  String get cmdAskHint => 'ШІ напише готові нотатки за дорученням';
+
+  @override
+  String get actionAsk => 'Зробити';
+
+  @override
+  String get askRowTitle => 'Зробити через ШІ';
+
+  @override
+  String get askRowOffer => 'Напише готові нотатки сам';
+
+  @override
+  String get askRowEmpty => 'Наприклад: розпиши справи на завтра';
+
+  @override
+  String get askChip => 'Попросити ШІ';
+
+  @override
+  String get askHint => 'Склади список покупок на тиждень';
+
+  @override
+  String askWorking(String request) {
+    return 'Роблю: «$request»';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Готово: «$title»';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Готово: $count нотатки',
+      many: 'Готово: $count нотаток',
+      few: 'Готово: $count нотатки',
+      one: 'Готово: $count нотатка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Джерело';
+
+  @override
+  String get askFailOff => 'ШІ вимкнено: увімкни його в налаштуваннях';
+
+  @override
+  String get askFailNetwork => 'Немає зв’язку з постачальником ШІ';
+
+  @override
+  String get askFailAuth => 'Постачальник не прийняв ключ ШІ';
+
+  @override
+  String get askFailPayment => 'На ключі ШІ скінчилися гроші';
+
+  @override
+  String get askFailRateLimit => 'Постачальник ШІ просить зачекати хвилину';
+
+  @override
+  String get askFailTimeout => 'Модель думала надто довго, спробуй ще раз';
+
+  @override
+  String get askFailServer => 'Постачальник ШІ не відповів, спробуй ще раз';
+
+  @override
+  String get askFailEmpty =>
+      'Модель не написала нотаток, скажи доручення інакше';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Не знайшов нотаток про «$query»';
+  }
+
+  @override
+  String get askVoiceFailed => 'Не вдалося розібрати голос';
+
+  @override
+  String get aiConsentAsks => 'Твої доручення ШІ і нотатки, знайдені для них';
 }

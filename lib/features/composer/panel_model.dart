@@ -1,4 +1,5 @@
 import '../../data/repositories/folders_repository.dart';
+import '../../domain/ask_cue.dart';
 import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/tags_repository.dart';
 import '../../domain/folder_guess.dart';
@@ -131,6 +132,20 @@ class ExplainRow extends PanelRow {
   String get key => 'explain';
 }
 
+/// «Попросить ИИ»: в режиме — то, что сделает кнопка; вне режима — предложение над «Закинуть»,
+/// когда строка начата с просьбы («составь …»).
+class AskRow extends PanelRow {
+  const AskRow({this.offer = false, this.empty = false});
+
+  final bool offer;
+
+  /// В режиме строка пуста: кнопка пишет поручение голосом, если есть чем расшифровать.
+  final bool empty;
+
+  @override
+  String get key => offer ? 'ask-offer' : 'ask';
+}
+
 enum PanelHeader { none, tags, folders, commands, found, nothingFound, similar, fresh }
 
 class PanelState {
@@ -162,6 +177,7 @@ const commandIcons = {
   LineCommand.inbox: 'inbox',
   LineCommand.canvas: 'dashboard',
   LineCommand.base: 'table_view',
+  LineCommand.ask: 'auto_awesome',
 };
 
 /// Всё, из чего складывается панель над строкой.
@@ -184,7 +200,15 @@ class PanelInput {
     this.series,
     this.writeOnly = false,
     this.settledText,
+    this.asking = false,
+    this.canAsk = false,
   });
+
+  /// Строка в режиме «Попросить ИИ»: панель — одна строка поручения, без поиска.
+  final bool asking;
+
+  /// Поручения доступны: вне режима просьба («составь …») получает строку «Сделать через ИИ».
+  final bool canAsk;
 
   /// Текст, по которому строка решает, куда и как сохранить (вид, правила, папка). У длинного —
   /// на момент паузы в наборе, а не на каждую букву ([LineController.settledText]); нет — [text].
@@ -321,6 +345,12 @@ PanelState buildPanel(PanelInput input) {
   final token = caretToken(input.text, input.caret);
   if (token != null) return _completions(input, token);
 
+  // поручение не ищется: «отчёт о продажах» — не запрос к заметкам, а задание модели
+  if (input.asking) {
+    final empty = input.text.replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isEmpty;
+    return PanelState(rows: [AskRow(empty: empty)]);
+  }
+
   final query = queryOf(input.text, input.commandKeys);
   final command = query.command;
   // одинокие «#» и «@» — не мысль, а начатая метка: «Закинуть» из них заметку не делает
@@ -338,8 +368,11 @@ PanelState buildPanel(PanelInput input) {
   final filter = kinds.contains(input.filter) ? input.filter : null;
   final shown = filter == null ? input.found : input.found.where((result) => result.card.kind == filter).toList();
 
+  // «составь список…» — над «Закинуть» предложение сделать это через ИИ; белым остаётся «Закинуть»
+  final offer = input.canAsk && plan != null && command == null && input.attachmentMimes.isEmpty && looksLikeAsk(query.rest);
   final rows = <PanelRow>[
     if (plan != null) SaveRow(plan),
+    if (offer) const AskRow(offer: true),
     // в любую найденную заметку можно дописать, если в строке новая мысль: человек сам видит, куда
     for (final result in shown) ResultRow(result, canAppend: plan != null && result.card.kind == ItemKind.note),
   ];
@@ -356,7 +389,7 @@ PanelState buildPanel(PanelInput input) {
           command == null &&
           input.chosenTags.isEmpty &&
           input.chosenFolder == null);
-  final pick = shown.isNotEmpty && looking && plan != null ? 1 : 0;
+  final pick = shown.isNotEmpty && looking && plan != null ? (offer ? 2 : 1) : 0;
 
   final PanelHeader header;
   if (plan == null) {

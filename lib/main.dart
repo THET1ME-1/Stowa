@@ -195,6 +195,8 @@ Future<void> _runPanel(PanelClient client, AppDatabase db, Future<void> Function
         preferencesProvider.overrideWithValue(prefs),
         timeZoneProvider.overrideWithValue(timeZone),
         captureServiceProvider.overrideWith((ref) => PanelCaptureService(db, client, filesRoot: webCacheDirectory, clock: ref.watch(clockProvider))),
+        // база панели только на чтение: папки и связи поручения ей не записать
+        askWindowProvider.overrideWithValue(false),
         itemsRepositoryProvider.overrideWith((ref) => PanelItemsRepository(db, client, clock: ref.watch(clockProvider))),
         foldersRepositoryProvider.overrideWith((ref) => PanelFoldersRepository(db, client)),
         smartFoldersRepositoryProvider.overrideWith((ref) => PanelSmartFoldersRepository(db, client, clock: ref.watch(clockProvider))),

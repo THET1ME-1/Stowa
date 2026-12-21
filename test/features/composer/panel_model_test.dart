@@ -209,4 +209,40 @@ void main() {
     ]);
     expect(panel.kinds, [ItemKind.video, ItemKind.note, ItemKind.image]);
   });
+
+  group('поручение ИИ', () {
+    PanelState ask(String text, {bool asking = false, bool canAsk = true, List<SearchResult> found = const []}) =>
+        buildPanel(PanelInput(text: text, caret: text.length, commandKeys: _keys, folders: const [_car], found: found, asking: asking, canAsk: canAsk));
+
+    test('в режиме — одна строка поручения, без поиска и «Закинуть»', () {
+      final panel = ask('собери отчёт о продажах', asking: true, found: [_found('a', 'Продажи')]);
+      expect(panel.rows, hasLength(1));
+      expect(panel.rows.single, isA<AskRow>());
+      expect((panel.rows.single as AskRow).empty, isFalse);
+      expect(panel.header, PanelHeader.none);
+      expect((ask('', asking: true).rows.single as AskRow).empty, isTrue);
+    });
+
+    test('в режиме #тег и @папка подсказываются как обычно', () {
+      expect(ask('список #св', asking: true).header, PanelHeader.tags);
+    });
+
+    test('вне режима просьба получает предложение над «Закинуть», белой остаётся «Закинуть»', () {
+      final panel = ask('составь список дел на завтра');
+      expect(panel.rows[0], isA<SaveRow>());
+      expect(panel.rows[1], isA<AskRow>());
+      expect((panel.rows[1] as AskRow).offer, isTrue);
+      expect(panel.pick, 0);
+    });
+
+    test('без ИИ и без просьбы предложения нет', () {
+      expect(ask('составь список дел', canAsk: false).rows.whereType<AskRow>(), isEmpty);
+      expect(ask('купить молоко').rows.whereType<AskRow>(), isEmpty);
+    });
+
+    test('точное совпадение с предложением выбирает найденное, а не предложение', () {
+      final panel = ask('составь план', found: [_found('a', 'Составь план', strong: true)]);
+      expect(panel.rows[panel.pick], isA<ResultRow>());
+    });
+  });
 }

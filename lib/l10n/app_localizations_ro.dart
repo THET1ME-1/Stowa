@@ -5916,4 +5916,89 @@ class LRo extends L {
 
   @override
   String get edgeKeepCheck => 'Verifică';
+
+  @override
+  String get cmdAsk => 'cere';
+
+  @override
+  String get cmdAskHint => 'AI scrie notițe gata făcute după cererea ta';
+
+  @override
+  String get actionAsk => 'Fă';
+
+  @override
+  String get askRowTitle => 'Fă cu AI';
+
+  @override
+  String get askRowOffer => 'Scrie singur notițele gata';
+
+  @override
+  String get askRowEmpty => 'De exemplu: planifică-mi sarcinile de mâine';
+
+  @override
+  String get askChip => 'Cere AI';
+
+  @override
+  String get askHint => 'Fă o listă de cumpărături pentru săptămână';
+
+  @override
+  String askWorking(String request) {
+    return 'Lucrez la „$request”';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Gata: „$title”';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Gata: $count de notițe',
+      few: 'Gata: $count notițe',
+      one: 'Gata: $count notiță',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Sursă';
+
+  @override
+  String get askFailOff => 'AI e oprit: pornește-l în setări';
+
+  @override
+  String get askFailNetwork => 'Nu pot contacta furnizorul AI';
+
+  @override
+  String get askFailAuth => 'Furnizorul a respins cheia AI';
+
+  @override
+  String get askFailPayment => 'Cheia AI nu mai are credit';
+
+  @override
+  String get askFailRateLimit => 'Furnizorul AI cere să aștepți un minut';
+
+  @override
+  String get askFailTimeout => 'Modelul a durat prea mult, încearcă din nou';
+
+  @override
+  String get askFailServer => 'Furnizorul AI nu a răspuns, încearcă din nou';
+
+  @override
+  String get askFailEmpty => 'Modelul nu a scris notițe, formulează altfel';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Nu am găsit notițe despre „$query”';
+  }
+
+  @override
+  String get askVoiceFailed => 'Nu am putut înțelege vocea';
+
+  @override
+  String get aiConsentAsks =>
+      'Cererile tale către AI și notițele găsite pentru ele';
 }

@@ -100,7 +100,21 @@ class CaptureInput {
     this.at,
     this.detectPlace = true,
     this.forcedPlace,
+    this.byAi = false,
+    this.aiFolderId,
+    this.aiTagNames = const [],
   });
+
+  /// Заметку написала модель по поручению строки: в очередь разбора ИИ она не встаёт,
+  /// второй платный запрос не нужен.
+  final bool byAi;
+
+  /// Папка, которую выбрала модель: `SortedBy.ai`, а не `user`, иначе угадыватель учился бы
+  /// на ней, как на руке хозяина. Папка чипом ([forcedFolderId]) главнее.
+  final String? aiFolderId;
+
+  /// Теги, которые поставила модель: `TagSource.ai`.
+  final List<String> aiTagNames;
 
   /// Искать место в тексте: «напомни дома». Человек снял чип места — не ищем.
   final bool detectPlace;
@@ -240,6 +254,7 @@ class CaptureService {
     final now = _clock();
     final firstFile = input.files.isEmpty ? null : input.files.first;
     final byHand = input.forcedFolderId != null || input.asIs;
+    final byModel = !byHand && input.aiFolderId != null;
     final found = input.forcedReminder == null && input.detectReminder ? parseReminder(text, now, workEnd: _workEnd()) : null;
     // дата уходит из заголовка, если без неё что-то осталось: «23 декабря 13:00 зубной» → «Зубной»
     final rest = found?.restOf(text) ?? '';
@@ -263,15 +278,15 @@ class CaptureService {
     final ownTags = [...input.forcedTagNames.map(normalizeTagName), ...extractInlineTags(text)];
 
     // правила раньше ИИ: разложили — вещь в очередь ИИ не встаёт
-    final rules = byHand ? const RuleOutcome() : applyRules(enabledRules, text: text, tags: ownTags, host: url?.host, kind: kind);
+    final rules = byHand || byModel ? const RuleOutcome() : applyRules(enabledRules, text: text, tags: ownTags, host: url?.host, kind: kind);
     final byRule = rules.folderId != null;
     // правила молчат — угадыватель смотрит, в какой папке уже живут слова заметки,
     // ссылки с того же сайта и такие же фото и файлы
     final signals = itemSignals(kind: kind, url: url?.toString(), fileName: firstFile == null ? null : p.basename(firstFile.path));
     // серия — только у живого ввода: у переноса из Telegram время сообщений старое
-    final series = byHand || byRule || folders == null || input.at != null ? null : await seriesFolder(_db, now);
-    final guess = byHand || byRule ? null : folders?.guess(text, signals: signals, series: series);
-    final sorted = byHand || byRule || guess != null;
+    final series = byHand || byModel || byRule || folders == null || input.at != null ? null : await seriesFolder(_db, now);
+    final guess = byHand || byModel || byRule ? null : folders?.guess(text, signals: signals, series: series);
+    final sorted = byHand || byModel || byRule || guess != null;
     await _db
         .into(_db.items)
         .insert(
@@ -284,17 +299,20 @@ class CaptureService {
             titleShort: Value(short.isNotEmpty),
             body: Value(text),
             url: Value(url?.toString()),
-            folderId: Value(input.forcedFolderId ?? rules.folderId ?? guess?.folderId),
+            folderId: Value(input.forcedFolderId ?? (byModel ? input.aiFolderId : null) ?? rules.folderId ?? guess?.folderId),
             sortedBy: Value(
               byHand
                   ? SortedBy.user
+                  : byModel
+                  ? SortedBy.ai
                   : byRule
                   ? SortedBy.rule
                   : guess != null
                   ? SortedBy.similar
                   : SortedBy.none,
             ),
-            sortState: Value(sorted ? SortState.sorted : SortState.pending),
+            // заметку модели второй раз модели не отдаём: без папки она так и лежит разобранной
+            sortState: Value(sorted || input.byAi ? SortState.sorted : SortState.pending),
             reminderAt: Value(remindAt),
             remindPlace: Value(place?.kind),
             remindLatitude: Value(place?.latitude),
@@ -317,12 +335,15 @@ class CaptureService {
     for (final name in rules.tags) {
       await _linkTag(id, name, TagSource.rule);
     }
+    for (final name in input.aiTagNames) {
+      await _linkTag(id, name, TagSource.ai);
+    }
     // папки так и нет — вещь ждёт ключ ИИ; без ключа или сети задача просто лежит.
     // голосовое ждёт всегда: его расшифрует модель речи, если она выбрана.
     // ИИ в приоритете — модели уходит и догадка угадывателя, но только живой ввод:
     // перенос из Telegram на тысячи заметок не превращается в тысячи платных запросов
     final checkGuess = guess != null && input.at == null && _aiFirst();
-    if (!sorted || checkGuess || kind == ItemKind.voice) await _db.into(_db.aiJobs).insert(AiJobsCompanion.insert(itemId: id, kind: aiSortJob, nextTryAt: now));
+    if (!input.byAi && (!sorted || checkGuess || kind == ItemKind.voice)) await _db.into(_db.aiJobs).insert(AiJobsCompanion.insert(itemId: id, kind: aiSortJob, nextTryAt: now));
     // файлы — задачами в той же транзакции: вещь без своего файла не останется
     await files.enqueue(id, input.files);
     if (place?.kind == PlaceReminderKind.point && place?.latitude == null) _wantsHere.add(id);

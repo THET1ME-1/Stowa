@@ -7213,5 +7213,117 @@
   "edgeKeepCheck": "Check",
   "@edgeKeepCheck": {
     "description": "Система не говорит, включено ли: касание открывает её экран"
+  },
+  "cmdAsk": "ask",
+  "@cmdAsk": {
+    "description": "Slash command that turns the line into an AI request"
+  },
+  "cmdAskHint": "AI writes finished notes from your request",
+  "@cmdAskHint": {
+    "description": "cmdAskHint"
+  },
+  "actionAsk": "Do it",
+  "@actionAsk": {
+    "description": "Send button label in AI request mode"
+  },
+  "askRowTitle": "Do it with AI",
+  "@askRowTitle": {
+    "description": "askRowTitle"
+  },
+  "askRowOffer": "Writes finished notes for you",
+  "@askRowOffer": {
+    "description": "askRowOffer"
+  },
+  "askRowEmpty": "For example: plan my tasks for tomorrow",
+  "@askRowEmpty": {
+    "description": "askRowEmpty"
+  },
+  "askChip": "Ask AI",
+  "@askChip": {
+    "description": "Chip and button that switch the line into AI request mode"
+  },
+  "askHint": "Make a grocery list for the week",
+  "@askHint": {
+    "description": "Hint of the line in AI request mode"
+  },
+  "askWorking": "Working on “{request}”",
+  "@askWorking": {
+    "description": "askWorking",
+    "placeholders": {
+      "request": {
+        "type": "String"
+      }
+    }
+  },
+  "askDoneOne": "Done: “{title}”",
+  "@askDoneOne": {
+    "description": "askDoneOne",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "askDoneMany": "{count, plural, one{Done: {count} note} other{Done: {count} notes}}",
+  "@askDoneMany": {
+    "description": "askDoneMany",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "askSourceReason": "Source",
+  "@askSourceReason": {
+    "description": "Reason of a link from an AI-written note to a note it was made from"
+  },
+  "askFailOff": "AI is off: turn it on in settings",
+  "@askFailOff": {
+    "description": "askFailOff"
+  },
+  "askFailNetwork": "Can’t reach the AI provider",
+  "@askFailNetwork": {
+    "description": "askFailNetwork"
+  },
+  "askFailAuth": "The provider rejected the AI key",
+  "@askFailAuth": {
+    "description": "askFailAuth"
+  },
+  "askFailPayment": "The AI key is out of credit",
+  "@askFailPayment": {
+    "description": "askFailPayment"
+  },
+  "askFailRateLimit": "The AI provider asks to wait a minute",
+  "@askFailRateLimit": {
+    "description": "askFailRateLimit"
+  },
+  "askFailTimeout": "The model took too long, try again",
+  "@askFailTimeout": {
+    "description": "askFailTimeout"
+  },
+  "askFailServer": "The AI provider didn’t answer, try again",
+  "@askFailServer": {
+    "description": "askFailServer"
+  },
+  "askFailEmpty": "The model wrote no notes, try wording it differently",
+  "@askFailEmpty": {
+    "description": "askFailEmpty"
+  },
+  "askFailNothing": "Found no notes about “{query}”",
+  "@askFailNothing": {
+    "description": "askFailNothing",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "askVoiceFailed": "Couldn’t make out the voice",
+  "@askVoiceFailed": {
+    "description": "askVoiceFailed"
+  },
+  "aiConsentAsks": "Your AI requests and the notes found for them",
+  "@aiConsentAsks": {
+    "description": "Consent sheet line: what Ask AI mode sends"
   }
 }

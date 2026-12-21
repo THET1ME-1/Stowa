@@ -5884,4 +5884,89 @@ class LEs extends L {
 
   @override
   String get edgeKeepCheck => 'Comprobar';
+
+  @override
+  String get cmdAsk => 'pide';
+
+  @override
+  String get cmdAskHint => 'La IA escribe notas listas según tu encargo';
+
+  @override
+  String get actionAsk => 'Hacer';
+
+  @override
+  String get askRowTitle => 'Hacer con IA';
+
+  @override
+  String get askRowOffer => 'Escribe las notas por ti';
+
+  @override
+  String get askRowEmpty => 'Por ejemplo: organiza mis tareas de mañana';
+
+  @override
+  String get askChip => 'Pedir a la IA';
+
+  @override
+  String get askHint => 'Haz una lista de la compra para la semana';
+
+  @override
+  String askWorking(String request) {
+    return 'Haciendo: «$request»';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Listo: «$title»';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Listo: $count notas',
+      one: 'Listo: $count nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Fuente';
+
+  @override
+  String get askFailOff => 'La IA está apagada: actívala en ajustes';
+
+  @override
+  String get askFailNetwork => 'Sin conexión con el proveedor de IA';
+
+  @override
+  String get askFailAuth => 'El proveedor rechazó la clave de IA';
+
+  @override
+  String get askFailPayment => 'La clave de IA se quedó sin saldo';
+
+  @override
+  String get askFailRateLimit => 'El proveedor de IA pide esperar un minuto';
+
+  @override
+  String get askFailTimeout => 'El modelo tardó demasiado, inténtalo de nuevo';
+
+  @override
+  String get askFailServer =>
+      'El proveedor de IA no respondió, inténtalo de nuevo';
+
+  @override
+  String get askFailEmpty => 'El modelo no escribió notas, dilo de otra forma';
+
+  @override
+  String askFailNothing(String query) {
+    return 'No encontré notas sobre «$query»';
+  }
+
+  @override
+  String get askVoiceFailed => 'No pude entender la voz';
+
+  @override
+  String get aiConsentAsks =>
+      'Tus encargos a la IA y las notas encontradas para ellos';
 }

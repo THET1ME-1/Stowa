@@ -5947,4 +5947,90 @@ class LRu extends L {
 
   @override
   String get edgeKeepCheck => 'Проверить';
+
+  @override
+  String get cmdAsk => 'попроси';
+
+  @override
+  String get cmdAskHint => 'ИИ напишет готовые заметки по поручению';
+
+  @override
+  String get actionAsk => 'Сделать';
+
+  @override
+  String get askRowTitle => 'Сделать через ИИ';
+
+  @override
+  String get askRowOffer => 'Напишет готовые заметки сам';
+
+  @override
+  String get askRowEmpty => 'Например: распиши дела на завтра';
+
+  @override
+  String get askChip => 'Попросить ИИ';
+
+  @override
+  String get askHint => 'Составь список покупок на неделю';
+
+  @override
+  String askWorking(String request) {
+    return 'Делаю: «$request»';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Готово: «$title»';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Готово: $count заметки',
+      many: 'Готово: $count заметок',
+      few: 'Готово: $count заметки',
+      one: 'Готово: $count заметка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Источник';
+
+  @override
+  String get askFailOff => 'ИИ выключен: включи его в настройках';
+
+  @override
+  String get askFailNetwork => 'Нет связи с поставщиком ИИ';
+
+  @override
+  String get askFailAuth => 'Поставщик не принял ключ ИИ';
+
+  @override
+  String get askFailPayment => 'На ключе ИИ кончились деньги';
+
+  @override
+  String get askFailRateLimit => 'Поставщик ИИ просит подождать минуту';
+
+  @override
+  String get askFailTimeout => 'Модель думала слишком долго, попробуй ещё раз';
+
+  @override
+  String get askFailServer => 'Поставщик ИИ не ответил, попробуй ещё раз';
+
+  @override
+  String get askFailEmpty =>
+      'Модель не написала заметок, скажи поручение иначе';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Не нашёл заметок про «$query»';
+  }
+
+  @override
+  String get askVoiceFailed => 'Не получилось разобрать голос';
+
+  @override
+  String get aiConsentAsks => 'Твои поручения ИИ и заметки, найденные для них';
 }

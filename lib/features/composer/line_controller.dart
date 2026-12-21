@@ -88,7 +88,19 @@ class LineController extends MarkdownController {
 
   bool get reminderDismissed => _reminderDismissed;
 
-  bool get hasChips => _tags.isNotEmpty || _folder != null;
+  bool get hasChips => _tags.isNotEmpty || _folder != null || _asking;
+
+  bool _asking = false;
+
+  /// Режим «Попросить ИИ»: строка пишет поручение, а не заметку. «На неделю», «в пятницу»
+  /// тут часть поручения — дата и место не подчёркиваются и чипом не становятся.
+  bool get asking => _asking;
+
+  set asking(bool on) {
+    if (_asking == on) return;
+    _asking = on;
+    notifyListeners();
+  }
 
   /// Свои места: «буду у Саши» узнаёт место «Саша». Нет — только виды мест.
   List<KnownPlace> Function()? places;
@@ -130,7 +142,7 @@ class LineController extends MarkdownController {
   /// Напоминание из текста, пока человек его не снял. День без часа рядом с местом —
   /// не напоминание: «завтра зайду в аптеку» звенит у аптеки, а не в 9 утра.
   ReminderMatch? get reminder {
-    if (_reminderDismissed) return null;
+    if (_reminderDismissed || _asking) return null;
     final found = _found;
     if (found != null && !found.hasTime && placeCue != null) return null;
     return found;
@@ -147,7 +159,7 @@ class LineController extends MarkdownController {
 
   /// Место из текста («напомни дома», «буду проходить мимо магазина»), пока человек его не снял.
   PlaceCue? get placeCue {
-    if (_placeDismissed) return null;
+    if (_placeDismissed || _asking) return null;
     final source = settledText;
     if (_cueText != source) {
       _cueText = source;
@@ -191,12 +203,14 @@ class LineController extends MarkdownController {
     notifyListeners();
   }
 
-  /// Стирание в самом начале строки снимает последний чип.
+  /// Стирание в самом начале строки снимает последний чип; чип режима — последним.
   bool dropLastChip() {
     if (_tags.isNotEmpty) {
       _tags.removeLast();
     } else if (_folder != null) {
       _folder = null;
+    } else if (_asking) {
+      _asking = false;
     } else {
       return false;
     }
@@ -227,11 +241,12 @@ class LineController extends MarkdownController {
   }
 
   /// Вернуть строку как была: «Отменить» после «Закинуть».
-  void restore({required String text, required List<String> tags, FolderCard? folder, bool reminderDismissed = false, bool placeDismissed = false}) {
+  void restore({required String text, required List<String> tags, FolderCard? folder, bool reminderDismissed = false, bool placeDismissed = false, bool asking = false}) {
     _tags
       ..clear()
       ..addAll(tags);
     _folder = folder;
+    _asking = asking;
     _reminderDismissed = reminderDismissed;
     _placeDismissed = placeDismissed;
     _settledText = null;
@@ -287,6 +302,7 @@ class LineController extends MarkdownController {
   void reset() {
     _tags.clear();
     _folder = null;
+    _asking = false;
     _reminderDismissed = false;
     _placeDismissed = false;
     clear();

@@ -9970,6 +9970,144 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Check'**
   String get edgeKeepCheck;
+
+  /// Slash command that turns the line into an AI request
+  ///
+  /// In en, this message translates to:
+  /// **'ask'**
+  String get cmdAsk;
+
+  /// cmdAskHint
+  ///
+  /// In en, this message translates to:
+  /// **'AI writes finished notes from your request'**
+  String get cmdAskHint;
+
+  /// Send button label in AI request mode
+  ///
+  /// In en, this message translates to:
+  /// **'Do it'**
+  String get actionAsk;
+
+  /// askRowTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Do it with AI'**
+  String get askRowTitle;
+
+  /// askRowOffer
+  ///
+  /// In en, this message translates to:
+  /// **'Writes finished notes for you'**
+  String get askRowOffer;
+
+  /// askRowEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'For example: plan my tasks for tomorrow'**
+  String get askRowEmpty;
+
+  /// Chip and button that switch the line into AI request mode
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get askChip;
+
+  /// Hint of the line in AI request mode
+  ///
+  /// In en, this message translates to:
+  /// **'Make a grocery list for the week'**
+  String get askHint;
+
+  /// askWorking
+  ///
+  /// In en, this message translates to:
+  /// **'Working on “{request}”'**
+  String askWorking(String request);
+
+  /// askDoneOne
+  ///
+  /// In en, this message translates to:
+  /// **'Done: “{title}”'**
+  String askDoneOne(String title);
+
+  /// askDoneMany
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Done: {count} note} other{Done: {count} notes}}'**
+  String askDoneMany(int count);
+
+  /// Reason of a link from an AI-written note to a note it was made from
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get askSourceReason;
+
+  /// askFailOff
+  ///
+  /// In en, this message translates to:
+  /// **'AI is off: turn it on in settings'**
+  String get askFailOff;
+
+  /// askFailNetwork
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach the AI provider'**
+  String get askFailNetwork;
+
+  /// askFailAuth
+  ///
+  /// In en, this message translates to:
+  /// **'The provider rejected the AI key'**
+  String get askFailAuth;
+
+  /// askFailPayment
+  ///
+  /// In en, this message translates to:
+  /// **'The AI key is out of credit'**
+  String get askFailPayment;
+
+  /// askFailRateLimit
+  ///
+  /// In en, this message translates to:
+  /// **'The AI provider asks to wait a minute'**
+  String get askFailRateLimit;
+
+  /// askFailTimeout
+  ///
+  /// In en, this message translates to:
+  /// **'The model took too long, try again'**
+  String get askFailTimeout;
+
+  /// askFailServer
+  ///
+  /// In en, this message translates to:
+  /// **'The AI provider didn’t answer, try again'**
+  String get askFailServer;
+
+  /// askFailEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'The model wrote no notes, try wording it differently'**
+  String get askFailEmpty;
+
+  /// askFailNothing
+  ///
+  /// In en, this message translates to:
+  /// **'Found no notes about “{query}”'**
+  String askFailNothing(String query);
+
+  /// askVoiceFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t make out the voice'**
+  String get askVoiceFailed;
+
+  /// Consent sheet line: what Ask AI mode sends
+  ///
+  /// In en, this message translates to:
+  /// **'Your AI requests and the notes found for them'**
+  String get aiConsentAsks;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

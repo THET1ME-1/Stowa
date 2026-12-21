@@ -5948,4 +5948,90 @@ class LPl extends L {
 
   @override
   String get edgeKeepCheck => 'Sprawdź';
+
+  @override
+  String get cmdAsk => 'poproś';
+
+  @override
+  String get cmdAskHint => 'AI napisze gotowe notatki według prośby';
+
+  @override
+  String get actionAsk => 'Zrób';
+
+  @override
+  String get askRowTitle => 'Zrób przez AI';
+
+  @override
+  String get askRowOffer => 'Sam napisze gotowe notatki';
+
+  @override
+  String get askRowEmpty => 'Na przykład: rozpisz zadania na jutro';
+
+  @override
+  String get askChip => 'Poproś AI';
+
+  @override
+  String get askHint => 'Zrób listę zakupów na tydzień';
+
+  @override
+  String askWorking(String request) {
+    return 'Robię: „$request”';
+  }
+
+  @override
+  String askDoneOne(String title) {
+    return 'Gotowe: „$title”';
+  }
+
+  @override
+  String askDoneMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Gotowe: $count notatki',
+      many: 'Gotowe: $count notatek',
+      few: 'Gotowe: $count notatki',
+      one: 'Gotowe: $count notatka',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askSourceReason => 'Źródło';
+
+  @override
+  String get askFailOff => 'AI jest wyłączone: włącz je w ustawieniach';
+
+  @override
+  String get askFailNetwork => 'Brak połączenia z dostawcą AI';
+
+  @override
+  String get askFailAuth => 'Dostawca odrzucił klucz AI';
+
+  @override
+  String get askFailPayment => 'Na kluczu AI skończyły się środki';
+
+  @override
+  String get askFailRateLimit => 'Dostawca AI prosi o minutę przerwy';
+
+  @override
+  String get askFailTimeout => 'Model myślał za długo, spróbuj jeszcze raz';
+
+  @override
+  String get askFailServer =>
+      'Dostawca AI nie odpowiedział, spróbuj jeszcze raz';
+
+  @override
+  String get askFailEmpty => 'Model nie napisał notatek, ujmij prośbę inaczej';
+
+  @override
+  String askFailNothing(String query) {
+    return 'Nie znalazłem notatek o „$query”';
+  }
+
+  @override
+  String get askVoiceFailed => 'Nie udało się rozpoznać głosu';
+
+  @override
+  String get aiConsentAsks => 'Twoje prośby do AI i notatki znalezione do nich';
 }

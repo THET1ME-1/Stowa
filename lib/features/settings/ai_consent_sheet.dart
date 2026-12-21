@@ -77,6 +77,7 @@ class _ConsentBody extends StatelessWidget {
                     _Line(icon: 'notes', label: l.aiConsentNotes),
                     _Line(icon: 'link', label: l.aiConsentLinks),
                     _Line(icon: 'image', label: l.aiConsentImages),
+                    _Line(icon: 'auto_awesome', label: l.aiConsentAsks),
                   ],
                 ),
               ),
