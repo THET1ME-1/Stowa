@@ -321,6 +321,11 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Одна заметка в очередь записи: её файл устарел, хотя саму заметку не правили —
+  /// у графика в ней появились новые числа.
+  Future<void> enqueueVaultItem(String id) =>
+      customInsert("INSERT INTO vault_queue (target) VALUES ('item:' || ?) $_vaultUpsert", variables: [Variable.withString(id)], updates: {vaultQueue});
+
   /// Очередь записи хранилища: сколько задач и сумма их версий. По одному числу задач писатель
   /// не просыпался, когда правка поднимала версию уже стоящей задачи: задач столько же, а файл старый.
   /// Очередь пишут триггеры, а о них drift не знает, поэтому запрос пересчитывается от записи

@@ -6021,4 +6021,259 @@ class LUk extends L {
 
   @override
   String get aiConsentAsks => 'Твої доручення ШІ і нотатки, знайдені для них';
+
+  @override
+  String get chartOfWeight => 'Вага';
+
+  @override
+  String get chartOfSleep => 'Сон';
+
+  @override
+  String get chartOfSteps => 'Кроки';
+
+  @override
+  String get chartOfWater => 'Вода';
+
+  @override
+  String get chartOfPulse => 'Пульс';
+
+  @override
+  String get chartOfWorkout => 'Тренування';
+
+  @override
+  String get chartOfMoney => 'Витрати';
+
+  @override
+  String get chartOfIncome => 'Доходи';
+
+  @override
+  String get unitKg => 'кг';
+
+  @override
+  String get unitLb => 'фунт.';
+
+  @override
+  String get unitH => 'год';
+
+  @override
+  String get unitMin => 'хв';
+
+  @override
+  String get unitKm => 'км';
+
+  @override
+  String get unitMi => 'миль';
+
+  @override
+  String get unitL => 'л';
+
+  @override
+  String get unitP => 'стор.';
+
+  @override
+  String get unitKcal => 'ккал';
+
+  @override
+  String get unitX => 'раз';
+
+  @override
+  String get chartPartFood => 'Їжа';
+
+  @override
+  String get chartPartCafe => 'Кафе';
+
+  @override
+  String get chartPartHome => 'Дім';
+
+  @override
+  String get chartPartTransport => 'Транспорт';
+
+  @override
+  String get chartPartHealth => 'Здоров’я';
+
+  @override
+  String get chartPartClothes => 'Одяг';
+
+  @override
+  String get chartPartFun => 'Дозвілля';
+
+  @override
+  String get chartPartOther => 'Інше';
+
+  @override
+  String get chartPartRun => 'Біг';
+
+  @override
+  String get chartPartGym => 'Зал';
+
+  @override
+  String get chartPartYoga => 'Йога';
+
+  @override
+  String get chartPartSwim => 'Плавання';
+
+  @override
+  String get chartPartBike => 'Велосипед';
+
+  @override
+  String get chartPartWalk => 'Прогулянки';
+
+  @override
+  String get chartGoalWord => 'Ціль';
+
+  @override
+  String get chartTopWord => 'Максимум';
+
+  @override
+  String get chartAverageWord => 'Середнє';
+
+  @override
+  String chartToGoal(String value) {
+    return 'До цілі $value';
+  }
+
+  @override
+  String get chartGoalReached => 'Ціль досягнуто';
+
+  @override
+  String chartAbove(String month, String value) {
+    return '$month: на $value більше середнього';
+  }
+
+  @override
+  String chartBelow(String month, String value) {
+    return '$month: на $value менше середнього';
+  }
+
+  @override
+  String chartBelowYet(String month, String value) {
+    return '$month: поки на $value менше середнього';
+  }
+
+  @override
+  String chartMadeOf(String month) {
+    return 'З чого склався $month';
+  }
+
+  @override
+  String get chartPeriodMonth => 'Місяць';
+
+  @override
+  String get chartPeriodQuarter => '3 місяці';
+
+  @override
+  String get chartPeriodYear => 'Рік';
+
+  @override
+  String get chartPeriodAll => 'Усе';
+
+  @override
+  String get chartTotalWord => 'усього';
+
+  @override
+  String chartWorkoutDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'тренування за 16 тижнів',
+      many: 'тренувань за 16 тижнів',
+      few: 'тренування за 16 тижнів',
+      one: 'тренування за 16 тижнів',
+    );
+    return '$_temp0, на цьому $week';
+  }
+
+  @override
+  String chartRecordDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'дня за 16 тижнів',
+      many: 'днів за 16 тижнів',
+      few: 'дні за 16 тижнів',
+      one: 'день за 16 тижнів',
+    );
+    return '$_temp0, на цьому $week';
+  }
+
+  @override
+  String chartDayEmpty(String day) {
+    return '$day: нічого';
+  }
+
+  @override
+  String get chartLatest => 'Останні записи';
+
+  @override
+  String chartEmpty(String example) {
+    return 'Напиши в рядку «$example», і з’явиться перша точка';
+  }
+
+  @override
+  String get chartEmptyMonth => 'За цей час записів немає';
+
+  @override
+  String get chartExampleWeight => 'вага 84,1';
+
+  @override
+  String get chartExampleMoney => 'таксі 120';
+
+  @override
+  String get chartExampleWorkout => 'біг 40';
+
+  @override
+  String get chartExampleSleep => 'сон 7 год';
+
+  @override
+  String get chartExampleSteps => 'кроки 8000';
+
+  @override
+  String get chartExampleWater => 'вода 1,5 л';
+
+  @override
+  String get chartExampleIncome => 'зарплата 15000';
+
+  @override
+  String get chartMenu => 'Налаштувати графік';
+
+  @override
+  String get chartKindLine => 'Лінія до цілі';
+
+  @override
+  String get chartKindRing => 'Кільце';
+
+  @override
+  String get chartKindBars => 'Стовпці за місяцями';
+
+  @override
+  String get chartKindDays => 'Календар днів';
+
+  @override
+  String get chartNoGoal => 'Прибрати ціль';
+
+  @override
+  String chartCreate(String title) {
+    return 'Створити графік: $title';
+  }
+
+  @override
+  String get chartCreateHint => 'Збере записи й оновлюватиметься сам';
+
+  @override
+  String get startGuide => 'Що де';
+
+  @override
+  String get guideAttach => 'Фото, камера, файл або посилання.';
+
+  @override
+  String get guideVoice => 'Голосова нотатка, коли рядок порожній.';
+
+  @override
+  String get guideCatalog => 'Каталог: усі папки й нотатки деревом.';
+
+  @override
+  String get guideMap => 'Карта: де записано нотатки.';
+
+  @override
+  String get guideSettings => 'Налаштування: вигляд, поле вводу, ШІ, код.';
 }

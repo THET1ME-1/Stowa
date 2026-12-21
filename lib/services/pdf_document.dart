@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../domain/chart.dart' show ChartSpec;
 import '../core/fs/paths.dart' as p;
 import '../domain/item_title.dart' show titleIsFirstLine;
 import '../domain/note_blocks.dart';
@@ -106,6 +107,7 @@ Future<String> notePdfDocument({
   required Directory filesRoot,
   required Map<String, List<int>> fonts,
   String? Function(String tex, bool display)? math,
+  String? Function(ChartSpec spec)? chart,
   double engineZoom = 1,
 }) async {
   final text = await obsidianText(filesRoot);
@@ -133,7 +135,7 @@ Future<String> notePdfDocument({
     if (engineZoom != 1) 'html { zoom: $engineZoom; }',
     if (page.scale != 1) 'body { zoom: ${page.scale}; }',
   ].join('\n');
-  var content = notePdfBody(title, parseNoteBlocks(body), image: (name) => images[name], math: math);
+  var content = notePdfBody(title, parseNoteBlocks(body), image: (name) => images[name], math: math, chart: chart);
   // имя заметки заголовком — только если так выбрано в Obsidian и заголовок не первая строка
   // текста (тогда он над ней не повторяется, как на странице заметки)
   if (!page.includeName || titleIsFirstLine(body, title)) content = content.replaceFirst(RegExp(r'^<h1 class="inline-title">.*?</h1>'), '');

@@ -1,0 +1,131 @@
+import 'dart:ui' show Locale;
+
+import 'package:intl/intl.dart';
+
+import '../../domain/chart.dart';
+import '../../domain/chart_svg.dart';
+import '../../domain/measures.dart';
+import '../../domain/money.dart' show currencyOf;
+import '../../l10n/app_localizations.dart';
+
+/// Название показателя: «Вес», «Траты»; своё — словом человека из записей.
+String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch (of) {
+  'weight' => l.chartOfWeight,
+  'sleep' => l.chartOfSleep,
+  'steps' => l.chartOfSteps,
+  'water' => l.chartOfWater,
+  'pulse' => l.chartOfPulse,
+  'workout' => l.chartOfWorkout,
+  'money' => l.chartOfMoney,
+  'income' => l.chartOfIncome,
+  _ => _capital(rows.where((one) => one.key == of && one.label.isNotEmpty).lastOrNull?.label ?? of.replaceFirst('x:', '')),
+};
+
+String _capital(String text) => text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+String chartTitle(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) => spec.title ?? chartName(l, spec.of, rows: rows);
+
+String chartUnit(L l, String? unit) => switch (unit) {
+  null => '',
+  'kg' => l.unitKg,
+  'lb' => l.unitLb,
+  'h' => l.unitH,
+  'min' => l.unitMin,
+  'km' => l.unitKm,
+  'mi' => l.unitMi,
+  'l' => l.unitL,
+  'p' => l.unitP,
+  'kcal' => l.unitKcal,
+  'x' => l.unitX,
+  // лей по-русски и по-украински — «лей», знаки остальных валют общие
+  'MDL' => l.localeName.startsWith('ru') || l.localeName.startsWith('uk') ? 'лей' : 'lei',
+  'RON' => 'lei',
+  'USD' => r'$',
+  'EUR' => '€',
+  'GBP' => '£',
+  'RUB' => '₽',
+  'UAH' => '₴',
+  'PLN' => 'zł',
+  _ => unit,
+};
+
+String chartPart(L l, String key) => switch (key) {
+  'food' => l.chartPartFood,
+  'cafe' => l.chartPartCafe,
+  'home' => l.chartPartHome,
+  'transport' => l.chartPartTransport,
+  'health' => l.chartPartHealth,
+  'clothes' => l.chartPartClothes,
+  'fun' => l.chartPartFun,
+  'run' => l.chartPartRun,
+  'gym' => l.chartPartGym,
+  'yoga' => l.chartPartYoga,
+  'swim' => l.chartPartSwim,
+  'bike' => l.chartPartBike,
+  'walk' => l.chartPartWalk,
+  _ => l.chartPartOther,
+};
+
+String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) => switch (spec.of) {
+  'weight' => l.chartExampleWeight,
+  'money' => l.chartExampleMoney,
+  'income' => l.chartExampleIncome,
+  'workout' => l.chartExampleWorkout,
+  'sleep' => l.chartExampleSleep,
+  'steps' => l.chartExampleSteps,
+  'water' => l.chartExampleWater,
+  _ => '${chartTitle(l, spec, rows: rows)}: 7',
+};
+
+/// Число графика: «84,6», «1 706». До сотни — с десятой, дальше целое.
+String chartNumber(L l, double value) => NumberFormat(value.abs() < 100 ? '#,##0.#' : '#,##0', l.localeName).format(value);
+
+String chartValue(L l, double value, String? unit) {
+  final number = chartNumber(l, value);
+  final sign = chartUnit(l, unit);
+  if (sign.isEmpty) return number;
+  if (const {'USD', 'EUR', 'GBP'}.contains(unit)) return '$sign$number';
+  return unit == '%' ? '$number%' : '$number\u00a0$sign';
+}
+
+bool isCurrency(String? unit) => unit != null && currencyOf(unit) != null;
+
+/// Название месяца само по себе: «декабрь», а не «декабря».
+/// Коротко — три буквы: «июнь» и «июль» от intl под соседними столбцами слипались.
+String chartMonth(L l, DateTime month, {bool short = false}) {
+  if (!short) return DateFormat('LLLL', l.localeName).format(month);
+  final name = (_shortMonths[l.localeName.split('_').first] ?? _shortMonths['en']!)[month.month - 1];
+  return name == 'мая' ? 'май' : name;
+}
+
+/// Графики заметки рисунками для печати, по порядку в тексте; пустой — null.
+String? chartForPrint(ChartSpec spec, List<Measure> all, {required DateTime now}) {
+  final l = lookupL(L.supportedLocales.where((one) => one.languageCode == spec.lang).firstOrNull ?? const Locale('en'));
+  return chartSvg(spec, all, chartWordsFor(spec, all), number: (value) => chartNumber(l, value), now: now);
+}
+
+/// Подписи для файла — на языке графика, а не устройства.
+ChartWords chartWordsFor(ChartSpec spec, Iterable<Measure> all) {
+  final code = spec.lang;
+  final locale = L.supportedLocales.where((one) => one.languageCode == code).firstOrNull ?? const Locale('en');
+  final l = lookupL(locale);
+  return ChartWords(
+    title: chartTitle(l, spec, rows: all),
+    unit: chartUnit(l, rowsOf(spec, all).unit),
+    goal: l.chartGoalWord,
+    top: l.chartTopWord,
+    months: [for (var month = 1; month <= 12; month++) _shortMonths[locale.languageCode]![month - 1]],
+    groups: {for (final key in [...moneyGroups, 'run', 'gym', 'yoga', 'swim', 'bike', 'walk']) key: chartPart(l, key)},
+  );
+}
+
+// месяцы файла — свои: у писателя в фоне данные дат intl могут быть не загружены
+const _shortMonths = {
+  'ru': ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+  'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  'uk': ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+  'ro': ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'],
+  'pl': ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+  'de': ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+  'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+};

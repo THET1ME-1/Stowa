@@ -15,6 +15,7 @@ import '../../domain/vault_note.dart';
 import '../privacy/sealed_space.dart';
 import '../../domain/json_canvas.dart' show CanvasDoc;
 import '../../domain/models.dart' show ItemKind, documentExtension, isDocumentKind;
+import 'chart_files.dart';
 import 'vault_layout.dart';
 import 'vault_meta.dart';
 import 'vault_reader.dart' show VaultReader;
@@ -874,7 +875,8 @@ Future<VaultNote> vaultNoteOf(AppDatabase db, Item item, {required List<String> 
     id: item.id,
     kind: item.kind,
     title: item.title,
-    body: item.body,
+    // графику дописываются числа: файл покажет его и в Obsidian
+    body: await bodyWithCharts(db, item.body),
     created: item.createdAt,
     updated: item.updatedAt,
     tags: [for (final row in tags) row.read<String>('name')],

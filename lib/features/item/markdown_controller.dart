@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../composer/color_tags.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/text_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -22,6 +23,11 @@ class MarkdownController extends TextEditingController {
   // дольше кадра держать нельзя — готовые строки помнятся вместе с палитрой, на которой
   // посчитаны, и выбрасываются, как только палитра другая
   final _lineSpans = <String, List<InlineSpan>>{};
+
+  /// Теги цвета не видны, поэтому курсор внутрь них не встаёт.
+  @override
+  set value(TextEditingValue next) => super.value = outOfColorTags(value, next);
+
   StowaPalette? _linePalette;
 
   @override
@@ -84,7 +90,8 @@ class MarkdownController extends TextEditingController {
     return out;
   }
 
-  // цвет, фон и маркер: теги и «==» спрятаны, пока курсор не в куске; текст внутри — цветом
+  // цвет, фон и маркер: теги HTML спрятаны всегда (тестировщики 22.12.2026: вместо слова в
+  // строке `<span style=…>`), «==» — пока курсор не в куске; текст внутри — цветом
   // под тему (как встанет в чтении), маркер — подложкой. Остальная разметка внутри — как везде
   void _inline(String line, int start, TextStyle base, List<InlineSpan> out) {
     final caret = start >= 0 && selection.isValid && selection.isCollapsed ? selection.baseOffset - start : -1;
@@ -97,7 +104,7 @@ class MarkdownController extends TextEditingController {
       final innerStart = match.group(5) != null ? 2 : whole.indexOf('>') + 1;
       final innerEnd = innerStart + inner.length;
       final open = caret >= match.start && caret <= match.end;
-      final edge = open ? mark : base.merge(_hidden);
+      final edge = open && match.group(5) != null ? mark : base.merge(_hidden);
       var style = base;
       if (match.group(1) case final css? when cssColor(css, 'color') != null) style = style.merge(TextStyle(color: textInk(Color(cssColor(css, 'color')!), Tokens.container)));
       if (match.group(4) != null || match.group(5) != null) {

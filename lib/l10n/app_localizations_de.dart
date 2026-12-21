@@ -5991,4 +5991,255 @@ class LDe extends L {
   @override
   String get aiConsentAsks =>
       'Deine KI-Aufträge und die dafür gefundenen Notizen';
+
+  @override
+  String get chartOfWeight => 'Gewicht';
+
+  @override
+  String get chartOfSleep => 'Schlaf';
+
+  @override
+  String get chartOfSteps => 'Schritte';
+
+  @override
+  String get chartOfWater => 'Wasser';
+
+  @override
+  String get chartOfPulse => 'Puls';
+
+  @override
+  String get chartOfWorkout => 'Training';
+
+  @override
+  String get chartOfMoney => 'Ausgaben';
+
+  @override
+  String get chartOfIncome => 'Einnahmen';
+
+  @override
+  String get unitKg => 'kg';
+
+  @override
+  String get unitLb => 'lb';
+
+  @override
+  String get unitH => 'Std.';
+
+  @override
+  String get unitMin => 'Min.';
+
+  @override
+  String get unitKm => 'km';
+
+  @override
+  String get unitMi => 'mi';
+
+  @override
+  String get unitL => 'l';
+
+  @override
+  String get unitP => 'S.';
+
+  @override
+  String get unitKcal => 'kcal';
+
+  @override
+  String get unitX => 'Mal';
+
+  @override
+  String get chartPartFood => 'Essen';
+
+  @override
+  String get chartPartCafe => 'Cafés';
+
+  @override
+  String get chartPartHome => 'Wohnen';
+
+  @override
+  String get chartPartTransport => 'Verkehr';
+
+  @override
+  String get chartPartHealth => 'Gesundheit';
+
+  @override
+  String get chartPartClothes => 'Kleidung';
+
+  @override
+  String get chartPartFun => 'Freizeit';
+
+  @override
+  String get chartPartOther => 'Sonstiges';
+
+  @override
+  String get chartPartRun => 'Laufen';
+
+  @override
+  String get chartPartGym => 'Fitness';
+
+  @override
+  String get chartPartYoga => 'Yoga';
+
+  @override
+  String get chartPartSwim => 'Schwimmen';
+
+  @override
+  String get chartPartBike => 'Radfahren';
+
+  @override
+  String get chartPartWalk => 'Spaziergänge';
+
+  @override
+  String get chartGoalWord => 'Ziel';
+
+  @override
+  String get chartTopWord => 'Höchstwert';
+
+  @override
+  String get chartAverageWord => 'Durchschnitt';
+
+  @override
+  String chartToGoal(String value) {
+    return '$value bis zum Ziel';
+  }
+
+  @override
+  String get chartGoalReached => 'Ziel erreicht';
+
+  @override
+  String chartAbove(String month, String value) {
+    return '$month: $value über dem Durchschnitt';
+  }
+
+  @override
+  String chartBelow(String month, String value) {
+    return '$month: $value unter dem Durchschnitt';
+  }
+
+  @override
+  String chartBelowYet(String month, String value) {
+    return '$month: bisher $value unter dem Durchschnitt';
+  }
+
+  @override
+  String chartMadeOf(String month) {
+    return 'Woraus sich $month ergab';
+  }
+
+  @override
+  String get chartPeriodMonth => 'Monat';
+
+  @override
+  String get chartPeriodQuarter => '3 Monate';
+
+  @override
+  String get chartPeriodYear => 'Jahr';
+
+  @override
+  String get chartPeriodAll => 'Alles';
+
+  @override
+  String get chartTotalWord => 'gesamt';
+
+  @override
+  String chartWorkoutDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Trainings in 16 Wochen',
+      one: 'Training in 16 Wochen',
+    );
+    return '$_temp0, $week diese Woche';
+  }
+
+  @override
+  String chartRecordDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tage in 16 Wochen',
+      one: 'Tag in 16 Wochen',
+    );
+    return '$_temp0, $week diese Woche';
+  }
+
+  @override
+  String chartDayEmpty(String day) {
+    return '$day: nichts';
+  }
+
+  @override
+  String get chartLatest => 'Letzte Einträge';
+
+  @override
+  String chartEmpty(String example) {
+    return 'Schreib „$example“ in die Zeile, dann erscheint der erste Punkt';
+  }
+
+  @override
+  String get chartEmptyMonth => 'Keine Einträge in diesem Zeitraum';
+
+  @override
+  String get chartExampleWeight => 'Gewicht 84,1';
+
+  @override
+  String get chartExampleMoney => 'Taxi 120';
+
+  @override
+  String get chartExampleWorkout => 'Laufen 40';
+
+  @override
+  String get chartExampleSleep => 'Schlaf 7 h';
+
+  @override
+  String get chartExampleSteps => 'Schritte 8000';
+
+  @override
+  String get chartExampleWater => 'Wasser 1,5 l';
+
+  @override
+  String get chartExampleIncome => 'Gehalt 2500';
+
+  @override
+  String get chartMenu => 'Diagramm einstellen';
+
+  @override
+  String get chartKindLine => 'Linie zum Ziel';
+
+  @override
+  String get chartKindRing => 'Ring';
+
+  @override
+  String get chartKindBars => 'Balken nach Monaten';
+
+  @override
+  String get chartKindDays => 'Tageskalender';
+
+  @override
+  String get chartNoGoal => 'Ziel entfernen';
+
+  @override
+  String chartCreate(String title) {
+    return 'Diagramm erstellen: $title';
+  }
+
+  @override
+  String get chartCreateHint => 'Sammelt Einträge und hält sich aktuell';
+
+  @override
+  String get startGuide => 'Was ist wo';
+
+  @override
+  String get guideAttach => 'Foto, Kamera, Datei oder Link.';
+
+  @override
+  String get guideVoice => 'Sprachnotiz, wenn die Zeile leer ist.';
+
+  @override
+  String get guideCatalog => 'Katalog: alle Ordner und Notizen als Baum.';
+
+  @override
+  String get guideMap => 'Karte: wo Notizen entstanden sind.';
+
+  @override
+  String get guideSettings => 'Einstellungen: Aussehen, Eingabe, KI, Code.';
 }

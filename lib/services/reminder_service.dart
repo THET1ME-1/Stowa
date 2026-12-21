@@ -4,6 +4,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../domain/chart.dart' show withoutCharts;
 import '../domain/item_title.dart' show isTitleLine;
 import '../domain/note_blocks.dart' show plainMarks;
 
@@ -70,7 +71,7 @@ String _plainLine(String raw) => plainMarks(raw
 String reminderText(String title, String body) {
   final heading = title.trim();
   var first = true;
-  for (final raw in body.split('\n')) {
+  for (final raw in withoutCharts(body).split('\n')) {
     // в уведомление идёт 120 знаков: выражения ссылок по строке в десятки тысяч знаков
     // квадратичны («[» без пары), поэтому строка режется заранее
     final line = _plainLine(raw.length > 2000 ? raw.substring(0, 2000) : raw);

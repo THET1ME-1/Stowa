@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:yaml/yaml.dart';
 import 'package:yaml_edit/yaml_edit.dart';
 
+import 'chart.dart' show collapseCharts;
 import 'excalidraw.dart';
 import 'inline_tags.dart';
 import 'json_canvas.dart';
@@ -477,7 +478,8 @@ VaultNote readVaultNote(String text, {required String fileName, required DateTim
     id: stringOf('id') ?? '',
     kind: ItemKind.values.asNameMap()[stringOf('kind')] ?? ItemKind.note,
     title: stringOf('title') ?? _stem(fileName),
-    body: body,
+    // числа графика живут только в файле: в тексте заметки — его настройка
+    body: collapseCharts(body),
     created: created,
     updated: _parseTime(properties['updated']) ?? (properties.containsKey('created') ? created : fileModified),
     tags: tags,

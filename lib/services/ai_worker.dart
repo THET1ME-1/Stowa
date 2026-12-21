@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
+import '../domain/chart.dart' show withoutCharts;
 import '../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -303,7 +304,7 @@ class AiWorker {
 
   ItemForAi _itemForAi(Item item, String? image) {
     final previewed = item.previewAt != null;
-    final text = [if (!previewed) item.title, item.body, ?item.transcript].where((part) => part.trim().isNotEmpty).join('\n');
+    final text = [if (!previewed) item.title, withoutCharts(item.body), ?item.transcript].where((part) => part.trim().isNotEmpty).join('\n');
     return ItemForAi(
       id: item.id,
       kind: item.kind,

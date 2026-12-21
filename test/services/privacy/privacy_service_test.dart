@@ -104,6 +104,22 @@ void main() {
     expect(await privacy.sealedReminders(now), isEmpty);
   });
 
+  test('код поставили в одном окне — другое, со своей службой замка, узнаёт об этом из базы', () async {
+    final main = service(), shelf = service();
+    expect(await shelf.loadLock(), isNull);
+    final seen = <bool>[];
+    final sub = shelf.watchLock().listen((_) async => seen.add((await shelf.loadLock())?.appLock ?? false));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await main.createCode('123456', kdf: const KdfSettings(memoryKib: 256, passes: 1));
+    await main.setAppLock(true);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(seen.last, isTrue);
+    await main.forget();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(seen.last, isFalse);
+    await sub.cancel();
+  });
+
   test('правка в открытом переживает закрытие; неизменённая картинка не перешифровывается', () async {
     final privacy = service();
     await privacy.settle();

@@ -6001,4 +6001,258 @@ class LRo extends L {
   @override
   String get aiConsentAsks =>
       'Cererile tale către AI și notițele găsite pentru ele';
+
+  @override
+  String get chartOfWeight => 'Greutate';
+
+  @override
+  String get chartOfSleep => 'Somn';
+
+  @override
+  String get chartOfSteps => 'Pași';
+
+  @override
+  String get chartOfWater => 'Apă';
+
+  @override
+  String get chartOfPulse => 'Puls';
+
+  @override
+  String get chartOfWorkout => 'Antrenamente';
+
+  @override
+  String get chartOfMoney => 'Cheltuieli';
+
+  @override
+  String get chartOfIncome => 'Venituri';
+
+  @override
+  String get unitKg => 'kg';
+
+  @override
+  String get unitLb => 'lb';
+
+  @override
+  String get unitH => 'h';
+
+  @override
+  String get unitMin => 'min';
+
+  @override
+  String get unitKm => 'km';
+
+  @override
+  String get unitMi => 'mi';
+
+  @override
+  String get unitL => 'l';
+
+  @override
+  String get unitP => 'pag.';
+
+  @override
+  String get unitKcal => 'kcal';
+
+  @override
+  String get unitX => 'ori';
+
+  @override
+  String get chartPartFood => 'Mâncare';
+
+  @override
+  String get chartPartCafe => 'Cafenele';
+
+  @override
+  String get chartPartHome => 'Casă';
+
+  @override
+  String get chartPartTransport => 'Transport';
+
+  @override
+  String get chartPartHealth => 'Sănătate';
+
+  @override
+  String get chartPartClothes => 'Haine';
+
+  @override
+  String get chartPartFun => 'Distracție';
+
+  @override
+  String get chartPartOther => 'Altele';
+
+  @override
+  String get chartPartRun => 'Alergare';
+
+  @override
+  String get chartPartGym => 'Sală';
+
+  @override
+  String get chartPartYoga => 'Yoga';
+
+  @override
+  String get chartPartSwim => 'Înot';
+
+  @override
+  String get chartPartBike => 'Bicicletă';
+
+  @override
+  String get chartPartWalk => 'Plimbări';
+
+  @override
+  String get chartGoalWord => 'Obiectiv';
+
+  @override
+  String get chartTopWord => 'Maxim';
+
+  @override
+  String get chartAverageWord => 'Medie';
+
+  @override
+  String chartToGoal(String value) {
+    return '$value până la obiectiv';
+  }
+
+  @override
+  String get chartGoalReached => 'Obiectiv atins';
+
+  @override
+  String chartAbove(String month, String value) {
+    return '$month: cu $value peste medie';
+  }
+
+  @override
+  String chartBelow(String month, String value) {
+    return '$month: cu $value sub medie';
+  }
+
+  @override
+  String chartBelowYet(String month, String value) {
+    return '$month: deocamdată cu $value sub medie';
+  }
+
+  @override
+  String chartMadeOf(String month) {
+    return 'Din ce s-a format $month';
+  }
+
+  @override
+  String get chartPeriodMonth => 'Lună';
+
+  @override
+  String get chartPeriodQuarter => '3 luni';
+
+  @override
+  String get chartPeriodYear => 'An';
+
+  @override
+  String get chartPeriodAll => 'Tot';
+
+  @override
+  String get chartTotalWord => 'total';
+
+  @override
+  String chartWorkoutDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'de antrenamente în 16 săptămâni',
+      few: 'antrenamente în 16 săptămâni',
+      one: 'antrenament în 16 săptămâni',
+    );
+    return '$_temp0, $week săptămâna aceasta';
+  }
+
+  @override
+  String chartRecordDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'de zile în 16 săptămâni',
+      few: 'zile în 16 săptămâni',
+      one: 'zi în 16 săptămâni',
+    );
+    return '$_temp0, $week săptămâna aceasta';
+  }
+
+  @override
+  String chartDayEmpty(String day) {
+    return '$day: nimic';
+  }
+
+  @override
+  String get chartLatest => 'Ultimele înregistrări';
+
+  @override
+  String chartEmpty(String example) {
+    return 'Scrie „$example” în linie și apare primul punct';
+  }
+
+  @override
+  String get chartEmptyMonth => 'Nicio înregistrare în această perioadă';
+
+  @override
+  String get chartExampleWeight => 'greutate 84,1';
+
+  @override
+  String get chartExampleMoney => 'taxi 120';
+
+  @override
+  String get chartExampleWorkout => 'alergare 40';
+
+  @override
+  String get chartExampleSleep => 'somn 7 h';
+
+  @override
+  String get chartExampleSteps => 'pași 8000';
+
+  @override
+  String get chartExampleWater => 'apă 1,5 l';
+
+  @override
+  String get chartExampleIncome => 'salariu 15000';
+
+  @override
+  String get chartMenu => 'Setări grafic';
+
+  @override
+  String get chartKindLine => 'Linie spre obiectiv';
+
+  @override
+  String get chartKindRing => 'Inel';
+
+  @override
+  String get chartKindBars => 'Coloane pe luni';
+
+  @override
+  String get chartKindDays => 'Calendar pe zile';
+
+  @override
+  String get chartNoGoal => 'Elimină obiectivul';
+
+  @override
+  String chartCreate(String title) {
+    return 'Creează graficul: $title';
+  }
+
+  @override
+  String get chartCreateHint =>
+      'Adună înregistrările și se actualizează singur';
+
+  @override
+  String get startGuide => 'Ce și unde';
+
+  @override
+  String get guideAttach => 'Fotografie, cameră, fișier sau link.';
+
+  @override
+  String get guideVoice => 'Notiță vocală, când linia e goală.';
+
+  @override
+  String get guideCatalog => 'Catalog: toate dosarele și notițele ca arbore.';
+
+  @override
+  String get guideMap => 'Hartă: unde au fost scrise notițele.';
+
+  @override
+  String get guideSettings => 'Setări: aspect, câmp de text, AI, cod.';
 }

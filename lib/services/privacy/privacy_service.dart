@@ -136,7 +136,17 @@ class PrivacyService {
       await temp.rename(file.path);
     }
     _changes.add(null);
+    // полка «Под рукой», стикеры и окно виджета живут в своих движках: [changes] туда не
+    // доходит, а база общая. Без этого полка показывала заметки поверх экрана без кода,
+    // пока телефон не перезапустит её службу (тестировщица 22.12.2026)
+    // Замок уже в файле: сигнала соседям установка кода не ждёт
+    _db.into(_db.vaultFlags).insertOnConflictUpdate(VaultFlagsCompanion.insert(name: _lockFlag, value: Value('${DateTime.now().microsecondsSinceEpoch}'))).ignore();
   }
+
+  static const _lockFlag = 'privacy:lock';
+
+  /// Замок сменили в любом окне приложения: пора прочитать его заново. Первое событие — сразу.
+  Stream<void> watchLock() => (_db.select(_db.vaultFlags)..where((t) => t.name.equals(_lockFlag))).watch().map((_) {});
 
   /// При запуске: разобрать, что осталось от прошлого процесса. Открытое скрытое убитого
   /// приложения запечатывается одним открытым ключом, недооткрытое просто стирается.

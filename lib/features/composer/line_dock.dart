@@ -12,6 +12,7 @@ import '../../core/clipboard/paste_router.dart';
 import '../../core/fs/paths.dart' as p;
 import 'package:photo_manager/photo_manager.dart';
 
+import '../../core/format/chart_words.dart' show chartName;
 import '../../core/format/reminder_format.dart';
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
@@ -30,9 +31,13 @@ import '../../data/db/database.dart' show Place;
 import '../../data/providers.dart';
 import '../../data/repositories/folders_repository.dart';
 import '../../data/repositories/items_repository.dart';
+import '../../data/repositories/measures_repository.dart';
 import '../../domain/folder_guess.dart' show seriesOf;
 import '../../domain/item_kind.dart';
+import '../../domain/chart.dart';
+import '../../domain/chart_cue.dart';
 import '../../domain/language_guess.dart';
+import '../../domain/measures.dart' show Measure;
 import '../../domain/hints.dart';
 import '../../domain/line_query.dart';
 import '../../domain/models.dart';
@@ -45,10 +50,14 @@ import '../../services/ask_service.dart';
 import '../../services/capture_service.dart';
 import '../../services/launch_actions.dart' show LaunchAction;
 import '../../core/widgets/undo_snack.dart' show deskToasts, showNote;
+import '../catalog/catalog_screen.dart' show catalogRoute;
 import '../folder/folder_sheets.dart';
+import '../map/map_screen.dart' show mapRoute;
+import '../settings/settings_screen.dart' show settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
 import 'attach_tray.dart';
+import 'color_tags.dart';
 import 'line_controller.dart';
 import 'line_panel.dart';
 import 'smart_punctuation.dart';
@@ -603,6 +612,41 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     };
   }
 
+  /// «Что где»: выбранное в памятке сразу пробуется на деле.
+  Future<void> _guide() async {
+    final l = L.of(context);
+    final navigator = Navigator.of(context);
+    final picked = await showLineGuide(context, top: !DeskMode.of(context));
+    if (picked == null || !mounted) return;
+    void write(String text) {
+      prefill(text);
+      _focus.requestFocus();
+    }
+
+    switch (picked) {
+      case GuidePick.tag:
+        write('#');
+      case GuidePick.folder:
+        write('@');
+      case GuidePick.commands:
+        write('/');
+      case GuidePick.search:
+        _wordToFind() == null ? focusLine() : write(_wordToFind()!);
+      case GuidePick.remind:
+        write(l.startRemindExample);
+      case GuidePick.attach:
+        _toggleTray();
+      case GuidePick.voice:
+        await _startVoice();
+      case GuidePick.catalog:
+        navigator.push(catalogRoute()).ignore();
+      case GuidePick.map:
+        navigator.push(mapRoute()).ignore();
+      case GuidePick.settings:
+        navigator.push(settingsRoute()).ignore();
+    }
+  }
+
   /// Слово, по которому найдётся последняя заметка: первое от четырёх букв, иначе заголовок.
   String? _wordToFind() {
     final title = (ref.read(recentItemsProvider).value ?? const []).firstOrNull?.title;
@@ -807,6 +851,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         _setAsking(true);
       case CommandRow(key_: final key):
         if (token != null) _line.replaceRange(token.start, token.end, '/$key ');
+      case ChartRow(:final spec, :final title):
+        await _createChart(spec, title);
       case AskRow(empty: true):
         await _askEmpty();
       case AskRow():
@@ -968,6 +1014,53 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     }
   }
 
+  /// График из просьбы: заметка с ним в папке, где лежат сами записи, и сразу открыта.
+  /// Такой уже есть — открывается он, а не второй такой же.
+  Future<void> _createChart(ChartSpec spec, String title) async {
+    if (_sending) return;
+    final l = L.of(context);
+    setState(() => _sending = true);
+    Haptics.send().ignore();
+    try {
+      final measures = MeasuresRepository(ref.read(databaseProvider));
+      final known = await measures.noteWith(spec);
+      final lang = l.localeName.split('_').first;
+      final goalAt = spec.goal == null ? null : _now;
+      final id = known ??
+          await ref.read(captureServiceProvider).capture(
+            CaptureInput(
+              title: title,
+              text: chartBlock(spec.copyWith(lang: lang, goalAt: goalAt)),
+              forcedFolderId: _line.folder?.id,
+              forcedTagNames: _line.tags,
+              aiFolderId: await measures.homeOf(spec.of),
+              detectReminder: false,
+              detectPlace: false,
+              // слов в заметке нет: модели раскладывать нечего
+              byAi: true,
+            ),
+          );
+      // «график веса до 78 кг» при готовом графике меняет его цель
+      if (known != null && spec.goal != null) {
+        final note = await ref.read(itemsRepositoryProvider).get(known);
+        if (note != null) {
+          final next = chartsIn(note.item.body).single.copyWith(goal: spec.goal, goalAt: goalAt);
+          await ref.read(itemsRepositoryProvider).setBody(known, replaceChart(note.item.body, 0, next), _now);
+        }
+      }
+      if (!mounted) return;
+      final files = List.of(_files);
+      _clearLine();
+      _files.addAll(files);
+      _open(id);
+    } on Object {
+      Haptics.error().ignore();
+      if (mounted) showNote(ScaffoldMessenger.of(context), l.saveFailed);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   /// Поручение модели: строка пустеет сразу (сеть не держит человека), над ней плашка с ходом.
   /// Готово — заметки в ленте и «Отменить»; не вышло — текст снова в строке, в режиме.
   /// [text] — сказанное голосом: строку оно не трогает.
@@ -1024,7 +1117,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     );
     final service = ref.read(askServiceProvider);
     final leftover = ref.read(askLeftoverProvider);
-    final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason);
+    final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason, lang: l.localeName.split('_').first);
     final result = await service.run(asked, cancelled: () => cancelled);
     // «Отменить» нажали, когда запись уже шла: созданное уходит следом
     if (cancelled) {
@@ -1385,6 +1478,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final keys = _commandKeys(l);
     // «только закинуть» базу не читает: ни теги, ни папки, ни правила в панель не попадают
     final shows = !widget.writeOnly;
+    // «составь график веса» строка понимает сама; под замком — нет: график показал бы записи
+    (ChartSpec, String)? chart;
+    if (shows) {
+      final measures = ref.watch(measuresProvider).value ?? const <Measure>[];
+      final spec = chartCue(_line.text, ownKeys: {for (final one in measures) if (one.key.startsWith('x:')) one.key});
+      if (spec != null) chart = (spec, chartName(l, spec.of, rows: measures));
+    }
     _panel = buildPanel(
       PanelInput(
         text: _line.text,
@@ -1410,6 +1510,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         settledText: _line.settledText,
         asking: _line.asking,
         canAsk: canAsk,
+        chart: chart,
       ),
     );
     final rows = _panel.rows;
@@ -1469,7 +1570,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                             alignment: Alignment.bottomCenter,
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 8),
-                              child: StartCard(step: step, onSkip: () => ref.read(hintsRepositoryProvider).skipStep().ignore(), onTry: _tryOf(step)),
+                              child: StartCard(step: step, onSkip: () => ref.read(hintsRepositoryProvider).skipStep().ignore(), onTry: _tryOf(step), onGuide: step == StartStep.finish ? null : _guide),
                             ),
                           )
                         : const SizedBox(key: ValueKey('none'), width: double.infinity))
@@ -1642,6 +1743,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         // второй «[» дописывает «]]»; под замком подсказки нет, но скобки закрываются; << >> -- — в « » —
         inputFormatters: [
           // Enter продолжает список, как в заметке (хозяин 09.12: в строке не продолжал)
+          TextInputFormatter.withFunction(guardColorTags),
           TextInputFormatter.withFunction(continueLists),
           TextInputFormatter.withFunction(closeWikiBrackets),
           // формулы набираются так же, как в заметке: пары, сокращения, дробь

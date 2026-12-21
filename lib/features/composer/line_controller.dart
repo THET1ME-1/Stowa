@@ -13,7 +13,9 @@ import '../item/markdown_controller.dart';
 final _finishedMark = RegExp(r'(?<![\p{L}\p{N}_#@])([#@])([\p{L}\p{N}_][^\s#@]*)(?=\s)', unicode: true);
 // то же, но и в самом конце строки: при сохранении пробела после метки может не быть
 final _anyMark = RegExp(r'(?<![\p{L}\p{N}_#@])([#@])([\p{L}\p{N}_][^\s#@]*)(?=\s|$)', unicode: true);
-final _typingMark =RegExp(r'(?<![\p{L}\p{N}_#@])[#@][^\s#@]*$', unicode: true);
+// набираемая метка — там же, где на неё отвечают подсказки: в начале строки или после пробела.
+// Иначе за тег сходил код цвета в `<span style="color:#FF66BA">`
+final _typingMark = RegExp(r'(?<=^|\s)[#@][^\s#@]*$', unicode: true);
 final _hexColor = RegExp(r'^[0-9a-fA-F]{6}$');
 final _tagName = RegExp(r'^[\p{L}_][\p{L}\p{N}_]*$', unicode: true);
 final _commandMark = RegExp(r'^/\S+');

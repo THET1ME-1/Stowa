@@ -232,11 +232,11 @@ void main() {
       expect(all.firstWhere((span) => span.text == 'фон').style!.backgroundColor, isNotNull);
     });
 
-    testWidgets('курсор внутри цветного куска — его теги видны приглушённо', (tester) async {
+    // до 22.12.2026 теги тут были видны: тестировщики приняли `<span style=…>` за поломку
+    testWidgets('курсор внутри цветного куска — теги всё равно спрятаны', (tester) async {
       final all = await at(tester, colored.indexOf('цвет') + 1);
       final open = all.firstWhere((span) => span.text == '<span style="color:#FFA098">');
-      expect(open.style!.fontSize, isNull);
-      expect(open.style!.color, Tokens.muted);
+      expect(open.style!.fontSize, lessThan(1));
     });
   });
 }

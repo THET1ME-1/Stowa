@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import 'package:flutter/painting.dart' show Color;
 
+import '../../domain/chart.dart' show withoutCharts;
 import '../../core/theme/folder_palette.dart';
 import '../../core/user_first.dart';
 import '../../domain/folder_guess.dart';
@@ -1279,7 +1280,7 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
           edited: row.read<DateTime>('updated_at'),
           size: row.read<int>('size'),
           title: row.read<String>('title'),
-          body: row.read<String>('body'),
+          body: withoutCharts(row.read<String>('body')),
           deep: [row.readNullable<String>('ai_description'), row.readNullable<String>('transcript')].nonNulls.join('\n'),
         );
       }

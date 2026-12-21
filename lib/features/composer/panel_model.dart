@@ -1,5 +1,6 @@
 import '../../data/repositories/folders_repository.dart';
 import '../../domain/ask_cue.dart';
+import '../../domain/chart.dart' show ChartSpec;
 import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/tags_repository.dart';
 import '../../domain/folder_guess.dart';
@@ -146,6 +147,17 @@ class AskRow extends PanelRow {
   String get key => offer ? 'ask-offer' : 'ask';
 }
 
+/// «Создать график: Вес» — просьба, которую строка понимает сама, без ИИ и бесплатно.
+class ChartRow extends PanelRow {
+  const ChartRow(this.spec, this.title);
+
+  final ChartSpec spec;
+  final String title;
+
+  @override
+  String get key => 'chart';
+}
+
 enum PanelHeader { none, tags, folders, commands, found, nothingFound, similar, fresh }
 
 class PanelState {
@@ -202,7 +214,11 @@ class PanelInput {
     this.settledText,
     this.asking = false,
     this.canAsk = false,
+    this.chart,
   });
+
+  /// График, который просят в строке, и его название.
+  final (ChartSpec, String)? chart;
 
   /// Строка в режиме «Попросить ИИ»: панель — одна строка поручения, без поиска.
   final bool asking;
@@ -348,7 +364,7 @@ PanelState buildPanel(PanelInput input) {
   // поручение не ищется: «отчёт о продажах» — не запрос к заметкам, а задание модели
   if (input.asking) {
     final empty = input.text.replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isEmpty;
-    return PanelState(rows: [AskRow(empty: empty)]);
+    return PanelState(rows: [if (input.chart case (final spec, final title)?) ChartRow(spec, title), AskRow(empty: empty)]);
   }
 
   final query = queryOf(input.text, input.commandKeys);
@@ -369,6 +385,11 @@ PanelState buildPanel(PanelInput input) {
   final shown = filter == null ? input.found : input.found.where((result) => result.card.kind == filter).toList();
 
   // «составь список…» — над «Закинуть» предложение сделать это через ИИ; белым остаётся «Закинуть»
+  final chart = command == null && input.attachmentMimes.isEmpty && plan != null ? input.chart : null;
+  // «составь график веса» — белым сам график: сохранить эти слова заметкой хотят редко
+  if (chart case (final spec, final title)?) {
+    return PanelState(rows: [ChartRow(spec, title), SaveRow(plan!)], plan: plan);
+  }
   final offer = input.canAsk && plan != null && command == null && input.attachmentMimes.isEmpty && looksLikeAsk(query.rest);
   final rows = <PanelRow>[
     if (plan != null) SaveRow(plan),

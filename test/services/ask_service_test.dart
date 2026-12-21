@@ -10,6 +10,7 @@ import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/repositories/items_repository.dart';
 import 'package:stowa/data/repositories/tags_repository.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/chart.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/services/ask_service.dart';
 import 'package:stowa/services/capture_service.dart';
@@ -152,6 +153,17 @@ void main() {
     expect(folder.createdByAi, isTrue);
     expect(saved.sortedBy, SortedBy.ai);
     expect(saved.reminderAt, DateTime(2026, 12, 22, 10));
+  });
+
+  test('график от модели — настройкой в начале заметки, данные модель видит списком', () async {
+    await add('w1', 'вес 85');
+    await add('w2', 'вес 84,6');
+    replies.add(() => answer(notes: [note({'title': 'Здоровье', 'body': 'Вес идёт вниз', 'charts': [{'kind': 'line', 'of': 'weight', 'goal': 80}]})]));
+    final done = await service().run(const AskRequest(text: 'Сводка здоровья с графиком', sourceReason: 'Источник', lang: 'ru')) as AskDone;
+    expect(userText(sent.single), contains('weight: Вес, кг (2'));
+    final saved = await (db.select(db.items)..where((t) => t.id.equals(done.ids.single))).getSingle();
+    expect(chartsIn(saved.body).single, const ChartSpec(kind: ChartKind.line, of: 'weight', unit: 'kg', goal: 80, lang: 'ru').copyWith(goalAt: now));
+    expect(saved.body, endsWith('Вес идёт вниз'));
   });
 
   test('«Отменить» уносит заметки в корзину и стирает пустую папку, которую завела модель', () async {

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../charts/chart_view.dart' show chartIcon;
 import '../../core/fs/paths.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -448,6 +449,10 @@ class _RowView extends StatelessWidget {
         thumb = _badge('squircle', commandIcons[command]!, selected);
         title = Text('/$key_', style: titleStyle);
         sub = Text(commandHint(l, command), maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
+      case ChartRow(:final spec, title: final name):
+        thumb = _badge('squircle', chartIcon(spec.kind), selected);
+        title = Text(l.chartCreate(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
+        sub = Text(l.chartCreateHint, maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
       case AskRow(:final offer, :final empty):
         thumb = _badge('cookie9', 'auto_awesome', selected);
         title = Text(l.askRowTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);

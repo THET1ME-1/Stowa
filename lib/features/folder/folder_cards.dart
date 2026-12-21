@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../charts/chart_view.dart' show ChartMini;
+import '../../domain/chart.dart' show chartsIn;
 import '../../core/fs/paths.dart' as p;
 
 import '../../core/widgets/file_count_badge.dart';
@@ -292,6 +294,10 @@ class _NoteCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(shownTitle(card.title), style: text.titleMedium!.copyWith(fontSize: 16, height: 1.3)),
+            if (chartsIn(card.body).firstOrNull case final chart?) ...[
+              const SizedBox(height: 8),
+              ChartMini(spec: chart, color: card.folderColor, surface: Tokens.container),
+            ],
             if (rest.isNotEmpty) ...[
               const SizedBox(height: 6),
               // оформление из разметки: жирное жирным, галочки значками

@@ -7,6 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../composer/color_tags.dart' show guardColorTags;
+import '../charts/chart_view.dart';
+import '../../core/format/chart_words.dart' show chartTitle;
+import '../../domain/chart.dart' show chartsIn, replaceChart;
 import '../../core/fs/paths.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -546,6 +550,20 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     await _items.setTitleBody(_id, title: titleFor(checklist), body: checklist, at: _clock());
     showUndo(messenger, message: l.toChecklistDone, label: l.undo, overDock: true, onUndo: () => _items.setTitleBody(_id, title: title, body: body, at: _clock()));
   }
+
+  /// Живой график заметки: цвет папки, вид и цель меняются на нём самом.
+  Widget _chart(Item item, ChartBlock chart, FolderCard? folder) => ChartView(
+    // смена вида — тот же график, а не новый: период и анимация не начинаются заново
+    key: ValueKey('note-chart-${chart.index}'),
+    spec: chart.spec,
+    color: folder?.color,
+    titled: chartsIn(item.body).length > 1 || chartTitle(L.of(context), chart.spec) != item.title.trim(),
+    surface: DeskMode.of(context) ? Tokens.background : Tokens.container,
+    onChange: (next) => _items.setBody(_id, replaceChart(item.body, chart.index, next), _clock()).ignore(),
+    onOpen: (id) {
+      if (id != _id) openItem(context, id).ignore();
+    },
+  );
 
   Future<void> _toggle(Item item, int index) async {
     final body = toggleCheckLine(item.body, index);
@@ -1658,6 +1676,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                       contentInsertionConfiguration: ref.watch(keyboardContentProvider),
                                       contextMenuBuilder: ref.watch(pasteMenuProvider),
                                       inputFormatters: [
+                                        TextInputFormatter.withFunction(guardColorTags),
                                         TextInputFormatter.withFunction(continueLists),
                                         TextInputFormatter.withFunction(closeWikiBrackets),
                                         TextInputFormatter.withFunction(mathInput),
@@ -1674,7 +1693,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                       keepCaret: _appending,
                                     ),
                                   )
-                                : NoteBody(blocks: blocks, onToggle: (index) => _toggle(item, index), onEdit: () => _startEditing(item), onLink: _openLink, image: inlineImage, sliver: true),
+                                : NoteBody(blocks: blocks, onToggle: (index) => _toggle(item, index), onEdit: () => _startEditing(item), onLink: _openLink, image: inlineImage, chart: (chart) => _chart(item, chart, folder), sliver: true),
                             ),
                           ),
                         SliverPadding(

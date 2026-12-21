@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../charts/chart_view.dart' show ChartMini;
+import '../../domain/chart.dart' show chartsIn;
 import '../../core/fs/paths.dart' as p;
 
 import '../../core/haptics.dart';
@@ -1130,6 +1132,17 @@ class _Text extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // заметка с графиком — график маленьким: число и ход видны прямо в ленте
+    if (chartsIn(item.body).firstOrNull case final chart?) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(shownTitle(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: _titleStyle(text)),
+          const SizedBox(height: 8),
+          ChartMini(spec: chart, color: item.folderColor, surface: fill),
+        ],
+      );
+    }
     // заголовок не дан человеком, а взят из первой строки — это текст, а не заголовок: карточка
     // показывает его текстом обычного начертания, с первой строки (хозяин 06.12.2026: «почему у
     // всех заметок текст жирный, если это текст, а не заголовок»)

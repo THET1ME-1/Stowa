@@ -1,0 +1,370 @@
+/// Числа в обычном тексте: «вес 84,1», «такси 120», «бег 40», «спал 7 часов», «настроение: 7».
+/// Из них строятся графики. Без ИИ, на семи языках интерфейса.
+///
+/// Берётся короткая ясная запись «что — сколько», а не всякое число: в прозе цифры бывают
+/// о чём угодно, и лишняя точка на графике хуже пропущенной.
+library;
+
+import 'money.dart';
+import 'note_blocks.dart' show tableCells, tableDivider;
+import 'search_query.dart' show isServiceWord;
+import 'topics.dart';
+import 'word_forms.dart';
+
+/// Одна запись: что, сколько, когда и из какой заметки.
+class Measure {
+  const Measure({required this.itemId, required this.key, required this.value, required this.at, this.unit, this.group, this.label = '', this.goal = false});
+
+  final String itemId;
+
+  /// Что измерено: `weight`, `sleep`, `steps`, `water`, `pulse`, `workout`, `money`, `income`
+  /// или своё — `x:основа слова`.
+  final String key;
+  final double value;
+  final DateTime at;
+
+  /// `kg`, `lb`, `h`, `min`, `km`, `l`, `p`, `%`… или код валюты. Не названа — null.
+  final String? unit;
+
+  /// Часть целого: группа трат (`food`) или вид тренировки (`run`).
+  final String? group;
+
+  /// Слово человека, как написано: «Настроение», «такси».
+  final String label;
+
+  /// Это цель, а не запись. Пустой [key] — «цель 78» без названия.
+  final bool goal;
+}
+
+/// Группы трат по порядку показа; незнакомое — `other`.
+const moneyGroups = ['food', 'cafe', 'home', 'transport', 'health', 'clothes', 'fun', 'other'];
+
+Set<String> _set(String words) => {for (final word in words.split(' ')) if (word.isNotEmpty) foldText(word)};
+
+// слова показателей: сверяются целиком и по основе
+final _metrics = <String, Set<String>>{
+  'weight': _set('вес веса весу вешу весил весить вага ваги важу weight weigh weighed greutate greutatea waga ważę gewicht wiege peso pesé'),
+  'sleep': _set('сон сна спал спала поспал поспала сну спав sleep slept somn somnul dormit sen snu spałem spałam schlaf geschlafen sueño dormí dormido'),
+  'steps': _set('шаги шагов шага кроки кроків steps step pași pasi kroki kroków schritte pasos'),
+  'water': _set('вода воды воду води water apă apa woda wody wasser agua'),
+  'pulse': _set('пульс pulse puls tętno pulso'),
+};
+final _workouts = <String, Set<String>>{
+  'run': _set('бег бегал бегала пробежка пробежек пробежал пробежала пробежку біг пробіг пробіжка run ran running alergat alergare bieg biegałem biegałam bieganie laufen gelaufen joggen correr corrí carrera'),
+  'gym': _set('тренировка тренировку тренировки тренировок тренувань тренировался тренировалась зал тренажёрка силовая тренування workout gym training antrenament sală trening siłownia fitness krafttraining entrenamiento gimnasio entreno'),
+  'yoga': _set('йога йогу yoga joga растяжка stretching'),
+  'swim': _set('плавание плавал плавала бассейн плавання swim swimming swam înot pływanie basen schwimmen natación'),
+  'bike': _set('велосипед велик велотренажёр bike cycling bicicletă rower radfahren bicicleta'),
+  'walk': _set('прогулка прогулку прогулок гулял гуляла ходьба прогулянка walk walked walking plimbare spacer spaziergang paseo caminata'),
+};
+// траты, понятные без валюты: «такси 120». «Молоко 2» сюда нельзя: это количество
+final _spending = <String, Set<String>>{
+  'food': _set('продукты продуктов супермаркет рынок groceries alimente cumpărături zakupy lebensmittel einkauf supermercado'),
+  'cafe': _set('кофе кафе обед обеды ужин завтрак пицца ресторан бар доставка кава обід вечеря піца coffee cafe lunch dinner breakfast pizza restaurant cafea prânz cină kawa obiad kolacja kaffee mittagessen abendessen café almuerzo cena'),
+  'home': _set('аренда квартплата коммуналка электричество интернет отопление оренда комуналка інтернет rent electricity internet chirie curent czynsz prąd miete strom alquiler luz'),
+  'transport': _set('такси бензин заправка автобус метро троллейбус маршрутка парковка проезд поезд таксі паркування taxi uber gas fuel bus metro parking train benzină autobuz tren paliwo pociąg benzin bahn gasolina autobús'),
+  'health': _set('аптека лекарства врач анализы стоматолог ліки лікар pharmacy medicine doctor dentist farmacie medicamente apteka leki lekarz apotheke arzt farmacia médico'),
+  'clothes': _set('одежда обувь одяг взуття clothes shoes haine pantofi ubrania buty kleidung schuhe ropa zapatos'),
+  'fun': _set('кино игры игра подписка концерт кіно підписка cinema movie game subscription concert abonament film kino abo cine suscripción'),
+};
+// с валютой узнаётся больше слов: это уже точно деньги
+final _spendingMore = <String, Set<String>>{
+  'food': _set('хлеб молоко мясо сыр овощи фрукты хліб м’ясо bread milk meat cheese'),
+  'home': _set('свет газ мебель ремонт лампа світло меблі'),
+  'clothes': _set('кроссовки куртка джинсы штаны футболка кросівки sneakers jacket jeans'),
+  'fun': _set('билет билеты книга книги квиток tickets ticket book'),
+};
+final _income = _set('продал продала продажа продажи зарплата зп аванс доход гонорар премия получил получила продав зарплатня sold sale salary income wage paycheck vândut salariu venit sprzedałem wypłata pensja przychód verkauft gehalt lohn einnahme vendí venta sueldo ingreso');
+final _bought = _set('купил купила потратил потратила заплатил заплатила отдал отдала оплатил оплатила за на купив витратив bought spent paid for cumpărat plătit cheltuit kupiłem kupiłam wydałem zapłaciłem gekauft bezahlt ausgegeben für compré pagué gasté por');
+final _goalWords = _set('цель цели ціль мета goal target obiectiv țintă cel ziel meta objetivo');
+final _wantWords = _set('хочу хотим хочется want хотів vreau chcę will quiero');
+// рядом с показателем можно: они не меняют, о чём запись
+final _light = _set('сегодня вчера утром вечером днём ночью сейчас мой моя моё мои уже всего итого за около почти примерно было стал стало today morning evening now my about azi dimineața dziś rano heute morgens hoy mañana выпил выпила прошёл прошла сделал сделала drank did натощак после до часов');
+
+const _units = <String, (String unit, double factor)>{
+  'кг': ('kg', 1), 'kg': ('kg', 1), 'кило': ('kg', 1), 'kilo': ('kg', 1), 'lb': ('lb', 1), 'lbs': ('lb', 1), 'фунтов': ('lb', 1), //
+  'ч': ('h', 1), 'час': ('h', 1), 'часа': ('h', 1), 'часов': ('h', 1), 'год': ('h', 1), 'годин': ('h', 1), 'години': ('h', 1), 'h': ('h', 1), 'hr': ('h', 1), 'hrs': ('h', 1), 'hour': ('h', 1), 'hours': ('h', 1),
+  'ore': ('h', 1), 'godz': ('h', 1), 'godzin': ('h', 1), 'godziny': ('h', 1), 'std': ('h', 1), 'stunden': ('h', 1), 'horas': ('h', 1), 'hora': ('h', 1), //
+  'мин': ('min', 1), 'минут': ('min', 1), 'минуты': ('min', 1), 'минута': ('min', 1), 'хв': ('min', 1), 'хвилин': ('min', 1), 'min': ('min', 1), 'mins': ('min', 1), 'minutes': ('min', 1), 'minute': ('min', 1), 'minut': ('min', 1), 'minuten': ('min', 1), 'minutos': ('min', 1), //
+  'км': ('km', 1), 'km': ('km', 1), 'километров': ('km', 1), 'километра': ('km', 1), 'mi': ('mi', 1), 'miles': ('mi', 1), //
+  'л': ('l', 1), 'литр': ('l', 1), 'литра': ('l', 1), 'литров': ('l', 1), 'l': ('l', 1), 'мл': ('l', .001), 'ml': ('l', .001), //
+  'стр': ('p', 1), 'страниц': ('p', 1), 'страницы': ('p', 1), 'стор': ('p', 1), 'сторінок': ('p', 1), 'pages': ('p', 1), 'page': ('p', 1), 'pagini': ('p', 1), 'stron': ('p', 1), 'seiten': ('p', 1), 'páginas': ('p', 1), 'paginas': ('p', 1), //
+  'ккал': ('kcal', 1), 'kcal': ('kcal', 1), 'раз': ('x', 1), 'раза': ('x', 1), 'times': ('x', 1), '%': ('%', 1),
+};
+
+final _token = RegExp(r'\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?(?!\d)|\d+(?:[.,]\d+)?|[\p{L}’]+|[%$€£₽₴:]', unicode: true);
+final _clauses = RegExp(r'[;·]|,(?=\s)|\.(?=\s)|\s[—–]\s(?=\p{L})|\s(?:и|та|and|și|und|y)\s(?=[^,;]*\d)', unicode: true);
+final _marker = RegExp(r'^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+');
+final _box = RegExp(r'^\[([ xX])\]\s+');
+final _leadDate = RegExp(r'^(?:\*\*)?(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?:\*\*)?(?=$|[\s:,—–-])\s*[:,—–-]?\s*');
+final _isoDate = RegExp(r'(\d{4})-(\d{2})-(\d{2})');
+final _hasDigit = RegExp(r'\d');
+// длиннее — проза, а не запись
+const _longLine = 160;
+const _longClause = 7;
+
+DateTime? _date(int year, int month, int day) {
+  final at = DateTime(year, month, day);
+  return at.month == month && at.day == day ? at : null;
+}
+
+/// Дата в начале строки: «12.10», «12.10.2025». Без года — ближайшая в прошлом от [written].
+(DateTime, int)? _dateAt(String line, DateTime written) {
+  final match = _leadDate.firstMatch(line);
+  if (match == null) return null;
+  final day = int.parse(match.group(1)!), month = int.parse(match.group(2)!);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  final yearText = match.group(3);
+  // «84.10» без года и без слов после — число, а не дата, его отсеет месяц; «7.5» остаётся датой
+  var year = yearText == null ? written.year : int.parse(yearText);
+  if (yearText != null && yearText.length == 2) year += 2000;
+  var at = _date(year, month, day);
+  if (at == null) return null;
+  if (yearText == null && at.isAfter(DateTime(written.year, written.month, written.day + 1))) at = _date(year - 1, month, day) ?? at;
+  return (at, match.end);
+}
+
+bool _is(Set<String> words, Set<String> stems, String word) => words.contains(word) || stems.contains(stemOf(word));
+final _stems = Expando<Set<String>>();
+bool _in(Set<String> words, String word) => _is(words, _stems[words] ??= {for (final one in words) if (one.length > 3) stemOf(one)}, word);
+String? _groupOf(Map<String, Set<String>> groups, String word) {
+  for (final entry in groups.entries) {
+    if (_in(entry.value, word)) return entry.key;
+  }
+  return null;
+}
+
+/// Группа траты по слову: «такси» — `transport`. Не знаем — null.
+String? spendingGroupOf(String word) {
+  final folded = foldText(word);
+  final known = _groupOf(_spending, folded) ?? _groupOf(_spendingMore, folded);
+  if (known != null) return known;
+  final topics = topicsOfWord(folded);
+  if (topics.length != 1) return null;
+  return switch (topics.single) {
+    Topic.groceries || Topic.cooking => 'food',
+    Topic.home => 'home',
+    Topic.car || Topic.travel => 'transport',
+    Topic.health => 'health',
+    Topic.films || Topic.music || Topic.books => 'fun',
+    _ => null,
+  };
+}
+
+/// Показатель по слову человека: «веса» — `weight`, «тренировок» — `workout`. Не знаем — null.
+String? metricOf(String word) {
+  final folded = foldText(word);
+  return _groupOf(_metrics, folded) ?? (_groupOf(_workouts, folded) != null ? 'workout' : null);
+}
+
+/// Ключ своего показателя: одинаковый у «настроение» и «Настроения».
+String ownKey(String label) => 'x:${stemOf(foldText(label.trim()))}';
+
+class _Number {
+  _Number(this.value, this.unit, this.from, this.to);
+  final double value;
+  final String? unit;
+  final int from;
+  final int to;
+}
+
+/// Все записи заметки. [written] — когда она написана, [properties] — её свойства шапки.
+List<Measure> measuresOf({required String itemId, required String title, required String body, required DateTime written, Map<String, Object?> properties = const {}}) {
+  final daily = _isoDate.firstMatch(title);
+  final day = (daily == null ? null : _date(int.parse(daily.group(1)!), int.parse(daily.group(2)!), int.parse(daily.group(3)!))) ?? written;
+  final found = <Measure>[];
+  for (final entry in properties.entries) {
+    final value = switch (entry.value) {
+      final num number => number.toDouble(),
+      final String text when RegExp(r'^\s*\d+(?:[.,]\d+)?\s*$').hasMatch(text) => parseAmount(text.trim()),
+      _ => null,
+    };
+    if (value != null) found.addAll(_clause('${entry.key}: $value', itemId, day));
+  }
+  if (!_hasDigit.hasMatch(title) && !_hasDigit.hasMatch(body)) return found;
+
+  _lines(body, itemId, day, written, found);
+  // заголовок обычно повторяет первую строку, а после правки текста хранит прежнее число:
+  // берётся только то, чего в тексте нет
+  if (daily == null && _hasDigit.hasMatch(title)) {
+    final own = <Measure>[];
+    _lines(title, itemId, day, written, own);
+    found.addAll([for (final one in own) if (!found.any((said) => said.key == one.key)) one]);
+  }
+  return found;
+}
+
+final _address = RegExp(r'(?:https?://|www\.)\S+');
+
+void _lines(String text, String itemId, DateTime day, DateTime written, List<Measure> found) {
+  final lines = withoutCode(text).replaceAll(_address, ' ').split('\n');
+  var at = day;
+  for (var index = 0; index < lines.length; index++) {
+    final raw = lines[index];
+    if (raw.contains('|') && index + 1 < lines.length && tableDivider.hasMatch(lines[index + 1])) {
+      index = _table(lines, index, itemId, day, written, found);
+      continue;
+    }
+    if (raw.length > _longLine || !_hasDigit.hasMatch(raw)) continue;
+    var line = raw.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '').replaceFirst(_marker, '').trim();
+    final box = _box.firstMatch(line);
+    if (box != null) {
+      // невыполненный пункт — план, а не трата
+      if (box.group(1) == ' ') continue;
+      line = line.substring(box.end);
+    }
+    var when = at;
+    if (_dateAt(line, written) case (final date, final end)) {
+      line = line.substring(end);
+      when = date;
+      // дата отдельной строкой относится ко всем строкам под ней
+      if (line.trim().isEmpty) {
+        at = date;
+        continue;
+      }
+    }
+    for (final clause in line.split(_clauses)) {
+      if (_hasDigit.hasMatch(clause)) found.addAll(_clause(clause, itemId, when));
+    }
+  }
+}
+
+int _table(List<String> lines, int index, String itemId, DateTime day, DateTime written, List<Measure> found) {
+  final header = tableCells(lines[index]);
+  var row = index + 2;
+  for (; row < lines.length && lines[row].contains('|'); row++) {
+    final cells = tableCells(lines[row]);
+    var at = day;
+    int? dated;
+    for (final (column, cell) in cells.indexed) {
+      final iso = _isoDate.firstMatch(cell);
+      final date = iso != null ? _date(int.parse(iso.group(1)!), int.parse(iso.group(2)!), int.parse(iso.group(3)!)) : _dateAt(cell, written)?.$1;
+      // «7.5» под шапкой «Сон» — число: дата в таблице стоит в первом столбце или с годом
+      if (date == null || (column > 0 && iso == null && '.'.allMatches(cell).length < 2)) continue;
+      at = date;
+      dated = column;
+      break;
+    }
+    for (final (column, cell) in cells.indexed) {
+      if (column == dated || column >= header.length || !RegExp(r'^\D{0,3}\d[\d\s.,]*\s*[\p{L}%$€£₽₴.]*$', unicode: true).hasMatch(cell)) continue;
+      found.addAll(_clause('${header[column]}: $cell', itemId, at));
+    }
+  }
+  return row - 1;
+}
+
+List<Measure> _clause(String text, String itemId, DateTime at) {
+  final tokens = [for (final match in _token.allMatches(text)) match.group(0)!];
+  if (tokens.length > _longClause + 3) return const [];
+  final numbers = <_Number>[];
+  final words = <String>[];
+  var colon = false;
+  for (var index = 0; index < tokens.length; index++) {
+    final token = tokens[index];
+    if (_hasDigit.hasMatch(token)) {
+      final value = parseAmount(token);
+      if (value == null) return const [];
+      final next = index + 1 < tokens.length ? foldText(tokens[index + 1]) : null;
+      final before = index > 0 ? tokens[index - 1] : null;
+      final currency = (next == null ? null : currencyOf(next)) ?? (before != null && r'$€£₽₴'.contains(before) ? currencyOf(before) : null);
+      final unit = next == null || currency != null ? null : _units[next];
+      if (currency != null) {
+        final after = next != null && currencyOf(next) != null;
+        numbers.add(_Number(value, currency, index, after ? index + 1 : index));
+        if (after) index++;
+      } else if (unit != null) {
+        numbers.add(_Number(value * unit.$2, unit.$1, index, index + 1));
+        index++;
+      } else {
+        numbers.add(_Number(value, null, index, index));
+      }
+    } else if (token == ':') {
+      colon = true;
+    } else if (!r'$€£₽₴%'.contains(token)) {
+      words.add(token);
+    }
+  }
+  if (numbers.isEmpty || words.isEmpty) return const [];
+  var number = numbers.first;
+  if (numbers.length == 2 && number.unit == 'h' && (numbers[1].unit == 'min' || numbers[1].unit == null) && numbers[1].value < 60) {
+    // «1 ч 20 мин»
+    number = _Number(number.value + numbers[1].value / 60, 'h', number.from, numbers[1].to);
+  } else if (numbers.length > 1) {
+    return const [];
+  }
+  final folded = [for (final word in words) foldText(word)];
+  final (value, unit) = (number.value, number.unit);
+  Measure make(String key, double amount, {String? unit, String? group, String label = '', bool goal = false}) =>
+      Measure(itemId: itemId, key: key, value: amount, unit: unit, group: group, label: label, at: at, goal: goal);
+
+  // цель: «цель 78», «цель по весу 78», «хочу весить 78»
+  final wants = _wantWords.contains(folded.first);
+  if (_goalWords.contains(folded.first) || wants || (folded.length == 2 && _goalWords.contains(folded.last))) {
+    final rest = [for (final word in folded) if (!_goalWords.contains(word) && !_wantWords.contains(word) && !isServiceWord(word)) word];
+    if (rest.isEmpty) return wants ? const [] : [make('', value, unit: unit, goal: true)];
+    if (rest.length > 1) return const [];
+    final key = metricOf(rest.single) ?? (wants ? null : ownKey(rest.single));
+    return key == null ? const [] : [make(key, value, unit: unit, goal: true)];
+  }
+
+  final isMoney = unit != null && currencyOf(unit) != null;
+  if (!isMoney) {
+    for (final (index, word) in folded.indexed) {
+      final key = _groupOf(_metrics, word);
+      if (key == null) continue;
+      // «вес посылки 2 кг»: рядом слово о другом — запись не наша
+      final others = [for (final (at, one) in folded.indexed) if (at != index && !_light.contains(one) && !isServiceWord(one)) one];
+      if (others.isNotEmpty) return const [];
+      final fits = switch (key) {
+        'weight' => (unit == null || unit == 'kg' || unit == 'lb') && value >= 25 && value <= (unit == 'lb' ? 700 : 350),
+        'sleep' => (unit == null || unit == 'h' || unit == 'min') && (unit == 'min' ? value / 60 : value) <= 24,
+        'steps' => unit == null && value >= 100,
+        'water' => unit == 'l' || (unit == null && colon),
+        'pulse' => unit == null && value >= 25 && value <= 240,
+        _ => true,
+      };
+      if (!fits) return const [];
+      return [
+        switch (key) {
+          'weight' => make(key, value, unit: unit ?? 'kg', label: words[index]),
+          'sleep' => make(key, unit == 'min' ? value / 60 : value, unit: 'h', label: words[index]),
+          'water' => make(key, value, unit: 'l', label: words[index]),
+          _ => make(key, value, label: words[index]),
+        },
+      ];
+    }
+    for (final (index, word) in folded.indexed) {
+      final group = _groupOf(_workouts, word);
+      if (group == null) continue;
+      if (unit != null && !const {'h', 'min', 'km', 'mi'}.contains(unit)) return const [];
+      if (unit == null && (folded.length > 1 || value > 600)) return const [];
+      return [unit == 'h' ? make('workout', value * 60, unit: 'min', group: group, label: words[index]) : make('workout', value, unit: unit ?? 'min', group: group, label: words[index])];
+    }
+  }
+
+  // деньги: с валютой — короткая запись, без валюты — только ясное слово и число за ним
+  final income = folded.any((word) => _in(_income, word));
+  final things = [for (final (index, word) in folded.indexed) if (!_bought.contains(word) && !isServiceWord(word) && !_in(_income, word)) (word, words[index])];
+  if (isMoney) {
+    if (folded.length > 5) return const [];
+    if (income) return [make('income', value, unit: unit, group: 'other', label: things.isEmpty ? words.first : things.first.$2)];
+    String? group;
+    for (final (word, _) in things) {
+      group ??= spendingGroupOf(word);
+    }
+    return [make('money', value, unit: unit, group: group ?? 'other', label: things.isEmpty ? words.first : things.first.$2)];
+  }
+  if (unit == null && number.to == tokens.length - 1 && folded.length <= 3) {
+    if (income) return value < 10 ? const [] : [make('income', value, group: 'other', label: words.first)];
+    for (final (word, label) in things) {
+      final group = _groupOf(_spending, word);
+      if (group != null && value >= 5 && !colon) return [make('money', value, group: group, label: label)];
+    }
+  }
+
+  // своё: «настроение: 7», «чтение 30 стр» — только название, число и единица
+  final names = [for (final (index, word) in folded.indexed) if (!_light.contains(word)) words[index]];
+  if (names.isEmpty || names.length > 2 || (!colon && (unit == null || unit == 'kg'))) return const [];
+  final label = names.join(' ');
+  return [make(ownKey(label), value, unit: unit, label: label)];
+}

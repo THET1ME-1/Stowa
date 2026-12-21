@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -92,6 +93,42 @@ void main() {
     expect(inShelf('Купить молоко'), findsOneWidget);
     // строка ввода — та же, что в приложении
     expect(find.descendant(of: find.byKey(const ValueKey('edge-shelf')), matching: find.byKey(const ValueKey('composer'))), findsOneWidget);
+  });
+
+  // тестировщица 22.12.2026: «если поставить пароль и поверх других приложений открывать, то код
+  // не требуется». Полка живёт в своём движке днями: код поставили в главном, а она не узнала
+  testWidgets('код поставили в приложении, пока полка жива, — она прячет заметки сама, и открытую тоже', (tester) async {
+    world.vaultRoot = Directory(p.join(world.files.path, 'vault'))..createSync();
+    await note('wifi', 'Wi‑Fi на даче');
+    await open(tester);
+    await tester.tap(inShelf('Wi‑Fi на даче'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemScreen), findsOneWidget);
+    // главное окно: свой движок, своя служба замка, общие база и файл (сигнал в базу ставит
+    // `PrivacyService`, это проверяет privacy_service_test)
+    File(p.join(world.vaultRoot!.path, '.stowa', 'lock.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(locked.toJson()));
+    await world.db.into(world.db.vaultFlags).insertOnConflictUpdate(VaultFlagsCompanion.insert(name: 'privacy:lock', value: const Value('1')));
+    for (var step = 0; step < 8; step++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemScreen), findsNothing);
+    expect(inShelf('Wi‑Fi на даче'), findsNothing);
+    expect(find.byKey(const ValueKey('composer')), findsOneWidget);
+  });
+
+  testWidgets('скрытое открыли в приложении, пока полка жива, — она его не показывает', (tester) async {
+    await note('milk', 'Купить молоко');
+    await open(tester);
+    expect(inShelf('Купить молоко'), findsOneWidget);
+    await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'secret', name: 'Тайное', icon: 'lock', shape: 'pill', hidden: const Value(true)));
+    await note('hidden', 'Секрет', folder: 'secret');
+    await tester.pumpAndSettle();
+    expect(inShelf('Секрет'), findsNothing);
+    expect(inShelf('Тайное'), findsNothing);
   });
 
   testWidgets('кнопка в углу карточки вешает стикер, «Открыть Stowa» ведёт в приложение', (tester) async {

@@ -33,6 +33,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('«Что где» с первой карточки: знаки объяснены сразу, строка памятки пробует их на деле', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 780);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('start-guide')));
+    await tester.pumpAndSettle();
+    expect(find.text('Знак # ставит метку, по ней заметку легко найти.'), findsOneWidget);
+    expect(find.text('Знак @ кладёт заметку в папку, новую или готовую.'), findsOneWidget);
+    await tester.tap(find.text('Знак / открывает команды: список, задача, холст.'));
+    await tester.pumpAndSettle();
+    expect(find.text('/задача'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('пустая главная — шаг 1; набор прячет карточку; закинул — шаг 2', (tester) async {
     await open(tester);
     expect(find.byKey(const ValueKey('start-stow')), findsOneWidget);

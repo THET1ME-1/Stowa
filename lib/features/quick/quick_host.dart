@@ -8,7 +8,6 @@ import '../../core/theme/tokens.dart';
 import '../../data/providers.dart';
 import '../../services/capture_service.dart';
 import '../../services/launch_actions.dart';
-import '../../services/privacy/hidden_rows.dart';
 import '../composer/line_dock.dart';
 import '../composer/picked_files.dart';
 
@@ -60,7 +59,7 @@ class _QuickHostState extends ConsumerState<QuickHost> with WidgetsBindingObserv
   bool _ownWindow = false;
 
   // пока база не ответила, считаем скрытое открытым: поиск не покажет лишнего
-  bool _hiddenOpen = true;
+  bool get _hiddenOpen => ref.watch(hiddenRowsProvider).value ?? true;
 
   @override
   void initState() {
@@ -74,10 +73,6 @@ class _QuickHostState extends ConsumerState<QuickHost> with WidgetsBindingObserv
       final reminders = next.value;
       if (reminders != null) ref.read(reminderServiceProvider).sync(reminders, ref.read(clockProvider)());
     });
-    // открытое скрытое лежит в базе обычными строками, а ключи от него — в главном окне
-    hiddenFolderIds(ref.read(databaseProvider)).then((folders) {
-      if (mounted) setState(() => _hiddenOpen = folders.isNotEmpty);
-    }).ignore();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // окно ещё за рабочим столом: клавиатура не встанет, действие ждёт выхода вперёд
       final state = WidgetsBinding.instance.lifecycleState;

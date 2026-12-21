@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Графики и диаграммы в Stowa</title>
+<meta name="claude:search" content="Макет графиков и диаграмм в приложении заметок Stowa: вес в трёх вариантах, траты кольцом и столбцами, календарь тренировок, карточки в ленте. В строку телефона можно написать новую запись, и всё пересчитается.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Onest;src:url(%ONEST%) format("woff2");font-weight:100 900}
+@font-face{font-family:Unbounded;src:url(%UNBOUNDED%) format("woff2");font-weight:200 900}
+@font-face{font-family:Sym;src:url(%SYMBOLS%) format("woff2")}
+/* цвета — StowaPalette.graphiteDark / graphiteLight, серия — папка mint (в светлой теме FolderPalette.ink) */
+:root{color-scheme:light dark;--page:light-dark(#DCDCD9,#2A2B2F);--bg:light-dark(#F6F6F4,#141517);--c1:light-dark(#EAEAE7,#1F2023);--c2:light-dark(#E4E4E1,#26272B);--c3:light-dark(#DCDCD9,#2E2F33);--graphite:light-dark(#D3D3CF,#333438);--grid:light-dark(#D3D3CF,#2E2F33);--ink:light-dark(#1B1C1E,#F2F2F0);--ink2:light-dark(#46474C,#B0B1B6);--muted:light-dark(#5F6066,#96979D);--accent:light-dark(#1B1C1E,#F4F4F2);--on:light-dark(#F6F6F4,#141517);--mint:#76D5A4;--line:light-dark(#2B8155,#76D5A4);--rest:light-dark(#B9C9BF,#35493F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Onest,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:32px 20px 20px}
+h1{font:600 32px/1.1 Unbounded,sans-serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:62ch;color:var(--ink2)}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:min(376px,calc(100vw - 40px));gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:20px;padding:8px 20px 48px;max-width:1240px;margin:0 auto}
+section{scroll-snap-align:start;display:flex;flex-direction:column;gap:14px}
+h2{font:600 18px/1.25 Onest,sans-serif;margin:0}
+h2+p{margin:-10px 0 0;color:var(--ink2);font-size:15px;line-height:1.4;min-height:42px}
+.phone{background:var(--bg);border-radius:40px;padding:16px;height:800px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px}
+.i{font:24px/1 Sym;font-style:normal;display:inline-grid;place-items:center}
+.round{width:44px;height:44px;border-radius:22px;background:var(--c2);color:var(--ink)}
+.pill{height:44px;border-radius:22px;background:var(--c2);display:flex;align-items:center;gap:8px;padding:0 16px 0 7px;font-size:14px;font-weight:500;white-space:nowrap}
+.pill .i{width:30px;height:30px;border-radius:15px;background:var(--mint);color:#141517;font-size:18px}
+.top .round:last-child{margin-left:auto}
+.scrolls{flex:1;overflow-y:auto;scrollbar-width:none;margin:0 -16px;padding:18px 16px 8px}
+h3{font:600 26px/1.15 Unbounded,sans-serif;margin:0 0 14px}
+.box{background:var(--c1);border-radius:28px;padding:18px 16px 12px}
+.big{font:600 52px/1 Unbounded,sans-serif;letter-spacing:-.03em;display:flex;align-items:baseline;gap:8px}
+.big small{font:500 18px/1 Onest;letter-spacing:0;color:var(--ink2)}
+.sub{color:var(--ink2);font-size:15px;margin:8px 0 0}
+svg{display:block;width:100%;overflow:visible;touch-action:pan-y;outline-offset:4px}
+svg text{font:500 13px Onest,sans-serif;fill:var(--ink2)}
+svg .n{font:600 13px Onest,sans-serif;fill:var(--ink)}
+.periods,.seg{display:flex;gap:4px;margin-top:10px}
+.periods button,.seg button{flex:1 1 auto;height:44px;border:0;background:var(--c3);color:var(--ink);font:500 14px Onest;border-radius:12px;cursor:pointer;transition:border-radius .25s,background .25s}
+.periods button:first-child,.seg button:first-child{border-radius:22px 12px 12px 22px}.periods button:last-child,.seg button:last-child{border-radius:12px 22px 22px 12px}
+.periods button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--accent);color:var(--on);border-radius:22px}
+.log{margin:18px 4px 0;padding:0;list-style:none;display:grid;gap:12px}
+.log li{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.log span{color:var(--muted)}
+.log b{font-weight:500}
+form{background:var(--c3);border-radius:30px;padding:8px 8px 8px 20px;display:flex;align-items:center;gap:8px;margin-top:8px}
+input{flex:1;border:0;background:none;color:var(--ink);font:16px Onest;height:46px;outline:0}
+input::placeholder{color:var(--muted);opacity:1}
+form button{width:48px;height:48px;border:0;border-radius:24px;background:var(--accent);color:var(--on);cursor:pointer}
+form:focus-within{outline:2px solid var(--ink2);outline-offset:2px}
+button:focus-visible,svg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.track{height:88px;border-radius:44px;background:var(--rest);position:relative;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--mint);border-radius:44px;transition:width .7s cubic-bezier(.3,0,.1,1);display:flex;align-items:center;justify-content:flex-end;padding-right:22px;color:#141517;font:600 36px/1 Unbounded;letter-spacing:-.03em;min-width:168px}
+.ends{display:flex;justify-content:space-between;margin:10px 6px 0;font-size:14px;color:var(--ink2)}
+.ends b{display:block;font:600 20px/1.2 Unbounded;color:var(--ink)}
+.ends div:last-child{text-align:right}
+.cap{font-size:14px;color:var(--ink2);margin:18px 4px 2px}.cap+.log{margin-top:10px}
+.feed{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);border-radius:32px;padding:12px}
+.card{background:light-dark(#DDE8E0,#28332F);border-radius:24px;padding:14px}
+.card.note{background:var(--c1);font-size:14px;color:var(--ink2);line-height:1.45}
+.card h4{font:600 15px/1.3 Onest;margin:0 0 6px;color:var(--ink)}
+.card strong{font:600 28px/1.1 Unbounded;letter-spacing:-.03em;display:block}
+.card em{font-style:normal;font-size:13px;color:var(--ink2);display:block;margin-top:4px}
+.mini{height:14px;border-radius:7px;background:var(--rest);margin:12px 0 2px;overflow:hidden}.mini i{display:block;height:100%;background:var(--mint);border-radius:7px;transition:width .7s}
+.feedcap{margin:0 0 -6px;font-size:14px;color:var(--ink2)}
+.part{max-width:1240px;margin:0 auto;padding:12px 20px 14px;font:600 24px/1.2 Unbounded,sans-serif}
+.part small{display:block;font:400 16px/1.5 Onest;color:var(--ink2);margin-top:6px;max-width:62ch}
+.k0{--k:light-dark(#0A7DA6,#5FCDF5)}.k1{--k:light-dark(#C7570B,#F7A974)}.k2{--k:light-dark(#6D55FF,#BCB1FF)}.k3{--k:light-dark(#82781A,#E1D569)}.k4{--k:var(--muted)}
+.money{--line:light-dark(#A16701,#FEC766);--mint:#FEC766}.sport{--line:light-dark(#B540CF,#DFA5EC);--mint:#DFA5EC}
+.money .feed .card:first-child{background:light-dark(#EFE5D2,#37322A)}.sport .feed .card:first-child{background:light-dark(#EBDDEE,#342F37)}
+.feed .card:nth-child(2){background:var(--c1)!important}
+.list{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:2px}
+.list button{width:100%;min-height:44px;border:0;border-radius:16px;background:none;color:var(--ink);font:500 15px Onest;display:flex;align-items:center;gap:12px;padding:0 10px;cursor:pointer;text-align:left}
+.list button[aria-pressed=true]{background:var(--c3)}
+.list i{width:14px;height:14px;border-radius:5px;background:var(--k)}.list span{flex:1}.list em{font-style:normal;color:var(--ink2);width:42px;text-align:right}
+.arc,.col,.cell{cursor:pointer;transition:opacity .25s}
+.say{min-height:20px;margin:6px 8px 0;font-size:13px;color:var(--ink2)}
+@media(min-width:1210px){.row{grid-auto-columns:minmax(0,1fr);overflow:visible}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Графики и диаграммы</h1>
+<p>Строка в каждом телефоне живая: напиши новую запись, и график пересчитается. Данные примерные.</p>
+</header>
+<main>
+<h2 class="part">Вес<small>Три варианта, нужен один. Попробуй «вес 84,1» или «цель 78».</small></h2>
+<div class="row" id="all"></div>
+<h2 class="part">Диаграммы<small>Три вида под разные вопросы, нужны все. Попробуй «такси 120» или «бег 40».</small></h2>
+<div class="row" id="dia"></div>
+</main>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), DAY=864e5, today=new Date(2026,11,22);
+const num=v=>(Math.round(v*10)/10).toFixed(1).replace('.',',').replace(',0','');
+const M=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'],MN=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const day=d=>+d>=+today?'Сегодня':`${d.getDate()} ${M[d.getMonth()]}`+(d.getFullYear()<2026?' 2025':'');
+// примерные записи: 14 месяцев, 2–3 раза в неделю
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const knots=[[0,94.8],[45,96.6],[110,94.2],[190,91.6],[250,89.9],[300,88.7],[350,86.9],[395,85.6],[425,84.6]];
+const base=t=>{for(let k=1;k<knots.length;k++)if(t<=knots[k][0]){const[a,x]=knots[k-1],[b,y]=knots[k];const u=(t-a)/(b-a),e=u*u*(3-2*u);return x+(y-x)*e}return 84.6};
+let rows=[];for(let t=0;t<=425;t+=2+Math.floor(rnd()*3))rows.push({d:new Date(+today-(425-t)*DAY),v:Math.round((base(t)+(rnd()-.5)*1.1)*10)/10});
+rows[rows.length-1]={d:today,v:84.6};
+let goal=80,period=3;
+const P=[['Месяц',31],['3 месяца',92],['Год',365],['Всё',9999]];
+const cur=()=>rows[rows.length-1].v, top=()=>rows.reduce((a,b)=>b.v>a.v?b:a);
+const left=()=>{const d=cur()-goal;return d<=0.05?'Цель достигнута':`До цели ${num(d)} кг`};
+const share=()=>{const t=top().v;return t<=goal?1:Math.max(0,Math.min(1,(t-cur())/(t-goal)))};
+const seen=()=>{const from=+today-P[period][1]*DAY;return rows.filter(r=>+r.d>=from)};
+
+const kinds=[
+ {id:'a',name:'Линия к цели',about:'Текущий вес крупно, цель и максимум подписаны на самом графике.'},
+ {id:'b',name:'Путь от максимума',about:'Видно, какая часть пути пройдена и сколько ушло за каждый месяц.'},
+ {id:'c',name:'Три высоты',about:'Вместо оси три числа на своих высотах. Столбик показывает разброс веса за неделю или месяц.'}];
+const bodies={
+ a:`<div class="box"><div class="big"><span data-cur></span><small>кг</small></div><p class="sub" data-left></p><svg data-line height="236" tabindex="0" role="img"></svg><div class="periods"></div></div>`,
+ b:`<div class="box"><div class="track"><div class="fill"><span data-cur></span></div></div><div class="ends"><div><b data-top></b>максимум</div><div><b data-goal></b>цель</div></div><p class="cap" data-left></p></div><p class="cap">Сколько прибавилось или ушло за месяц, кг</p><svg data-months height="190" tabindex="0" role="img"></svg>`,
+ c:`<div class="box"><svg data-weeks height="330" tabindex="0" role="img"></svg><div class="periods"></div></div>`};
+const minis={
+ a:`<h4>Вес</h4><strong data-cur></strong><svg data-spark height="54"></svg><em data-left></em>`,
+ b:`<h4>Вес</h4><strong data-cur></strong><div class="mini"><i></i></div><em data-left></em>`,
+ c:`<h4>Вес</h4><svg data-mini height="104"></svg>`};
+$('#all').innerHTML=kinds.map(k=>`<section id="${k.id}"><h2>${k.name}</h2><p>${k.about}</p>
+<div class="phone"><div class="top"><i class="i round">&#xe5c4;</i><div class="pill"><i class="i">&#xf039;</i>Здоровье</div><i class="i round">&#xe5d4;</i></div>
+<div class="scrolls"><h3>Вес</h3>${bodies[k.id]}<ul class="log"></ul></div>
+<form autocomplete="off"><input id="in-${k.id}" aria-label="Новая заметка" placeholder="вес 84,1"><button class="i" aria-label="Закинуть">&#xe5d8;</button></form><p class="say" role="status"></p></div>
+<p class="feedcap">В ленте на главной</p><div class="feed"><div class="card">${minis[k.id]}</div><div class="card note"><h4>Рецепт сырников</h4>Творог 400 г, яйцо, две ложки муки, щепотка соли</div></div></section>`).join('');
+
+// шкала графика: видимые записи, цель и максимум всегда на экране
+const scale=()=>{const s=seen().map(r=>r.v),t=top().v;const lo=Math.min(goal,...s),hi=Math.max(t,...s),g=(hi-lo)*.06;return[lo-g,hi+g]};
+let shown=null;
+const path=pts=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+const dot=(x,y,r,fill,ring)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${ring||'var(--c1)'}" stroke-width="3"/>`;
+
+function line(svg,at){
+ const W=svg.clientWidth,H=+svg.getAttribute('height'),t=28,b=26,[lo,hi]=shown.s,s=seen(),x0=+s[0].d,x1=Math.max(+today,x0+DAY);
+ const X=d=>4+(+d-x0)/(x1-x0)*(W-14),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b),pts=s.map(r=>[X(r.d),Y(r.v)]),e=pts[pts.length-1],T=top(),inside=s.includes(T),ty=Y(T.v),gy=Y(shown.g);
+ const tx=inside?X(T.d):4,anchor=tx>W-110?'end':'start';
+ let h=`<path d="${path(pts)}L${e[0]} ${H-b}L${pts[0][0]} ${H-b}Z" fill="var(--line)" opacity=".1"/>`;
+ h+=`<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="0" y="${gy-7}">Цель <tspan class="n">${num(goal)}</tspan></text>`;
+ h+=`<path d="${path(pts)}" fill="none" stroke="var(--line)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ if(inside)h+=dot(tx,ty,5.5,'var(--ink)');else h+=`<line x1="0" x2="${W}" y1="${ty}" y2="${ty}" stroke="var(--grid)"/>`;
+ h+=`<text x="${anchor=='end'?tx+4:Math.max(0,tx-4)}" y="${ty-12}" text-anchor="${anchor}">Максимум <tspan class="n">${num(T.v)}</tspan></text>`;
+ h+=dot(e[0],e[1],7,'var(--line)');
+ h+=`<text x="0" y="${H-6}">${day(s[0].d)}</text><text x="${W}" y="${H-6}" text-anchor="end">${day(today)}</text>`;
+ if(at!=null){const k=pts.reduce((a,p,i)=>Math.abs(p[0]-at)<Math.abs(pts[a][0]-at)?i:a,0),p=pts[k],l=`${num(s[k].v)} кг`,l2=day(s[k].d),w=104,bx=Math.max(0,Math.min(W-w,p[0]-w/2)),by=p[1]>86?p[1]-66:p[1]+16;
+  h+=`<line x1="${p[0]}" x2="${p[0]}" y1="${t}" y2="${H-b}" stroke="var(--ink2)"/>${dot(p[0],p[1],6,'var(--ink)')}<rect x="${bx}" y="${by}" width="${w}" height="50" rx="16" fill="var(--accent)"/><text x="${bx+14}" y="${by+22}" style="fill:var(--on);font-weight:600;font-size:15px">${l}</text><text x="${bx+14}" y="${by+39}" style="fill:var(--on);opacity:.75">${l2}</text>`}
+ svg.innerHTML=h;svg.setAttribute('aria-label',`Вес: сейчас ${num(cur())}, максимум ${num(T.v)}, цель ${num(goal)} кг`);
+}
+function months(svg){
+ const W=svg.clientWidth,H=190,o=[];for(let i=7;i>=0;i--){const a=new Date(2026,11-i,1),b=new Date(2026,12-i,1),bef=rows.filter(r=>r.d<a).pop(),ins=rows.filter(r=>r.d>=a&&r.d<b).pop();if(bef&&ins)o.push({m:MN[a.getMonth()],v:Math.round((ins.v-bef.v)*10)/10})}
+ const up=Math.max(.01,...o.map(q=>q.v)),dn=Math.max(.01,...o.map(q=>-q.v)),t=up>.05?26:12,z=t+(H-t-50)*up/(up+dn),k=(H-t-50)/(up+dn),st=W/o.length,w=Math.min(24,st-8);
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--graphite)"/>`+o.map((q,i)=>{const x=st*i+st/2,h=Math.max(2,Math.abs(q.v)*k),d=q.v<=0,r=Math.min(8,h/2),y=d?z+h:z-h,s=d?-1:1;
+  return`<path d="M${x-w/2} ${z}L${x-w/2} ${y+s*r}Q${x-w/2} ${y} ${x-w/2+r} ${y}L${x+w/2-r} ${y}Q${x+w/2} ${y} ${x+w/2} ${y+s*r}L${x+w/2} ${z}Z" fill="${d?'var(--line)':'var(--muted)'}"/><text class="n" x="${x}" y="${d?y+17:y-7}" text-anchor="middle">${(q.v>0?'+':q.v<0?'−':'')+Math.abs(q.v).toFixed(1).replace('.',',')}</text><text x="${x}" y="${H-4}" text-anchor="middle">${q.m}</text>`}).join('');
+ svg.setAttribute('aria-label','Изменение веса по месяцам: '+o.map(q=>`${q.m} ${num(q.v)}`).join(', '));
+}
+function weeks(svg,small){
+ const W=svg.clientWidth,H=+svg.getAttribute('height'),t=small?12:22,b=small?12:30,[lo,hi]=shown.s,right=small?60:112,step=period<2?7:period==2?14:28,s=small?rows.slice(-46):seen(),g=new Map();
+ s.forEach(r=>{const k=Math.floor((+today-r.d)/DAY/(small?14:period==0?3.5:step));const q=g.get(k)||{lo:99999,hi:0,d:r.d};q.lo=Math.min(q.lo,r.v);q.hi=Math.max(q.hi,r.v);g.set(k,q)});
+ const o=[...g.entries()].sort((a,b)=>b[0]-a[0]).map(e=>e[1]),st=(W-right)/o.length,w=Math.min(small?8:16,st-3),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b),T=top().v;
+ let h=o.map((q,i)=>{const last=i==o.length-1,x=st*i+st/2,y=Y(q.hi),k=Math.max(w,Y(q.lo)-y),yy=(Y(q.hi)+Y(q.lo))/2-k/2;return`<rect x="${x-w/2}" y="${yy}" width="${w}" height="${k}" rx="${w/2}" fill="${last?'var(--line)':'color-mix(in srgb,var(--line) 48%,var(--c1))'}"/>`}).join('');
+ // три числа на своих высотах; близкие раздвигаются, но не ближе высоты строки
+ const gap=small?25:46,L=[['максимум',T],['сейчас',cur()],['цель',goal]].map(([n,v])=>({n,v,y:Y(v),p:Y(v)}));L.sort((a,b)=>a.y-b.y);
+ for(let i=1;i<3;i++)L[i].p=Math.max(L[i].p,L[i-1].p+gap);const over=L[2].p-(H-(small?6:18));if(over>0){L[2].p-=over;for(let i=1;i>=0;i--)L[i].p=Math.min(L[i].p,L[i+1].p-gap)}
+ const xe=W-right;
+ L.forEach(q=>{const now=q.n=='сейчас',from=now?xe-st/2+w/2+3:0;h+=`<path d="M${from} ${q.y}L${xe} ${q.y}L${small?xe:xe+12} ${small?q.y:q.p}" fill="none" stroke="${now?'var(--line)':'var(--ink2)'}" stroke-width="1.5" ${q.n=='цель'?'stroke-dasharray="6 4"':now?'':'opacity=".45"'}/>`;
+  h+=small?`<text x="${W}" y="${q.p+5}" text-anchor="end" style="font:600 ${now?15:12}px Unbounded;fill:var(--${now?'ink':'ink2'})">${num(q.v)}</text>`:`<text x="${xe+18}" y="${q.p+(now?8:5)}" style="font:600 ${now?30:20}px Unbounded;letter-spacing:-.03em;fill:var(--ink)">${num(q.v)}</text><text x="${xe+18}" y="${q.p+(now?25:21)}">${q.n}</text>`});
+ if(!small)h+=`<text x="0" y="${H-4}">${day(s[0].d)}</text><text x="${xe}" y="${H-4}" text-anchor="end">${day(today)}</text>`;
+ svg.innerHTML=h;svg.setAttribute('aria-label',`Вес: сейчас ${num(cur())}, максимум ${num(T)}, цель ${num(goal)} кг`);
+}
+function spark(svg){const W=svg.clientWidth,H=54,s=rows.slice(-46),[lo,hi]=[Math.min(goal,...s.map(r=>r.v))-.3,Math.max(...s.map(r=>r.v))+.3],Y=v=>6+(hi-v)/(hi-lo)*(H-12),p=s.map((r,i)=>[2+i/(s.length-1)*(W-12),Y(r.v)]),e=p[p.length-1];
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><path d="${path(p)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="4.5" fill="var(--line)"/>`}
+
+const each=(s,f)=>document.querySelectorAll(s).forEach(f);
+function plots(){each('[data-line]',s=>line(s));each('[data-weeks]',s=>weeks(s));each('[data-mini]',s=>weeks(s,true))}
+let raf;
+function render(){
+ const next={s:scale(),g:goal},from=shown||next,t0=performance.now(),still=!shown||matchMedia('(prefers-reduced-motion:reduce)').matches;
+ each('[data-cur]',e=>e.textContent=num(cur()));each('[data-top]',e=>e.textContent=num(top().v));each('[data-goal]',e=>e.textContent=num(goal));each('[data-left]',e=>e.textContent=left());
+ each('.fill,.mini i',e=>e.style.width=Math.max(4,share()*100)+'%');
+ each('.periods',e=>e.innerHTML=P.map((p,i)=>`<button type="button" data-p="${i}" aria-pressed="${i==period}">${p[0]}</button>`).join(''));
+ each('#all .log',e=>e.innerHTML=rows.slice(-4).reverse().map(r=>`<li><b>Вес ${num(r.v)}</b><span>${day(r.d)}</span></li>`).join(''));
+ each('[data-months]',months);each('[data-spark]',spark);
+ cancelAnimationFrame(raf);
+ const tick=n=>{const u=still?1:Math.min(1,(n-t0)/600),e=1-(1-u)**3,m=(a,b)=>a+(b-a)*e;shown={s:[m(from.s[0],next.s[0]),m(from.s[1],next.s[1])],g:m(from.g,next.g)};plots();if(u<1)raf=requestAnimationFrame(tick)};tick(t0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){const sec=b.closest('section').id;period=+b.dataset.p;render();$(`#${sec} [data-p="${period}"]`)?.focus({preventScroll:true})}});
+each('form',f=>f.addEventListener('submit',e=>{e.preventDefault();const i=$('input',f),say=f.nextElementSibling,m=i.value.toLowerCase().match(/(вес|цель)[^\d]*(\d{2,3}(?:[.,]\d)?)/);
+ if(!m){say.textContent='Напиши, например: вес 84,1 или цель 78';return}
+ const v=parseFloat(m[2].replace(',','.'));if(m[1]=='цель')goal=v;else rows.push({d:today,v});
+ i.value='';say.textContent=m[1]=='цель'?`Новая цель: ${num(v)} кг`:`Точка добавлена: ${num(v)} кг`;render()}));
+each('[data-line]',s=>{const mv=e=>line(s,e.clientX-s.getBoundingClientRect().left);s.addEventListener('pointermove',mv);s.addEventListener('pointerdown',mv);s.addEventListener('pointerleave',()=>line(s));
+ let k=null;s.addEventListener('keydown',e=>{const d={ArrowLeft:-12,ArrowRight:12}[e.key];if(!d)return;e.preventDefault();k=Math.max(0,Math.min(s.clientWidth,(k??s.clientWidth)+d));line(s,k)});s.addEventListener('blur',()=>{k=null;line(s)})});
+render();
+const ro=new ResizeObserver(()=>{plots();each('[data-months]',months);each('[data-spark]',spark)});ro.observe($('#all'));
+document.fonts?.ready.then(plots);
+}
+</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),each=(s,f)=>document.querySelectorAll(s).forEach(f),DAY=864e5,today=new Date(2026,11,22);
+const MF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],MS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const n=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,'\u202f'),many=(k,a,b,c)=>k%10==1&&k%100!=11?a:k%10>1&&k%10<5&&(k%100<10||k%100>20)?b:c;
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const C=['Еда','Кафе','Дом','Транспорт','Прочее'],W=[[0,/продукт|еда|хлеб|молок|рынок|сыр/],[1,/коф|кафе|пицц|обед|ресторан/],[2,/дом|свет|газ|интернет|квартир|ремонт|лампа/],[3,/такси|бензин|автобус|поезд|проезд/]],SPORT=/бег|трениров|зал|йога|плаван|велосипед|пробеж/;
+const kind=t=>(W.find(w=>w[1].test(t))||[4])[0];
+let buy=[],gym=new Map();
+for(let m=4;m<12;m++){const last=m==11?22:28,f=[1,1.05,1.3,.95,1.1,.9,1.2,1][m-4];for(let i=0;i<30;i++){const c=[0,0,0,1,1,3,2,4][Math.floor(rnd()*8)];buy.push({d:new Date(2026,m,1+Math.floor(rnd()*last)),c,v:Math.round([170,85,310,60,190][c]*(.6+rnd()*.9)*f*(m==11?.8:1))})}}
+const monday=new Date(+today-((today.getDay()+6)%7)*DAY),WK=16,start=new Date(+monday-(WK-1)*7*DAY);
+const key=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,plus=(d,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);
+for(let i=0;i<WK*7;i++){const d=plus(start,i);if(d>=today)break;if(rnd()<[.62,.1,.6,.12,.55,.3,.08][i%7])gym.set(key(d),20+Math.floor(rnd()*8)*10)}
+let span=0,cat=-1,mon=7,cell=null;
+const S=[['Месяц',()=>r=>r.d.getMonth()==11],['3 месяца',()=>r=>r.d.getMonth()>8],['Всё',()=>()=>true]];
+const parts=()=>{const f=S[span][1]();return C.map((name,c)=>({name,c,v:buy.filter(r=>r.c==c&&f(r)).reduce((a,r)=>a+r.v,0)})).sort((a,b)=>(a.c==4)-(b.c==4)||b.v-a.v)};
+const months=()=>[4,5,6,7,8,9,10,11].map(m=>({m,v:buy.filter(r=>r.d.getMonth()==m).reduce((a,r)=>a+r.v,0)}));
+
+const kinds=[
+ {id:'d',cls:'money',name:'Кольцо: на что ушло',about:'Части целого. Касание доли показывает её сумму.',folder:'Деньги',icon:'&#xef63;',title:'Траты',ph:'такси 120',body:`<div class="box"><svg data-ring height="196"></svg><ul class="list"></ul><div class="seg"></div></div>`,mini:`<h4>Траты</h4><svg data-ring2 height="80"></svg>`},
+ {id:'e',cls:'money',name:'Столбцы: когда больше',about:'Сравнение месяцев, недель или папок. Пунктир показывает среднее.',folder:'Деньги',icon:'&#xef63;',title:'Траты по месяцам',ph:'продукты 240',body:`<div class="box"><div class="big"><span data-sum></span><small>лей</small></div><p class="sub" data-cmp></p><svg data-cols height="290"></svg></div><p class="cap" data-of></p><ul class="log" data-top3></ul>`,mini:`<h4>Траты по месяцам</h4><svg data-cols2 height="84"></svg>`},
+ {id:'g',cls:'sport',name:'Календарь: как часто',about:'Клетка это день. Чем насыщеннее цвет, тем дольше тренировка.',folder:'Спорт',icon:'&#xeb43;',title:'Тренировки',ph:'бег 40',body:`<div class="box"><div class="big"><span data-days></span></div><p class="sub" data-hint></p><svg data-cal height="174" style="margin-top:16px"></svg></div><p class="cap">Последние тренировки</p><ul class="log" data-gym></ul>`,mini:`<h4>Тренировки</h4><svg data-cal2 height="84"></svg>`}];
+$('#dia').innerHTML=kinds.map(k=>`<section id="${k.id}" class="${k.cls}"><h2>${k.name}</h2><p>${k.about}</p><div class="phone"><div class="top"><i class="i round">&#xe5c4;</i><div class="pill"><i class="i">${k.icon}</i>${k.folder}</div><i class="i round">&#xe5d4;</i></div><div class="scrolls"><h3>${k.title}</h3>${k.body}</div><form class="f2" autocomplete="off"><input id="in-${k.id}" aria-label="Новая заметка" placeholder="${k.ph}"><button class="i" aria-label="Закинуть">&#xe5d8;</button></form><p class="say" role="status"></p></div><p class="feedcap">В ленте на главной</p><div class="feed"><div class="card">${k.mini}</div><div class="card note"><h4>Книги на январь</h4>«Солярис», «Дюна», вернуть Феде Мартина</div></div></section>`).join('');
+
+function ring(svg,small){
+ const w=svg.clientWidth,h=+svg.getAttribute('height'),q=parts().filter(x=>x.v),sum=q.reduce((a,x)=>a+x.v,0),R=small?Math.min(h/2-6,(w-64)/2):h/2-6,T=small?Math.min(13,R*.38):30,rr=R-T/2,cx=small?R+2:w/2,cy=h/2,gap=(T+(small?3:4))/rr;
+ let a=-Math.PI/2,o='';const L=q.map(x=>Math.max(.012,x.v/sum*2*Math.PI-gap)),fix=(2*Math.PI-gap*q.length)/L.reduce((x,y)=>x+y,0);
+ q.forEach((x,i)=>{const l=L[i]*fix,s=a+gap/2,e=s+l;a=e+gap/2;o+=`<path class="arc k${x.c}" data-c="${x.c}" d="M${cx+rr*Math.cos(s)} ${cy+rr*Math.sin(s)}A${rr} ${rr} 0 ${l>Math.PI?1:0} 1 ${cx+rr*Math.cos(e)} ${cy+rr*Math.sin(e)}" fill="none" stroke="var(--k)" stroke-width="${T}" stroke-linecap="round" opacity="${!small&&cat>=0&&cat!=x.c?.28:1}"/>`});
+ const p=q.find(x=>x.c==cat);
+ o+=small?`<text x="${w}" y="${cy-2}" text-anchor="end" style="font:600 16px Unbounded;fill:var(--ink);letter-spacing:-.03em">${n(sum)}</text><text x="${w}" y="${cy+17}" text-anchor="end">лей</text>`
+ :`<text x="${cx}" y="${cy+4}" text-anchor="middle" style="font:600 27px Unbounded;fill:var(--ink);letter-spacing:-.03em">${n(p?p.v:sum)}</text><text x="${cx}" y="${cy+25}" text-anchor="middle">${p?p.name:'лей всего'}</text>`;
+ svg.innerHTML=o;svg.setAttribute('role','img');svg.setAttribute('aria-label',q.map(x=>`${x.name} ${n(x.v)}`).join(', '));
+}
+function cols(svg,small){
+ const w=svg.clientWidth,h=+svg.getAttribute('height'),q=months(),avg=q.slice(0,7).reduce((a,x)=>a+x.v,0)/7,t=small?4:50,b=small?2:28,hi=Math.max(avg,...q.map(x=>x.v)),st=w/8,bw=Math.min(24,st-6),y=v=>h-b-(h-t-b)*v/hi;
+ let o=q.map((x,i)=>{const X=st*i+st/2-bw/2,Y=y(x.v),r=small?5:8,on=small?i==7:i==mon;return`<path class="col" d="M${X} ${h-b}V${Y+r}Q${X} ${Y} ${X+r} ${Y}H${X+bw-r}Q${X+bw} ${Y} ${X+bw} ${Y+r}V${h-b}Z" fill="${on?'var(--line)':'color-mix(in srgb,var(--line) 42%,var(--c1))'}"/>`+(small?'':`<text x="${st*i+st/2}" y="${h-7}" text-anchor="middle" class="${on?'n':''}">${MS[x.m]}</text>${on?`<text class="n" x="${st*i+st/2}" y="${Y-8}" text-anchor="middle">${n(x.v)}</text>`:''}<rect class="col" data-m="${i}" x="${st*i}" y="0" width="${st}" height="${h}" fill="transparent"/>`)}).join('');
+ o+=`<line x1="0" x2="${w}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>`;
+ if(!small)o+=`<text x="0" y="14">Среднее <tspan class="n">${n(avg)}</tspan></text><line x1="${106+String(Math.round(avg)).length*2}" x2="${140+String(Math.round(avg)).length*2}" y1="10" y2="10" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+ svg.innerHTML=o;svg.setAttribute('role','img');svg.setAttribute('aria-label','Траты: '+q.map(x=>`${MS[x.m]} ${n(x.v)}`).join(', '));
+ if(!small){const s=q[mon],d=s.v-avg;each('[data-sum]',e=>e.textContent=n(s.v));each('[data-cmp]',e=>e.textContent=`${MF[s.m]}: ${mon==7?'пока ':''}на ${n(Math.abs(d))} ${d>0?'больше':'меньше'} среднего`);each('[data-of]',e=>e.textContent=`Из чего сложился ${MF[s.m].toLowerCase()}`);each('[data-top3]',e=>e.innerHTML=C.map((c,i)=>({c,v:buy.filter(r=>r.c==i&&r.d.getMonth()==s.m).reduce((a,r)=>a+r.v,0)})).sort((a,b)=>b.v-a.v).slice(0,3).map(x=>`<li><b>${x.c}</b><span>${n(x.v)}</span></li>`).join(''))}
+}
+function cal(svg,small){
+ const w=svg.clientWidth,h=+svg.getAttribute('height'),l=small?0:26,t=small?0:24,wk=small?11:WK,g=small?3:3,sz=Math.min((w-l-g*(wk-1))/wk,(h-t-g*6)/7),fw=small?(w+g)/wk:(w-l+g)/wk;let o='',pm=-1;
+ for(let c=0;c<wk;c++){const cc=c+WK-wk;for(let r=0;r<7;r++){const d=plus(start,cc*7+r);if(d>today)continue;const v=gym.get(key(d))||0,x=l+c*fw,y=t+r*(sz+g),pct=!v?0:v<35?38:v<60?64:100,sel=!small&&cell==key(d);
+  if(!small&&r==0&&d.getMonth()!=pm&&c<wk-1){pm=d.getMonth();if(c==0?plus(d,14).getMonth()==pm:1)o+=`<text x="${x}" y="13">${MS[pm]}</text>`}
+  o+=`<rect class="${small?'':'cell'}" data-k="${key(d)}" x="${x}" y="${y}" width="${fw-g}" height="${sz}" rx="${Math.min(sz*.34,7)}" fill="${pct?`color-mix(in srgb,var(--line) ${pct}%,var(--c3))`:'var(--c3)'}" ${sel?'stroke="var(--ink)" stroke-width="2"':''}/>`}}
+ if(!small)['Пн','','Ср','','Пт','','Вс'].forEach((x,i)=>x&&(o+=`<text x="0" y="${t+i*(sz+g)+sz/2+4.5}">${x}</text>`));
+ svg.innerHTML=o;svg.setAttribute('role','img');svg.setAttribute('aria-label',`Тренировок за 16 недель: ${gym.size}`);
+ if(!small){each('[data-days]',e=>e.textContent=gym.size);let wkn=0;for(let i=0;i<7;i++)if(gym.has(key(plus(monday,i))))wkn++;
+  const word=many(gym.size,'тренировка','тренировки','тренировок');let s=`${word} за 16 недель, на этой ${wkn}`;
+  if(cell){const[a,b,c]=cell.split('-').map(Number),v=gym.get(cell);s=`${c} ${MG[b]}: ${v?v+' мин':'без тренировки'}`}each('[data-hint]',e=>e.textContent=s);each('[data-gym]',e=>e.innerHTML=[...gym].map(([k,v])=>[new Date(...k.split('-')),v]).sort((a,b)=>b[0]-a[0]).slice(0,6).map(([d,v])=>`<li><b>${v} мин</b><span>${+d==+today?'Сегодня':d.getDate()+' '+MG[d.getMonth()]}</span></li>`).join(''))}
+}
+function draw(){
+ const q=parts(),sum=q.reduce((a,x)=>a+x.v,0)||1;
+ each('.list',e=>e.innerHTML=q.map(x=>`<li><button type="button" class="k${x.c}" data-c="${x.c}" aria-pressed="${cat==x.c}"><i></i><span>${x.name}</span>${n(x.v)}<em>${Math.round(x.v/sum*100)}%</em></button></li>`).join(''));
+ each('.seg',e=>e.innerHTML=S.map((p,i)=>`<button type="button" data-q="${i}" aria-pressed="${i==span}">${p[0]}</button>`).join(''));
+ each('[data-ring]',s=>ring(s));each('[data-ring2]',s=>ring(s,1));each('[data-cols]',s=>cols(s));each('[data-cols2]',s=>cols(s,1));each('[data-cal]',s=>cal(s));each('[data-cal2]',s=>cal(s,1));
+}
+$('#dia').addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-q],[data-m],[data-k]');if(!t)return;const D=t.dataset,btn=t.tagName=='BUTTON';
+ if(D.c)cat=cat==+D.c?-1:+D.c;else if(D.q)span=+D.q;else if(D.m)mon=+D.m;else if(D.k)cell=cell==D.k?null:D.k;draw();
+ if(btn)$(D.q?`#dia [data-q="${D.q}"]`:`#dia .list [data-c="${D.c}"]`).focus({preventScroll:true})});
+each('.f2',f=>f.addEventListener('submit',e=>{e.preventDefault();const i=$('input',f),say=f.nextElementSibling,t=i.value.toLowerCase(),m=t.match(/(\d+(?:[.,]\d+)?)/);
+ if(!m||!/[а-яa-z]/.test(t)){say.textContent='Напиши, например: такси 120 или бег 40';return}
+ const v=parseFloat(m[1].replace(',','.'));if(SPORT.test(t)){gym.set(key(today),(gym.get(key(today))||0)+v);cell=null;say.textContent=`Записал тренировку: ${n(v)} мин`}
+ else{const c=kind(t);buy.push({d:today,c,v});mon=7;cat=c;span=0;say.textContent=`${C[c]}: плюс ${n(v)} лей`}
+ i.value='';draw()}));
+draw();const ro2=new ResizeObserver(draw);ro2.observe($('#dia'));document.fonts?.ready.then(draw);
+}
+</script>
+</body>
+</html>

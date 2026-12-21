@@ -10108,6 +10108,444 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Your AI requests and the notes found for them'**
   String get aiConsentAsks;
+
+  /// chartOfWeight
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get chartOfWeight;
+
+  /// chartOfSleep
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get chartOfSleep;
+
+  /// chartOfSteps
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get chartOfSteps;
+
+  /// chartOfWater
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get chartOfWater;
+
+  /// chartOfPulse
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse'**
+  String get chartOfPulse;
+
+  /// chartOfWorkout
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get chartOfWorkout;
+
+  /// chartOfMoney
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get chartOfMoney;
+
+  /// chartOfIncome
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get chartOfIncome;
+
+  /// unitKg
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKg;
+
+  /// unitLb
+  ///
+  /// In en, this message translates to:
+  /// **'lb'**
+  String get unitLb;
+
+  /// unitH
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get unitH;
+
+  /// unitMin
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get unitMin;
+
+  /// unitKm
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get unitKm;
+
+  /// unitMi
+  ///
+  /// In en, this message translates to:
+  /// **'mi'**
+  String get unitMi;
+
+  /// unitL
+  ///
+  /// In en, this message translates to:
+  /// **'l'**
+  String get unitL;
+
+  /// unitP
+  ///
+  /// In en, this message translates to:
+  /// **'pages'**
+  String get unitP;
+
+  /// unitKcal
+  ///
+  /// In en, this message translates to:
+  /// **'kcal'**
+  String get unitKcal;
+
+  /// unitX
+  ///
+  /// In en, this message translates to:
+  /// **'times'**
+  String get unitX;
+
+  /// chartPartFood
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get chartPartFood;
+
+  /// chartPartCafe
+  ///
+  /// In en, this message translates to:
+  /// **'Cafés'**
+  String get chartPartCafe;
+
+  /// chartPartHome
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get chartPartHome;
+
+  /// chartPartTransport
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get chartPartTransport;
+
+  /// chartPartHealth
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get chartPartHealth;
+
+  /// chartPartClothes
+  ///
+  /// In en, this message translates to:
+  /// **'Clothes'**
+  String get chartPartClothes;
+
+  /// chartPartFun
+  ///
+  /// In en, this message translates to:
+  /// **'Fun'**
+  String get chartPartFun;
+
+  /// chartPartOther
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get chartPartOther;
+
+  /// chartPartRun
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get chartPartRun;
+
+  /// chartPartGym
+  ///
+  /// In en, this message translates to:
+  /// **'Gym'**
+  String get chartPartGym;
+
+  /// chartPartYoga
+  ///
+  /// In en, this message translates to:
+  /// **'Yoga'**
+  String get chartPartYoga;
+
+  /// chartPartSwim
+  ///
+  /// In en, this message translates to:
+  /// **'Swimming'**
+  String get chartPartSwim;
+
+  /// chartPartBike
+  ///
+  /// In en, this message translates to:
+  /// **'Cycling'**
+  String get chartPartBike;
+
+  /// chartPartWalk
+  ///
+  /// In en, this message translates to:
+  /// **'Walks'**
+  String get chartPartWalk;
+
+  /// chartGoalWord
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get chartGoalWord;
+
+  /// chartTopWord
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get chartTopWord;
+
+  /// chartAverageWord
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get chartAverageWord;
+
+  /// chartToGoal
+  ///
+  /// In en, this message translates to:
+  /// **'{value} to goal'**
+  String chartToGoal(String value);
+
+  /// chartGoalReached
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get chartGoalReached;
+
+  /// chartAbove
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: {value} above average'**
+  String chartAbove(String month, String value);
+
+  /// chartBelow
+  ///
+  /// In en, this message translates to:
+  /// **'{month}: {value} below average'**
+  String chartBelow(String month, String value);
+
+  /// chartBelowYet
+  ///
+  /// In en, this message translates to:
+  /// **'{month} so far: {value} below average'**
+  String chartBelowYet(String month, String value);
+
+  /// chartMadeOf
+  ///
+  /// In en, this message translates to:
+  /// **'What made up {month}'**
+  String chartMadeOf(String month);
+
+  /// chartPeriodMonth
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get chartPeriodMonth;
+
+  /// chartPeriodQuarter
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get chartPeriodQuarter;
+
+  /// chartPeriodYear
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get chartPeriodYear;
+
+  /// chartPeriodAll
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chartPeriodAll;
+
+  /// chartTotalWord
+  ///
+  /// In en, this message translates to:
+  /// **'total'**
+  String get chartTotalWord;
+
+  /// chartWorkoutDays
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{workout in 16 weeks} other{workouts in 16 weeks}}, {week} this week'**
+  String chartWorkoutDays(int count, int week);
+
+  /// chartRecordDays
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{day in 16 weeks} other{days in 16 weeks}}, {week} this week'**
+  String chartRecordDays(int count, int week);
+
+  /// chartDayEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: nothing'**
+  String chartDayEmpty(String day);
+
+  /// chartLatest
+  ///
+  /// In en, this message translates to:
+  /// **'Latest entries'**
+  String get chartLatest;
+
+  /// chartEmpty
+  ///
+  /// In en, this message translates to:
+  /// **'Type “{example}” in the line to add the first point'**
+  String chartEmpty(String example);
+
+  /// chartEmptyMonth
+  ///
+  /// In en, this message translates to:
+  /// **'No entries for this period'**
+  String get chartEmptyMonth;
+
+  /// chartExampleWeight
+  ///
+  /// In en, this message translates to:
+  /// **'weight 84.1'**
+  String get chartExampleWeight;
+
+  /// chartExampleMoney
+  ///
+  /// In en, this message translates to:
+  /// **'taxi 120'**
+  String get chartExampleMoney;
+
+  /// chartExampleWorkout
+  ///
+  /// In en, this message translates to:
+  /// **'run 40'**
+  String get chartExampleWorkout;
+
+  /// chartExampleSleep
+  ///
+  /// In en, this message translates to:
+  /// **'sleep 7 h'**
+  String get chartExampleSleep;
+
+  /// chartExampleSteps
+  ///
+  /// In en, this message translates to:
+  /// **'steps 8000'**
+  String get chartExampleSteps;
+
+  /// chartExampleWater
+  ///
+  /// In en, this message translates to:
+  /// **'water 1.5 l'**
+  String get chartExampleWater;
+
+  /// chartExampleIncome
+  ///
+  /// In en, this message translates to:
+  /// **'salary 1500'**
+  String get chartExampleIncome;
+
+  /// chartMenu
+  ///
+  /// In en, this message translates to:
+  /// **'Chart settings'**
+  String get chartMenu;
+
+  /// chartKindLine
+  ///
+  /// In en, this message translates to:
+  /// **'Line to goal'**
+  String get chartKindLine;
+
+  /// chartKindRing
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get chartKindRing;
+
+  /// chartKindBars
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly bars'**
+  String get chartKindBars;
+
+  /// chartKindDays
+  ///
+  /// In en, this message translates to:
+  /// **'Day calendar'**
+  String get chartKindDays;
+
+  /// chartNoGoal
+  ///
+  /// In en, this message translates to:
+  /// **'Remove goal'**
+  String get chartNoGoal;
+
+  /// chartCreate
+  ///
+  /// In en, this message translates to:
+  /// **'Create chart: {title}'**
+  String chartCreate(String title);
+
+  /// chartCreateHint
+  ///
+  /// In en, this message translates to:
+  /// **'Gathers entries and keeps itself up to date'**
+  String get chartCreateHint;
+
+  /// startGuide
+  ///
+  /// In en, this message translates to:
+  /// **'What’s where'**
+  String get startGuide;
+
+  /// guideAttach
+  ///
+  /// In en, this message translates to:
+  /// **'Photo, camera, file, or link.'**
+  String get guideAttach;
+
+  /// guideVoice
+  ///
+  /// In en, this message translates to:
+  /// **'A voice note, when the line is empty.'**
+  String get guideVoice;
+
+  /// guideCatalog
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog: every folder and note as a tree.'**
+  String get guideCatalog;
+
+  /// guideMap
+  ///
+  /// In en, this message translates to:
+  /// **'Map: where notes were written.'**
+  String get guideMap;
+
+  /// guideSettings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings: look, input line, AI, code.'**
+  String get guideSettings;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

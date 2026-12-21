@@ -1,5 +1,6 @@
 import 'dart:math' show min;
 
+import 'chart.dart';
 import 'item_kind.dart';
 import 'item_title.dart';
 import 'note_links.dart' show noteLinkScheme, wikiLink;
@@ -195,6 +196,14 @@ class CodeBlock extends NoteBlock {
   final String? language;
 }
 
+/// График по записям из заметок: блок Mermaid со строкой `%% stowa: {…}`. [index] — какой
+/// он по счёту в тексте: настройка меняется у него одного.
+class ChartBlock extends NoteBlock {
+  const ChartBlock({required this.spec, required this.index});
+  final ChartSpec spec;
+  final int index;
+}
+
 /// Блок HTML, как в Obsidian: строка начинается с блочного тега (`<div>`, `<table>`, `<h1>`,
 /// `<center>`…) и блок идёт до пустой строки. Показывает его движок браузера системы со
 /// сниппетами CSS хранилища; [source] — как написано.
@@ -335,13 +344,16 @@ List<NoteBlock> parseNoteBlocks(String body, {int lineOffset = 0}) {
 
   final code = {for (final range in codeRanges(lines)) range.start: range};
   var skipTo = -1;
+  var charts = 0;
   for (final (index, raw) in lines.indexed) {
     if (index <= skipTo) continue;
     // блок кода: строки между кавычками как есть
     if (code[index] case final range?) {
       flush();
       final last = range.closed ? range.end - 1 : range.end;
-      blocks.add(CodeBlock(code: lines.sublist(index + 1, last + 1).join('\n'), language: range.language));
+      final source = lines.sublist(index + 1, last + 1).join('\n');
+      final chart = range.language == 'mermaid' && range.closed ? specOf(source) : null;
+      blocks.add(chart == null ? CodeBlock(code: source, language: range.language) : ChartBlock(spec: chart, index: charts++));
       skipTo = range.end;
       continue;
     }
@@ -468,7 +480,7 @@ List<NoteLine> noteLinesUnderTitle(String body, String title) {
   final ranges = codeRanges(lines);
   final fences = {
     for (final range in ranges)
-      if (_queryLanguages.contains(range.language?.toLowerCase()))
+      if (_queryLanguages.contains(range.language?.toLowerCase()) || (range.start + 1 < lines.length && lines[range.start + 1].startsWith('%% stowa: ')))
         for (var line = range.start; line <= range.end; line++) line
       else ...[range.start, if (range.closed) range.end],
   };

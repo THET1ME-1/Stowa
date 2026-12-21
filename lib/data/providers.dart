@@ -30,6 +30,7 @@ import '../domain/backup_nudge.dart';
 import '../domain/hints.dart';
 import '../domain/known_vaults.dart' show VaultList;
 import '../domain/models.dart' show FactKind;
+import '../domain/measures.dart' show Measure;
 import '../domain/place_groups.dart' show guessHomeAndWork;
 import '../services/ai_image.dart';
 import '../services/ai_worker.dart';
@@ -98,6 +99,7 @@ import 'repositories/folders_repository.dart';
 import 'repositories/highlights_repository.dart';
 import 'repositories/history_repository.dart';
 import 'repositories/items_repository.dart';
+import 'repositories/measures_repository.dart';
 import 'repositories/places_repository.dart';
 import 'repositories/return_repository.dart';
 import 'repositories/rules_repository.dart';
@@ -720,6 +722,9 @@ final aiWorkerProvider = Provider(
   ),
 );
 
+/// Записи для графиков: «вес 84», «такси 120» из всех заметок, свежие после каждой правки.
+final measuresProvider = StreamProvider<List<Measure>>((ref) => MeasuresRepository(ref.watch(databaseProvider)).watch());
+
 /// Поручения строки «Попросить ИИ».
 final askServiceProvider = Provider(
   (ref) => AskService(
@@ -922,8 +927,27 @@ final hiddenOpenProvider = StreamProvider<bool>((ref) async* {
 /// Замок хранилища: код, замок на вход, через сколько закрывать. null — кода нет.
 final privacyLockProvider = StreamProvider<PrivacyLock?>((ref) async* {
   final privacy = ref.watch(privacyServiceProvider);
-  yield await privacy.loadLock();
-  yield* privacy.changes.map((_) => privacy.lock);
+  final out = StreamController<PrivacyLock?>();
+  void tell(PrivacyLock? lock) {
+    if (!out.isClosed) out.add(lock);
+  }
+
+  final own = privacy.changes.listen((_) => tell(privacy.lock));
+  // код поставили или сняли в другом окне: у него своя служба замка, общие — база и файл
+  final others = privacy.watchLock().listen((_) => privacy.loadLock().then(tell, onError: (_) {}));
+  ref.onDispose(() {
+    own.cancel();
+    others.cancel();
+    out.close();
+  });
+  yield* out.stream;
+});
+
+/// Лежит ли в базе открытое скрытое — из какого бы окна его ни открыли. Окна поверх чужих
+/// экранов ключей от него не имеют и показывать его не должны.
+final hiddenRowsProvider = StreamProvider<bool>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db.customSelect('SELECT count(*) AS n FROM folders WHERE hidden = 1 AND deleted_at IS NULL', readsFrom: {db.folders}).watchSingle().map((row) => row.read<int>('n') > 0);
 });
 
 /// Файл для виджетов iPhone: заметки без скрытых и 18+, под «Кодом на вход» — пусто.

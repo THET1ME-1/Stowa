@@ -6033,4 +6033,259 @@ class LRu extends L {
 
   @override
   String get aiConsentAsks => 'Твои поручения ИИ и заметки, найденные для них';
+
+  @override
+  String get chartOfWeight => 'Вес';
+
+  @override
+  String get chartOfSleep => 'Сон';
+
+  @override
+  String get chartOfSteps => 'Шаги';
+
+  @override
+  String get chartOfWater => 'Вода';
+
+  @override
+  String get chartOfPulse => 'Пульс';
+
+  @override
+  String get chartOfWorkout => 'Тренировки';
+
+  @override
+  String get chartOfMoney => 'Траты';
+
+  @override
+  String get chartOfIncome => 'Доходы';
+
+  @override
+  String get unitKg => 'кг';
+
+  @override
+  String get unitLb => 'фунт.';
+
+  @override
+  String get unitH => 'ч';
+
+  @override
+  String get unitMin => 'мин';
+
+  @override
+  String get unitKm => 'км';
+
+  @override
+  String get unitMi => 'миль';
+
+  @override
+  String get unitL => 'л';
+
+  @override
+  String get unitP => 'стр.';
+
+  @override
+  String get unitKcal => 'ккал';
+
+  @override
+  String get unitX => 'раз';
+
+  @override
+  String get chartPartFood => 'Еда';
+
+  @override
+  String get chartPartCafe => 'Кафе';
+
+  @override
+  String get chartPartHome => 'Дом';
+
+  @override
+  String get chartPartTransport => 'Транспорт';
+
+  @override
+  String get chartPartHealth => 'Здоровье';
+
+  @override
+  String get chartPartClothes => 'Одежда';
+
+  @override
+  String get chartPartFun => 'Отдых';
+
+  @override
+  String get chartPartOther => 'Прочее';
+
+  @override
+  String get chartPartRun => 'Бег';
+
+  @override
+  String get chartPartGym => 'Зал';
+
+  @override
+  String get chartPartYoga => 'Йога';
+
+  @override
+  String get chartPartSwim => 'Плавание';
+
+  @override
+  String get chartPartBike => 'Велосипед';
+
+  @override
+  String get chartPartWalk => 'Прогулки';
+
+  @override
+  String get chartGoalWord => 'Цель';
+
+  @override
+  String get chartTopWord => 'Максимум';
+
+  @override
+  String get chartAverageWord => 'Среднее';
+
+  @override
+  String chartToGoal(String value) {
+    return 'До цели $value';
+  }
+
+  @override
+  String get chartGoalReached => 'Цель достигнута';
+
+  @override
+  String chartAbove(String month, String value) {
+    return '$month: на $value больше среднего';
+  }
+
+  @override
+  String chartBelow(String month, String value) {
+    return '$month: на $value меньше среднего';
+  }
+
+  @override
+  String chartBelowYet(String month, String value) {
+    return '$month: пока на $value меньше среднего';
+  }
+
+  @override
+  String chartMadeOf(String month) {
+    return 'Из чего сложился $month';
+  }
+
+  @override
+  String get chartPeriodMonth => 'Месяц';
+
+  @override
+  String get chartPeriodQuarter => '3 месяца';
+
+  @override
+  String get chartPeriodYear => 'Год';
+
+  @override
+  String get chartPeriodAll => 'Всё';
+
+  @override
+  String get chartTotalWord => 'всего';
+
+  @override
+  String chartWorkoutDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'тренировки за 16 недель',
+      many: 'тренировок за 16 недель',
+      few: 'тренировки за 16 недель',
+      one: 'тренировка за 16 недель',
+    );
+    return '$_temp0, на этой $week';
+  }
+
+  @override
+  String chartRecordDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'дня за 16 недель',
+      many: 'дней за 16 недель',
+      few: 'дня за 16 недель',
+      one: 'день за 16 недель',
+    );
+    return '$_temp0, на этой $week';
+  }
+
+  @override
+  String chartDayEmpty(String day) {
+    return '$day: ничего';
+  }
+
+  @override
+  String get chartLatest => 'Последние записи';
+
+  @override
+  String chartEmpty(String example) {
+    return 'Напиши в строке «$example», и появится первая точка';
+  }
+
+  @override
+  String get chartEmptyMonth => 'За это время записей нет';
+
+  @override
+  String get chartExampleWeight => 'вес 84,1';
+
+  @override
+  String get chartExampleMoney => 'такси 120';
+
+  @override
+  String get chartExampleWorkout => 'бег 40';
+
+  @override
+  String get chartExampleSleep => 'сон 7 ч';
+
+  @override
+  String get chartExampleSteps => 'шаги 8000';
+
+  @override
+  String get chartExampleWater => 'вода 1,5 л';
+
+  @override
+  String get chartExampleIncome => 'зарплата 15000';
+
+  @override
+  String get chartMenu => 'Настроить график';
+
+  @override
+  String get chartKindLine => 'Линия к цели';
+
+  @override
+  String get chartKindRing => 'Кольцо';
+
+  @override
+  String get chartKindBars => 'Столбцы по месяцам';
+
+  @override
+  String get chartKindDays => 'Календарь дней';
+
+  @override
+  String get chartNoGoal => 'Убрать цель';
+
+  @override
+  String chartCreate(String title) {
+    return 'Создать график: $title';
+  }
+
+  @override
+  String get chartCreateHint => 'Соберёт записи и будет обновляться сам';
+
+  @override
+  String get startGuide => 'Что где';
+
+  @override
+  String get guideAttach => 'Фото, камера, файл или ссылка.';
+
+  @override
+  String get guideVoice => 'Голосовая заметка, когда строка пуста.';
+
+  @override
+  String get guideCatalog => 'Каталог: все папки и заметки деревом.';
+
+  @override
+  String get guideMap => 'Карта: где записаны заметки.';
+
+  @override
+  String get guideSettings => 'Настройки: вид, поле ввода, ИИ, код.';
 }

@@ -5943,4 +5943,255 @@ class LEn extends L {
 
   @override
   String get aiConsentAsks => 'Your AI requests and the notes found for them';
+
+  @override
+  String get chartOfWeight => 'Weight';
+
+  @override
+  String get chartOfSleep => 'Sleep';
+
+  @override
+  String get chartOfSteps => 'Steps';
+
+  @override
+  String get chartOfWater => 'Water';
+
+  @override
+  String get chartOfPulse => 'Pulse';
+
+  @override
+  String get chartOfWorkout => 'Workouts';
+
+  @override
+  String get chartOfMoney => 'Spending';
+
+  @override
+  String get chartOfIncome => 'Income';
+
+  @override
+  String get unitKg => 'kg';
+
+  @override
+  String get unitLb => 'lb';
+
+  @override
+  String get unitH => 'h';
+
+  @override
+  String get unitMin => 'min';
+
+  @override
+  String get unitKm => 'km';
+
+  @override
+  String get unitMi => 'mi';
+
+  @override
+  String get unitL => 'l';
+
+  @override
+  String get unitP => 'pages';
+
+  @override
+  String get unitKcal => 'kcal';
+
+  @override
+  String get unitX => 'times';
+
+  @override
+  String get chartPartFood => 'Food';
+
+  @override
+  String get chartPartCafe => 'Cafés';
+
+  @override
+  String get chartPartHome => 'Home';
+
+  @override
+  String get chartPartTransport => 'Transport';
+
+  @override
+  String get chartPartHealth => 'Health';
+
+  @override
+  String get chartPartClothes => 'Clothes';
+
+  @override
+  String get chartPartFun => 'Fun';
+
+  @override
+  String get chartPartOther => 'Other';
+
+  @override
+  String get chartPartRun => 'Running';
+
+  @override
+  String get chartPartGym => 'Gym';
+
+  @override
+  String get chartPartYoga => 'Yoga';
+
+  @override
+  String get chartPartSwim => 'Swimming';
+
+  @override
+  String get chartPartBike => 'Cycling';
+
+  @override
+  String get chartPartWalk => 'Walks';
+
+  @override
+  String get chartGoalWord => 'Goal';
+
+  @override
+  String get chartTopWord => 'Highest';
+
+  @override
+  String get chartAverageWord => 'Average';
+
+  @override
+  String chartToGoal(String value) {
+    return '$value to goal';
+  }
+
+  @override
+  String get chartGoalReached => 'Goal reached';
+
+  @override
+  String chartAbove(String month, String value) {
+    return '$month: $value above average';
+  }
+
+  @override
+  String chartBelow(String month, String value) {
+    return '$month: $value below average';
+  }
+
+  @override
+  String chartBelowYet(String month, String value) {
+    return '$month so far: $value below average';
+  }
+
+  @override
+  String chartMadeOf(String month) {
+    return 'What made up $month';
+  }
+
+  @override
+  String get chartPeriodMonth => 'Month';
+
+  @override
+  String get chartPeriodQuarter => '3 months';
+
+  @override
+  String get chartPeriodYear => 'Year';
+
+  @override
+  String get chartPeriodAll => 'All';
+
+  @override
+  String get chartTotalWord => 'total';
+
+  @override
+  String chartWorkoutDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'workouts in 16 weeks',
+      one: 'workout in 16 weeks',
+    );
+    return '$_temp0, $week this week';
+  }
+
+  @override
+  String chartRecordDays(int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days in 16 weeks',
+      one: 'day in 16 weeks',
+    );
+    return '$_temp0, $week this week';
+  }
+
+  @override
+  String chartDayEmpty(String day) {
+    return '$day: nothing';
+  }
+
+  @override
+  String get chartLatest => 'Latest entries';
+
+  @override
+  String chartEmpty(String example) {
+    return 'Type “$example” in the line to add the first point';
+  }
+
+  @override
+  String get chartEmptyMonth => 'No entries for this period';
+
+  @override
+  String get chartExampleWeight => 'weight 84.1';
+
+  @override
+  String get chartExampleMoney => 'taxi 120';
+
+  @override
+  String get chartExampleWorkout => 'run 40';
+
+  @override
+  String get chartExampleSleep => 'sleep 7 h';
+
+  @override
+  String get chartExampleSteps => 'steps 8000';
+
+  @override
+  String get chartExampleWater => 'water 1.5 l';
+
+  @override
+  String get chartExampleIncome => 'salary 1500';
+
+  @override
+  String get chartMenu => 'Chart settings';
+
+  @override
+  String get chartKindLine => 'Line to goal';
+
+  @override
+  String get chartKindRing => 'Ring';
+
+  @override
+  String get chartKindBars => 'Monthly bars';
+
+  @override
+  String get chartKindDays => 'Day calendar';
+
+  @override
+  String get chartNoGoal => 'Remove goal';
+
+  @override
+  String chartCreate(String title) {
+    return 'Create chart: $title';
+  }
+
+  @override
+  String get chartCreateHint => 'Gathers entries and keeps itself up to date';
+
+  @override
+  String get startGuide => 'What’s where';
+
+  @override
+  String get guideAttach => 'Photo, camera, file, or link.';
+
+  @override
+  String get guideVoice => 'A voice note, when the line is empty.';
+
+  @override
+  String get guideCatalog => 'Catalog: every folder and note as a tree.';
+
+  @override
+  String get guideMap => 'Map: where notes were written.';
+
+  @override
+  String get guideSettings => 'Settings: look, input line, AI, code.';
 }

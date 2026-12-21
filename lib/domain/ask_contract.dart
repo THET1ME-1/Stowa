@@ -3,6 +3,7 @@
 library;
 
 import 'ai_contract.dart';
+import 'chart.dart';
 import 'tag_name.dart';
 
 /// Больше заметок за одно поручение не создаётся.
@@ -25,8 +26,22 @@ class FoundNote {
   final DateTime createdAt;
 }
 
+/// Записи, по которым можно построить график: «Вес, кг (34 записи, последняя 84,6)».
+class DataForAi {
+  const DataForAi({required this.key, required this.name, required this.count, this.unit = '', this.last = ''});
+
+  final String key;
+  final String name;
+  final String unit;
+  final int count;
+  final String last;
+}
+
 class AskContext {
-  const AskContext({required this.request, required this.folders, required this.tags, required this.now, required this.timeZone, this.found});
+  const AskContext({required this.request, required this.folders, required this.tags, required this.now, required this.timeZone, this.found, this.data = const []});
+
+  /// Что уже записано числами. Модель выбирает из этого списка, сами числа считает Stowa.
+  final List<DataForAi> data;
 
   /// Поручение, как его написал человек.
   final String request;
@@ -41,7 +56,10 @@ class AskContext {
 
 /// Заметка, которую написала модель, после проверки.
 class AskNote {
-  const AskNote({required this.title, required this.body, this.folderId, this.newFolder, this.tagNames = const [], this.reminder});
+  const AskNote({required this.title, required this.body, this.folderId, this.newFolder, this.tagNames = const [], this.reminder, this.charts = const []});
+
+  /// Графики в начале заметки: вид и что считать, без чисел.
+  final List<ChartSpec> charts;
 
   /// Пусто — заголовок возьмёт из текста сохранение, как у обычной заметки.
   final String title;
@@ -75,6 +93,7 @@ const _askSystem = '''
 - reminder — только если в поручении названо время, когда напомнить. Формат ГГГГ-ММ-ДДTчч:мм:сс по поясу человека, считай от «Сейчас». Иначе null.
 - Если для поручения нужно содержимое уже записанных заметок человека (отчёт, итог, сводка, «из заметок»), а найденных заметок тебе не дали — верни пустой notes и в search до $askSearchLimit коротких запросов поиска по теме, можно с периодом: «продажи ноябрь», «продал». Своих данных не выдумывай.
 - Если найденные заметки даны — собери из них, в sources перечисли id тех, что использовал. Если из них ничего не следует, так и напиши в заметке.
+- Просят график, диаграмму или статистику по числам — положи в charts нужные графики: kind — line (ход во времени: вес, сон), ring (на что ушло, части целого), bars (сравнить месяцы), days (как часто); of — ключ из списка «Данные для графиков», а если нужного там нет — weight, sleep, steps, water, pulse, workout, money (траты) или income; goal — цель, если человек её назвал, иначе null. Числа для графика не пиши: их считает приложение, и график обновляется сам. График не нужен — charts пустой.
 - Иконки — имена Material Symbols, например shopping_cart, checklist, bar_chart.
 Отвечай одним JSON по схеме, без пояснений.''';
 
@@ -93,6 +112,11 @@ List<Map<String, Object?>> buildAskMessages(AskContext context) {
     'Теги:',
     if (context.tags.isEmpty) '(пока нет)',
     for (final tag in context.tags) '- ${tag.name} (${tag.count})',
+    if (context.data.isNotEmpty) ...[
+      '',
+      'Данные для графиков:',
+      for (final one in context.data) '- ${one.key}: ${one.name}${one.unit.isEmpty ? '' : ', ${one.unit}'} (${one.count}${one.last.isEmpty ? '' : ', последнее ${one.last}'})',
+    ],
     if (found != null) ...[
       '',
       'Найденные заметки:',
@@ -133,6 +157,19 @@ Map<String, Object?> askResponseFormat() => {
             'properties': {
               'title': _string(),
               'body': _string(),
+              'charts': {
+                'type': 'array',
+                'items': {
+                  'type': 'object',
+                  'properties': {
+                    'kind': {'type': 'string', 'enum': [for (final kind in ChartKind.values) kind.name]},
+                    'of': _string(),
+                    'goal': {'type': ['number', 'null']},
+                  },
+                  'required': ['kind', 'of', 'goal'],
+                  'additionalProperties': false,
+                },
+              },
               'folder_id': _string(nullable: true),
               'new_folder': {
                 'anyOf': [
@@ -148,7 +185,7 @@ Map<String, Object?> askResponseFormat() => {
               'tags': {'type': 'array', 'items': _string()},
               'reminder': _string(nullable: true),
             },
-            'required': ['title', 'body', 'folder_id', 'new_folder', 'tags', 'reminder'],
+            'required': ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder'],
             'additionalProperties': false,
           },
         },
@@ -164,6 +201,26 @@ Map<String, Object?> askResponseFormat() => {
 String? _text(Object? value) => value is String && value.trim().isNotEmpty ? value.trim() : null;
 
 List<Object?> _list(Object? value) => value is List ? value : const [];
+
+const _knownData = {'weight', 'sleep', 'steps', 'water', 'pulse', 'workout', 'money', 'income'};
+
+/// Графики из ответа: ключ данных — из списка (или его название), не больше четырёх.
+List<ChartSpec> _charts(Object? raw, AskContext context) {
+  final byName = {for (final one in context.data) one.name.toLowerCase(): one.key};
+  final keys = {..._knownData, for (final one in context.data) one.key};
+  final charts = <ChartSpec>[];
+  for (final one in _list(raw)) {
+    if (one is! Map<String, Object?>) continue;
+    final said = _text(one['of']), kind = ChartKind.values.where((kind) => kind.name == one['kind']).firstOrNull;
+    final of = said == null ? null : (keys.contains(said) ? said : byName[said.toLowerCase()]);
+    if (of == null || kind == null || charts.length == 4) continue;
+    final goal = one['goal'];
+    // частей у веса нет: кольцо заменяет вид, который показателю подходит
+    final fit = kind == ChartKind.ring && of != 'money' && of != 'workout' ? kindFor(of) : kind;
+    charts.add(ChartSpec(kind: fit, of: of, unit: of == 'weight' ? 'kg' : null, goal: fit == ChartKind.line && goal is num && goal > 0 ? goal.toDouble() : null));
+  }
+  return charts;
+}
 
 /// Ответ модели после проверки. null — ответ не разобрался вовсе. Чужие папки и источники,
 /// прошедшее время, чужие иконки и лишние заметки отбрасываются.
@@ -193,7 +250,8 @@ AskAnswer? parseAskAnswer(String content, AskContext context, {bool Function(Str
     if (raw is! Map<String, Object?>) continue;
     final title = _text(raw['title']) ?? '';
     final body = (raw['body'] is String ? raw['body'] as String : '').trim();
-    if (title.isEmpty && body.isEmpty) continue;
+    final charts = _charts(raw['charts'], context);
+    if (title.isEmpty && body.isEmpty && charts.isEmpty) continue;
     final folder = raw['new_folder'];
     final folderName = folder is Map<String, Object?> ? _text(folder['name']) : null;
     final icon = folder is Map<String, Object?> ? _text(folder['icon']) : null;
@@ -211,6 +269,7 @@ AskAnswer? parseAskAnswer(String content, AskContext context, {bool Function(Str
         newFolder: folderId == null && folderName != null ? NewFolder(name: folderName, icon: icon != null && (isIcon?.call(icon) ?? true) ? icon : 'folder') : null,
         tagNames: tags,
         reminder: reminderOf(raw['reminder']),
+        charts: charts,
       ),
     );
   }

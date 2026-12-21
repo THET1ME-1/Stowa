@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'chart.dart' show withoutCharts;
 import 'folder_guess.dart';
 
 /// Вещь глазами поиска связей: её текст и сайт, если это ссылка.
@@ -74,7 +75,7 @@ class RelatedIndex {
   void _add(RelatedDoc doc) {
     final at = _stems.length;
     _position.putIfAbsent(doc.id, () => at);
-    final own = {for (final word in meaningfulWords(doc.text)) word.stem, if (doc.site != null) 'site:${doc.site}'};
+    final own = {for (final word in meaningfulWords(withoutCharts(doc.text))) word.stem, if (doc.site != null) 'site:${doc.site}'};
     _stems.add(own);
     for (final stem in own) {
       (_where[stem] ??= []).add(at);

@@ -1,3 +1,4 @@
+import 'chart.dart' show ChartSpec;
 import 'note_blocks.dart';
 import 'note_links.dart' show noteLinkScheme;
 
@@ -17,13 +18,13 @@ String _align(TableAlign align) => switch (align) {
 /// Тело документа: [title] заголовком сверху (как «имя файла заголовком» в экспорте Obsidian),
 /// потом блоки. [image] даёт адрес картинки по имени из `![[…]]` (обычно `data:`), null — файла
 /// нет; [math] — разметку формулы (картинкой), null — исходник формулы.
-String notePdfBody(String title, List<NoteBlock> blocks, {required String? Function(String name) image, String? Function(String tex, bool display)? math}) {
+String notePdfBody(String title, List<NoteBlock> blocks, {required String? Function(String name) image, String? Function(String tex, bool display)? math, String? Function(ChartSpec spec)? chart}) {
   final out = StringBuffer('<h1 class="inline-title">${_escape(title)}</h1>');
-  _blocks(out, blocks, image, math);
+  _blocks(out, blocks, image, math, chart);
   return out.toString();
 }
 
-void _blocks(StringBuffer out, List<NoteBlock> blocks, String? Function(String name) image, String? Function(String tex, bool display)? math) {
+void _blocks(StringBuffer out, List<NoteBlock> blocks, String? Function(String name) image, String? Function(String tex, bool display)? math, String? Function(ChartSpec spec)? chart) {
   String inline(String text) => _inline(text, math);
   // пункты подряд — один список, как в Markdown
   String? openList;
@@ -60,12 +61,14 @@ void _blocks(StringBuffer out, List<NoteBlock> blocks, String? Function(String n
             out.write('<table><thead>${row(header, 'th')}</thead><tbody>${rows.map((one) => row(one, 'td')).join()}</tbody></table>');
           case CalloutBlock(:final type, :final title, blocks: final inner):
             out.write('<div class="callout" data-callout="${_escape(type)}"><div class="callout-title">${inline(title ?? calloutTypeTitle(type))}</div><div class="callout-content">');
-            _blocks(out, inner, image, math);
+            _blocks(out, inner, image, math, chart);
             out.write('</div></div>');
           case ImageBlock(:final name, :final width, :final height):
             final source = image(name);
             final size = '${width == null ? '' : ' width="$width"'}${height == null ? '' : ' height="$height"'}';
             out.write(source == null ? '<p class="missing">${_escape(name)}</p>' : '<img src="$source" alt="${_escape(name)}"$size>');
+          case ChartBlock(:final spec):
+            out.write(chart?.call(spec) ?? '');
           case CodeBlock(:final code, :final language):
             out.write('<pre><code${language == null ? '' : ' class="language-${_escape(language)}"'}>${_escape(code)}</code></pre>');
           case MathBlock(:final tex):

@@ -1,3 +1,4 @@
+import 'chart.dart' show withoutCharts;
 import 'note_blocks.dart' show plainMarks;
 
 const titleLimit = 80;
@@ -45,7 +46,7 @@ bool titleIsFirstLine(String body, String title) {
 /// Строки-картинки `![[…]]` в подпись не идут: у карточки для них своё фото.
 List<String> linesUnderTitle(String body, String title) => repeatsTitle(body, title)
     ? const []
-    : body.trim().split('\n').skip(titleIsFirstLine(body, title) ? 1 : 0).where((line) => line.trim().isNotEmpty && !_embed.hasMatch(line)).toList();
+    : withoutCharts(body).trim().split('\n').skip(titleIsFirstLine(body, title) ? 1 : 0).where((line) => line.trim().isNotEmpty && !_embed.hasMatch(line)).toList();
 
 /// Весь текст — одна строка, а заголовок — её начало, и после него пара слов («завтра в 10»):
 /// разбор унёс время в напоминание, под заголовком строка лишь повторила бы его.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/domain/ai_contract.dart';
 import 'package:stowa/domain/ask_contract.dart';
+import 'package:stowa/domain/chart.dart';
 
 void main() {
   final now = DateTime(2026, 12, 21, 12);
@@ -122,11 +123,41 @@ void main() {
     expect(RegExp('x+').allMatches(text).map((match) => match.end - match.start).reduce((a, b) => a > b ? a : b), askFoundTextLimit);
   });
 
+  test('графики: вид и что считать из списка данных, чужое отбрасывается, чисел модель не пишет', () {
+    final data = AskContext(
+      request: 'сделай сводку здоровья с графиками',
+      folders: const [],
+      tags: const [],
+      now: now,
+      timeZone: 'UTC',
+      data: const [DataForAi(key: 'weight', name: 'Вес', unit: 'кг', count: 34, last: '84,6'), DataForAi(key: 'x:настроен', name: 'Настроение', count: 12)],
+    );
+    final text = jsonEncode(buildAskMessages(data));
+    expect(text, contains('weight: Вес, кг (34'));
+    final parsed = parseAskAnswer(
+      answer(notes: [
+        note({
+          'charts': [
+            {'kind': 'line', 'of': 'weight', 'goal': 80},
+            {'kind': 'bars', 'of': 'Настроение', 'goal': null},
+            {'kind': 'line', 'of': 'выдумка', 'goal': null},
+            {'kind': 'плакат', 'of': 'weight', 'goal': null},
+          ],
+        }),
+      ]),
+      data,
+    )!;
+    expect([for (final one in parsed.notes.single.charts) (one.kind, one.of, one.goal)], [(ChartKind.line, 'weight', 80.0), (ChartKind.bars, 'x:настроен', null)]);
+    // заметка только из графика — не пустая
+    final only = parseAskAnswer(answer(notes: [note({'title': '', 'body': '', 'charts': [{'kind': 'ring', 'of': 'money', 'goal': null}]})]), data)!;
+    expect(only.notes.single.charts.single.of, 'money');
+  });
+
   test('схема строгая и требует все поля', () {
     final format = askResponseFormat();
     final schema = (format['json_schema'] as Map)['schema'] as Map;
     expect(schema['required'], ['notes', 'search', 'sources']);
     final noteSchema = ((schema['properties'] as Map)['notes'] as Map)['items'] as Map;
-    expect(noteSchema['required'], ['title', 'body', 'folder_id', 'new_folder', 'tags', 'reminder']);
+    expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder']);
   });
 }

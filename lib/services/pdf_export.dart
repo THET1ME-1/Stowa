@@ -9,6 +9,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/format/chart_words.dart' show chartForPrint;
+import '../data/repositories/measures_repository.dart';
+import '../domain/chart.dart' show ChartSpec, hasChart;
+import '../domain/measures.dart' show Measure;
 import '../core/fs/paths.dart' as p;
 import '../core/platform.dart';
 import '../core/widget_image.dart';
@@ -55,7 +59,11 @@ class PdfRequests extends Notifier<PdfRequest?> {
 
 /// Выгрузка заметки в PDF: тесты подменяют.
 final notePdfExporterProvider = Provider<Future<PdfOutcome> Function(ItemFull note, {Rect? origin})>((ref) {
-  return (note, {origin}) => exportNotePdf(note, filesRoot: ref.read(filesRootProvider), origin: origin);
+  return (note, {origin}) async {
+    // графики — рисунком на день выгрузки: числа берутся из всех заметок
+    final all = hasChart(note.item.body) ? await MeasuresRepository(ref.read(databaseProvider)).all() : const <Measure>[];
+    return exportNotePdf(note, filesRoot: ref.read(filesRootProvider), origin: origin, chart: (spec) => chartForPrint(spec, all, now: ref.read(clockProvider)()));
+  };
 });
 
 const _pdf = MethodChannel('stowa/pdf');
@@ -66,7 +74,7 @@ bool get pdfOnWebKit => !pdfPrintInBrowser && !isAndroid;
 /// Заметка в PDF один в один как из Obsidian: документ HTML (`pdf_document.dart`) печатает
 /// движок браузера системы — Chromium на сайте и Android, WebKit на iPhone, iPad и Linux.
 /// [origin] — откуда открыть окно «Поделиться» на iPad.
-Future<PdfOutcome> exportNotePdf(ItemFull note, {required Directory filesRoot, Rect? origin}) async {
+Future<PdfOutcome> exportNotePdf(ItemFull note, {required Directory filesRoot, Rect? origin, String? Function(ChartSpec spec)? chart}) async {
   final item = note.item;
   final title = item.title.trim().isEmpty ? 'Stowa' : item.title.trim();
   final name = '${title.replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ').trim()}.pdf';
@@ -84,6 +92,7 @@ Future<PdfOutcome> exportNotePdf(ItemFull note, {required Directory filesRoot, R
     filesRoot: filesRoot,
     fonts: fonts,
     math: (tex, display) => formulas['${display ? 'd' : 'i'}$tex'],
+    chart: chart,
     engineZoom: pdfOnWebKit ? webkitPrintZoom : 1,
   );
   if (pdfPrintInBrowser) return await printInBrowser(html) ? PdfOutcome.handedOver : PdfOutcome.failed;

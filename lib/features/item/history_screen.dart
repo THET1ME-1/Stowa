@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../charts/chart_view.dart';
 import '../../core/fs/paths.dart' as p;
 
 import '../../core/haptics.dart';
@@ -291,6 +292,7 @@ String _preview(String body, String title) {
       // HTML — текстом без тегов
       HtmlBlock(:final source) => source.replaceAll(RegExp(r'<[^>]+>'), ' ').split('\n').map((line) => line.trim()).firstWhere((line) => line.isNotEmpty, orElse: () => ''),
       MathBlock(:final tex) => tex.split('\n').first,
+      ChartBlock() => '',
     };
     // абзац бывает в несколько строк, и первая из них — сам заголовок
     for (final one in line.split('\n')) {
@@ -686,7 +688,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                 child: switch (_view) {
                   _VersionView.changes => _DiffView(rows: diffRows(widget.previous!.body, entry.body)),
                   _VersionView.now when current != null => _DiffView(rows: diffRows(entry.body, current.body)),
-                  _ => NoteBody(blocks: parseNoteBlocks(entry.body), onToggle: (_) {}, onEdit: () {}, onLink: (_) {}, image: image),
+                  _ => NoteBody(blocks: parseNoteBlocks(entry.body), onToggle: (_) {}, onEdit: () {}, onLink: (_) {}, image: image, chart: (chart) => ChartView(spec: chart.spec)),
                 },
               ),
               if (_view != _VersionView.text) ...[

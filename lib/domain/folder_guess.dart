@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'chart.dart' show withoutCharts;
 import 'line_query.dart';
 import 'models.dart';
 import 'topics.dart';
@@ -212,7 +213,8 @@ List<({String stem, String original})> meaningfulWords(String text) => [for (fin
 /// Заметка, разрезанная на слова: основы без повторов и тема, у которой больше всего слов.
 typedef _Parsed = ({List<String> stems, Topic? topic});
 
-_Parsed _parse(String text) {
+_Parsed _parse(String whole) {
+  final text = withoutCharts(whole);
   final words = _words(text);
   return (stems: {for (final word in words) word.stem}.toList(growable: false), topic: FolderIndex._mainTopic(words));
 }

@@ -23,7 +23,7 @@ double headingSize(int level) => const [22.0, 20.0, 18.0, 17.0, 16.0, 15.0][(lev
 /// Текст заметки на странице вещи: абзацы, заголовки, списки, галочки, цитаты.
 /// Касание по тексту открывает правку, по галочке — отмечает дело, по ссылке — открывает её.
 class NoteBody extends StatelessWidget {
-  const NoteBody({super.key, required this.blocks, required this.onToggle, required this.onEdit, required this.onLink, this.image, this.sliver = false});
+  const NoteBody({super.key, required this.blocks, required this.onToggle, required this.onEdit, required this.onLink, this.image, this.chart, this.sliver = false});
 
   final List<NoteBlock> blocks;
 
@@ -38,6 +38,9 @@ class NoteBody extends StatelessWidget {
 
   /// Картинка между абзацами по имени из `![[имя]]`. Нет — тихая плашка с именем файла.
   final Widget Function(String name)? image;
+
+  /// График по записям из заметок. Нет — его место пустое.
+  final Widget Function(ChartBlock chart)? chart;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +149,7 @@ class NoteBody extends StatelessWidget {
       CodeBlock(:final code, :final language) => CodeBlockView(code: code, language: language, onTap: onEdit),
       // титульный лист и прочий HTML — движком браузера с CSS хранилища, как в Obsidian
       HtmlBlock(:final source) => HtmlBlockView(source: source, onTap: onEdit),
+      ChartBlock() => chart?.call(block) ?? const SizedBox.shrink(),
       MathBlock(:final tex) => MathBlockView(tex: tex, onTap: onEdit),
       TableBlock() => NoteTable(table: block, body: body, onEdit: onEdit, onLink: onLink),
       // текст внутри выноски — те же блоки и те же касания, что у всей заметки
@@ -154,7 +158,7 @@ class NoteBody extends StatelessWidget {
         body: body,
         onEdit: onEdit,
         onLink: onLink,
-        inner: (blocks) => NoteBody(blocks: blocks, onToggle: onToggle, onEdit: onEdit, onLink: onLink, image: image),
+        inner: (blocks) => NoteBody(blocks: blocks, onToggle: onToggle, onEdit: onEdit, onLink: onLink, image: image, chart: chart),
       ),
       QuoteBlock(text: final value) => GestureDetector(
         onTap: onEdit,

@@ -21,7 +21,6 @@ import '../../l10n/app_localizations.dart';
 import '../../services/edge_channel.dart';
 import '../../services/launch_actions.dart' show LaunchAction;
 import 'edge_voice.dart';
-import '../../services/privacy/hidden_rows.dart' show hiddenFolderIds;
 import '../composer/line_dock.dart';
 import '../folder/folder_screen.dart';
 import '../home/folder_shelf.dart';
@@ -70,7 +69,7 @@ class _EdgeHostState extends ConsumerState<EdgeHost> with TickerProviderStateMix
   final _shelfNavigator = GlobalKey<NavigatorState>();
 
   // пока база не ответила, считаем скрытое открытым: полка не покажет лишнего
-  bool _hiddenOpen = true;
+  bool get _hiddenOpen => ref.read(hiddenRowsProvider).value ?? true;
 
   /// 0 — полка за краем, 1 — на месте.
   late final _reveal = AnimationController(vsync: this);
@@ -110,12 +109,24 @@ class _EdgeHostState extends ConsumerState<EdgeHost> with TickerProviderStateMix
       if (reminders != null) ref.read(reminderServiceProvider).sync(reminders, ref.read(clockProvider)());
     });
     ref.listenManual(pinnedItemsProvider, (previous, next) => _sendSpines());
-    ref.listenManual(privacyLockProvider, (previous, next) => _sendSpines());
-    hiddenFolderIds(ref.read(databaseProvider)).then((folders) {
-      if (!mounted) return;
-      setState(() => _hiddenOpen = folders.isNotEmpty);
-      _sendSpines();
-    }).ignore();
+    ref.listenManual(privacyLockProvider, (previous, next) => _guard());
+    ref.listenManual(hiddenRowsProvider, (previous, next) => _guard());
+  }
+
+  bool? _wasGuarded;
+
+  /// Замок появился или ушёл, пока полка жива (она живёт днями): открытая в ней заметка и
+  /// найденное строкой уходят сразу.
+  void _guard() {
+    if (!mounted) return;
+    final guarded = _guarded;
+    if (guarded && _wasGuarded == false) {
+      _shelfNavigator.currentState?.popUntil((route) => route.isFirst);
+      // строка заводится заново: в прежней осталось найденное до замка
+      setState(() => _line = GlobalKey<LineDockState>());
+    }
+    _wasGuarded = guarded;
+    _sendSpines();
   }
 
   final _motionFrames = <Duration>[];
@@ -218,7 +229,7 @@ class _EdgeHostState extends ConsumerState<EdgeHost> with TickerProviderStateMix
   }
 
   /// Строка полки: жесты корешков фокусируют её или начинают запись.
-  final _line = GlobalKey<LineDockState>();
+  var _line = GlobalKey<LineDockState>();
 
   /// Идёт запись с удержания корешков: на экране плашка записи, а не полка.
   bool _voice = false;
@@ -401,7 +412,7 @@ class _EdgeHostState extends ConsumerState<EdgeHost> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final lock = ref.watch(privacyLockProvider).value ?? ref.read(startLockProvider);
-    final guarded = (lock?.appLock ?? false) || _hiddenOpen;
+    final guarded = (lock?.appLock ?? false) || (ref.watch(hiddenRowsProvider).value ?? true);
     final settings = ref.watch(edgeSettingsProvider).value ?? const EdgeSettings();
     final right = settings.side == EdgeSide.right;
     final voice = _voice

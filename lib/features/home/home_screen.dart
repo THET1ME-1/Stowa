@@ -34,6 +34,7 @@ import '../../l10n/app_localizations.dart';
 import '../../domain/item_title.dart' show linesUnderTitle;
 import '../../domain/note_links.dart' show shownTitle;
 import '../../domain/search_query.dart' show parseSearch;
+import '../../services/vault/chart_files.dart';
 import '../../services/capture_service.dart' show CaptureInput, PickedFile;
 import '../../services/panel_bridge.dart';
 import '../../services/panel_db.dart';
@@ -159,6 +160,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     ref.listenManual(pendingPreviewsProvider, (previous, next) {
       final ids = next.value;
       if (ids != null && ids.isNotEmpty) ref.read(linkPreviewServiceProvider).run(ids).ignore();
+    }, fireImmediately: true);
+    // новые «вес 84» и «такси 120» меняют числа графиков: их файлы встают в очередь записи
+    ref.listenManual(measuresProvider, (previous, next) {
+      if (next.value case final all?) ChartFiles(ref.read(databaseProvider)).refresh(all).ignore();
     }, fireImmediately: true);
     // правки ждут записи в файлы хранилища: писатель забирает их, пока приложение открыто;
     // наткнулся на файл, поправленный снаружи, — полная сверка, чтобы его не затереть

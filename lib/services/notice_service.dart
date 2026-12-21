@@ -4,6 +4,7 @@
 /// напоминание, а мысль перед глазами.
 library;
 
+import '../domain/chart.dart' show withoutCharts;
 import '../domain/note_blocks.dart' show plainMarks;
 import 'reminder_service.dart';
 
@@ -28,7 +29,7 @@ final _lineMarks = RegExp(r'^(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|>\s+|\d+[.
 String noticeText(String title, String body) {
   final lines = <String>[];
   var first = true;
-  for (final raw in body.split('\n')) {
+  for (final raw in withoutCharts(body).split('\n')) {
     // картинки, строки кавычек кода и знаки блочной формулы в уведомлении не нужны
     final bare = raw.trim();
     if (bare.startsWith('![[') || bare == r'$$' || bare.startsWith('```') || bare.startsWith('~~~')) continue;

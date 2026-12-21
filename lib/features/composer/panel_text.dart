@@ -298,6 +298,7 @@ String documentName(L l, LineCommand command, String rest) {
   TagRow() || FolderRow() || CommandRow() => (label: l.actionInsert, icon: 'keyboard_return'),
   // одно пояснение и ничего на выбор: кнопка как у пустой строки — голос
   ExplainRow() => (label: '', icon: 'mic'),
+  ChartRow() => (label: l.actionCreate, icon: 'add'),
   // пустое поручение говорят голосом; есть текст — «Сделать»
   AskRow(empty: true) => (label: '', icon: 'mic'),
   AskRow() => (label: l.actionAsk, icon: 'auto_awesome'),

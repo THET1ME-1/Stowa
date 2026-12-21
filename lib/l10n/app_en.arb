@@ -7325,5 +7325,362 @@
   "aiConsentAsks": "Your AI requests and the notes found for them",
   "@aiConsentAsks": {
     "description": "Consent sheet line: what Ask AI mode sends"
+  },
+  "chartOfWeight": "Weight",
+  "@chartOfWeight": {
+    "description": "chartOfWeight"
+  },
+  "chartOfSleep": "Sleep",
+  "@chartOfSleep": {
+    "description": "chartOfSleep"
+  },
+  "chartOfSteps": "Steps",
+  "@chartOfSteps": {
+    "description": "chartOfSteps"
+  },
+  "chartOfWater": "Water",
+  "@chartOfWater": {
+    "description": "chartOfWater"
+  },
+  "chartOfPulse": "Pulse",
+  "@chartOfPulse": {
+    "description": "chartOfPulse"
+  },
+  "chartOfWorkout": "Workouts",
+  "@chartOfWorkout": {
+    "description": "chartOfWorkout"
+  },
+  "chartOfMoney": "Spending",
+  "@chartOfMoney": {
+    "description": "chartOfMoney"
+  },
+  "chartOfIncome": "Income",
+  "@chartOfIncome": {
+    "description": "chartOfIncome"
+  },
+  "unitKg": "kg",
+  "@unitKg": {
+    "description": "unitKg"
+  },
+  "unitLb": "lb",
+  "@unitLb": {
+    "description": "unitLb"
+  },
+  "unitH": "h",
+  "@unitH": {
+    "description": "unitH"
+  },
+  "unitMin": "min",
+  "@unitMin": {
+    "description": "unitMin"
+  },
+  "unitKm": "km",
+  "@unitKm": {
+    "description": "unitKm"
+  },
+  "unitMi": "mi",
+  "@unitMi": {
+    "description": "unitMi"
+  },
+  "unitL": "l",
+  "@unitL": {
+    "description": "unitL"
+  },
+  "unitP": "pages",
+  "@unitP": {
+    "description": "unitP"
+  },
+  "unitKcal": "kcal",
+  "@unitKcal": {
+    "description": "unitKcal"
+  },
+  "unitX": "times",
+  "@unitX": {
+    "description": "unitX"
+  },
+  "chartPartFood": "Food",
+  "@chartPartFood": {
+    "description": "chartPartFood"
+  },
+  "chartPartCafe": "Cafés",
+  "@chartPartCafe": {
+    "description": "chartPartCafe"
+  },
+  "chartPartHome": "Home",
+  "@chartPartHome": {
+    "description": "chartPartHome"
+  },
+  "chartPartTransport": "Transport",
+  "@chartPartTransport": {
+    "description": "chartPartTransport"
+  },
+  "chartPartHealth": "Health",
+  "@chartPartHealth": {
+    "description": "chartPartHealth"
+  },
+  "chartPartClothes": "Clothes",
+  "@chartPartClothes": {
+    "description": "chartPartClothes"
+  },
+  "chartPartFun": "Fun",
+  "@chartPartFun": {
+    "description": "chartPartFun"
+  },
+  "chartPartOther": "Other",
+  "@chartPartOther": {
+    "description": "chartPartOther"
+  },
+  "chartPartRun": "Running",
+  "@chartPartRun": {
+    "description": "chartPartRun"
+  },
+  "chartPartGym": "Gym",
+  "@chartPartGym": {
+    "description": "chartPartGym"
+  },
+  "chartPartYoga": "Yoga",
+  "@chartPartYoga": {
+    "description": "chartPartYoga"
+  },
+  "chartPartSwim": "Swimming",
+  "@chartPartSwim": {
+    "description": "chartPartSwim"
+  },
+  "chartPartBike": "Cycling",
+  "@chartPartBike": {
+    "description": "chartPartBike"
+  },
+  "chartPartWalk": "Walks",
+  "@chartPartWalk": {
+    "description": "chartPartWalk"
+  },
+  "chartGoalWord": "Goal",
+  "@chartGoalWord": {
+    "description": "chartGoalWord"
+  },
+  "chartTopWord": "Highest",
+  "@chartTopWord": {
+    "description": "chartTopWord"
+  },
+  "chartAverageWord": "Average",
+  "@chartAverageWord": {
+    "description": "chartAverageWord"
+  },
+  "chartToGoal": "{value} to goal",
+  "@chartToGoal": {
+    "description": "chartToGoal",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartGoalReached": "Goal reached",
+  "@chartGoalReached": {
+    "description": "chartGoalReached"
+  },
+  "chartAbove": "{month}: {value} above average",
+  "@chartAbove": {
+    "description": "chartAbove",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartBelow": "{month}: {value} below average",
+  "@chartBelow": {
+    "description": "chartBelow",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartBelowYet": "{month} so far: {value} below average",
+  "@chartBelowYet": {
+    "description": "chartBelowYet",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartMadeOf": "What made up {month}",
+  "@chartMadeOf": {
+    "description": "chartMadeOf",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "chartPeriodMonth": "Month",
+  "@chartPeriodMonth": {
+    "description": "chartPeriodMonth"
+  },
+  "chartPeriodQuarter": "3 months",
+  "@chartPeriodQuarter": {
+    "description": "chartPeriodQuarter"
+  },
+  "chartPeriodYear": "Year",
+  "@chartPeriodYear": {
+    "description": "chartPeriodYear"
+  },
+  "chartPeriodAll": "All",
+  "@chartPeriodAll": {
+    "description": "chartPeriodAll"
+  },
+  "chartTotalWord": "total",
+  "@chartTotalWord": {
+    "description": "chartTotalWord"
+  },
+  "chartWorkoutDays": "{count, plural, one{workout in 16 weeks} other{workouts in 16 weeks}}, {week} this week",
+  "@chartWorkoutDays": {
+    "description": "chartWorkoutDays",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "chartRecordDays": "{count, plural, one{day in 16 weeks} other{days in 16 weeks}}, {week} this week",
+  "@chartRecordDays": {
+    "description": "chartRecordDays",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "chartDayEmpty": "{day}: nothing",
+  "@chartDayEmpty": {
+    "description": "chartDayEmpty",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "chartLatest": "Latest entries",
+  "@chartLatest": {
+    "description": "chartLatest"
+  },
+  "chartEmpty": "Type “{example}” in the line to add the first point",
+  "@chartEmpty": {
+    "description": "chartEmpty",
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "chartEmptyMonth": "No entries for this period",
+  "@chartEmptyMonth": {
+    "description": "chartEmptyMonth"
+  },
+  "chartExampleWeight": "weight 84.1",
+  "@chartExampleWeight": {
+    "description": "chartExampleWeight"
+  },
+  "chartExampleMoney": "taxi 120",
+  "@chartExampleMoney": {
+    "description": "chartExampleMoney"
+  },
+  "chartExampleWorkout": "run 40",
+  "@chartExampleWorkout": {
+    "description": "chartExampleWorkout"
+  },
+  "chartExampleSleep": "sleep 7 h",
+  "@chartExampleSleep": {
+    "description": "chartExampleSleep"
+  },
+  "chartExampleSteps": "steps 8000",
+  "@chartExampleSteps": {
+    "description": "chartExampleSteps"
+  },
+  "chartExampleWater": "water 1.5 l",
+  "@chartExampleWater": {
+    "description": "chartExampleWater"
+  },
+  "chartExampleIncome": "salary 1500",
+  "@chartExampleIncome": {
+    "description": "chartExampleIncome"
+  },
+  "chartMenu": "Chart settings",
+  "@chartMenu": {
+    "description": "chartMenu"
+  },
+  "chartKindLine": "Line to goal",
+  "@chartKindLine": {
+    "description": "chartKindLine"
+  },
+  "chartKindRing": "Ring",
+  "@chartKindRing": {
+    "description": "chartKindRing"
+  },
+  "chartKindBars": "Monthly bars",
+  "@chartKindBars": {
+    "description": "chartKindBars"
+  },
+  "chartKindDays": "Day calendar",
+  "@chartKindDays": {
+    "description": "chartKindDays"
+  },
+  "chartNoGoal": "Remove goal",
+  "@chartNoGoal": {
+    "description": "chartNoGoal"
+  },
+  "chartCreate": "Create chart: {title}",
+  "@chartCreate": {
+    "description": "chartCreate",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chartCreateHint": "Gathers entries and keeps itself up to date",
+  "@chartCreateHint": {
+    "description": "chartCreateHint"
+  },
+  "startGuide": "What’s where",
+  "@startGuide": {
+    "description": "startGuide"
+  },
+  "guideAttach": "Photo, camera, file, or link.",
+  "@guideAttach": {
+    "description": "guideAttach"
+  },
+  "guideVoice": "A voice note, when the line is empty.",
+  "@guideVoice": {
+    "description": "guideVoice"
+  },
+  "guideCatalog": "Catalog: every folder and note as a tree.",
+  "@guideCatalog": {
+    "description": "guideCatalog"
+  },
+  "guideMap": "Map: where notes were written.",
+  "@guideMap": {
+    "description": "guideMap"
+  },
+  "guideSettings": "Settings: look, input line, AI, code.",
+  "@guideSettings": {
+    "description": "guideSettings"
   }
 }

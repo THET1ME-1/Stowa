@@ -1,8 +1,14 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/format/chart_words.dart';
+import '../data/repositories/measures_repository.dart';
+import '../domain/chart.dart';
+import '../domain/measures.dart' show Measure;
+import '../l10n/app_localizations.dart';
 import '../data/db/database.dart';
 import '../data/repositories/items_repository.dart';
 import '../data/settings_repository.dart';
@@ -18,7 +24,10 @@ enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty
 
 /// Что строка просит сделать.
 class AskRequest {
-  const AskRequest({required this.text, required this.sourceReason, this.chosenFolderId, this.chosenTags = const []});
+  const AskRequest({required this.text, required this.sourceReason, this.chosenFolderId, this.chosenTags = const [], this.lang = 'en'});
+
+  /// Язык интерфейса: на нём подписаны графики.
+  final String lang;
 
   final String text;
 
@@ -145,7 +154,8 @@ class AskService {
     final model = _settings.ai.sortModel;
     final folders = await foldersForAi(_db);
     final tags = await tagsForAi(_db);
-    AskContext context({List<FoundNote>? found}) => AskContext(request: request.text, folders: folders, tags: tags, now: _clock(), timeZone: _timeZone, found: found);
+    final data = await _data(request.lang);
+    AskContext context({List<FoundNote>? found}) => AskContext(data: data, request: request.text, folders: folders, tags: tags, now: _clock(), timeZone: _timeZone, found: found);
 
     try {
       var asked = context();
@@ -196,6 +206,26 @@ class AskService {
     return parseAskAnswer(content, context, isIcon: isIcon);
   }
 
+  /// Что записано числами: модель выбирает, по чему строить график. Своё, записанное один
+  /// раз («встреча: 15»), ещё не ряд.
+  Future<List<DataForAi>> _data(String lang) async {
+    final all = await MeasuresRepository(_db).all();
+    final l = lookupL(L.supportedLocales.where((one) => one.languageCode == lang).firstOrNull ?? const Locale('en'));
+    final byKey = <String, List<Measure>>{};
+    for (final one in all) {
+      if (!one.goal && one.key.isNotEmpty) (byKey[one.key] ??= []).add(one);
+    }
+    final keys = [for (final entry in byKey.entries) if (!entry.key.startsWith('x:') || entry.value.length > 1) entry.key]
+      ..sort((a, b) => byKey[b]!.length.compareTo(byKey[a]!.length));
+    return [
+      for (final key in keys.take(30))
+        () {
+          final (:rows, :unit) = rowsOf(ChartSpec(kind: kindFor(key), of: key), all);
+          return DataForAi(key: key, name: chartName(l, key, rows: rows), unit: chartUnit(l, unit), count: rows.length, last: rows.isEmpty ? '' : '${rows.last.value}');
+        }(),
+    ];
+  }
+
   /// Заметки по запросам модели тем же поиском, что у строки. Скрытое модель не видит даже
   /// открытым: заметка из папки, которой нет в списке для модели, выбрасывается.
   Future<List<FoundNote>> _find(List<String> queries, {required Map<String, String> folders}) async {
@@ -226,7 +256,7 @@ class AskService {
         FoundNote(
           id: id,
           title: row.read<String>('title'),
-          text: [row.read<String>('body'), ?row.readNullable<String>('transcript')].join('\n'),
+          text: [withoutCharts(row.read<String>('body')), ?row.readNullable<String>('transcript')].join('\n'),
           folderName: folderId == null ? null : folders[folderId],
           createdAt: row.read<DateTime>('created_at'),
         ),
@@ -254,6 +284,8 @@ class AskService {
     }
   }
 
+  static String _chartName(String lang, ChartSpec chart) => chartName(lookupL(L.supportedLocales.where((one) => one.languageCode == lang).firstOrNull ?? const Locale('en')), chart.of);
+
   Future<AskDone> _save(AskRequest request, AskAnswer answer) async {
     final chosen = request.chosenFolderId;
     final inputs = <CaptureInput>[];
@@ -265,8 +297,12 @@ class AskService {
       if (folderId != null && !known.contains(folderId) && !created.contains(folderId)) created.add(folderId);
       inputs.add(
         CaptureInput(
-          text: note.body,
-          title: note.title.isEmpty ? null : note.title,
+          // графики — в начале: их просили увидеть, а слова к ним — под ними
+          text: [
+            for (final chart in note.charts) chartBlock(chart.copyWith(lang: request.lang, goalAt: chart.goal == null ? null : _clock())),
+            if (note.body.isNotEmpty) note.body,
+          ].join('\n\n'),
+          title: note.title.isNotEmpty ? note.title : (note.charts.isEmpty ? null : _chartName(request.lang, note.charts.first)),
           forcedFolderId: chosen,
           aiFolderId: folderId,
           forcedTagNames: request.chosenTags,
