@@ -235,7 +235,8 @@ Map<String, Object?> sortResponseFormat() => {
 };
 
 /// Первый объект верхнего уровня в ответе: модель бывает обернёт его в ограду или текст.
-Map<String, Object?>? _jsonObject(String content) {
+/// Его же разбирает поручение строки (`ask_contract.dart`).
+Map<String, Object?>? firstJsonObject(String content) {
   try {
     final whole = jsonDecode(content.trim());
     if (whole is Map<String, Object?>) return whole;
@@ -285,7 +286,7 @@ List<String> _tags(Object? value) {
 /// Ответ модели после проверки. null — ответ не разобрался вовсе. Выдуманную
 /// папку, связи не на кандидатов, прошлое время и чужие иконки отбрасываем.
 SortDecision? parseSortDecision(String content, SortContext context, {bool Function(String icon)? isIcon}) {
-  final json = _jsonObject(content);
+  final json = firstJsonObject(content);
   if (json == null) return null;
   String icon(Object? raw) => raw is String && (isIcon?.call(raw) ?? true) ? raw : 'label';
   final folderIds = {for (final folder in context.folders) folder.id};
@@ -339,7 +340,7 @@ List<Map<String, Object?>> buildClusterMessages(List<ItemForAi> unsorted, List<F
 
 /// Предложенные папки. Чужие id и повторы выбрасываются, папка меньше трёх вещей — тоже.
 ClusterDecision? parseClusterDecision(String content, Set<String> itemIds) {
-  final json = _jsonObject(content);
+  final json = firstJsonObject(content);
   if (json == null || json['folders'] is! List) return null;
   final taken = <String>{};
   final folders = <ProposedFolder>[];
