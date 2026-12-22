@@ -9,8 +9,11 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/food.dart';
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/l10n/app_language.dart';
 import 'package:stowa/services/ai_worker.dart';
+import 'package:stowa/services/food_service.dart';
 
 void main() {
   late AppDatabase db;
@@ -135,6 +138,66 @@ void main() {
       await worker().runOnce();
       expect(calls, 0);
       expect((await item(id)).folderId, 'food');
+    });
+  });
+
+  group('еда на фото', () {
+    const yogurt = {'name': 'Йогурт', 'served': false, 'grams': 350, 'kcal': 120, 'protein': 5, 'fat': 10, 'carbs': 4};
+
+    AiWorker seeing() => AiWorker(
+      db,
+      settings: settings,
+      http: MockClient((request) async => reply(jsonDecode(request.body) as Map<String, Object?>)),
+      clock: () => now,
+      timeZone: 'Europe/Chisinau',
+      filesRoot: Directory('/vault'),
+      imageForAi: (path, {width, height}) async => 'QUJD',
+    );
+    Future<void> photo(String id, String item, int size, int position) =>
+        db.into(db.attachments).insert(AttachmentsCompanion.insert(id: id, itemId: item, path: '$id.jpg', mime: 'image/jpeg', size: size, position: Value(position)));
+
+    test('считается вместе с раскладкой; язык названий — язык приложения', () async {
+      await settings.setLanguage(AppLanguage.en);
+      late String asked;
+      reply = (body) {
+        asked = jsonEncode(body);
+        return answer({'folder_id': 'food', 'food': [yogurt]});
+      };
+      final id = await add('');
+      await photo('p', id, 10, 0);
+      await seeing().runOnce();
+      expect(asked, contains('«en»'));
+      expect((await FoodService.watch(db, id).first)!.single.name, 'Йогурт');
+    });
+
+    test('еды нет — ничего не записано: модель без зрения ответила бы так же', () async {
+      reply = (_) => answer({'folder_id': 'food', 'food': <Object?>[]});
+      final id = await add('Закат');
+      await photo('p', id, 10, 0);
+      await seeing().runOnce();
+      expect(await FoodService.watch(db, id).first, isNull);
+      expect(await (db.select(db.extractorRuns)..where((t) => t.itemId.equals(id))).get(), isEmpty);
+    });
+
+    test('фото сменили — прежних калорий нет, добавили ещё одно — остаются', () async {
+      final id = await add('Обед');
+      await photo('p', id, 10, 0);
+      await FoodService.keep(db, id, parseFood([yogurt]));
+      await photo('q', id, 20, 1);
+      expect(await FoodService.watch(db, id).first, hasLength(1));
+      await (db.delete(db.attachments)..where((t) => t.id.equals('p'))).go();
+      expect(await FoodService.watch(db, id).first, isNull);
+    });
+
+    test('заметку спрятали — калорий не видно и не записать; стёрли, пока модель думала, — не падает', () async {
+      await db.into(db.folders).insert(FoldersCompanion.insert(id: 'secret', name: 'Тайник', icon: 'lock', shape: 'pill', hidden: const Value(true)));
+      final id = await add('Обед');
+      await photo('p', id, 10, 0);
+      await FoodService.keep(db, id, parseFood([yogurt]));
+      await (db.update(db.items)..where((t) => t.id.equals(id))).write(const ItemsCompanion(folderId: Value('secret')));
+      expect(await FoodService.watch(db, id).first, isNull);
+      await FoodService.keep(db, 'нет такой', parseFood([yogurt]));
+      expect(await db.select(db.extractorRuns).get(), hasLength(1));
     });
   });
 

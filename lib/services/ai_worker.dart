@@ -462,6 +462,7 @@ class AiWorker {
     }
 
     return SortContext(
+      lang: languageForAi(_settings),
       item: _itemForAi(item, image),
       folders: await _foldersForAi(),
       tags: tags,

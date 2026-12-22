@@ -953,7 +953,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     // в Stowa Sync этого хранилища история есть всегда: правки лежат на сервере, а без подписки
     // экран истории сам предложит её
     final hasHistory = (ref.read(noteVersionsProvider(_id)).value ?? const []).isNotEmpty || (ref.read(syncSignedInProvider).value ?? false);
-    final photo = (ref.read(itemProvider(_id)).value?.attachments ?? const []).any((file) => showsAsImage(file.mime));
+    final hidden = (ref.read(foldersProvider).value ?? const <FolderCard>[]).any((one) => one.id == item.folderId && one.hidden);
+    final photo = !hidden && (ref.read(itemProvider(_id)).value?.attachments ?? const []).any((file) => showsAsImage(file.mime));
     final action = await showOptionsSheet<_MenuAction>(
       context,
       title: item.title,

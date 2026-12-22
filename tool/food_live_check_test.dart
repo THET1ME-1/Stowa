@@ -16,6 +16,8 @@ void main() {
   final key = Platform.environment['AI_KEY'];
   final url = Platform.environment['AI_URL'] ?? defaultAiBaseUrl;
   final model = Platform.environment['AI_MODEL'] ?? defaultSortModel;
+  // язык приложения: AI_LANG=en
+  final lang = Platform.environment['AI_LANG'] ?? 'ru';
   final files = (Platform.environment['AI_FILES'] ?? '').split(',').where((one) => one.isNotEmpty).toList();
 
   void show(String title, Iterable<Food>? food, DateTime started) {
@@ -39,6 +41,7 @@ void main() {
         candidates: const [],
         now: DateTime.now(),
         timeZone: 'Europe/Chisinau',
+        lang: lang,
       );
       final sorted = await client.chat(model: model, messages: buildSortMessages(context), responseFormat: sortResponseFormat(photo: true));
       final decision = parseSortDecision(sorted, context);
@@ -46,7 +49,7 @@ void main() {
       expect(decision?.food, isNotNull);
 
       started = DateTime.now();
-      final answer = await client.chat(model: model, messages: buildFoodMessages([image], text: ''), responseFormat: foodResponseFormat(), needsImages: true);
+      final answer = await client.chat(model: model, messages: buildFoodMessages([image], text: '', lang: lang), responseFormat: foodResponseFormat(), needsImages: true);
       final food = parseFoodAnswer(answer);
       show('$name, из меню', food, started);
       expect(food, isNotNull);

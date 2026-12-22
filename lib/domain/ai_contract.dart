@@ -64,8 +64,10 @@ class LinkCandidate {
 }
 
 class SortContext {
-  const SortContext({required this.item, required this.folders, required this.tags, required this.examples, required this.candidates, required this.now, required this.timeZone});
+  const SortContext({required this.item, required this.folders, required this.tags, required this.examples, required this.candidates, required this.now, required this.timeZone, this.lang = 'en'});
 
+  /// Язык приложения: на нём называется еда с фото.
+  final String lang;
   final ItemForAi item;
   final List<FolderForAi> folders;
   final List<TagForAi> tags;
@@ -187,7 +189,7 @@ List<Map<String, Object?>> buildSortMessages(SortContext context) {
   ];
   return [
     // про еду — только у фото: остальным заметкам это лишние деньги
-    {'role': 'system', 'content': '$_sortSystem${item.imageBase64Jpeg == null ? '' : '$foodRule\n'}$_onlyJson'},
+    {'role': 'system', 'content': '$_sortSystem${item.imageBase64Jpeg == null ? '' : '${foodRule(context.lang)}\n'}$_onlyJson'},
     {
       'role': 'user',
       'content': [
