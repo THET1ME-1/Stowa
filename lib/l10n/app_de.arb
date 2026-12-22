@@ -1511,5 +1511,9 @@
   "answerCheck": "Diese Zahlen stehen nicht in deinen Notizen, prüfe sie",
   "answerKeep": "Als Notiz",
   "askRowQuestion": "KI fragen",
-  "askRowQuestionHint": "Antwortet aus deinen Notizen"
+  "askRowQuestionHint": "Antwortet aus deinen Notizen",
+  "diaryTitle": "Ernährungstagebuch",
+  "diaryTotal": "Gesamt",
+  "eatenSave": "Eintragen",
+  "eatenRowHint": "{kcal} · ins Ernährungstagebuch"
 }

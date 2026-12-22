@@ -457,6 +457,10 @@ class _RowView extends StatelessWidget {
         thumb = _badge('squircle', 'functions', selected);
         title = Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle.copyWith(fontSize: 18, fontWeight: FontWeight.w700));
         sub = Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: subStyle);
+      case EatenRow(:final food, :final kcal):
+        thumb = _badge('squircle', 'restaurant', selected);
+        title = Text(food, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle);
+        sub = Text(l.eatenRowHint(kcal), maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
       case AskRow(offer: true, question: true):
         thumb = _badge('cookie9', 'auto_awesome', selected);
         title = Text(l.askRowQuestion, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);

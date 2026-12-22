@@ -6502,4 +6502,18 @@ class LPl extends L {
 
   @override
   String get askRowQuestionHint => 'Odpowie z twoich notatek';
+
+  @override
+  String get diaryTitle => 'Dziennik żywienia';
+
+  @override
+  String get diaryTotal => 'Razem';
+
+  @override
+  String get eatenSave => 'Zapisz';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · do dziennika żywienia';
+  }
 }

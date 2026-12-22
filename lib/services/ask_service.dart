@@ -3,11 +3,15 @@ import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/format/chart_words.dart';
 import '../core/format/tally_words.dart';
+import '../data/repositories/food_repository.dart';
 import '../data/repositories/measures_repository.dart';
 import '../domain/chart.dart';
+import '../domain/diary_edit.dart';
+import '../domain/food_memory.dart';
 import '../domain/measures.dart' show Measure;
 import '../l10n/app_localizations.dart';
 import '../data/db/database.dart';
@@ -260,6 +264,7 @@ class AskService {
     final folders = await foldersForAi(_db);
     final tags = await tagsForAi(_db);
     final data = await _data(request.lang);
+    final foods = (await FoodRepository(_db).memory()).about(request.text);
     final chosen = request.chosenFolderId;
     final files = request.files.isEmpty ? const <AskFile>[] : await _files.read(request.files, transcribe: transcribe);
     if (cancelled()) return const AskCancelled();
@@ -271,6 +276,7 @@ class AskService {
       chosenFolder: folders.where((folder) => folder.id == chosen).firstOrNull?.name,
       chosenTags: request.chosenTags,
       data: data,
+      foods: foods,
       request: request.text,
       folders: folders,
       tags: tags,
@@ -456,6 +462,47 @@ class AskService {
     final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock(), files: request.files);
     if (saved.ids.isEmpty && done.isEmpty) return const AskFailed(AskFailure.missed);
     return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
+  }
+
+  static final _diaryTitle = RegExp(r'дневник|щоденник|питани|кбжу|калори|diary|food log|jurnal|alimenta|dziennik|tagebuch|ernähr|diario|calor', caseSensitive: false);
+
+  /// Записать съеденное в дневник без ИИ. null — дневник есть, а как в него вписать, не понять:
+  /// это дело модели. [anyway] — модели нет: тогда годится и дневник поменьше, и новый.
+  Future<AskDone?> eat(List<Eaten> eaten, {String? meal, required String lang, bool anyway = false}) async {
+    final l = _words(lang), now = _clock();
+    final words = DiaryWords(
+      grams: l.unitG,
+      kcal: l.unitKcal,
+      protein: l.chartOfProtein.toLowerCase(),
+      fat: l.chartOfFat.toLowerCase(),
+      carbs: l.chartOfCarbs.toLowerCase(),
+      total: l.diaryTotal,
+      day: DateFormat.MMMMd(l.localeName).format(now),
+      title: l.diaryTitle,
+    );
+    // дневник — заметка, где калории записаны хотя бы за два дня из последних тридцати или
+    // которая так названа; первым — тот, что ведут чаще
+    final days = <String, Set<DateTime>>{};
+    for (final one in await MeasuresRepository(_db).all()) {
+      if (one.key != 'calories' || one.goal || now.difference(one.at).inDays > 30) continue;
+      (days[one.itemId] ??= {}).add(DateTime(one.at.year, one.at.month, one.at.day));
+    }
+    // только что заведённый дневник калорий ещё не считает, но назван он дневником
+    final folders = {for (final folder in await foldersForAi(_db)) folder.id};
+    final rows = await (_db.select(_db.items)..where((t) => t.deletedAt.isNull() & (t.id.isIn(days.keys.take(400)) | t.updatedAt.isBiggerThanValue(now.subtract(const Duration(days: 60)))))).get();
+    int kept(Item row) => days[row.id]?.length ?? 0;
+    final diaries = [
+      for (final row in rows)
+        if (!isDocumentKind(row.kind) && (row.folderId == null || folders.contains(row.folderId)) && (kept(row) > 1 || _diaryTitle.hasMatch(row.title))) row,
+    ]..sort((a, b) => kept(b) != kept(a) ? kept(b).compareTo(kept(a)) : b.updatedAt.compareTo(a.updatedAt));
+    for (final diary in anyway ? diaries : diaries.take(1)) {
+      final body = addToDiary(diary.body, title: diary.title, written: diary.createdAt, today: now, eaten: eaten, meal: meal, words: words);
+      if (body == null) continue;
+      final (:done, missed: _, folderIds: _) = await _changes.apply(edits: [AskEdit(id: diary.id, body: body)], delete: const [], seen: {diary.id: diary.updatedAt}, at: now);
+      if (done.isNotEmpty) return AskDone(ids: const [], titles: const [], changes: done);
+    }
+    if (diaries.isNotEmpty && !anyway) return null;
+    return _save(AskRequest(text: '', sourceReason: '', lang: lang), AskAnswer(notes: [AskNote(title: words.title, body: newDiary(eaten, words: words))], search: const [], sources: const []));
   }
 
   /// «В заметку» у ответа: вопрос, ответ и связи с заметками, откуда он взят.

@@ -8,7 +8,7 @@ library;
 import 'measures_reading.dart';
 import 'money.dart';
 import 'note_blocks.dart' show tableCells, tableDivider;
-import 'search_query.dart' show isServiceWord;
+import 'search_query.dart' show isServiceWord, periodIn;
 import 'topics.dart';
 import 'word_forms.dart';
 
@@ -243,6 +243,8 @@ class _Notebook {
       if (before == null || rank >= totals[before]!) best[dayOf(one)] = one;
     }
     if (best.isEmpty) return;
+    // строка с продуктом дня, у которого есть итог, модели не нужна: ничего нового она не даст
+    open.removeWhere((_, line) => line.kinds.every(nutrients.contains) && best[('calories', line.at.year, line.at.month, line.at.day)] != null);
     found.removeWhere((one) => !one.goal && best[dayOf(one)] != null && !identical(best[dayOf(one)], one));
   }
 
@@ -262,12 +264,14 @@ class _Notebook {
       // «давление 120/80, пульс 72»: пара уходит целиком, остальное — обычным порядком
       final (pair, rest) = _pressure(text, itemId, at);
       own.addAll([for (final one in pair) goals ? one.asGoal() : one]);
+      bool? whole;
       for (final clause in rest.split(_clauses)) {
         if (!_hasDigit.hasMatch(clause)) continue;
         var said = _clause(clause, itemId, at);
         if (goals) {
           said = [for (final one in said) one.asGoal()];
-        } else if (said.length == 1 && nutrients.contains(said.single.key) && _token.allMatches(clause).any((word) => _in(_totalWords, foldText(word.group(0)!)))) {
+        } else if (said.length == 1 && nutrients.contains(said.single.key) && (whole ??= _token.allMatches(text).any((word) => _in(_totalWords, foldText(word.group(0)!))))) {
+          // «Итого: 800 ккал, белки 40 г»: слово одно, а итог — вся строка
           totals[said.single] = 1;
         }
         if (said.isEmpty && _hasDigit.hasMatch(clause.replaceAll(_notAmount, ' '))) missed = true;
@@ -338,20 +342,62 @@ DateTime? _date(int year, int month, int day) {
   return at.month == month && at.day == day ? at : null;
 }
 
-/// Дата в начале строки: «12.10», «12.10.2025». Без года — ближайшая в прошлом от [written].
-(DateTime, int)? _dateAt(String line, DateTime written) {
+/// Когда заметку завели и когда правили в последний раз: между ними лежат даты дневника.
+typedef NoteSpan = ({DateTime written, DateTime edited});
+
+/// Год даты, записанной без года. Дневник ведут дальше дня, когда его завели, поэтому первой
+/// годится дата между заведением и последней правкой; нет такой — ближайшая в прошлом.
+DateTime? _inSpan(int month, int day, NoteSpan span) {
+  final last = DateTime(span.edited.year, span.edited.month, span.edited.day + 1);
+  final first = DateTime(span.written.year, span.written.month, span.written.day);
+  for (var year = first.year; year <= last.year; year++) {
+    final at = _date(year, month, day);
+    if (at != null && !at.isBefore(first) && !at.isAfter(last)) return at;
+  }
+  final at = _date(last.year, month, day);
+  return at == null || !at.isAfter(last) ? at : _date(last.year - 1, month, day) ?? at;
+}
+
+// день недели рядом с датой ничего не меняет: «22 декабря, вторник»
+final _weekday = RegExp(
+  r'^(?:понедельник|вторник|сред[ау]|четверг|пятниц[ау]|суббот[ау]|воскресенье|понеділок|вівторок|серед[ау]|четвер|пʼятниця|п’ятниця|субота|неділя|пн|вт|ср|чт|пт|сб|вс|нд|monday|tuesday|wednesday|thursday|friday|saturday|sunday|'
+  r'mon|tue|wed|thu|fri|sat|sun|luni|marți|miercuri|joi|vineri|sâmbătă|duminică|poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|lunes|martes|miércoles|jueves|viernes|sábado|domingo|de)$',
+  caseSensitive: false,
+);
+final _dayInWords = RegExp(r'^[\p{L}\d\s.,’ʼ]{4,40}$', unicode: true);
+final _dayNumber = RegExp(r'(?<!\d)\d{1,2}(?!\d)');
+final _yearNumber = RegExp(r'(?<!\d)(?:19|20)\d{2}(?!\d)');
+
+/// День словами отдельной строкой или перед двоеточием: «## 22 декабря», «Вторник, 22 декабря»,
+/// «Dec 22, 2026», «22 декабря: вес 80». Отдаёт день и конец даты в строке.
+(DateTime, int)? _dayWordsAt(String line, NoteSpan span) {
+  final colon = line.indexOf(':');
+  final head = (colon < 0 ? line : line.substring(0, colon)).replaceAll(RegExp(r'[*_]'), '').trim();
+  if (!_dayInWords.hasMatch(head) || _dayNumber.allMatches(head).length != 1) return null;
+  final (:from, :to, around: _, :rest) = periodIn(head.replaceAll(RegExp(r'[.,]'), ' '), span.edited);
+  if (from == null || to == null || to.difference(from).inHours > 25 || !rest.every(_weekday.hasMatch)) return null;
+  final at = _yearNumber.hasMatch(head) ? from : _inSpan(from.month, from.day, span);
+  return at == null ? null : (at, colon < 0 ? line.length : colon + 1);
+}
+
+/// День, которым подписан раздел дневника, если строка — только дата: «## 22 декабря», «22.12».
+DateTime? dayOfLine(String line, NoteSpan span) {
+  final plain = line.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '').replaceAll(RegExp(r'[*_]{2}'), '').trim();
+  final (day, end) = _dateAt(plain, span) ?? _dayWordsAt(plain, span) ?? (null, 0);
+  return day != null && plain.substring(end).trim().isEmpty ? day : null;
+}
+
+/// Дата в начале строки: «12.10», «12.10.2025».
+(DateTime, int)? _dateAt(String line, NoteSpan span) {
   final match = _leadDate.firstMatch(line);
   if (match == null) return null;
   final day = int.parse(match.group(1)!), month = int.parse(match.group(2)!);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   final yearText = match.group(3);
   // «84.10» без года и без слов после — число, а не дата, его отсеет месяц; «7.5» остаётся датой
-  var year = yearText == null ? written.year : int.parse(yearText);
-  if (yearText != null && yearText.length == 2) year += 2000;
-  var at = _date(year, month, day);
-  if (at == null) return null;
-  if (yearText == null && at.isAfter(DateTime(written.year, written.month, written.day + 1))) at = _date(year - 1, month, day) ?? at;
-  return (at, match.end);
+  final year = yearText == null ? null : int.parse(yearText) + (yearText.length == 2 ? 2000 : 0);
+  final at = year == null ? _inSpan(month, day, span) : _date(year, month, day);
+  return at == null ? null : (at, match.end);
 }
 
 bool _is(Set<String> words, Set<String> stems, String word) => words.contains(word) || stems.contains(stemOf(word));
@@ -394,6 +440,9 @@ String? workoutGroupOf(String word) => _groupOf(_workouts, foldText(word));
 bool isIncomeWord(String word) => _in(_income, foldText(word));
 bool isMealWord(String word) => _in(_meals, foldText(word));
 
+/// «Итого», «total»: строка с итогом дня.
+bool isTotalWord(String word) => _in(_totalWords, foldText(word));
+
 /// Ключ своего показателя: одинаковый у «настроение» и «Настроения».
 String ownKey(String label) => 'x:${stemOf(foldText(label.trim()))}';
 
@@ -406,8 +455,9 @@ class _Number {
 }
 
 /// Все записи заметки. [written] — когда она написана, [properties] — её свойства шапки.
-List<Measure> measuresOf({required String itemId, required String title, required String body, required DateTime written, Map<String, Object?> properties = const {}}) =>
-    measuresIn(itemId: itemId, title: title, body: body, written: written, properties: properties).found;
+/// [edited] — когда её правили в последний раз.
+List<Measure> measuresOf({required String itemId, required String title, required String body, required DateTime written, DateTime? edited, Map<String, Object?> properties = const {}}) =>
+    measuresIn(itemId: itemId, title: title, body: body, written: written, edited: edited, properties: properties).found;
 
 /// То же вместе с прочитанным моделью ([read], по [lineStamp]) и строками, которые она ещё не
 /// видела. [own] — ключи своих показателей, по которым есть графики: слово из них во фразе
@@ -417,6 +467,7 @@ NoteMeasures measuresIn({
   required String title,
   required String body,
   required DateTime written,
+  DateTime? edited,
   Map<String, Object?> properties = const {},
   Map<String, LineReading> read = const {},
   Set<String> own = const {},
@@ -435,13 +486,14 @@ NoteMeasures measuresIn({
   }
   if (!_hasDigit.hasMatch(title) && !_hasDigit.hasMatch(body)) return NoteMeasures(found: found);
 
-  _lines(body, day, written, book);
+  final span = (written: written, edited: edited == null || edited.isBefore(written) ? written : edited);
+  _lines(body, day, span, book);
   book.settle();
   // заголовок обычно повторяет первую строку, а после правки текста хранит прежнее число:
   // берётся только то, чего в тексте нет
   if (daily == null && _hasDigit.hasMatch(title)) {
     final heading = _Notebook(itemId, read, own);
-    _lines(title, day, written, heading);
+    _lines(title, day, span, heading);
     found.addAll([for (final one in heading.found) if (!found.any((said) => said.key == one.key)) one]);
     // обрезанная первая строка — не новая фраза
     final start = title.replaceAll('…', '').trim();
@@ -597,19 +649,24 @@ final _pair = RegExp(r'(?<![\d.,/])(\d{2,3})\s*(?:/|\s(?:на|over|la|na|zu|sobr
 
 final _address = RegExp(r'(?:https?://|www\.)\S+');
 
-void _lines(String text, DateTime day, DateTime written, _Notebook book) {
+void _lines(String text, DateTime day, NoteSpan span, _Notebook book) {
   final lines = withoutCode(text).replaceAll(_address, ' ').split('\n');
   var at = day;
   for (var index = 0; index < lines.length; index++) {
     final raw = lines[index];
     if (raw.contains('|') && index + 1 < lines.length && tableDivider.hasMatch(lines[index + 1])) {
-      index = _table(lines, index, day, written, book);
+      index = _table(lines, index, day, span, book);
       continue;
     }
     if (_heading.firstMatch(raw) case final heading?) {
       book.goals = _token.allMatches(heading.group(1)!).any((word) => _goalWords.contains(foldText(word.group(0)!)));
     }
     if (!_hasDigit.hasMatch(raw)) continue;
+    // «22. Dezember» иначе потеряло бы число: оно похоже на номер пункта
+    if (dayOfLine(raw, span) case final date?) {
+      at = date;
+      continue;
+    }
     var line = raw.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '').replaceFirst(_marker, '').trim();
     final box = _box.firstMatch(line);
     if (box != null) {
@@ -618,7 +675,7 @@ void _lines(String text, DateTime day, DateTime written, _Notebook book) {
       line = line.substring(box.end);
     }
     var when = at;
-    if (_dateAt(line, written) case (final date, final end)) {
+    if (_dateAt(line, span) ?? _dayWordsAt(line, span) case (final date, final end)) {
       line = line.substring(end);
       when = date;
       // дата отдельной строкой относится ко всем строкам под ней
@@ -635,7 +692,7 @@ final _heading = RegExp(r'^\s*#{1,6}\s+(.*)$');
 // «Калории, ккал», «Белки (г)»: единица в шапке относится ко всем числам столбца
 final _headUnit = RegExp(r'^(.*?)\s*[,(]\s*([\p{L}%]+)\.?\s*\)?$', unicode: true);
 
-int _table(List<String> lines, int index, DateTime day, DateTime written, _Notebook book) {
+int _table(List<String> lines, int index, DateTime day, NoteSpan span, _Notebook book) {
   final header = [
     for (final cell in tableCells(lines[index]))
       if (_headUnit.firstMatch(cell) case final named? when unitOf(named.group(2)!) != null) (name: named.group(1)!, unit: named.group(2)!) else (name: cell, unit: ''),
@@ -647,7 +704,7 @@ int _table(List<String> lines, int index, DateTime day, DateTime written, _Noteb
     int? dated;
     for (final (column, cell) in cells.indexed) {
       final iso = _isoDate.firstMatch(cell);
-      final date = iso != null ? _date(int.parse(iso.group(1)!), int.parse(iso.group(2)!), int.parse(iso.group(3)!)) : _dateAt(cell, written)?.$1;
+      final date = iso != null ? _date(int.parse(iso.group(1)!), int.parse(iso.group(2)!), int.parse(iso.group(3)!)) : _dateAt(cell, span)?.$1;
       // «7.5» под шапкой «Сон» — число: дата в таблице стоит в первом столбце или с годом
       if (date == null || (column > 0 && iso == null && '.'.allMatches(cell).length < 2)) continue;
       at = date;

@@ -107,15 +107,3 @@ List<Food> unpackFood(List<Object?> raw) => parseFood([
   for (final one in raw)
     if (one is Map) {'name': one['n'], 'kcal': one['k'], 'protein': one['p'], 'fat': one['f'], 'carbs': one['c'], 'grams': one['g'], 'served': one['s'] == true, 'label': one['e'] == true},
 ]);
-
-/// Поручение «Я это съел»: числа уже посчитаны, модели остаётся найти дневник и вписать их.
-String eatenRequest(List<({Food food, double grams})> eaten) {
-  String n(double value) => value < 10 ? value.toStringAsFixed(1).replaceFirst('.0', '') : '${value.round()}';
-  String line(FoodSum sum) => '${n(sum.kcal)} ккал, белки ${n(sum.protein)} г, жиры ${n(sum.fat)} г, углеводы ${n(sum.carbs)} г';
-  final all = eaten.fold(FoodSum.none, (sum, one) => sum + one.food.eaten(one.grams));
-  return [
-    'Я это съел сейчас, запиши в дневник питания. Числа уже посчитаны, не меняй их:',
-    for (final (:food, :grams) in eaten) '- ${food.name}, ${n(grams)} г: ${line(food.eaten(grams))}',
-    if (eaten.length > 1) 'Всего: ${line(all)}',
-  ].join('\n');
-}

@@ -6498,4 +6498,18 @@ class LRu extends L {
 
   @override
   String get askRowQuestionHint => 'Ответит по твоим заметкам';
+
+  @override
+  String get diaryTitle => 'Дневник питания';
+
+  @override
+  String get diaryTotal => 'Итого';
+
+  @override
+  String get eatenSave => 'Записать';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · в дневник питания';
+  }
 }

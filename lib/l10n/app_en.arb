@@ -7922,5 +7922,26 @@
   "askRowQuestionHint": "Answers from your notes",
   "@askRowQuestionHint": {
     "description": "Under the 'Ask AI' row"
+  },
+  "diaryTitle": "Food diary",
+  "@diaryTitle": {
+    "description": "Title of a food diary note created by the app"
+  },
+  "diaryTotal": "Total",
+  "@diaryTotal": {
+    "description": "First word of the day's total line in a food diary, followed by a colon and numbers"
+  },
+  "eatenSave": "Log",
+  "@eatenSave": {
+    "description": "Button: write the eaten food to the diary"
+  },
+  "eatenRowHint": "{kcal} · to the food diary",
+  "@eatenRowHint": {
+    "description": "Under the eaten food in the panel; kcal already has a unit",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
   }
 }

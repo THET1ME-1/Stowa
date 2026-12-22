@@ -8,7 +8,7 @@ import '../../domain/measures.dart';
 import '../../domain/vault_note.dart' show unpackVaultProperties;
 import '../db/database.dart';
 
-typedef _Text = ({String id, String title, String body, DateTime at, String? properties, String? read});
+typedef _Text = ({String id, String title, String body, DateTime at, DateTime edited, String? properties, String? read});
 
 /// Прогон, в котором лежит прочитанное моделью: строка `extractor_runs` со своим именем и
 /// ответом в поле `error`. Таблица едет синхронизацией в `facts/<id>.json` как есть, поэтому
@@ -120,7 +120,7 @@ class MeasuresRepository {
   }
 
   static _Text _textOf(Item row, String? read) =>
-      (id: row.id, title: row.title, body: [row.body, ?row.transcript].join('\n'), at: row.createdAt, properties: row.properties, read: read);
+      (id: row.id, title: row.title, body: [row.body, ?row.transcript].join('\n'), at: row.createdAt, edited: row.updatedAt, properties: row.properties, read: read);
 
   Future<void> _load() async {
     final memo = _memos[_db] ??= {};
@@ -194,6 +194,7 @@ Map<String, NoteMeasures> _parse(List<_Text> texts, Set<String> own) => {
       title: one.title,
       body: one.body,
       written: one.at,
+      edited: one.edited,
       properties: one.properties == null ? const {} : unpackVaultProperties(one.properties),
       read: unpackReading(one.read),
       own: own,

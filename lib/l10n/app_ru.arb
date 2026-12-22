@@ -1790,5 +1790,9 @@
   "answerCheck": "Чисел из ответа в заметках нет, проверь их",
   "answerKeep": "В заметку",
   "askRowQuestion": "Спросить ИИ",
-  "askRowQuestionHint": "Ответит по твоим заметкам"
+  "askRowQuestionHint": "Ответит по твоим заметкам",
+  "diaryTitle": "Дневник питания",
+  "diaryTotal": "Итого",
+  "eatenSave": "Записать",
+  "eatenRowHint": "{kcal} · в дневник питания"
 }

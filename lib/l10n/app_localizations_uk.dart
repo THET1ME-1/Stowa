@@ -6486,4 +6486,18 @@ class LUk extends L {
 
   @override
   String get askRowQuestionHint => 'Відповість за твоїми нотатками';
+
+  @override
+  String get diaryTitle => 'Щоденник харчування';
+
+  @override
+  String get diaryTotal => 'Разом';
+
+  @override
+  String get eatenSave => 'Записати';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · у щоденник харчування';
+  }
 }

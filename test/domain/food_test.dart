@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/domain/ai_contract.dart';
 import 'package:stowa/domain/food.dart';
+import 'package:stowa/domain/food_memory.dart';
 import 'package:stowa/domain/models.dart';
 
 // Калории по фото (22.12.2026, идея хозяина: «сделать показ калорий на фото, если на загруженном
@@ -36,7 +37,7 @@ void main() {
 
   test('поручение «съел» — с готовыми числами и итогом', () {
     final food = parseFood([yogurt(), yogurt({'name': 'Банан', 'kcal': 90, 'protein': 1, 'fat': 0, 'carbs': 21})]);
-    final text = eatenRequest([(food: food.first, grams: 200), (food: food.last, grams: 100)]);
+    final text = eatenRequest([(food: knownOf(food.first), grams: 200), (food: knownOf(food.last), grams: 100)]);
     expect(text, contains('- Йогурт греческий, 200 г: 240 ккал, белки 10 г, жиры 20 г, углеводы 8 г'));
     expect(text, contains('Всего: 330 ккал'));
   });

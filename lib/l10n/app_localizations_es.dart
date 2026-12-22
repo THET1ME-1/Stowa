@@ -6423,4 +6423,18 @@ class LEs extends L {
 
   @override
   String get askRowQuestionHint => 'Responde con tus notas';
+
+  @override
+  String get diaryTitle => 'Diario de comidas';
+
+  @override
+  String get diaryTotal => 'Total';
+
+  @override
+  String get eatenSave => 'Anotar';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · al diario de comidas';
+  }
 }

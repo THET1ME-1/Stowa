@@ -1511,5 +1511,9 @@
   "answerCheck": "Estos números no están en tus notas, compruébalos",
   "answerKeep": "A una nota",
   "askRowQuestion": "Preguntar a la IA",
-  "askRowQuestionHint": "Responde con tus notas"
+  "askRowQuestionHint": "Responde con tus notas",
+  "diaryTitle": "Diario de comidas",
+  "diaryTotal": "Total",
+  "eatenSave": "Anotar",
+  "eatenRowHint": "{kcal} · al diario de comidas"
 }

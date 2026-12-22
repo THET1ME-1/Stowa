@@ -300,6 +300,7 @@ String documentName(L l, LineCommand command, String rest) {
   ExplainRow() => (label: '', icon: 'mic'),
   ChartRow() => (label: l.actionCreate, icon: 'add'),
   AnswerRow() => (label: l.answerShow, icon: 'arrow_outward'),
+  EatenRow() => (label: l.eatenSave, icon: 'arrow_upward'),
   // пустое поручение говорят голосом; есть текст — «Сделать»
   AskRow(empty: true) => (label: '', icon: 'mic'),
   AskRow() => (label: l.actionAsk, icon: 'auto_awesome'),

@@ -15,6 +15,7 @@ import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart' show Item;
 import '../../data/providers.dart';
 import '../../domain/food.dart';
+import '../../domain/food_memory.dart' show eatenRequest, knownOf;
 import '../../domain/measures.dart';
 import '../../domain/photo_reading.dart';
 import '../../l10n/app_localizations.dart';
@@ -230,7 +231,7 @@ class _NumbersCard extends ConsumerWidget {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
     final currency = currencyFor(ref.watch(measuresProvider).value ?? const [], ref.watch(deviceCountryProvider));
-    final already = measuresOf(itemId: item.id, title: item.title, body: item.body, written: item.createdAt);
+    final already = measuresOf(itemId: item.id, title: item.title, body: item.body, written: item.createdAt, edited: item.updatedAt);
     final lines = photoLines(l, reading, written: item.createdAt, currency: currency, already: already);
     if (lines.isEmpty) return const SizedBox.shrink();
     return _Card(
@@ -360,9 +361,13 @@ class _FoodCardState extends ConsumerState<_FoodCard> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final service = ref.read(askServiceProvider);
+    final canAsk = ref.read(askAvailableProvider);
     setState(() => _saving = true);
     Haptics.send().ignore();
-    final result = await service.run(AskRequest(text: eatenRequest(eaten), sourceReason: l.askSourceReason, lang: l.localeName.split('_').first));
+    final known = [for (final (:food, :grams) in eaten) (food: knownOf(food), grams: grams)];
+    final lang = l.localeName.split('_').first;
+    // дневник обычного вида правится без модели; устроен иначе — место в нём найдёт она
+    final result = await service.eat(known, lang: lang, anyway: !canAsk) ?? await service.run(AskRequest(text: eatenRequest(known), sourceReason: l.askSourceReason, lang: lang));
     // из заметки за это время могли уйти: записалось или нет, человек всё равно узнаёт
     if (mounted) setState(() => _saving = false);
     if (!messenger.mounted) return;
@@ -390,18 +395,19 @@ class _FoodCardState extends ConsumerState<_FoodCard> {
     // то, что едят сейчас, — первым: ради него блок и открывают
     final food = [...widget.food.where((one) => one.served), ...widget.food.where((one) => !one.served)];
     final l = L.of(context);
+    ref.watch(askAvailableProvider);
     return _Card(
       key: const ValueKey('food-block'),
       title: l.foodTitle,
       children: [
         _Folding(rows: [for (final one in food) _FoodRow(food: one)]),
-        if (ref.watch(askAvailableProvider))
-          FilledButton(
-            key: const ValueKey('food-ate'),
-            onPressed: _saving ? null : () => _eat(food),
-            style: _wide,
-            child: _saving ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Tokens.onSurfaceVariant)) : Text(l.foodAte),
-          ),
+        // записать прочитанное можно и без ключа: дневник Stowa правит сама
+        FilledButton(
+          key: const ValueKey('food-ate'),
+          onPressed: _saving ? null : () => _eat(food),
+          style: _wide,
+          child: _saving ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Tokens.onSurfaceVariant)) : Text(l.foodAte),
+        ),
       ],
     );
   }

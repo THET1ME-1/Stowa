@@ -12,7 +12,7 @@ import '../../core/clipboard/paste_router.dart';
 import '../../core/fs/paths.dart' as p;
 import 'package:photo_manager/photo_manager.dart';
 
-import '../../core/format/chart_words.dart' show chartName;
+import '../../core/format/chart_words.dart' show chartName, chartNumber;
 import '../../core/format/reminder_format.dart';
 import '../../core/format/tally_words.dart';
 import '../../core/haptics.dart';
@@ -34,6 +34,7 @@ import '../../data/repositories/folders_repository.dart';
 import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/measures_repository.dart';
 import '../../domain/folder_guess.dart' show seriesOf;
+import '../../domain/food_memory.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/chart.dart';
 import '../../domain/chart_cue.dart';
@@ -241,6 +242,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   /// Ответ на вопрос из строки по своим записям: он же и в панели.
   (Tally, TallyResult)? _tally;
+
+  /// Съеденное из строки, если вся еда знакома: оно же и в панели.
+  ({List<Eaten> food, String? meal})? _eaten;
   Timer? _toastTimer;
   // раскрытие на весь экран: 0 — свёрнута, 1 — во весь экран
   late final AnimationController _morph = AnimationController(vsync: this, duration: _lineMorph)
@@ -881,6 +885,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         await _createChart(spec, title);
       case AnswerRow():
         await _showRecords();
+      case EatenRow():
+        await _eat();
       case AskRow(empty: true):
         await _askEmpty();
       case AskRow():
@@ -894,6 +900,60 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   void _open(String id) {
     _deactivate();
     widget.onOpenItem(id);
+  }
+
+  /// Съеденное из строки, если вся еда знакома; null — считать придётся модели.
+  EatenRow? _eatenRow(L l) {
+    _eaten = null;
+    // в боковой панели браузера база только на чтение
+    if (!ref.watch(askWindowProvider)) return null;
+    _eaten = eatenCue(_line.text, ref.watch(foodMemoryProvider).value ?? FoodMemory.empty);
+    final food = _eaten?.food;
+    if (food == null) return null;
+    return EatenRow(
+      food: [for (final one in food) '${one.food.name} ${chartNumber(l, one.grams)} ${l.unitG}'].join(', '),
+      kcal: '${chartNumber(l, food.fold<double>(0, (sum, one) => sum + sumOf(one).kcal))} ${l.unitKcal}',
+    );
+  }
+
+  /// Записать съеденное в дневник без ИИ. Дневник устроен непонятно — впишет модель, а нет её —
+  /// запись ляжет рядом: калории дня сходятся и так.
+  Future<void> _eat() async {
+    if (_sending) return;
+    final l = L.of(context);
+    final (:food, :meal) = _eaten!;
+    final typed = _line.text;
+    final service = ref.read(askServiceProvider);
+    final lang = l.localeName.split('_').first;
+    final canAsk = widget.canAsk && ref.read(askAvailableProvider);
+    setState(() => _sending = true);
+    final AskDone? done;
+    try {
+      done = await service.eat(food, meal: meal, lang: lang, anyway: !canAsk);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+    if (!mounted) return;
+    if (done == null) return _ask(text: eatenRequest(food), said: typed);
+    Haptics.send().ignore();
+    _clearLine();
+    DeskMode.of(context) ? _focus.requestFocus() : _deactivate();
+    if (done.ids.isNotEmpty) (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(done.ids);
+    _showToast(
+      'restaurant',
+      askDoneText(l, done),
+      actionLabel: l.undo,
+      onAction: () async {
+        Haptics.restore().ignore();
+        _hideToast();
+        await service.undo(done!);
+        if (!mounted || _line.text.trim().isNotEmpty) return;
+        _line.restore(text: typed, tags: const []);
+        _activate();
+        _focus.requestFocus();
+      },
+      time: _changesTime,
+    );
   }
 
   /// Записи, из которых сложен ответ в панели. Вопрос остаётся в строке: после «за месяц»
@@ -1144,7 +1204,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   /// Поручение модели: строка пустеет сразу (сеть не держит человека), над ней плашка с ходом.
   /// Готово — заметки в ленте и «Отменить»; не вышло — текст снова в строке, в режиме.
   /// [text] — сказанное голосом: строку оно не трогает.
-  Future<void> _ask({String? text}) async {
+  /// [said] — слова человека, если [text] собран по ним: в плашке и в строке он видит своё.
+  Future<void> _ask({String? text, String? said}) async {
     if (_sending) return;
     final l = L.of(context);
     final typed = (text: _line.text, tags: _line.tags, folder: _line.folder);
@@ -1177,13 +1238,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       // за время ответа человек мог начать новую мысль: её не затираем
       if (!mounted || _line.text.trim().isNotEmpty || _files.isNotEmpty) return;
       _files.addAll(files);
-      _line.restore(text: request, tags: tags, folder: folder, asking: true);
+      _line.restore(text: said ?? request, tags: tags, folder: folder, asking: said == null);
       _activate();
       _focus.requestFocus();
     }
 
     _answer = null;
-    final shown = request.split('\n').first;
+    final shown = (said ?? request).split('\n').first;
     _showToast(
       'auto_awesome',
       l.askWorking(shown.length > 60 ? '${shown.substring(0, 60)}…' : shown),
@@ -1609,11 +1670,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // «составь график веса» строка понимает сама; под замком — нет: график показал бы записи
     (ChartSpec, String)? chart;
     AnswerRow? answer;
+    EatenRow? eaten;
     if (shows) {
       final measures = ref.watch(measuresProvider).value ?? const <Measure>[];
       final spec = chartCue(_line.text, ownKeys: {for (final one in measures) if (one.key.startsWith('x:')) one.key});
       if (spec != null) chart = (spec, chartName(l, spec.of, rows: measures));
       answer = spec == null ? _tallyRow(l, measures) : null;
+      eaten = spec == null && answer == null ? _eatenRow(l) : null;
     }
     _panel = buildPanel(
       PanelInput(
@@ -1642,6 +1705,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         canAsk: canAsk,
         chart: chart,
         answer: answer,
+        eaten: eaten,
       ),
     );
     final rows = _panel.rows;

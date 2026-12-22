@@ -6396,4 +6396,18 @@ class LEn extends L {
 
   @override
   String get askRowQuestionHint => 'Answers from your notes';
+
+  @override
+  String get diaryTitle => 'Food diary';
+
+  @override
+  String get diaryTotal => 'Total';
+
+  @override
+  String get eatenSave => 'Log';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · to the food diary';
+  }
 }

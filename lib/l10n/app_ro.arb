@@ -1511,5 +1511,9 @@
   "answerCheck": "Numerele din răspuns nu sunt în notițe, verifică-le",
   "answerKeep": "În notiță",
   "askRowQuestion": "Întreabă AI",
-  "askRowQuestionHint": "Răspunde din notițele tale"
+  "askRowQuestionHint": "Răspunde din notițele tale",
+  "diaryTitle": "Jurnal alimentar",
+  "diaryTotal": "Total",
+  "eatenSave": "Notează",
+  "eatenRowHint": "{kcal} · în jurnalul alimentar"
 }

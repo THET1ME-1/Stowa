@@ -175,6 +175,18 @@ class AnswerRow extends PanelRow {
   String get key => 'answer';
 }
 
+/// «Съел йогурт»: знакомая еда с готовыми числами. Запишется в дневник без ИИ.
+class EatenRow extends PanelRow {
+  const EatenRow({required this.food, required this.kcal});
+
+  /// «Йогурт 150 г, Овсянка 200 г» и «360 ккал».
+  final String food;
+  final String kcal;
+
+  @override
+  String get key => 'eaten';
+}
+
 enum PanelHeader { none, tags, folders, commands, found, nothingFound, similar, fresh }
 
 class PanelState {
@@ -233,7 +245,11 @@ class PanelInput {
     this.canAsk = false,
     this.chart,
     this.answer,
+    this.eaten,
   });
+
+  /// Съеденное, если вся еда знакома.
+  final EatenRow? eaten;
 
   /// График, который просят в строке, и его название.
   final (ChartSpec, String)? chart;
@@ -385,7 +401,7 @@ PanelState buildPanel(PanelInput input) {
   // поручение не ищется: «отчёт о продажах» — не запрос к заметкам, а задание модели
   if (input.asking) {
     final empty = input.text.replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isEmpty;
-    return PanelState(rows: [if (input.chart case (final spec, final title)?) ChartRow(spec, title), ?input.answer, AskRow(empty: empty)]);
+    return PanelState(rows: [if (input.chart case (final spec, final title)?) ChartRow(spec, title), if (input.attachmentMimes.isEmpty) ?input.answer ?? input.eaten, AskRow(empty: empty)]);
   }
 
   final query = queryOf(input.text, input.commandKeys);
@@ -412,8 +428,8 @@ PanelState buildPanel(PanelInput input) {
     return PanelState(rows: [ChartRow(spec, title), SaveRow(plan!)], plan: plan);
   }
   // так же и ответ: спрашивают, чтобы узнать, а не чтобы записать вопрос
-  if (input.answer case final answer? when command == null && input.attachmentMimes.isEmpty && plan != null) {
-    return PanelState(rows: [answer, SaveRow(plan)], plan: plan);
+  if (input.answer ?? input.eaten case final row? when command == null && input.attachmentMimes.isEmpty && plan != null) {
+    return PanelState(rows: [row, SaveRow(plan)], plan: plan);
   }
   final question = looksLikeQuestion(query.rest);
   final offer = input.canAsk && plan != null && command == null && (question || looksLikeAsk(query.rest));

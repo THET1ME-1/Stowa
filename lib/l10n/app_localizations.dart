@@ -10852,6 +10852,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Answers from your notes'**
   String get askRowQuestionHint;
+
+  /// Title of a food diary note created by the app
+  ///
+  /// In en, this message translates to:
+  /// **'Food diary'**
+  String get diaryTitle;
+
+  /// First word of the day's total line in a food diary, followed by a colon and numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get diaryTotal;
+
+  /// Button: write the eaten food to the diary
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get eatenSave;
+
+  /// Under the eaten food in the panel; kcal already has a unit
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} · to the food diary'**
+  String eatenRowHint(String kcal);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

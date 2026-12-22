@@ -6448,4 +6448,18 @@ class LDe extends L {
 
   @override
   String get askRowQuestionHint => 'Antwortet aus deinen Notizen';
+
+  @override
+  String get diaryTitle => 'Ernährungstagebuch';
+
+  @override
+  String get diaryTotal => 'Gesamt';
+
+  @override
+  String get eatenSave => 'Eintragen';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · ins Ernährungstagebuch';
+  }
 }

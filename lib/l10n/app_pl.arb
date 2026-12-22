@@ -1511,5 +1511,9 @@
   "answerCheck": "Tych liczb nie ma w notatkach, sprawdź je",
   "answerKeep": "Do notatki",
   "askRowQuestion": "Zapytaj AI",
-  "askRowQuestionHint": "Odpowie z twoich notatek"
+  "askRowQuestionHint": "Odpowie z twoich notatek",
+  "diaryTitle": "Dziennik żywienia",
+  "diaryTotal": "Razem",
+  "eatenSave": "Zapisz",
+  "eatenRowHint": "{kcal} · do dziennika żywienia"
 }

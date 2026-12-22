@@ -4,6 +4,7 @@ library;
 
 import 'ai_contract.dart';
 import 'chart.dart';
+import 'food_memory.dart' show KnownFood;
 import 'item_title.dart' show titleIsFirstLine;
 import 'measures.dart' show moneyGroups, nutrients, workoutGroups;
 import 'note_edit.dart';
@@ -149,7 +150,10 @@ class DataForAi {
 }
 
 class AskContext {
-  const AskContext({required this.request, required this.folders, required this.tags, required this.now, required this.timeZone, this.found, this.data = const [], this.chosenFolder, this.chosenTags = const [], this.files = const []});
+  const AskContext({required this.request, required this.folders, required this.tags, required this.now, required this.timeZone, this.found, this.data = const [], this.foods = const [], this.chosenFolder, this.chosenTags = const [], this.files = const []});
+
+  /// Знакомая еда, о которой говорит поручение: её числа модель берёт готовыми.
+  final List<KnownFood> foods;
 
   /// Приложенное к поручению. Уходит и с первым запросом, и со вторым.
   final List<AskFile> files;
@@ -234,6 +238,7 @@ const _askSystem = '''
 - Среди найденных есть подходящий дневник — впиши туда через edits, notes пустой: в нужный день, раздел и таблицу, в том же виде, в каком там уже записано. Пустой пункт или строку таблицы заполняй через replace. Дня в таблице нет — добавь строку. Подходящего нет — та же заметка в notes.
 - Записи других дней не меняй и сегодняшнее к ним не приписывай. Раздел «сегодня» занят другим днём — подпиши его тем днём и заведи новый.
 - В дневнике считают калории, белки, жиры, углеводы — посчитай их сам по обычным значениям продуктов, просить об этом не будут. Вес продукта не назван — возьми обычную порцию и напиши её со знаком «≈». Итог дня в таблице увеличивай на новую еду, а не заменяй ею.
+- Продукт есть в списке «Продукты человека» — бери калории и БЖУ оттуда, а порцию, если она не названа, — обычную из списка. Сам их не оценивай.
 - Дневника нет, а человек пишет о еде — в новой заметке продукты пунктами и под ними итог строками «Калории: 380 ккал», «Белки: 11 г», «Жиры: 11 г», «Углеводы: 60 г»: из таких строк строится график.
 Правила для вопросов. Человек спрашивает («сколько», «когда», «что», «где», «какой», «почему», «чаще ли») или просит сравнить, а не сделать:
 - Ответ — в answer: одно-три предложения на языке вопроса, на «ты», без разметки и вступлений. notes, edits и delete пустые: заметку из вопроса не делай.
@@ -294,6 +299,14 @@ List<Map<String, Object?>> buildAskMessages(AskContext context) {
     'Теги:',
     if (context.tags.isEmpty) '(пока нет)',
     for (final tag in context.tags) '- ${tag.name} (${tag.count})',
+    if (context.foods.isNotEmpty) ...[
+      '',
+      'Продукты человека (на 100 г):',
+      for (final one in context.foods)
+        '- ${one.name}: ${[
+          '${one.kcal} ккал', if (one.protein != null) 'белки ${one.protein}', if (one.fat != null) 'жиры ${one.fat}', if (one.carbs != null) 'углеводы ${one.carbs}', //
+        ].join(', ')}; обычная порция ${one.usual.round()} г',
+    ],
     if (context.data.isNotEmpty) ...[
       '',
       'Данные для графиков:',

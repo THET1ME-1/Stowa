@@ -1511,5 +1511,9 @@
   "answerCheck": "Чисел із відповіді в нотатках немає, перевір їх",
   "answerKeep": "У нотатку",
   "askRowQuestion": "Запитати ШІ",
-  "askRowQuestionHint": "Відповість за твоїми нотатками"
+  "askRowQuestionHint": "Відповість за твоїми нотатками",
+  "diaryTitle": "Щоденник харчування",
+  "diaryTotal": "Разом",
+  "eatenSave": "Записати",
+  "eatenRowHint": "{kcal} · у щоденник харчування"
 }

@@ -6465,4 +6465,18 @@ class LRo extends L {
 
   @override
   String get askRowQuestionHint => 'Răspunde din notițele tale';
+
+  @override
+  String get diaryTitle => 'Jurnal alimentar';
+
+  @override
+  String get diaryTotal => 'Total';
+
+  @override
+  String get eatenSave => 'Notează';
+
+  @override
+  String eatenRowHint(String kcal) {
+    return '$kcal · în jurnalul alimentar';
+  }
 }

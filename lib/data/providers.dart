@@ -27,6 +27,7 @@ import '../l10n/app_localizations.dart' show lookupL;
 import '../domain/article_text.dart';
 import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
+import '../domain/food_memory.dart' show FoodMemory;
 import '../domain/hints.dart';
 import '../domain/known_vaults.dart' show VaultList;
 import '../domain/models.dart' show FactKind;
@@ -99,6 +100,7 @@ import 'repositories/canvas_repository.dart';
 import 'repositories/documents_repository.dart';
 import 'repositories/folder_suggestions.dart';
 import 'repositories/folders_repository.dart';
+import 'repositories/food_repository.dart';
 import 'repositories/highlights_repository.dart';
 import 'repositories/history_repository.dart';
 import 'repositories/items_repository.dart';
@@ -727,6 +729,9 @@ final aiWorkerProvider = Provider(
 
 /// Записи для графиков: «вес 84», «такси 120» из всех заметок, свежие после каждой правки.
 final measuresProvider = StreamProvider<List<Measure>>((ref) => MeasuresRepository(ref.watch(databaseProvider)).watch());
+
+/// Свои продукты: знакомая еда записывается без ИИ.
+final foodMemoryProvider = StreamProvider<FoodMemory>((ref) => FoodRepository(ref.watch(databaseProvider)).watch());
 
 /// Поручения строки «Попросить ИИ».
 final askServiceProvider = Provider(
