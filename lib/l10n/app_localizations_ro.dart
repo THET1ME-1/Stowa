@@ -4003,9 +4003,6 @@ class LRo extends L {
       'Semnul / deschide comenzile: listă, sarcină, pânză.';
 
   @override
-  String get startFinish => 'Turul s-a încheiat, îl poți relua din setări.';
-
-  @override
   String get startTry => 'Încearcă';
 
   @override

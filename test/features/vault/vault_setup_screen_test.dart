@@ -6,8 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/db/database.dart';
+import 'package:stowa/data/hints_repository.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/hints.dart';
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/features/composer/start_card.dart';
 import 'package:stowa/features/home/home_screen.dart';
 
 import '../../helpers/test_app.dart';
@@ -81,6 +84,27 @@ void main() {
     expect((await world.db.select(world.db.items).get()).map((item) => item.title), ['Идеи']);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  // хозяин 22.12.2026: 70 заметок, а Stowa после переустановки снова учит его как новичка
+  for (final returning in [true, false]) {
+    testWidgets(returning ? 'вернулся к своему хранилищу Stowa — знакомства нет' : 'пришёл с папкой Obsidian — знакомство с начала', (tester) async {
+      world.hints = HintsRepository.memory();
+      final folder = Directory(p.join(world.files.path, 'phone', 'Заметки'))..createSync(recursive: true);
+      File(p.join(folder.path, 'Идеи.md')).writeAsStringSync('Сделать полку');
+      if (returning) Directory(p.join(folder.path, '.stowa')).createSync();
+      world.pickedFolder = folder.path;
+      await open(tester);
+      await tester.tap(find.text('Открыть'));
+      for (var round = 0; round < 200 && find.byType(HomeScreen).evaluate().isEmpty; round++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(world.hints.state.step, returning ? isNull : StartStep.stow);
+      expect(find.byType(StartCard), returning ? findsNothing : findsOneWidget);
+    });
+  }
 
   testWidgets('без доступа к файлам хранилище в памяти телефона не создаётся', (tester) async {
     world

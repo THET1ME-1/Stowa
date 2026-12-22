@@ -810,7 +810,6 @@
   "startFolder": "Semnul @ pune notița într-un dosar, nou sau existent.",
   "startTag": "Semnul # pune o etichetă după care notița se găsește ușor.",
   "startCommands": "Semnul / deschide comenzile: listă, sarcină, pânză.",
-  "startFinish": "Turul s-a încheiat, îl poți relua din setări.",
   "startTry": "Încearcă",
   "startSkip": "Sari peste",
   "startRemindExample": "Sună-o pe mama mâine la 10",

@@ -48,7 +48,7 @@ class _EdgeScreenState extends ConsumerState<EdgeScreen> with WidgetsBindingObse
 
   void _decideTeach(HintsState hints) {
     if (_teach != null) return;
-    _teach = tipVisible(hints, Tip.edgeDrag);
+    _teach = tipVisible(hints, Tip.edgeDrag, today: ref.read(hintsRepositoryProvider).today);
     if (_teach!) ref.read(hintsRepositoryProvider).tipShown(Tip.edgeDrag).ignore();
   }
 

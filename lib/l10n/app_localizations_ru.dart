@@ -4041,10 +4041,6 @@ class LRu extends L {
       'Знак / открывает команды: список, задача, холст.';
 
   @override
-  String get startFinish =>
-      'Знакомство закончено, вернуть его можно в настройках.';
-
-  @override
   String get startTry => 'Попробовать';
 
   @override

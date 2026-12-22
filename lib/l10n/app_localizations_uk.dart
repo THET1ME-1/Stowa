@@ -4030,10 +4030,6 @@ class LUk extends L {
       'Знак / відкриває команди: список, завдання, полотно.';
 
   @override
-  String get startFinish =>
-      'Знайомство завершено, повернути його можна в налаштуваннях.';
-
-  @override
   String get startTry => 'Спробувати';
 
   @override

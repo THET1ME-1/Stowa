@@ -810,7 +810,6 @@
   "startFolder": "El signo @ guarda la nota en una carpeta, nueva o existente.",
   "startTag": "El signo # añade una etiqueta para encontrar la nota fácilmente.",
   "startCommands": "El signo / abre comandos: lista, tarea, lienzo.",
-  "startFinish": "El recorrido terminó, puedes repetirlo en los ajustes.",
   "startTry": "Probar",
   "startSkip": "Omitir",
   "startRemindExample": "Llamar a mamá mañana a las 10",

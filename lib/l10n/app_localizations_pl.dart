@@ -4034,10 +4034,6 @@ class LPl extends L {
       'Znak / otwiera polecenia: lista, zadanie, płótno.';
 
   @override
-  String get startFinish =>
-      'Wprowadzenie zakończone, wrócisz do niego w ustawieniach.';
-
-  @override
   String get startTry => 'Spróbuj';
 
   @override

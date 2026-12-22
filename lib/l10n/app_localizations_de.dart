@@ -3987,10 +3987,6 @@ class LDe extends L {
       'Das Zeichen / öffnet Befehle: Liste, Aufgabe, Canvas.';
 
   @override
-  String get startFinish =>
-      'Die Einführung ist vorbei, du kannst sie in den Einstellungen zurückholen.';
-
-  @override
   String get startTry => 'Ausprobieren';
 
   @override

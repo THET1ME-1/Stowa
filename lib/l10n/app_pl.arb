@@ -810,7 +810,6 @@
   "startFolder": "Znak @ wkłada notatkę do folderu, nowego lub istniejącego.",
   "startTag": "Znak # dodaje tag, po którym łatwo znaleźć notatkę.",
   "startCommands": "Znak / otwiera polecenia: lista, zadanie, płótno.",
-  "startFinish": "Wprowadzenie zakończone, wrócisz do niego w ustawieniach.",
   "startTry": "Spróbuj",
   "startSkip": "Pomiń",
   "startRemindExample": "Zadzwonić do mamy jutro o 10",

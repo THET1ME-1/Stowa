@@ -810,7 +810,6 @@
   "startFolder": "Das Zeichen @ legt die Notiz in einen Ordner, neu oder vorhanden.",
   "startTag": "Das Zeichen # setzt ein Schlagwort, über das man die Notiz leicht findet.",
   "startCommands": "Das Zeichen / öffnet Befehle: Liste, Aufgabe, Canvas.",
-  "startFinish": "Die Einführung ist vorbei, du kannst sie in den Einstellungen zurückholen.",
   "startTry": "Ausprobieren",
   "startSkip": "Überspringen",
   "startRemindExample": "Mama morgen um 10 anrufen",

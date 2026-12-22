@@ -3,105 +3,142 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/hints_repository.dart';
 import 'package:stowa/domain/hints.dart';
 
+// хозяин 22.12.2026: «меня бесит, что после каждого действия в приложении снова вылезают
+// подсказки, уже раз сто» — «×» закрывал один шаг, а следующее сохранение открывало новый
 void main() {
-  HintsState after(HintsState state, List<StartEvent> events) => hintsAfter(state, events);
+  const monday = 20261221, tuesday = 20261222, wednesday = 20261223;
+  HintsState stow(HintsState state, int day, [List<StartEvent> also = const []]) => hintsAfter(state, [StartEvent.stowed, ...also], today: day);
 
-  test('шаги идут по порядку и ждут новую заметку', () {
+  test('первый день: карточка первой заметки и поиск, дальше тишина', () {
     var state = HintsState.fresh;
-    expect(visibleStep(state), StartStep.stow);
-    // первая заметка сразу открывает поиск
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.search);
-    // нашёл — карточка уходит, следующая ждёт новой заметки
-    state = after(state, [StartEvent.found]);
-    expect(visibleStep(state), isNull);
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.remind);
-    // заметка с напоминанием делает шаг, но следующий — только на следующем сохранении
-    state = after(state, [StartEvent.stowed, StartEvent.reminded]);
-    expect(visibleStep(state), isNull);
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.folder);
-  });
-
-  test('сделанное заранее засчитано: тег до шага 5 — после папки сразу команды', () {
-    var state = after(HintsState.fresh, [StartEvent.stowed, StartEvent.tagged]);
-    state = after(state, [StartEvent.found]);
-    state = after(state, [StartEvent.stowed, StartEvent.reminded]);
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.folder);
-    state = after(state, [StartEvent.stowed, StartEvent.foldered]);
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.commands);
-  });
-
-  test('шесть действий — финальная карточка, её пропуск — конец знакомства', () {
-    var state = HintsState.fresh;
-    for (final events in [
-      [StartEvent.stowed],
-      [StartEvent.found],
-      [StartEvent.stowed],
-      [StartEvent.stowed, StartEvent.reminded],
-      [StartEvent.stowed],
-      [StartEvent.stowed, StartEvent.foldered],
-      [StartEvent.stowed],
-      [StartEvent.stowed, StartEvent.tagged],
-      [StartEvent.stowed],
-      [StartEvent.stowed, StartEvent.commanded],
-      [StartEvent.stowed],
-    ]) {
-      state = after(state, events);
+    expect(visibleStep(state, today: monday), StartStep.stow);
+    state = stow(state, monday);
+    expect(visibleStep(state, today: monday), StartStep.search);
+    // поиск не попробовал, а записал ещё одну — карточка больше не возвращается
+    for (var note = 0; note < 10; note++) {
+      state = stow(state, monday);
+      expect(visibleStep(state, today: monday), isNull, reason: 'заметка $note');
     }
-    expect(visibleStep(state), StartStep.finish);
-    state = skipStepIn(state);
+  });
+
+  test('дальше — не больше одной карточки в день, и каждая до первого действия', () {
+    var state = stow(HintsState.fresh, monday);
+    final shown = <StartStep>[];
+    for (var day = tuesday; day < tuesday + 8; day++) {
+      for (var note = 0; note < 5; note++) {
+        state = stow(state, day);
+        if (visibleStep(state, today: day) case final step?) shown.add(step);
+      }
+    }
+    expect(shown, [StartStep.remind, StartStep.folder, StartStep.tag, StartStep.commands]);
     expect(state.step, isNull);
-    expect(visibleStep(state), isNull);
   });
 
-  test('пропуск шага: следующий ждёт новой заметки, как после сделанного', () {
-    var state = after(HintsState.fresh, [StartEvent.stowed]);
-    state = skipStepIn(state);
-    expect(visibleStep(state), isNull);
-    state = after(state, [StartEvent.stowed]);
-    expect(visibleStep(state), StartStep.remind);
+  test('карточку не тронули — назавтра её уже нет, она не висит неделями', () {
+    final state = stow(HintsState.fresh, monday);
+    expect(visibleStep(state, today: monday), StartStep.search);
+    expect(visibleStep(state, today: tuesday), isNull);
   });
 
-  test('подсказка: до трёх показов или до «×»; «зажми заметку» — только после знакомства', () {
-    var state = HintsState.fresh;
-    expect(tipVisible(state, Tip.catalog), isTrue);
-    for (var i = 0; i < 3; i++) {
-      state = tipShownIn(state, Tip.catalog);
+  test('сделанное заранее не объясняется', () {
+    var state = stow(HintsState.fresh, monday, [StartEvent.tagged, StartEvent.reminded]);
+    state = stow(state, tuesday);
+    expect(visibleStep(state, today: tuesday), StartStep.folder);
+    state = stow(state, wednesday);
+    expect(visibleStep(state, today: wednesday), StartStep.commands);
+  });
+
+  test('«×» заканчивает всё: ни карточек, ни подсказок на экранах', () {
+    var state = stow(HintsState.fresh, monday);
+    state = HintsState.finished.copyWith(done: state.done);
+    for (var day = tuesday; day < tuesday + 5; day++) {
+      state = stow(state, day);
+      expect(visibleStep(state, today: day), isNull);
     }
-    expect(tipVisible(state, Tip.catalog), isFalse);
-    expect(tipVisible(closeTipIn(state, Tip.canvas), Tip.canvas), isFalse);
-    expect(tipVisible(state, Tip.longPress), isFalse);
-    expect(tipVisible(HintsState.finished.copyWith(closed: const {}), Tip.longPress), isTrue);
-    expect(tipVisible(HintsState.fresh.copyWith(off: true), Tip.catalog), isFalse);
-    expect(visibleStep(HintsState.fresh.copyWith(off: true)), isNull);
+    expect([for (final tip in Tip.values) if (tipVisible(state, tip, today: wednesday)) tip], isEmpty);
+  });
+
+  test('подсказка на экране — один раз и не в тот же день, что другая', () {
+    var state = const HintsState(step: null);
+    expect(tipVisible(state, Tip.catalog, today: monday), isTrue);
+    state = tipShownIn(state, Tip.catalog, today: monday);
+    expect(tipVisible(state, Tip.canvas, today: monday), isFalse);
+    expect(tipVisible(state, Tip.canvas, today: tuesday), isTrue);
+    expect(tipVisible(state, Tip.catalog, today: tuesday), isFalse);
+    // «зажми заметку» ждёт конца знакомства, выключенные молчат
+    expect(tipVisible(HintsState.fresh, Tip.longPress, today: monday), isFalse);
+    expect(tipVisible(const HintsState(step: null, off: true), Tip.catalog, today: monday), isFalse);
+  });
+
+  test('в день карточки подсказок на экранах нет, и подсказка не возвращает вчерашнюю карточку', () {
+    var state = stow(HintsState.fresh, monday);
+    expect(tipVisible(state, Tip.noteBar, today: monday), isFalse);
+    expect(tipVisible(state, Tip.noteBar, today: tuesday), isTrue);
+    state = tipShownIn(state, Tip.noteBar, today: tuesday);
+    expect(visibleStep(state, today: tuesday), isNull);
+    expect(visibleStep(stow(state, tuesday), today: tuesday), isNull);
+  });
+
+  test('где взять ключ ИИ и как тянуть корешки — до трёх заходов: это ответ на месте', () {
+    var state = stow(HintsState.fresh, monday);
+    for (var visit = 0; visit < 3; visit++) {
+      expect(tipVisible(state, Tip.aiKey, today: monday), isTrue);
+      state = tipShownIn(state, Tip.aiKey, today: monday);
+    }
+    expect(tipVisible(state, Tip.aiKey, today: monday), isFalse);
   });
 
   group('хранилище', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    late DateTime now;
+    Future<HintsRepository> open() async => HintsRepository(await SharedPreferences.getInstance(), clock: () => now);
+    setUp(() {
+      now = DateTime(2026, 12, 21, 10);
+      SharedPreferences.setMockInitialValues({});
+    });
 
-    test('новичок — знакомство с начала, события сохраняются', () async {
-      final hints = HintsRepository(await SharedPreferences.getInstance());
+    test('новичок — знакомство с начала, ход сохраняется', () async {
+      final hints = await open();
       await hints.settleOldInstall(vaultAskedBefore: false);
-      expect(visibleStep(hints.state), StartStep.stow);
+      expect(visibleStep(hints.state, today: hints.today), StartStep.stow);
       await hints.record([StartEvent.stowed]);
-      final again = HintsRepository(await SharedPreferences.getInstance());
-      expect(visibleStep(again.state), StartStep.search);
+      final again = await open();
+      expect(visibleStep(again.state, today: again.today), StartStep.search);
+      now = DateTime(2026, 12, 22, 10);
+      expect(visibleStep(again.state, today: again.today), isNull);
+    });
+
+    test('«×» помнится после перезапуска', () async {
+      final hints = await open();
+      await hints.settleOldInstall(vaultAskedBefore: false);
+      await hints.record([StartEvent.stowed]);
+      await hints.finish();
+      expect((await open()).state.step, isNull);
+      expect((await open()).state.closed, Tip.values.toSet());
+    });
+
+    test('обновление посреди прежнего знакомства: подсказки замолкают сами', () async {
+      SharedPreferences.setMockInitialValues({'hints_step': 'tag', 'hints_stows': 9, 'hints_shows': ['noteBar:1'], 'hints_off': false});
+      final hints = await open();
+      await hints.settleOldInstall(vaultAskedBefore: true);
+      expect(hints.state.step, isNull);
+      expect(hints.state.closed, Tip.values.toSet());
+      // не записал ещё ничего — знакомство остаётся
+      SharedPreferences.setMockInitialValues({'hints_step': 'stow', 'hints_stows': 0});
+      expect((await open()).state.step, StartStep.stow);
+      // выключил сам — выключено
+      SharedPreferences.setMockInitialValues({'hints_step': 'tag', 'hints_off': true});
+      expect((await open()).state.off, isTrue);
     });
 
     test('старая установка — ни шагов, ни подсказок; «заново» возвращает', () async {
-      final hints = HintsRepository(await SharedPreferences.getInstance());
+      final hints = await open();
       await hints.settleOldInstall(vaultAskedBefore: true);
-      expect(visibleStep(hints.state), isNull);
-      expect(tipVisible(hints.state, Tip.noteBar), isFalse);
+      expect(hints.state.step, isNull);
+      expect(tipVisible(hints.state, Tip.noteBar, today: hints.today), isFalse);
       // второй запуск ничего не трогает
       await hints.restart();
       await hints.settleOldInstall(vaultAskedBefore: true);
-      expect(visibleStep(hints.state), StartStep.stow);
-      expect(tipVisible(hints.state, Tip.noteBar), isTrue);
+      expect(visibleStep((await open()).state, today: hints.today), StartStep.stow);
     });
   });
 }

@@ -83,11 +83,13 @@ void main() {
     });
   }
 
+  // карточка видна в день, когда открылась
+  HintsState at(StartStep step) => HintsState(step: step, openedOn: dayOf(DateTime.now()));
   for (final step in StartStep.values) {
-    testWidgets('шаг ${step.name}', (tester) => shoot(tester, 'step_${step.index}_${step.name}', hints: HintsState(step: step), notes: step != StartStep.stow));
+    testWidgets('шаг ${step.name}', (tester) => shoot(tester, 'step_${step.index}_${step.name}', hints: at(step), notes: step != StartStep.stow));
   }
-  testWidgets('шаг светлая', (tester) => shoot(tester, 'step_light', hints: const HintsState(step: StartStep.folder), theme: ThemeChoice.light));
-  testWidgets('шаг 320 крупный', (tester) => shoot(tester, 'step_320', hints: const HintsState(step: StartStep.tag), size: const Size(320, 640), scale: 1.3));
+  testWidgets('шаг светлая', (tester) => shoot(tester, 'step_light', hints: at(StartStep.folder), theme: ThemeChoice.light));
+  testWidgets('шаг 320 крупный', (tester) => shoot(tester, 'step_320', hints: at(StartStep.tag), size: const Size(320, 640), scale: 1.3));
 
   Future<void> typeLine(WidgetTester tester, String text) async {
     await tester.showKeyboard(find.byType(TextField));

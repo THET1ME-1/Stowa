@@ -4815,10 +4815,6 @@
   "@startCommands": {
     "description": "Шаг 6 знакомства"
   },
-  "startFinish": "The tour is over, you can bring it back in settings.",
-  "@startFinish": {
-    "description": "Последняя карточка знакомства"
-  },
   "startTry": "Try it",
   "@startTry": {
     "description": "Кнопка карточки знакомства: вставить пример в строку"

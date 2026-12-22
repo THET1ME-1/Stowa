@@ -3974,10 +3974,6 @@ class LEs extends L {
   String get startCommands => 'El signo / abre comandos: lista, tarea, lienzo.';
 
   @override
-  String get startFinish =>
-      'El recorrido terminó, puedes repetirlo en los ajustes.';
-
-  @override
   String get startTry => 'Probar';
 
   @override

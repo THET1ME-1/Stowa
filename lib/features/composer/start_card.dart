@@ -13,11 +13,7 @@ const _stepIcons = {
   StartStep.folder: 'folder',
   StartStep.tag: 'sell',
   StartStep.commands: 'bolt',
-  StartStep.finish: 'celebration',
 };
-
-/// Сколько шагов знакомства с делом (без финальной карточки).
-const startStepCount = 6;
 
 String startStepText(L l, StartStep step) => switch (step) {
   StartStep.stow => l.startStow,
@@ -26,22 +22,23 @@ String startStepText(L l, StartStep step) => switch (step) {
   StartStep.folder => l.startFolder,
   StartStep.tag => l.startTag,
   StartStep.commands => l.startCommands,
-  StartStep.finish => l.startFinish,
 };
 
 /// Карточка шага знакомства над строкой главной: значок, одна фраза, «Попробовать» и «×».
-/// Точки снизу — сколько шагов пройдено; у финальной их нет.
+/// Точки снизу — сколько шагов пройдено.
 class StartCard extends StatelessWidget {
-  const StartCard({super.key, required this.step, required this.onSkip, this.onTry, this.onGuide});
+  const StartCard({super.key, required this.step, required this.onSkip, required this.onGuide, this.onTry});
 
   final StartStep step;
+
+  /// «×»: закончить знакомство совсем, а не до следующей карточки.
   final VoidCallback onSkip;
 
-  /// Вставить пример в строку; null — кнопки нет (первый шаг и финал).
+  /// Вставить пример в строку; null — кнопки нет (первый шаг).
   final VoidCallback? onTry;
 
-  /// «Что где»: памятка сразу, не дожидаясь своих шагов; null — кнопки нет (финал).
-  final VoidCallback? onGuide;
+  /// «Что где»: памятка сразу, не дожидаясь своих шагов.
+  final VoidCallback onGuide;
 
   static Widget _pill(String key, String icon, String label, VoidCallback onTap, TextTheme text) => Material(
     color: Tokens.containerHigh,
@@ -68,7 +65,6 @@ class StartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
-    final finish = step == StartStep.finish;
     return Container(
       key: ValueKey('start-${step.name}'),
       padding: const EdgeInsets.fromLTRB(16, 14, 6, 14),
@@ -91,35 +87,31 @@ class StartCard extends StatelessWidget {
               children: [
                 const SizedBox(height: 2),
                 Text(startStepText(l, step), style: text.titleSmall!.copyWith(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3)),
-                if (onTry != null || onGuide != null) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (onTry != null) _pill('start-try', 'touch_app', l.startTry, onTry!, text),
-                      if (onGuide != null) _pill('start-guide', 'explore', l.startGuide, onGuide!, text),
-                    ],
-                  ),
-                ],
-                if (!finish) ...[
-                  const SizedBox(height: 12),
-                  // точки шагов: пройденные и нынешний — акцентом
-                  Row(
-                    children: [
-                      for (var i = 0; i < startStepCount; i++)
-                        Container(
-                          width: i == step.index ? 16 : 6,
-                          height: 6,
-                          margin: const EdgeInsets.only(right: 4),
-                          decoration: BoxDecoration(
-                            color: i <= step.index ? Tokens.accent : Tokens.outline.withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (onTry != null) _pill('start-try', 'touch_app', l.startTry, onTry!, text),
+                    _pill('start-guide', 'explore', l.startGuide, onGuide, text),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // точки шагов: пройденные и нынешний — акцентом
+                Row(
+                  children: [
+                    for (var i = 0; i < StartStep.values.length; i++)
+                      Container(
+                        width: i == step.index ? 16 : 6,
+                        height: 6,
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: BoxDecoration(
+                          color: i <= step.index ? Tokens.accent : Tokens.outline.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(3),
                         ),
-                    ],
-                  ),
-                ],
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

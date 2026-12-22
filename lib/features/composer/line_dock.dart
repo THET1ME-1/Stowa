@@ -603,7 +603,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   void attach(List<PickedFile> files) => _addPicked(files);
 
   /// «Попробовать» на карточке шага: пример в строку, как будто его набрали. У первого шага
-  /// и финала кнопки нет — там нечего вставлять.
+  /// кнопки нет — там нечего вставлять.
   VoidCallback? _tryOf(StartStep step) {
     final l = L.of(context);
     String? example() => switch (step) {
@@ -612,10 +612,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       StartStep.folder => l.startFolderExample.trim(),
       StartStep.tag => l.startTagExample.trim(),
       StartStep.commands => '/',
-      StartStep.stow || StartStep.finish => null,
+      StartStep.stow => null,
     };
     if (example() == null) return null;
     return () {
+      ref.read(hintsRepositoryProvider).closeStep().ignore();
       prefill(example()!);
       _focus.requestFocus();
     };
@@ -625,6 +626,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   Future<void> _guide() async {
     final l = L.of(context);
     final navigator = Navigator.of(context);
+    ref.read(hintsRepositoryProvider).finishSteps().ignore();
     final picked = await showLineGuide(context, top: !DeskMode.of(context));
     if (picked == null || !mounted) return;
     void write(String text) {
@@ -1582,7 +1584,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final shade = showPanel || _full;
     // шаг знакомства — пока строка пуста и над ней ничего нет; набор, плашка и голос его прячут
     final hints = widget.onboarding ? ref.watch(hintsProvider).value : null;
-    final step = hints == null ? null : visibleStep(hints);
+    final step = hints == null ? null : visibleStep(hints, today: ref.read(hintsRepositoryProvider).today);
     final deskToast = WorkspaceScope.maybeOf(context) != null && deskToasts.value != null;
     final showStep = step != null && !showPanel && !_full && _voice == null && _toast == null && !deskToast && !_sending && !_hasContent;
     // нашлось то, что человек набрал сам, — шаг «поиск» сделан
@@ -1632,7 +1634,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                             alignment: Alignment.bottomCenter,
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 8),
-                              child: StartCard(step: step, onSkip: () => ref.read(hintsRepositoryProvider).skipStep().ignore(), onTry: _tryOf(step), onGuide: step == StartStep.finish ? null : _guide),
+                              child: StartCard(step: step, onSkip: () => ref.read(hintsRepositoryProvider).finish().ignore(), onTry: _tryOf(step), onGuide: _guide),
                             ),
                           )
                         : const SizedBox(key: ValueKey('none'), width: double.infinity))

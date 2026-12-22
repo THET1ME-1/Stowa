@@ -6719,12 +6719,6 @@ abstract class L {
   /// **'The / sign opens commands: list, task, canvas.'**
   String get startCommands;
 
-  /// Последняя карточка знакомства
-  ///
-  /// In en, this message translates to:
-  /// **'The tour is over, you can bring it back in settings.'**
-  String get startFinish;
-
   /// Кнопка карточки знакомства: вставить пример в строку
   ///
   /// In en, this message translates to:

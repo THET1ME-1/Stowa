@@ -15,6 +15,7 @@ import '../../data/settings_repository.dart';
 import '../../domain/known_vaults.dart';
 import '../../domain/vault_note.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/vault/vault_layout.dart' show serviceFolder;
 import '../../services/vault/vault_location.dart';
 import '../../services/vault/vault_move.dart';
 import '../../services/vault/vault_reader.dart';
@@ -86,6 +87,11 @@ Future<bool> moveVault(BuildContext context, WidgetRef ref, Directory target, Va
   final from = ref.read(filesRootProvider);
   // старое внутри приложения можно стереть после переноса, папку человека — нельзя
   final fromInsideApp = settings.vaultPath == null || settings.vaultMode == VaultMode.app;
+  // служебная папка Stowa уже там — человек вернулся после переустановки, а не пришёл впервые:
+  // знакомство ему не нужно. Смотреть до переноса — он сам её заводит
+  final hints = ref.read(hintsRepositoryProvider);
+  final returning = openExisting && await Directory(p.join(target.path, serviceFolder)).exists();
+  if (!context.mounted) return false;
   final status = ValueNotifier<(String, double?)>((l.vaultMoving(0, 0), null));
   void report(String Function(int done, int total) label, int done, int total) => status.value = (label(done, total), total == 0 ? null : done / total);
 
@@ -103,6 +109,7 @@ Future<bool> moveVault(BuildContext context, WidgetRef ref, Directory target, Va
       showNote(messenger, l.vaultMoveFailed(result.missing.length));
       return false;
     }
+    if (returning) await hints.finish();
     ref.read(vaultRootProvider.notifier).change(target);
     return true;
   } finally {

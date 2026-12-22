@@ -7,8 +7,8 @@ import '../../l10n/app_localizations.dart';
 import '../icons/icon_registry.dart';
 import '../theme/tokens.dart';
 
-/// Подсказка по месту: одна фраза пилюлей с «×». Показывается при первых трёх заходах на экран
-/// или до «×». Решение «показывать» принимается при входе на экран и до ухода с него не меняется:
+/// Подсказка по месту: одна фраза пилюлей с «×». Показывается один раз и не чаще одной в день на
+/// всё приложение (`tipVisible`). Решение «показывать» принимается при входе на экран и до ухода с него не меняется:
 /// иначе подсказка пропадала бы посреди чтения, как только засчитался показ.
 /// [when] — условие экрана («от двух папок», «пока нет ключа»): не выполнено — показ не тратится.
 class HintBanner extends ConsumerStatefulWidget {
@@ -29,7 +29,7 @@ class _HintBannerState extends ConsumerState<HintBanner> {
 
   void _decide(HintsState state) {
     if (_shown != null || !widget.when) return;
-    _shown = tipVisible(state, widget.tip);
+    _shown = tipVisible(state, widget.tip, today: ref.read(hintsRepositoryProvider).today);
     if (_shown!) ref.read(hintsRepositoryProvider).tipShown(widget.tip).ignore();
   }
 

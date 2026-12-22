@@ -1,11 +1,15 @@
 /// Знакомство с приложением и подсказки по месту: только правила, без хранения.
 /// Описание — `docs/specs/2026-11-16-onboarding-design.md`.
+///
+/// Главное правило — не надоедать (хозяин 22.12.2026: «меня бесит, что после каждого действия
+/// снова вылезают подсказки»): одна подсказка в день, каждая один раз и до первого действия, а
+/// «×» на карточке заканчивает всё знакомство.
 library;
 
-/// Шаги знакомства над строкой главной, по порядку. [finish] — последняя карточка «знакомство закончено».
-enum StartStep { stow, search, remind, folder, tag, commands, finish }
+/// Шаги знакомства над строкой главной, по порядку.
+enum StartStep { stow, search, remind, folder, tag, commands }
 
-/// Что человек сделал строкой: этим шаги засчитываются.
+/// Что человек сделал строкой: умеет — объяснять не надо.
 enum StartEvent { stowed, found, reminded, foldered, tagged, commanded }
 
 /// Подсказки по месту, по одной на экран.
@@ -23,100 +27,88 @@ const _eventOf = {
   StartStep.commands: StartEvent.commanded,
 };
 
-/// Подсказка показывается не больше стольких заходов.
-const tipShowLimit = 3;
+/// Ответы на вопрос самого экрана («где взять ключ», «как это тянуть»): человек пришёл за ними,
+/// поэтому дневной счёт их не касается, а заходов — до трёх.
+const _onTheSpot = {Tip.aiKey, Tip.edgeDrag};
+
+int _showLimit(Tip tip) => _onTheSpot.contains(tip) ? 3 : 1;
+
+/// День числом: 20261222.
+int dayOf(DateTime at) => at.year * 10000 + at.month * 100 + at.day;
 
 class HintsState {
-  const HintsState({
-    this.off = false,
-    this.done = const {},
-    this.step = StartStep.stow,
-    this.stows = 0,
-    this.doneAt,
-    this.closed = const {},
-    this.shows = const {},
-  });
+  const HintsState({this.off = false, this.done = const {}, this.step = StartStep.stow, this.openedOn, this.taughtOn, this.closed = const {}, this.shows = const {}});
 
   /// Новичок: первый шаг, ничего не показано.
   static const fresh = HintsState();
 
-  /// Знакомство пройдено, подсказки закрыты: так встречает старых пользователей.
+  /// Знакомство закончено, подсказки закрыты: после «×» и у тех, кто Stowa уже знает.
   static const finished = HintsState(step: null, closed: {...Tip.values});
 
   /// Человек выключил подсказки в настройках.
   final bool off;
   final Set<StartEvent> done;
 
-  /// Открытый шаг; null — знакомство закончено.
+  /// Последний открытый шаг; null — знакомство закончено.
   final StartStep? step;
 
-  /// Сколько раз закидывали строкой: шаги ждут новой заметки по нему.
-  final int stows;
+  /// День, когда карточка шага открылась; null — её уже убрали. Первой карточке день не нужен:
+  /// она ждёт первую заметку.
+  final int? openedOn;
 
-  /// На каком сохранении сделан (или пропущен) открытый шаг; null — ещё не сделан.
-  final int? doneAt;
+  /// День последней подсказки любого вида: вторая в этот день не появится.
+  final int? taughtOn;
   final Set<Tip> closed;
   final Map<Tip, int> shows;
 
-  HintsState copyWith({bool? off, Set<StartEvent>? done, StartStep? Function()? step, int? stows, int? Function()? doneAt, Set<Tip>? closed, Map<Tip, int>? shows}) => HintsState(
+  HintsState copyWith({bool? off, Set<StartEvent>? done, StartStep? Function()? step, int? Function()? openedOn, int? taughtOn, Set<Tip>? closed, Map<Tip, int>? shows}) => HintsState(
     off: off ?? this.off,
     done: done ?? this.done,
     step: step == null ? this.step : step(),
-    stows: stows ?? this.stows,
-    doneAt: doneAt == null ? this.doneAt : doneAt(),
+    openedOn: openedOn == null ? this.openedOn : openedOn(),
+    taughtOn: taughtOn ?? this.taughtOn,
     closed: closed ?? this.closed,
     shows: shows ?? this.shows,
   );
 }
 
 /// Шаг, который сейчас стоит над строкой; null — карточки нет.
-StartStep? visibleStep(HintsState state) {
-  if (state.off || state.step == null || state.doneAt != null) return null;
-  return state.step;
-}
+StartStep? visibleStep(HintsState state, {required int today}) => state.off ? null : _open(state, today);
 
-/// События одного сохранения разом. Сделанный шаг прячет карточку; следующий несделанный
-/// открывается на ближайшем сохранении после этого, а после первого шага — сразу.
-HintsState hintsAfter(HintsState state, Iterable<StartEvent> events) {
-  final stows = state.stows + (events.contains(StartEvent.stowed) ? 1 : 0);
-  final done = {...state.done, ...events};
-  var next = state.copyWith(stows: stows, done: done);
+StartStep? _open(HintsState state, int today) => state.step == StartStep.stow || state.openedOn == today ? state.step : null;
+
+/// События одного сохранения разом. Любое сохранение убирает карточку, попробовал человек её
+/// совет или нет. Следующая открывается на первом сохранении другого дня, а поиск — сразу после
+/// первой заметки: без неё искать было нечего.
+HintsState hintsAfter(HintsState state, Iterable<StartEvent> events, {required int today}) {
+  final next = state.copyWith(done: {...state.done, ...events});
   final step = next.step;
-  if (step == null || step == StartStep.finish) return next;
-  final firstDone = step == StartStep.stow && done.contains(StartEvent.stowed);
-  if (next.doneAt == null && done.contains(_eventOf[step])) {
-    // первая заметка открывает поиск тем же сохранением
-    if (firstDone) return _open(next, after: step);
-    next = next.copyWith(doneAt: () => stows);
-    return next;
-  }
-  if (next.doneAt != null && stows > next.doneAt!) return _open(next, after: step);
-  return next;
+  if (step == null) return next;
+  final stowed = events.contains(StartEvent.stowed);
+  if (step == StartStep.stow) return stowed ? _openNext(next, today) : next;
+  if (_open(next, today) != null) return stowed || events.contains(_eventOf[step]) ? closeStepIn(next) : next;
+  return stowed && next.taughtOn != today ? _openNext(next, today) : next;
 }
 
-/// «×» на карточке: шаг уходит, как сделанный; на финальной — знакомство закончено.
-HintsState skipStepIn(HintsState state) {
-  final step = state.step;
-  if (step == null) return state;
-  if (step == StartStep.finish) return state.copyWith(step: () => null, doneAt: () => null);
-  // первый шаг пропустили — поиск откроется с первой заметкой
-  return state.copyWith(doneAt: () => state.stows);
+/// Карточку убрали: совет попробовали или прочли.
+HintsState closeStepIn(HintsState state) => state.copyWith(openedOn: () => null);
+
+/// Следующее, чего человек ещё не делал; всё делал — знакомство закончено.
+HintsState _openNext(HintsState state, int today) {
+  final next = StartStep.values.skip(state.step!.index + 1).where((step) => !state.done.contains(_eventOf[step])).firstOrNull;
+  if (next == null) return state.copyWith(step: () => null, openedOn: () => null);
+  return state.copyWith(step: () => next, openedOn: () => today, taughtOn: today);
 }
 
-/// Следующий несделанный шаг после [after]; все сделаны — финал.
-HintsState _open(HintsState state, {required StartStep after}) {
-  final rest = StartStep.values.skip(after.index + 1).where((step) => step == StartStep.finish || !state.done.contains(_eventOf[step]));
-  return state.copyWith(step: () => rest.first, doneAt: () => null);
-}
-
-/// Подсказку можно показать: не выключены, не закрыта, показов меньше трёх.
+/// Подсказку можно показать: не выключены, не закрыта, ещё не показана, и сегодня других не было.
 /// «Зажми заметку» ждёт конца знакомства: на главной не бывает двух советов разом.
-bool tipVisible(HintsState state, Tip tip) {
-  if (state.off || state.closed.contains(tip) || (state.shows[tip] ?? 0) >= tipShowLimit) return false;
+bool tipVisible(HintsState state, Tip tip, {required int today}) {
+  if (state.off || state.closed.contains(tip) || (state.shows[tip] ?? 0) >= _showLimit(tip)) return false;
   if (tip == Tip.longPress && state.step != null) return false;
-  return true;
+  return _onTheSpot.contains(tip) || state.taughtOn != today;
 }
 
-HintsState tipShownIn(HintsState state, Tip tip) => state.copyWith(shows: {...state.shows, tip: (state.shows[tip] ?? 0) + 1});
+HintsState tipShownIn(HintsState state, Tip tip, {required int today}) =>
+    state.copyWith(shows: {...state.shows, tip: (state.shows[tip] ?? 0) + 1}, taughtOn: _onTheSpot.contains(tip) ? null : today);
 
 HintsState closeTipIn(HintsState state, Tip tip) => state.copyWith(closed: {...state.closed, tip});

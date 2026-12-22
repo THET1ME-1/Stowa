@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart' show appNavigator;
 import 'package:stowa/data/hints_repository.dart';
 import 'package:stowa/domain/hints.dart';
+import 'package:stowa/features/composer/start_card.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -46,6 +47,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('/задача'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // в памятке все шаги разом: карточки больше не нужны
+    await type(tester, '');
+    expect(find.byType(StartCard), findsNothing);
   });
 
   testWidgets('пустая главная — шаг 1; набор прячет карточку; закинул — шаг 2', (tester) async {
@@ -60,7 +64,17 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('start-search')), findsOneWidget);
-    expect(world.hints.state.stows, 1);
+  });
+
+  // хозяин 22.12.2026: «после каждого действия снова вылезают подсказки»
+  testWidgets('записал ещё, не попробовав совет, — карточка не возвращается', (tester) async {
+    await open(tester);
+    await stow(tester, 'Купить молоко');
+    expect(find.byType(StartCard), findsOneWidget);
+    for (final text in ['Позвонить маме', 'Забрать посылку', 'Полить цветы']) {
+      await stow(tester, text);
+      expect(find.byType(StartCard), findsNothing, reason: text);
+    }
   });
 
   testWidgets('«Попробовать» в поиске вставляет слово из заметки, найденное засчитывает шаг', (tester) async {
@@ -71,15 +85,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Купить');
     expect(world.hints.state.done, contains(StartEvent.found));
+    // стёр пример — карточка своё уже сказала
+    await type(tester, '');
+    expect(find.byType(StartCard), findsNothing);
   });
 
-  testWidgets('«×» пропускает шаг, следующий ждёт новой заметки', (tester) async {
+  testWidgets('«×» убирает знакомство насовсем: назавтра и после новых заметок тишина', (tester) async {
+    var today = DateTime(2026, 12, 21, 10);
+    world.hints = HintsRepository.memory(HintsState.fresh, () => today);
     await open(tester);
     await stow(tester, 'Купить молоко');
     await tester.tap(find.byKey(const ValueKey('start-skip')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('start-search')), findsNothing);
+    expect(find.byType(StartCard), findsNothing);
+    for (final text in ['Позвонить маме', 'Забрать посылку']) {
+      today = today.add(const Duration(days: 1));
+      await stow(tester, text);
+      expect(find.byType(StartCard), findsNothing, reason: text);
+    }
+    expect(world.hints.state.closed, Tip.values.toSet());
+  });
+
+  testWidgets('не закрыл — следующая карточка на первой заметке другого дня', (tester) async {
+    var today = DateTime(2026, 12, 21, 10);
+    world.hints = HintsRepository.memory(HintsState.fresh, () => today);
+    await open(tester);
+    await stow(tester, 'Купить молоко');
     await stow(tester, 'Позвонить маме');
+    expect(find.byType(StartCard), findsNothing);
+    today = DateTime(2026, 12, 22, 9);
+    await stow(tester, 'Забрать посылку');
     expect(find.byKey(const ValueKey('start-remind')), findsOneWidget);
   });
 
@@ -108,7 +143,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(restart);
     await tester.pumpAndSettle();
-    expect(visibleStep(world.hints.state), StartStep.stow);
+    expect(world.hints.state.step, StartStep.stow);
     appNavigator.currentState!.popUntil((route) => route.isFirst);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Настройки'), findsOneWidget);

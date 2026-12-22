@@ -3966,10 +3966,6 @@ class LEn extends L {
   String get startCommands => 'The / sign opens commands: list, task, canvas.';
 
   @override
-  String get startFinish =>
-      'The tour is over, you can bring it back in settings.';
-
-  @override
   String get startTry => 'Try it';
 
   @override

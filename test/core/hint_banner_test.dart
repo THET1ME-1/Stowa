@@ -31,12 +31,9 @@ void main() {
     expect(find.byKey(const ValueKey('hint-catalog')), findsNothing);
   });
 
-  testWidgets('после трёх заходов не показывается', (tester) async {
-    for (var visit = 0; visit < 3; visit++) {
-      await tester.pumpWidget(const SizedBox());
-      await show(tester);
-      expect(find.byKey(const ValueKey('hint-catalog')), findsOneWidget, reason: 'заход ${visit + 1}');
-    }
+  testWidgets('один показ: второй заход уже без подсказки', (tester) async {
+    await show(tester);
+    expect(find.byKey(const ValueKey('hint-catalog')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await show(tester);
     expect(find.byKey(const ValueKey('hint-catalog')), findsNothing);

@@ -27,7 +27,7 @@ import '../../data/db/database.dart' show AppDatabase;
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart' show ItemCard;
 import '../../data/settings_repository.dart' show HomeLayout, VaultMode;
-import '../../domain/hints.dart' show Tip, visibleStep;
+import '../../domain/hints.dart' show StartEvent, StartStep, Tip, visibleStep;
 import '../../domain/models.dart' show ItemKind;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
@@ -324,6 +324,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   // первый удачный проход после запуска — всегда, дальше — только когда файлы ходили
   void _refreshShares() {
     final status = _syncStatus!.value;
+    // заметки приехали из облака раньше первой своей: это новое устройство, а не новый человек
+    final hints = ref.read(hintsRepositoryProvider);
+    if (status.received > 0 && hints.state.step == StartStep.stow && !hints.state.done.contains(StartEvent.stowed)) hints.finish().ignore();
     final access = _shareAccess;
     if (status.running || status.error != null || status.lastAt == null || status.lastAt == _sharesAt) return;
     if (access == null || !access.canCreate) return;
@@ -844,7 +847,7 @@ class _Feed extends ConsumerWidget {
     final hints = ref.watch(hintsProvider).value;
     // системную полосу снизу добавляют сами отступы ленты (AboveSystemBar) и точки: от неё лента
     // пересобиралась целиком на первых кадрах выезда клавиатуры, когда полоса уходит под неё
-    final lift = _dockSpace + (hints != null && visibleStep(hints) != null ? 130 : 0);
+    final lift = _dockSpace + (hints != null && visibleStep(hints, today: ref.read(hintsRepositoryProvider).today) != null ? 130 : 0);
 
     final layout = ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers;
     final chat = layout == HomeLayout.chat && (recent.isNotEmpty || pinnedNotes.isNotEmpty);
