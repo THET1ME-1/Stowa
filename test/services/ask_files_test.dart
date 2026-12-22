@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter/services.dart';
+// ignore: depend_on_referenced_packages
+import 'package:flutter_image_compress_common/flutter_image_compress_common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,6 +29,7 @@ import 'package:stowa/services/capture_service.dart';
 // Поручение с приложенным файлом или фото (22.12.2026, жалоба на бету 29: «вставить фото или
 // файл, ИИ не получается работать одновременно с промтом»).
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late SettingsRepository settings;
   late Directory home;
@@ -135,6 +139,22 @@ void main() {
     // красный квадрат красный, а поля белые: порядок каналов не перепутан
     final red = first.getPixel(250, 250), white = first.getPixel(first.width - 20, first.height - 20);
     expect((red.r > 200, red.b < 100, white.r > 240, white.b > 240), (true, true, true, true));
+  });
+
+  test('фото для поручения сжимает система: 1600 по длинной стороне, пропорции те же', () async {
+    // на Linux у плагина заглушка: ставим ту реализацию, что работает на телефоне
+    FlutterImageCompressCommon.registerWith();
+    const channel = MethodChannel('flutter_image_compress');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodCall? asked;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      asked = call;
+      return Uint8List.fromList([7, 8, 9]);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final photo = await picked('чек.jpg', img.encodeJpg(img.Image(width: 2000, height: 4000)), 'image/jpeg');
+    expect(await askImage(photo.path), base64Encode([7, 8, 9]));
+    expect((asked!.arguments as List).take(4), [photo.path, 800, 1600, 80]);
   });
 
   test('фото уходит картинкой в обоих запросах', () async {
