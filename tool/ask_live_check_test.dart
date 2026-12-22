@@ -1,5 +1,6 @@
 // Живая проверка «Попросить ИИ»: настоящая модель правит и удаляет придуманные заметки.
 // Запуск: AI_KEY=… AI_MODEL=… TMPDIR=~/.cache/flutter-tmp flutter test tool/ask_live_check_test.dart
+// AI_URL=https://api.anthropic.com/v1 — другой поставщик, без него OpenRouter.
 // AI_FILE=/путь/к/файлу — приложить его к поручению (файл — только придуманный).
 // Без ключа ничего не делает. Настоящих заметок не трогает: база в памяти.
 import 'dart:convert';
@@ -29,9 +30,15 @@ class _Loud extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final response = await http.Response.fromStream(await _inner.send(request));
     try {
-      final message = ((jsonDecode(utf8.decode(response.bodyBytes)) as Map)['choices'] as List).first as Map;
+      final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+      final said = switch (body) {
+        {'choices': [{'message': {'content': final Object text}}, ...]} => text,
+        // у Anthropic ответ блоками, у отказа — error
+        {'content': final Object blocks} => blocks,
+        _ => 'ответ ${response.statusCode} ${body['error']}',
+      };
       // ignore: avoid_print
-      print('  модель: ${(message['message'] as Map)['content']}');
+      print('  модель: $said');
     } on Object {
       // ignore: avoid_print
       print('  ответ ${response.statusCode}');
@@ -44,6 +51,7 @@ void main() {
   // одно поручение вместо всего списка: AI_ASK='Сократи заметку про ремонт'
   final only = Platform.environment['AI_ASK'];
   final key = Platform.environment['AI_KEY'];
+  final url = Platform.environment['AI_URL'];
   final model = Platform.environment['AI_MODEL'];
   final attached = Platform.environment['AI_FILE'];
 
@@ -54,7 +62,8 @@ void main() {
     SharedPreferences.setMockInitialValues({'ai_sort_model': ?model});
     final settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
     await settings.saveKey(key!);
-    await settings.saveConsent('openrouter.ai');
+    if (url != null) await settings.setBaseUrl(url);
+    await settings.saveConsent(url == null ? 'openrouter.ai' : Uri.parse(url).host);
 
     for (final request in only != null ? [only] : const [
       'Отметь молоко и хлеб купленными и добавь в список сыр',
