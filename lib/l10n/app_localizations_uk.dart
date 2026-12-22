@@ -6447,4 +6447,43 @@ class LUk extends L {
 
   @override
   String get photoNothing => 'Ні їжі, ні чисел на фото не видно';
+
+  @override
+  String get tallyAllTime => 'за весь час';
+
+  @override
+  String tallyPerDay(String value) {
+    return 'у середньому $value на день';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count запису',
+      many: '$count записів',
+      few: '$count записи',
+      one: '$count запис',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Показати';
+
+  @override
+  String get answerNoRecords => 'Записів про це немає';
+
+  @override
+  String get answerCheck => 'Чисел із відповіді в нотатках немає, перевір їх';
+
+  @override
+  String get answerKeep => 'У нотатку';
+
+  @override
+  String get askRowQuestion => 'Запитати ШІ';
+
+  @override
+  String get askRowQuestionHint => 'Відповість за твоїми нотатками';
 }

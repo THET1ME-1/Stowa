@@ -143,11 +143,39 @@ void main() {
   test('схема строгая и требует все поля', () {
     final format = askResponseFormat();
     final schema = (format['json_schema'] as Map)['schema'] as Map;
-    expect(schema['required'], ['notes', 'edits', 'delete', 'search', 'sources']);
+    expect(schema['required'], (schema['properties'] as Map).keys.toList());
+    expect(schema['required'], containsAll(['notes', 'edits', 'delete', 'search', 'sources', 'answer', 'count']));
     final edits = ((schema['properties'] as Map)['edits'] as Map)['items'] as Map;
     expect(edits['required'], (edits['properties'] as Map).keys.toList());
     final noteSchema = ((schema['properties'] as Map)['notes'] as Map)['items'] as Map;
     expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder', 'attach']);
+  });
+
+  group('ответ на вопрос', () {
+    Map<String, Object?> count(Map<String, Object?> json) => {'of': 'money', 'word': null, 'group': null, 'from': null, 'to': null, 'how': 'sum', ...json};
+    AskAnswer parse(List<Object?> counts) => parseAskAnswer(jsonEncode({'answer': 'Ушло {1}', 'count': counts}), context)!;
+
+    test('счёт проверяется: чужой ключ и вид не принимаются, место в ответе остаётся за ним', () {
+      final parsed = parse([
+        count({'word': 'такси', 'group': 'transport', 'from': '2026-12-01', 'to': '2026-12-21'}), count({'of': 'карма'}), count({'how': 'угадай'}), count({'group': 'чужая', 'from': 'вчера'}), 'чушь', //
+      ]);
+      expect([for (final one in parsed.counts) one == null], [false, true, true, false, true]);
+      final taxi = parsed.counts.first!;
+      // последний день периода входит в него целиком
+      expect((taxi.word, taxi.group, taxi.from, taxi.to), ('такси', 'transport', DateTime(2026, 12), DateTime(2026, 12, 22)));
+      expect((parsed.counts[3]!.group, parsed.counts[3]!.from), (null, null));
+      expect(parsed.isEmpty, isTrue);
+    });
+
+    test('числа встают на места, пустое место — прочерк', () {
+      expect(fillAnswer('Ушло {1}, из них {2} и {3}', ['240 лей', null]), 'Ушло 240 лей, из них — и —');
+    });
+
+    test('число ответа должно быть в заметках, их датах или вопросе', () {
+      expect(answerGrounded('Продал 3 декабря за 3 000 лей', withFound), isTrue);
+      expect(answerGrounded('Продал за {1}', withFound), isTrue);
+      expect(answerGrounded('Продал за 3500 лей', withFound), isFalse);
+    });
   });
 
   group('правка и удаление', () {

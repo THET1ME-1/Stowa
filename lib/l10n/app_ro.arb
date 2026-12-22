@@ -1502,5 +1502,14 @@
   "photoNumbersSaved": "Notat în notiță",
   "photoRead": "Citește fotografia",
   "photoReading": "Citesc fotografia…",
-  "photoNothing": "Nu se văd nici mâncare, nici numere în fotografie"
+  "photoNothing": "Nu se văd nici mâncare, nici numere în fotografie",
+  "tallyAllTime": "din toate timpurile",
+  "tallyPerDay": "în medie {value} pe zi",
+  "tallyRecords": "{count, plural, one{{count} înregistrare} few{{count} înregistrări} other{{count} de înregistrări}}",
+  "answerShow": "Arată",
+  "answerNoRecords": "Nu există înregistrări despre asta",
+  "answerCheck": "Numerele din răspuns nu sunt în notițe, verifică-le",
+  "answerKeep": "În notiță",
+  "askRowQuestion": "Întreabă AI",
+  "askRowQuestionHint": "Răspunde din notițele tale"
 }

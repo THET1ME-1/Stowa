@@ -6359,4 +6359,41 @@ class LEn extends L {
 
   @override
   String get photoNothing => 'No food or numbers in the photo';
+
+  @override
+  String get tallyAllTime => 'all time';
+
+  @override
+  String tallyPerDay(String value) {
+    return '$value a day on average';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records',
+      one: '$count record',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Show';
+
+  @override
+  String get answerNoRecords => 'There are no records of this';
+
+  @override
+  String get answerCheck => 'These numbers are not in your notes, check them';
+
+  @override
+  String get answerKeep => 'Save as note';
+
+  @override
+  String get askRowQuestion => 'Ask AI';
+
+  @override
+  String get askRowQuestionHint => 'Answers from your notes';
 }

@@ -91,7 +91,7 @@ final _slimmed = _set('похудел похудела поправился по
 final _slimmedKg = _set('сбросил сбросила скинул скинула набрал набрала скинув скинула набрав lost dropped');
 final _until = _set('до do bis auf până to hasta a');
 final _workouts = <String, Set<String>>{
-  'run': _set('бег бегал бегала пробежка пробежек пробежал пробежала пробежку біг пробіг пробіжка run ran running alergat alergare bieg biegałem biegałam bieganie laufen gelaufen joggen correr corrí carrera'),
+  'run': _set('бег бегал бегала пробежка пробежек пробежал пробежала пробежку біг бігав бігала пробіг пробігла пробіжка run ran running alergat alergare bieg biegałem biegałam bieganie laufen gelaufen joggen correr corrí carrera'),
   'gym': _set('тренировка тренировку тренировки тренировок тренувань тренировался тренировалась зал тренажёрка силовая тренування workout gym training antrenament sală trening siłownia fitness krafttraining entrenamiento gimnasio entreno'),
   'yoga': _set('йога йогу yoga joga растяжка stretching'),
   'swim': _set('плавание плавал плавала бассейн плавання swim swimming swam înot pływanie basen schwimmen natación'),
@@ -386,6 +386,13 @@ String? metricOf(String word) {
   final folded = foldText(word);
   return _groupOf(_metrics, folded) ?? (_groupOf(_workouts, folded) != null ? 'workout' : null);
 }
+
+/// Вид тренировки по слову: «бегал» — `run`. Не тренировка — null.
+String? workoutGroupOf(String word) => _groupOf(_workouts, foldText(word));
+
+/// «Заработал», «зарплата», «съел», «обед»: о чём вопрос, когда показатель не назван.
+bool isIncomeWord(String word) => _in(_income, foldText(word));
+bool isMealWord(String word) => _in(_meals, foldText(word));
 
 /// Ключ своего показателя: одинаковый у «настроение» и «Настроения».
 String ownKey(String label) => 'x:${stemOf(foldText(label.trim()))}';

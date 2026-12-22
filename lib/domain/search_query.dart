@@ -228,6 +228,11 @@ bool hostMatches(String site, String url) {
 
 SearchQuery parseSearch(String text, DateTime now) => _Parser(text, now).parse();
 
+/// Только период из текста («за неделю», «в ноябре», «вчера») и слова без него: вопрос к
+/// записям («сколько потратил за месяц») понимает те же даты, что и поиск. Нет периода —
+/// границы пусты. `around` — день, о котором «месяц назад».
+({DateTime? from, DateTime? to, DateTime? around, List<String> rest}) periodIn(String text, DateTime now) => _Parser(text, now).period();
+
 // ---------------------------------------------------------------------------
 // Списки слов. Пишутся как в языке, со знаками; сравниваются свёрнутыми.
 
@@ -565,6 +570,9 @@ class _Parser {
 
   DateTime? from;
   DateTime? to;
+
+  /// «Месяц назад»: сам этот день, [from]…[to] — с запасом вокруг него.
+  DateTime? around;
   var _dated = false;
   int? fromHour;
   int? toHour;
@@ -627,6 +635,25 @@ class _Parser {
       understood: [for (final entry in _understood) entry.$2],
       plainWords: plain.isEmpty ? free : plain,
     );
+  }
+
+  ({DateTime? from, DateTime? to, DateTime? around, List<String> rest}) period() {
+    final matchers = [_within, _ago, _period, _season, _month, _weekday, _dayWord, _year];
+    var index = 0;
+    while (index < tokens.length) {
+      var taken = 1;
+      if (!used[index]) {
+        for (final matcher in matchers) {
+          final count = matcher(index);
+          if (count == 0) continue;
+          taken = count;
+          break;
+        }
+      }
+      index += max(1, taken);
+    }
+    _settlePending();
+    return (from: from, to: to, around: around, rest: [for (final (index, token) in tokens.indexed) if (!used[index]) token.raw]);
   }
 
   // слова для поиска: без служебных и без повторов по основе; слово с апострофом делится, как в индексе
@@ -907,6 +934,7 @@ class _Parser {
       _Unit.month => (DateTime(day.year, day.month - count, day.day - 15), DateTime(day.year, day.month - count, day.day + 16)),
       _Unit.year => (DateTime(day.year - count, day.month - 1, day.day), DateTime(day.year - count, day.month + 1, day.day)),
     };
+    around = begin.add(finish.difference(begin) ~/ 2);
     return _takeDate(index, at, begin, finish);
   }
 

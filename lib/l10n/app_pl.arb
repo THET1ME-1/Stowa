@@ -1502,5 +1502,14 @@
   "photoNumbersSaved": "Zapisano w notatce",
   "photoRead": "Odczytaj zdjęcie",
   "photoReading": "Odczytuję zdjęcie…",
-  "photoNothing": "Na zdjęciu nie widać ani jedzenia, ani liczb"
+  "photoNothing": "Na zdjęciu nie widać ani jedzenia, ani liczb",
+  "tallyAllTime": "cały czas",
+  "tallyPerDay": "średnio {value} dziennie",
+  "tallyRecords": "{count, plural, one{{count} zapis} few{{count} zapisy} many{{count} zapisów} other{{count} zapisu}}",
+  "answerShow": "Pokaż",
+  "answerNoRecords": "Nie ma o tym zapisów",
+  "answerCheck": "Tych liczb nie ma w notatkach, sprawdź je",
+  "answerKeep": "Do notatki",
+  "askRowQuestion": "Zapytaj AI",
+  "askRowQuestionHint": "Odpowie z twoich notatek"
 }

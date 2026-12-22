@@ -1502,5 +1502,14 @@
   "photoNumbersSaved": "In die Notiz eingetragen",
   "photoRead": "Foto auslesen",
   "photoReading": "Foto wird ausgelesen…",
-  "photoNothing": "Auf dem Foto sind weder Essen noch Zahlen zu sehen"
+  "photoNothing": "Auf dem Foto sind weder Essen noch Zahlen zu sehen",
+  "tallyAllTime": "gesamte Zeit",
+  "tallyPerDay": "im Schnitt {value} pro Tag",
+  "tallyRecords": "{count, plural, one{{count} Eintrag} other{{count} Einträge}}",
+  "answerShow": "Zeigen",
+  "answerNoRecords": "Dazu gibt es keine Einträge",
+  "answerCheck": "Diese Zahlen stehen nicht in deinen Notizen, prüfe sie",
+  "answerKeep": "Als Notiz",
+  "askRowQuestion": "KI fragen",
+  "askRowQuestionHint": "Antwortet aus deinen Notizen"
 }

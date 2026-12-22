@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/format/chart_words.dart';
+import '../core/format/tally_words.dart';
 import '../data/repositories/measures_repository.dart';
 import '../domain/chart.dart';
 import '../domain/measures.dart' show Measure;
@@ -17,6 +18,7 @@ import '../domain/line_query.dart' show searchWords;
 import '../domain/models.dart';
 import '../domain/note_edit.dart' show excerptFor;
 import '../domain/search_query.dart';
+import '../domain/tally.dart';
 import '../domain/word_forms.dart' show stemOf;
 import 'ai_client.dart';
 import 'ai_worker.dart' show createAiFolder, foldersForAi, tagsForAi, writeAiLog;
@@ -104,6 +106,27 @@ class AskDone extends AskResult {
   final List<String> folderIds;
 }
 
+/// Заметка, из которой взят ответ.
+typedef AnswerSource = ({String id, String title, DateTime at});
+
+/// Спросили, а не поручили: ответ словами, ничего не записано.
+class AskAnswered extends AskResult {
+  const AskAnswered({required this.question, required this.text, this.sources = const [], this.grounded = true, this.saved});
+
+  /// К вопросу приложили файл: приложенное всегда остаётся в заметке, поэтому вопрос с ответом
+  /// уже записаны. Без файла — null.
+  final AskDone? saved;
+
+  final String question;
+  final String text;
+
+  /// Заметки ответа, свежие первыми.
+  final List<AnswerSource> sources;
+
+  /// Числа ответа взяты из записей. Нет — модель посчитала сама, и человеку стоит проверить.
+  final bool grounded;
+}
+
 class AskFailed extends AskResult {
   const AskFailed(this.reason, {this.detail});
 
@@ -132,8 +155,18 @@ class AskCancelled extends AskResult {
 /// думала): следующая строка забирает его себе, чтобы набранное не пропало молча.
 class AskLeftover {
   AskRequest? _request;
+  AskAnswered? _answer;
 
   void keep(AskRequest request) => _request = request;
+
+  /// Ответ пришёл, когда строки уже не было: его покажет следующая.
+  void keepAnswer(AskAnswered answer) => _answer = answer;
+
+  AskAnswered? takeAnswer() {
+    final taken = _answer;
+    _answer = null;
+    return taken;
+  }
 
   AskRequest? take() {
     final taken = _request;
@@ -253,8 +286,9 @@ class AskService {
       if (answer == null) return const AskFailed(AskFailure.empty);
       if (answer.search.isNotEmpty) {
         // вместе с поиском модель прислала и заметку: человек сообщил, что съел или потратил, —
-        // место этому в дневнике, а не найдётся он, сгодится и новая
-        final draft = answer.isEmpty ? null : answer;
+        // место этому в дневнике, а не найдётся он, сгодится и новая. Так же с ответом: по
+        // записям он уже есть, а заметки его только уточнят
+        final draft = answer.isEmpty && answer.reply == null ? null : answer;
         final (:notes, :edited) = await _find(answer.search, folders: {for (final folder in folders) folder.id: folder.name});
         if (notes.isEmpty && draft == null) return AskFailed(AskFailure.nothingFound, detail: answer.search.first);
         if (cancelled()) return const AskCancelled();
@@ -262,10 +296,11 @@ class AskService {
           seen = edited;
           asked = context(found: notes);
           answer = await _ask(client, model, asked);
-          if (draft != null && (answer == null || answer.isEmpty)) answer = draft;
+          if (draft != null && (answer == null || (answer.isEmpty && answer.reply == null))) answer = draft;
           if (answer == null) return const AskFailed(AskFailure.empty);
         }
       }
+      if (answer.isEmpty && answer.reply != null) return cancelled() ? const AskCancelled() : await _answered(request, answer, asked);
       if (answer.isEmpty) return nothing;
       if (cancelled()) return const AskCancelled();
       if (answer.delete.length > askDeleteFreely) {
@@ -292,11 +327,38 @@ class AskService {
     return parseAskAnswer(content, context, isIcon: isIcon);
   }
 
-  /// Что записано числами: модель выбирает, по чему строить график. Своё, записанное один
-  /// раз («встреча: 15»), ещё не ряд.
+  /// Ответ на вопрос: числа на места модели ставит счёт по записям.
+  Future<AskResult> _answered(AskRequest request, AskAnswer answer, AskContext asked) async {
+    final l = _words(request.lang);
+    final now = _clock();
+    final all = answer.counts.isEmpty ? const <Measure>[] : await MeasuresRepository(_db).all();
+    final counted = [for (final one in answer.counts) one == null ? null : tallyOf(one, all, now: now)];
+    // спрашивали о записях, а их нет: «Ты потратил —» хуже честного «не записано»
+    final text = counted.isNotEmpty && counted.every((one) => one == null)
+        ? l.answerNoRecords
+        : fillAnswer(answer.reply!, [for (final (index, one) in counted.indexed) one == null ? null : tallyValue(l, answer.counts[index]!, one, now: now)]);
+    final ids = {...answer.sources, for (final one in counted.nonNulls) for (final row in one.rows) row.itemId};
+    final rows = ids.isEmpty ? const <Item>[] : await (_db.select(_db.items)..where((t) => t.id.isIn(ids.take(400)) & t.deletedAt.isNull())..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
+    final question = request.text.trim();
+    final saved = request.files.isEmpty
+        ? null
+        : await _save(request, AskAnswer(notes: [AskNote(title: '', body: '$question\n\n$text', attach: [for (var index = 0; index < request.files.length; index++) index])], search: const [], sources: const []));
+    return AskAnswered(
+      question: question,
+      text: text,
+      saved: saved,
+      sources: [for (final row in rows) (id: row.id, title: row.title, at: row.createdAt)],
+      grounded: answerGrounded(answer.reply!, asked),
+    );
+  }
+
+  static L _words(String lang) => lookupL(L.supportedLocales.where((one) => one.languageCode == lang).firstOrNull ?? const Locale('en'));
+
+  /// Что записано числами: модель выбирает, по чему строить график и что посчитать в ответ.
+  /// Своё, записанное один раз («встреча: 15»), ещё не ряд.
   Future<List<DataForAi>> _data(String lang) async {
     final all = await MeasuresRepository(_db).all();
-    final l = lookupL(L.supportedLocales.where((one) => one.languageCode == lang).firstOrNull ?? const Locale('en'));
+    final l = _words(lang);
     final byKey = <String, List<Measure>>{};
     for (final one in all) {
       if (!one.goal && one.key.isNotEmpty) (byKey[one.key] ??= []).add(one);
@@ -396,6 +458,12 @@ class AskService {
     return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
   }
 
+  /// «В заметку» у ответа: вопрос, ответ и связи с заметками, откуда он взят.
+  Future<AskDone> keepAnswer(AskAnswered answer, {required String sourceReason, required String lang}) => _save(
+    AskRequest(text: answer.question, sourceReason: sourceReason, lang: lang),
+    AskAnswer(notes: [AskNote(title: '', body: '${answer.question}\n\n${answer.text}')], search: const [], sources: [for (final one in answer.sources.take(20)) one.id]),
+  );
+
   /// «Отменить»: созданное — в корзину, папки модели, где ничего не осталось, — стираются.
   /// Папку, куда человек успел положить своё, не трогаем.
   /// Поправленное и удалённое возвращается как было.
@@ -416,7 +484,7 @@ class AskService {
     }
   }
 
-  static String _chartName(String lang, ChartSpec chart) => chartName(lookupL(L.supportedLocales.where((one) => one.languageCode == lang).firstOrNull ?? const Locale('en')), chart.of);
+  static String _chartName(String lang, ChartSpec chart) => chartName(_words(lang), chart.of);
 
   Future<AskDone> _save(AskRequest request, AskAnswer answer) async {
     final chosen = request.chosenFolderId;

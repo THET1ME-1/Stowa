@@ -6426,4 +6426,43 @@ class LRo extends L {
   @override
   String get photoNothing =>
       'Nu se văd nici mâncare, nici numere în fotografie';
+
+  @override
+  String get tallyAllTime => 'din toate timpurile';
+
+  @override
+  String tallyPerDay(String value) {
+    return 'în medie $value pe zi';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de înregistrări',
+      few: '$count înregistrări',
+      one: '$count înregistrare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Arată';
+
+  @override
+  String get answerNoRecords => 'Nu există înregistrări despre asta';
+
+  @override
+  String get answerCheck =>
+      'Numerele din răspuns nu sunt în notițe, verifică-le';
+
+  @override
+  String get answerKeep => 'În notiță';
+
+  @override
+  String get askRowQuestion => 'Întreabă AI';
+
+  @override
+  String get askRowQuestionHint => 'Răspunde din notițele tale';
 }

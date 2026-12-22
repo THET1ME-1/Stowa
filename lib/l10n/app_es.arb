@@ -1502,5 +1502,14 @@
   "photoNumbersSaved": "Anotado en la nota",
   "photoRead": "Leer la foto",
   "photoReading": "Leyendo la foto…",
-  "photoNothing": "No se ven ni comida ni números en la foto"
+  "photoNothing": "No se ven ni comida ni números en la foto",
+  "tallyAllTime": "todo el tiempo",
+  "tallyPerDay": "{value} al día de media",
+  "tallyRecords": "{count, plural, one{{count} registro} other{{count} registros}}",
+  "answerShow": "Mostrar",
+  "answerNoRecords": "No hay registros de esto",
+  "answerCheck": "Estos números no están en tus notas, compruébalos",
+  "answerKeep": "A una nota",
+  "askRowQuestion": "Preguntar a la IA",
+  "askRowQuestionHint": "Responde con tus notas"
 }

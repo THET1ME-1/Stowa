@@ -377,8 +377,8 @@ class _FoodCardState extends ConsumerState<_FoodCard> {
         );
       case AskFailed(:final reason, :final detail):
         showAskFail(messenger, navigator, l, reason, detail: detail);
-      // модель вздумала удалять заметки: этого не просили, не делаем ничего
-      case AskConfirm():
+      // модель вздумала удалять заметки или ответила словами: в дневник ничего не легло
+      case AskConfirm() || AskAnswered():
         showAskFail(messenger, navigator, l, AskFailure.missed);
       case AskCancelled():
         break;

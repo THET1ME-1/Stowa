@@ -5,9 +5,10 @@ library;
 import 'ai_contract.dart';
 import 'chart.dart';
 import 'item_title.dart' show titleIsFirstLine;
-import 'measures.dart' show nutrients;
+import 'measures.dart' show moneyGroups, nutrients, workoutGroups;
 import 'note_edit.dart';
 import 'tag_name.dart';
+import 'tally.dart';
 
 /// Больше заметок за одно поручение не создаётся.
 const askNotesLimit = 10;
@@ -195,7 +196,12 @@ class AskNote {
 }
 
 class AskAnswer {
-  const AskAnswer({required this.notes, required this.search, required this.sources, this.edits = const [], this.delete = const []});
+  const AskAnswer({required this.notes, required this.search, required this.sources, this.edits = const [], this.delete = const [], this.reply, this.counts = const []});
+
+  /// Ответ на вопрос. Числа по записям стоят в нём местами `{1}`, `{2}`: их считает Stowa по
+  /// [counts]. null в [counts] — счёт, который не понять.
+  final String? reply;
+  final List<Tally?> counts;
 
   final List<AskNote> notes;
 
@@ -229,6 +235,13 @@ const _askSystem = '''
 - Записи других дней не меняй и сегодняшнее к ним не приписывай. Раздел «сегодня» занят другим днём — подпиши его тем днём и заведи новый.
 - В дневнике считают калории, белки, жиры, углеводы — посчитай их сам по обычным значениям продуктов, просить об этом не будут. Вес продукта не назван — возьми обычную порцию и напиши её со знаком «≈». Итог дня в таблице увеличивай на новую еду, а не заменяй ею.
 - Дневника нет, а человек пишет о еде — в новой заметке продукты пунктами и под ними итог строками «Калории: 380 ккал», «Белки: 11 г», «Жиры: 11 г», «Углеводы: 60 г»: из таких строк строится график.
+Правила для вопросов. Человек спрашивает («сколько», «когда», «что», «где», «какой», «почему», «чаще ли») или просит сравнить, а не сделать:
+- Ответ — в answer: одно-три предложения на языке вопроса, на «ты», без разметки и вступлений. notes, edits и delete пустые: заметку из вопроса не делай.
+- Числа по «Данным для графиков» сам не считай. Опиши каждый счёт в count, а в answer поставь на его место {1}, {2} — по порядку в count. Stowa подставит готовое число с единицей («1 240 лей», «7,5 ч»), а у when — день. Так отвечай сразу, заметки искать не нужно. Не вопрос по данным — count пустой.
+  of — ключ из «Данных для графиков». word — на что трата, одним словом из вопроса («такси»), иначе null. group — у money: food, cafe, home, transport, health, clothes, fun, other; у workout: run, gym, yoga, swim, bike, walk; не названо — null. from и to — первый и последний день периода ГГГГ-ММ-ДД, null — без границы. how — sum (всего), average (в среднем за день), last (последнее значение), max, min, count (сколько записей), when (когда последний раз).
+- Нужны слова из заметок («когда менял масло», «что советовал врач») — answer null, запросы в search. Заметки уже даны — ответь по ним, в sources id тех, откуда ответ. Числа и даты бери только из них.
+- Ответа среди записей нет — так и скажи одним предложением. Вопрос не о записях человека — ответь коротко сам.
+- Не вопрос — answer null.
 Правила для новых заметок:
 - Пиши на языке поручения. Обычно хватает одной заметки; несколько — только если человек просит несколько разных вещей. Не больше $askNotesLimit.
 - body — Markdown. Списки дел, покупок и сборов — пунктами с галочками «- [ ] », по пункту на строку. Заголовки разделов — «## ». Без вступлений и прощаний.
@@ -427,8 +440,25 @@ Map<String, Object?> askResponseFormat() => {
         'delete': _strings(),
         'search': _strings(),
         'sources': _strings(),
+        'answer': _string(nullable: true),
+        'count': {
+          'type': 'array',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'of': _string(),
+              'word': _string(nullable: true),
+              'group': _string(nullable: true),
+              'from': _string(nullable: true),
+              'to': _string(nullable: true),
+              'how': {'type': 'string', 'enum': [for (final how in TallyHow.values) how.name]},
+            },
+            'required': ['of', 'word', 'group', 'from', 'to', 'how'],
+            'additionalProperties': false,
+          },
+        },
       },
-      'required': ['notes', 'edits', 'delete', 'search', 'sources'],
+      'required': ['notes', 'edits', 'delete', 'search', 'sources', 'answer', 'count'],
       'additionalProperties': false,
     },
   },
@@ -588,5 +618,64 @@ AskAnswer? parseAskAnswer(String content, AskContext context, {bool Function(Str
     notes: notes,
     search: [for (final query in _list(json['search'])) ?_text(query)].take(askSearchLimit).toList(),
     sources: {for (final id in _list(json['sources'])) ?idOf(id)}.toList(),
+    reply: _text(json['answer']),
+    counts: [for (final one in _list(json['count']).take(8)) _tally(one, context)],
   );
+}
+
+Tally? _tally(Object? raw, AskContext context) {
+  if (raw is! Map<String, Object?>) return null;
+  final said = _text(raw['of']), how = TallyHow.values.where((one) => one.name == raw['how']).firstOrNull;
+  if (said == null || how == null) return null;
+  final keys = {..._knownData, for (final one in context.data) one.key};
+  final of = keys.contains(said) ? said : {for (final one in context.data) one.name.toLowerCase(): one.key}[said.toLowerCase()];
+  if (of == null) return null;
+  final group = _text(raw['group']);
+  DateTime? day(String name, [int more = 0]) => switch (DateTime.tryParse(_text(raw[name]) ?? '')) {
+    final at? => DateTime(at.year, at.month, at.day + more),
+    null => null,
+  };
+  return Tally(
+    of: of,
+    how: how,
+    word: of == 'money' ? _text(raw['word']) : null,
+    group: (of == 'money' && moneyGroups.contains(group)) || (of == 'workout' && workoutGroups.contains(group)) ? group : null,
+    from: day('from'),
+    // последний день периода входит в него целиком
+    to: day('to', 1),
+  );
+}
+
+final _place = RegExp(r'\{(\d)\}');
+final _digits = RegExp(r'\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,:]\d+)*');
+
+/// Ответ с числами на местах; [values] — по порядку [AskAnswer.counts], null — записей нет.
+String fillAnswer(String reply, List<String?> values) => reply.replaceAllMapped(_place, (match) {
+  final index = int.parse(match.group(1)!) - 1;
+  return (index >= 0 && index < values.length ? values[index] : null) ?? '—';
+});
+
+/// Все ли числа ответа откуда-то взяты: из показанных заметок, их дат, приложенного, самого
+/// вопроса. Модель могла посчитать сама и ошибиться — тогда человеку сказано проверить.
+bool answerGrounded(String reply, AskContext context) {
+  String plain(String number) => number.replaceAll(RegExp(r'[ \u00a0\u202f]'), '').replaceAll(',', '.').replaceFirst(RegExp(r'^0+(?=\d)'), '');
+  Iterable<String> numbers(String text) sync* {
+    for (final match in _digits.allMatches(text)) {
+      yield plain(match.group(0)!);
+      yield* match.group(0)!.split(RegExp(r'[.,:]')).map(plain);
+    }
+  }
+
+  Iterable<String> parts(DateTime at) => ['${at.day}', '${at.month}', '${at.year}', '${at.hour}', '${at.minute}'];
+  final known = {
+    ...numbers(context.request),
+    ...parts(context.now),
+    for (final file in context.files) ...numbers(file.text ?? ''),
+    for (final note in context.found ?? const <FoundNote>[]) ...[
+      ...numbers('${note.title}\n${note.text}\n${note.transcript ?? ''}'),
+      ...parts(note.createdAt),
+      if (note.reminder case final at?) ...parts(at),
+    ],
+  };
+  return _digits.allMatches(reply.replaceAll(_place, ' ')).every((match) => known.contains(plain(match.group(0)!)) || match.group(0)!.split(RegExp(r'[.,:]')).map(plain).every(known.contains));
 }

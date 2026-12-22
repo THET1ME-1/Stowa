@@ -1502,5 +1502,14 @@
   "photoNumbersSaved": "Записано в нотатку",
   "photoRead": "Прочитати фото",
   "photoReading": "Читаю фото…",
-  "photoNothing": "Ні їжі, ні чисел на фото не видно"
+  "photoNothing": "Ні їжі, ні чисел на фото не видно",
+  "tallyAllTime": "за весь час",
+  "tallyPerDay": "у середньому {value} на день",
+  "tallyRecords": "{count, plural, one{{count} запис} few{{count} записи} many{{count} записів} other{{count} запису}}",
+  "answerShow": "Показати",
+  "answerNoRecords": "Записів про це немає",
+  "answerCheck": "Чисел із відповіді в нотатках немає, перевір їх",
+  "answerKeep": "У нотатку",
+  "askRowQuestion": "Запитати ШІ",
+  "askRowQuestionHint": "Відповість за твоїми нотатками"
 }

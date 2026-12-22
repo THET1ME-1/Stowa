@@ -7,6 +7,7 @@ import '../../domain/folder_guess.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/line_query.dart';
 import '../../domain/models.dart';
+import '../../domain/question_cue.dart' show looksLikeQuestion;
 import '../../domain/sort_rules.dart';
 
 /// Почему вещь ляжет именно сюда: строка показывает это под «Закинуть». `quiet` — причину не называть.
@@ -136,9 +137,12 @@ class ExplainRow extends PanelRow {
 /// «Попросить ИИ»: в режиме — то, что сделает кнопка; вне режима — предложение над «Закинуть»,
 /// когда строка начата с просьбы («составь …»).
 class AskRow extends PanelRow {
-  const AskRow({this.offer = false, this.empty = false});
+  const AskRow({this.offer = false, this.empty = false, this.question = false});
 
   final bool offer;
+
+  /// Строка спрашивает, а не просит сделать: «Спросить ИИ».
+  final bool question;
 
   /// В режиме строка пуста: кнопка пишет поручение голосом, если есть чем расшифровать.
   final bool empty;
@@ -156,6 +160,19 @@ class ChartRow extends PanelRow {
 
   @override
   String get key => 'chart';
+}
+
+/// Ответ на вопрос к своим записям («сколько потратил на такси за месяц»), пока его печатают:
+/// без ИИ и сети.
+class AnswerRow extends PanelRow {
+  const AnswerRow({required this.value, required this.note});
+
+  /// «1 240 лей» и «Такси · 23 нояб. – 22 дек. · 9 записей».
+  final String value;
+  final String note;
+
+  @override
+  String get key => 'answer';
 }
 
 enum PanelHeader { none, tags, folders, commands, found, nothingFound, similar, fresh }
@@ -215,10 +232,14 @@ class PanelInput {
     this.asking = false,
     this.canAsk = false,
     this.chart,
+    this.answer,
   });
 
   /// График, который просят в строке, и его название.
   final (ChartSpec, String)? chart;
+
+  /// Ответ на вопрос из строки, если она его поняла и записи есть.
+  final AnswerRow? answer;
 
   /// Строка в режиме «Попросить ИИ»: панель — одна строка поручения, без поиска.
   final bool asking;
@@ -364,7 +385,7 @@ PanelState buildPanel(PanelInput input) {
   // поручение не ищется: «отчёт о продажах» — не запрос к заметкам, а задание модели
   if (input.asking) {
     final empty = input.text.replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isEmpty;
-    return PanelState(rows: [if (input.chart case (final spec, final title)?) ChartRow(spec, title), AskRow(empty: empty)]);
+    return PanelState(rows: [if (input.chart case (final spec, final title)?) ChartRow(spec, title), ?input.answer, AskRow(empty: empty)]);
   }
 
   final query = queryOf(input.text, input.commandKeys);
@@ -390,10 +411,15 @@ PanelState buildPanel(PanelInput input) {
   if (chart case (final spec, final title)?) {
     return PanelState(rows: [ChartRow(spec, title), SaveRow(plan!)], plan: plan);
   }
-  final offer = input.canAsk && plan != null && command == null && looksLikeAsk(query.rest);
+  // так же и ответ: спрашивают, чтобы узнать, а не чтобы записать вопрос
+  if (input.answer case final answer? when command == null && input.attachmentMimes.isEmpty && plan != null) {
+    return PanelState(rows: [answer, SaveRow(plan)], plan: plan);
+  }
+  final question = looksLikeQuestion(query.rest);
+  final offer = input.canAsk && plan != null && command == null && (question || looksLikeAsk(query.rest));
   final rows = <PanelRow>[
     if (plan != null) SaveRow(plan),
-    if (offer) const AskRow(offer: true),
+    if (offer) AskRow(offer: true, question: question),
     // в любую найденную заметку можно дописать, если в строке новая мысль: человек сам видит, куда
     for (final result in shown) ResultRow(result, canAppend: plan != null && result.card.kind == ItemKind.note),
   ];

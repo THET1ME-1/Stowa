@@ -6459,4 +6459,43 @@ class LRu extends L {
 
   @override
   String get photoNothing => 'Ни еды, ни чисел на фото не видно';
+
+  @override
+  String get tallyAllTime => 'за всё время';
+
+  @override
+  String tallyPerDay(String value) {
+    return 'в среднем $value в день';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count записи',
+      many: '$count записей',
+      few: '$count записи',
+      one: '$count запись',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Показать';
+
+  @override
+  String get answerNoRecords => 'Записей об этом нет';
+
+  @override
+  String get answerCheck => 'Чисел из ответа в заметках нет, проверь их';
+
+  @override
+  String get answerKeep => 'В заметку';
+
+  @override
+  String get askRowQuestion => 'Спросить ИИ';
+
+  @override
+  String get askRowQuestionHint => 'Ответит по твоим заметкам';
 }

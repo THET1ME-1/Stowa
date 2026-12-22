@@ -1037,6 +1037,21 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
     onEdited?.call(id);
   }
 
+  /// Заголовки заметок по номерам: подписи к записям ответа.
+  Future<Map<String, String>> titlesOf(Iterable<String> ids) async {
+    final wanted = ids.toList();
+    final titles = <String, String>{};
+    // список номеров одного запроса у SQLite не бесконечен
+    for (var from = 0; from < wanted.length; from += 400) {
+      final part = wanted.sublist(from, from + 400 > wanted.length ? wanted.length : from + 400);
+      final rows = await (_db.selectOnly(_db.items)..addColumns([_db.items.id, _db.items.title])..where(_db.items.id.isIn(part))).get();
+      for (final row in rows) {
+        titles[row.read(_db.items.id)!] = row.read(_db.items.title)!;
+      }
+    }
+    return titles;
+  }
+
   /// «Дописать»: новая мысль ложится в конец старой заметки, второй заметки нет.
   Future<void> append(String id, String text, DateTime at) async {
     final item = await (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingle();

@@ -6386,4 +6386,41 @@ class LEs extends L {
 
   @override
   String get photoNothing => 'No se ven ni comida ni números en la foto';
+
+  @override
+  String get tallyAllTime => 'todo el tiempo';
+
+  @override
+  String tallyPerDay(String value) {
+    return '$value al día de media';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count registros',
+      one: '$count registro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Mostrar';
+
+  @override
+  String get answerNoRecords => 'No hay registros de esto';
+
+  @override
+  String get answerCheck => 'Estos números no están en tus notas, compruébalos';
+
+  @override
+  String get answerKeep => 'A una nota';
+
+  @override
+  String get askRowQuestion => 'Preguntar a la IA';
+
+  @override
+  String get askRowQuestionHint => 'Responde con tus notas';
 }

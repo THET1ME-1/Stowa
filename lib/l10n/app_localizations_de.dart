@@ -6410,4 +6410,42 @@ class LDe extends L {
   @override
   String get photoNothing =>
       'Auf dem Foto sind weder Essen noch Zahlen zu sehen';
+
+  @override
+  String get tallyAllTime => 'gesamte Zeit';
+
+  @override
+  String tallyPerDay(String value) {
+    return 'im Schnitt $value pro Tag';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge',
+      one: '$count Eintrag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Zeigen';
+
+  @override
+  String get answerNoRecords => 'Dazu gibt es keine Einträge';
+
+  @override
+  String get answerCheck =>
+      'Diese Zahlen stehen nicht in deinen Notizen, prüfe sie';
+
+  @override
+  String get answerKeep => 'Als Notiz';
+
+  @override
+  String get askRowQuestion => 'KI fragen';
+
+  @override
+  String get askRowQuestionHint => 'Antwortet aus deinen Notizen';
 }

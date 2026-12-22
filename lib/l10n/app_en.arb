@@ -7876,5 +7876,51 @@
   "photoNothing": "No food or numbers in the photo",
   "@photoNothing": {
     "description": "AI found neither food nor numbers on the photo"
+  },
+  "tallyAllTime": "all time",
+  "@tallyAllTime": {
+    "description": "Period of a counted answer: all records ever"
+  },
+  "tallyPerDay": "{value} a day on average",
+  "@tallyPerDay": {
+    "description": "Average per day under a counted sum, value already has a unit",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "tallyRecords": "{count, plural, one{{count} record} other{{count} records}}",
+  "@tallyRecords": {
+    "description": "How many records the answer is counted from",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "answerShow": "Show",
+  "@answerShow": {
+    "description": "Button on a counted answer in the panel: show the records it is made of"
+  },
+  "answerNoRecords": "There are no records of this",
+  "@answerNoRecords": {
+    "description": "Answer when there are no such records in notes"
+  },
+  "answerCheck": "These numbers are not in your notes, check them",
+  "@answerCheck": {
+    "description": "Under an AI answer whose numbers were not found in the notes"
+  },
+  "answerKeep": "Save as note",
+  "@answerKeep": {
+    "description": "Button on an AI answer card: save the answer as a note"
+  },
+  "askRowQuestion": "Ask AI",
+  "@askRowQuestion": {
+    "description": "Panel row offered when the line looks like a question: ask AI"
+  },
+  "askRowQuestionHint": "Answers from your notes",
+  "@askRowQuestionHint": {
+    "description": "Under the 'Ask AI' row"
   }
 }

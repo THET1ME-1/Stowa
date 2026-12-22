@@ -6463,4 +6463,43 @@ class LPl extends L {
 
   @override
   String get photoNothing => 'Na zdjęciu nie widać ani jedzenia, ani liczb';
+
+  @override
+  String get tallyAllTime => 'cały czas';
+
+  @override
+  String tallyPerDay(String value) {
+    return 'średnio $value dziennie';
+  }
+
+  @override
+  String tallyRecords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zapisu',
+      many: '$count zapisów',
+      few: '$count zapisy',
+      one: '$count zapis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerShow => 'Pokaż';
+
+  @override
+  String get answerNoRecords => 'Nie ma o tym zapisów';
+
+  @override
+  String get answerCheck => 'Tych liczb nie ma w notatkach, sprawdź je';
+
+  @override
+  String get answerKeep => 'Do notatki';
+
+  @override
+  String get askRowQuestion => 'Zapytaj AI';
+
+  @override
+  String get askRowQuestionHint => 'Odpowie z twoich notatek';
 }

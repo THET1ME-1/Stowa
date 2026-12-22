@@ -299,6 +299,7 @@ String documentName(L l, LineCommand command, String rest) {
   // одно пояснение и ничего на выбор: кнопка как у пустой строки — голос
   ExplainRow() => (label: '', icon: 'mic'),
   ChartRow() => (label: l.actionCreate, icon: 'add'),
+  AnswerRow() => (label: l.answerShow, icon: 'arrow_outward'),
   // пустое поручение говорят голосом; есть текст — «Сделать»
   AskRow(empty: true) => (label: '', icon: 'mic'),
   AskRow() => (label: l.actionAsk, icon: 'auto_awesome'),

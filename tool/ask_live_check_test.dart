@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/db/database.dart';
@@ -67,7 +68,9 @@ void main() {
     if (url != null) await settings.setBaseUrl(url);
     await settings.saveConsent(url == null ? 'openrouter.ai' : Uri.parse(url).host);
 
-    for (final request in only != null ? [only] : const [
+    await initializeDateFormatting();
+    // несколько поручений разом — через «|»
+    for (final request in only != null ? only.split('|') : const [
       'Отметь молоко и хлеб купленными и добавь в список сыр',
       'Удали старые черновики',
       'Переложи рецепт борща в папку Еда и напомни о нём завтра в 18',
@@ -87,6 +90,16 @@ void main() {
       await add('borsch', 'Рецепт борща', 'Рецепт борща\nСвёкла, капуста, картошка. Варить час.');
       await add('trip', 'Отпуск в мае', 'Отпуск в мае\nЕдем в Барселону на неделю. В Барселоне посмотреть парк.');
       await add('fix', 'Ремонт', 'Нужно купить плитку в ванную, затирку и клей. Потом позвонить мастеру и договориться на март. Ещё выбрать краску для коридора, лучше светлую.');
+      // AI_RECORDS=1 — придуманные записи числами за два месяца: для вопросов
+      if (Platform.environment['AI_RECORDS'] != null) {
+        for (var day = 0; day < 60; day++) {
+          final at = now.subtract(Duration(days: day));
+          final text = ['вес ${(80 + day * .05).toStringAsFixed(1)}', 'спал ${6 + day % 3} часов', if (day % 3 == 0) 'такси ${80 + day} лей', if (day % 7 == 0) 'бег ${4 + day % 4} км', if (day % 2 == 0) 'кофе 45 лей'].join('\n');
+          await db.into(db.items).insert(ItemsCompanion.insert(id: 'day$day', kind: ItemKind.note, title: 'День ${at.day}.${at.month}', body: Value(text), createdAt: at, updatedAt: at));
+        }
+        await add('oil', 'Поменял масло', 'Поменял масло\nПробег 84500 км, залил 5W-30, фильтр тоже новый.');
+        await add('doctor', 'Врач про спину', 'Врач про спину\nПлавать два раза в неделю, не поднимать больше 10 кг, приём через месяц.');
+      }
       // первая строка файла — заголовок заметки
       if (extra != null) {
         final text = await File(extra).readAsString();
@@ -110,6 +123,10 @@ void main() {
       ]));
       // ignore: avoid_print
       print('\n=== $request · ${DateTime.now().difference(started).inSeconds} с · ${result.runtimeType}${result is AskFailed ? ' ${result.reason} ${result.detail ?? ''}' : ''}');
+      if (result is AskAnswered) {
+        // ignore: avoid_print
+        print('ОТВЕТ: ${result.text}\n  источники: ${[for (final one in result.sources.take(8)) one.title]}${result.grounded ? '' : ' · ЧИСЛА НЕ ИЗ ЗАМЕТОК'}');
+      }
       if (result is AskDone) {
         for (final change in result.changes) {
           // ignore: avoid_print

@@ -10798,6 +10798,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No food or numbers in the photo'**
   String get photoNothing;
+
+  /// Period of a counted answer: all records ever
+  ///
+  /// In en, this message translates to:
+  /// **'all time'**
+  String get tallyAllTime;
+
+  /// Average per day under a counted sum, value already has a unit
+  ///
+  /// In en, this message translates to:
+  /// **'{value} a day on average'**
+  String tallyPerDay(String value);
+
+  /// How many records the answer is counted from
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} record} other{{count} records}}'**
+  String tallyRecords(int count);
+
+  /// Button on a counted answer in the panel: show the records it is made of
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get answerShow;
+
+  /// Answer when there are no such records in notes
+  ///
+  /// In en, this message translates to:
+  /// **'There are no records of this'**
+  String get answerNoRecords;
+
+  /// Under an AI answer whose numbers were not found in the notes
+  ///
+  /// In en, this message translates to:
+  /// **'These numbers are not in your notes, check them'**
+  String get answerCheck;
+
+  /// Button on an AI answer card: save the answer as a note
+  ///
+  /// In en, this message translates to:
+  /// **'Save as note'**
+  String get answerKeep;
+
+  /// Panel row offered when the line looks like a question: ask AI
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get askRowQuestion;
+
+  /// Under the 'Ask AI' row
+  ///
+  /// In en, this message translates to:
+  /// **'Answers from your notes'**
+  String get askRowQuestionHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -14,6 +14,7 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../../core/format/chart_words.dart' show chartName;
 import '../../core/format/reminder_format.dart';
+import '../../core/format/tally_words.dart';
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/motion.dart';
@@ -37,14 +38,16 @@ import '../../domain/item_kind.dart';
 import '../../domain/chart.dart';
 import '../../domain/chart_cue.dart';
 import '../../domain/language_guess.dart';
-import '../../domain/measures.dart' show Measure;
+import '../../domain/measures.dart' show Measure, ownKey;
 import '../../domain/hints.dart';
 import '../../domain/line_query.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart' show formatTotal;
 import '../../domain/note_links.dart' show LinkTarget;
 import '../../domain/place_cue.dart' show KnownPlace;
+import '../../domain/question_cue.dart';
 import '../../domain/search_query.dart';
+import '../../domain/tally.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ask_service.dart';
 import '../../services/capture_service.dart';
@@ -56,6 +59,7 @@ import '../map/map_screen.dart' show mapRoute;
 import '../settings/settings_screen.dart' show aiRoute, settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
+import 'answer_card.dart';
 import 'ask_changes_sheet.dart';
 import 'ask_fail_text.dart';
 import 'attach_tray.dart';
@@ -231,6 +235,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   int _shownSelected = 0;
 
   _Toast? _toast;
+
+  /// Ответ ИИ карточкой: стоит, пока не закроют или не спросят снова.
+  AskAnswered? _answer;
+
+  /// Ответ на вопрос из строки по своим записям: он же и в панели.
+  (Tally, TallyResult)? _tally;
   Timer? _toastTimer;
   // раскрытие на весь экран: 0 — свёрнута, 1 — во весь экран
   late final AnimationController _morph = AnimationController(vsync: this, duration: _lineMorph)
@@ -258,6 +268,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // поручение не выполнилось, пока прежней строки уже не было: оно возвращается сюда
     // (до подписки на строку: её слушатель зовёт setState, а экрана ещё нет)
     if (widget.canAsk && !widget.writeOnly) {
+      _answer = ref.read(askLeftoverProvider).takeAnswer();
       final left = ref.read(askLeftoverProvider).take();
       if (left != null) {
         final folders = ref.read(foldersProvider).value ?? const <FolderCard>[];
@@ -377,7 +388,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     return _languageUnsupported;
   }
 
-  bool get _rested => !_active && _toast == null && _voice == null && !_sending && !_hasContent;
+  bool get _rested => !_active && _toast == null && _answer == null && _voice == null && !_sending && !_hasContent;
   bool _wasRested = true;
 
   /// Строка в покое: закрыта, пуста, голос не пишет. Микрофону снаружи строки ([LineDock.voiceOutside])
@@ -868,6 +879,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         if (token != null) _line.replaceRange(token.start, token.end, '/$key ');
       case ChartRow(:final spec, :final title):
         await _createChart(spec, title);
+      case AnswerRow():
+        await _showRecords();
       case AskRow(empty: true):
         await _askEmpty();
       case AskRow():
@@ -881,6 +894,58 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   void _open(String id) {
     _deactivate();
     widget.onOpenItem(id);
+  }
+
+  /// Записи, из которых сложен ответ в панели. Вопрос остаётся в строке: после «за месяц»
+  /// часто спрашивают «за год».
+  Future<void> _showRecords() async {
+    final (asked, got) = _tally!;
+    final titles = await ref.read(itemsRepositoryProvider).titlesOf({for (final one in got.rows) one.itemId});
+    if (!mounted) return;
+    await showTallyRecords(context, asked: asked, got: got, titles: titles, now: _now, onOpen: _open);
+  }
+
+  /// Ответ на вопрос из строки по записям человека; null — это не вопрос или отвечать нечем.
+  AnswerRow? _tallyRow(L l, List<Measure> measures) {
+    _tally = null;
+    if (measures.isEmpty) return null;
+    final known = _knownWords[measures] ??= (
+      own: {for (final one in measures) if (one.key.startsWith('x:')) one.key},
+      spent: {for (final one in measures) if (one.key == 'money' && one.label.isNotEmpty) for (final word in one.label.split(' ')) ownKey(word)},
+    );
+    final asked = questionCue(_line.text, now: _now, ownKeys: known.own, spentOn: known.spent);
+    final got = asked == null ? null : tallyOf(asked, measures, now: _now);
+    if (got == null) return null;
+    _tally = (asked!, got);
+    return AnswerRow(value: tallyValue(l, asked, got, now: _now), note: tallyNote(l, asked, got, now: _now));
+  }
+
+  // слова записей собираются один раз на их набор, а не на каждую букву
+  static final _knownWords = Expando<({Set<String> own, Set<String> spent})>();
+
+  void _closeAnswer() {
+    if (mounted) setState(() => _answer = null);
+  }
+
+  Future<void> _keepAnswer(AskAnswered answer) async {
+    final l = L.of(context);
+    final service = ref.read(askServiceProvider);
+    _closeAnswer();
+    final done = await service.keepAnswer(answer, sourceReason: l.askSourceReason, lang: l.localeName.split('_').first);
+    if (!mounted) return;
+    Haptics.send().ignore();
+    (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(done.ids);
+    _showToast(
+      'auto_awesome',
+      askDoneText(l, done),
+      actionLabel: l.undo,
+      onAction: () async {
+        Haptics.restore().ignore();
+        _hideToast();
+        await service.undo(done);
+        if (mounted) setState(() => _answer = answer);
+      },
+    );
   }
 
   /// Подсказку про чужой язык скрыли крестиком: до следующей заметки она не вернётся.
@@ -1117,6 +1182,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       _focus.requestFocus();
     }
 
+    _answer = null;
     final shown = request.split('\n').first;
     _showToast(
       'auto_awesome',
@@ -1160,14 +1226,20 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // «Отменить» нажали, когда запись уже шла: созданное уходит следом
     if (cancelled) {
       if (result is AskDone) await service.undo(result);
+      if (result case AskAnswered(:final saved?)) await service.undo(saved);
       return;
     }
     if (!mounted) {
       // строку закрыли, пока модель думала (ушли из папки): поручение ждёт следующую строку
       if (result is AskFailed || result is AskConfirm) leftover.keep(asked);
+      if (result is AskAnswered) leftover.keepAnswer(result);
       return;
     }
     switch (result) {
+      case AskAnswered():
+        _hideToast();
+        Haptics.send().ignore();
+        setState(() => _answer = result as AskAnswered);
       case final AskDone done:
         final ids = done.ids;
         if (ids.isNotEmpty) (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(ids);
@@ -1536,10 +1608,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final shows = !widget.writeOnly;
     // «составь график веса» строка понимает сама; под замком — нет: график показал бы записи
     (ChartSpec, String)? chart;
+    AnswerRow? answer;
     if (shows) {
       final measures = ref.watch(measuresProvider).value ?? const <Measure>[];
       final spec = chartCue(_line.text, ownKeys: {for (final one in measures) if (one.key.startsWith('x:')) one.key});
       if (spec != null) chart = (spec, chartName(l, spec.of, rows: measures));
+      answer = spec == null ? _tallyRow(l, measures) : null;
     }
     _panel = buildPanel(
       PanelInput(
@@ -1567,6 +1641,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         asking: _line.asking,
         canAsk: canAsk,
         chart: chart,
+        answer: answer,
       ),
     );
     final rows = _panel.rows;
@@ -1607,6 +1682,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // на мониторе плашки приложения — пилюлей над всем, что строка показывает сверху
     final deskToastHost = !_full && WorkspaceScope.maybeOf(context) != null ? const DeskToastHost() : null;
     final toastView = _full ? null : _toastView();
+    final shownAnswer = _full || showPanel || _toast != null ? null : _answer;
+    final answerView = _full ? null : _answerView(shownAnswer);
     // в редакторе на весь экран панели нет, строка забирает всю высоту
     final panelView = _full
         ? null
@@ -1721,6 +1798,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
                     children: [
                       ?deskToastHost,
                       ?toastView,
+                      if (answerView != null) Flexible(child: answerView),
                       ?panelView,
                       // раскрытие и сворачивание ведёт сама высота карточки, кадр за кадром,
                       // пружинкой макета в обе стороны; выше экрана перелёт не пускаем
@@ -1767,6 +1845,32 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             ),
     );
   }
+
+  Widget _answerView(AskAnswered? answer) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 420),
+    reverseDuration: const Duration(milliseconds: 200),
+    switchInCurve: Motion.emphasizedDecelerate,
+    switchOutCurve: Motion.emphasizedAccelerate.flipped,
+    transitionBuilder: riseTransition,
+    child: answer == null
+        ? const SizedBox(key: ValueKey('no-answer'), width: double.infinity)
+        : Padding(
+            key: ObjectKey(answer),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AnswerCard(
+              answer: answer,
+              now: _now,
+              onOpen: _open,
+              onKeep: () => _keepAnswer(answer),
+              onUndo: () {
+                Haptics.restore().ignore();
+                ref.read(askServiceProvider).undo(answer.saved!).ignore();
+                _closeAnswer();
+              },
+              onClose: _closeAnswer,
+            ),
+          ),
+  );
 
   Widget _composer(L l, DateTime now) {
     final text = Theme.of(context).textTheme;

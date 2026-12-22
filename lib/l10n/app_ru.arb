@@ -1781,5 +1781,14 @@
   "photoNumbersSaved": "Записано в заметку",
   "photoRead": "Прочитать фото",
   "photoReading": "Читаю фото…",
-  "photoNothing": "Ни еды, ни чисел на фото не видно"
+  "photoNothing": "Ни еды, ни чисел на фото не видно",
+  "tallyAllTime": "за всё время",
+  "tallyPerDay": "в среднем {value} в день",
+  "tallyRecords": "{count, plural, one{{count} запись} few{{count} записи} many{{count} записей} other{{count} записи}}",
+  "answerShow": "Показать",
+  "answerNoRecords": "Записей об этом нет",
+  "answerCheck": "Чисел из ответа в заметках нет, проверь их",
+  "answerKeep": "В заметку",
+  "askRowQuestion": "Спросить ИИ",
+  "askRowQuestionHint": "Ответит по твоим заметкам"
 }

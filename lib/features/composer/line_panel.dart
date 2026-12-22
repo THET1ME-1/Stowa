@@ -453,6 +453,14 @@ class _RowView extends StatelessWidget {
         thumb = _badge('squircle', chartIcon(spec.kind), selected);
         title = Text(l.chartCreate(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
         sub = Text(l.chartCreateHint, maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
+      case AnswerRow(:final value, :final note):
+        thumb = _badge('squircle', 'functions', selected);
+        title = Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle.copyWith(fontSize: 18, fontWeight: FontWeight.w700));
+        sub = Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: subStyle);
+      case AskRow(offer: true, question: true):
+        thumb = _badge('cookie9', 'auto_awesome', selected);
+        title = Text(l.askRowQuestion, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
+        sub = Text(l.askRowQuestionHint, maxLines: 1, overflow: TextOverflow.ellipsis, style: subStyle);
       case AskRow(:final offer, :final empty):
         thumb = _badge('cookie9', 'auto_awesome', selected);
         title = Text(l.askRowTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
