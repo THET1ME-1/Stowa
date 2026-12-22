@@ -1,0 +1,4 @@
+{
+  "ru-RU": "Шесть видов графиков для любых данных: линия, путь к цели, три высоты, кольцо, столбцы и календарь. Вид меняется кнопкой на самом графике. Числа прямо из заметки тоже становятся графиком: напишите «Аренда: 300» и «Еда: 200» или вставьте таблицу, потом «⋮ → График из чисел». «Попросить ИИ» строит график по числам из поручения и добавляет его в готовую заметку.",
+  "en-US": "Six chart types for any data: line, path to goal, three levels, ring, bars and calendar. Switch the type with the button on the chart. Numbers in a note can become a chart too: write “Rent: 300” and “Food: 200” or paste a table, then ⋮ → Chart from numbers. Ask AI builds a chart from the numbers in your request and adds it to an existing note."
+}

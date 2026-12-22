@@ -3,6 +3,7 @@
 
     python3 tool/store/asc_release.py prepare <версия> <заметки.json>
     python3 tool/store/asc_release.py submit <версия> <номер сборки>
+    python3 tool/store/asc_release.py replace <версия> <номер сборки> <заметки.json>
 
 `prepare` заводит версию (выпуск после одобрения сам), пишет «Что нового» из заметок —
 тот же файл, что у Google Play (`docs/store/play-notes-<версия>.json`, ключи `ru-RU`,
@@ -169,6 +170,27 @@ def submit(name: str, number: str) -> None:
     print(f"заявка {submission['id']}: {done['attributes']['state']}")
 
 
+def replace(name: str, number: str, notes_path: str) -> None:
+    """Версия ещё ждёт очереди, а сборка вышла новее: заявку отозвать и подать с новой."""
+    # сперва сборка: без неё отзывать нечего, место в очереди пропало бы зря
+    wait_build(name, number)
+    state = version_named(name)['attributes']['appStoreState']
+    if state == 'WAITING_FOR_REVIEW':
+        waiting = asc.get('/v1/reviewSubmissions', **{'filter[app]': asc.APP_ID, 'filter[state]': 'WAITING_FOR_REVIEW', 'filter[platform]': 'IOS'})['data']
+        for one in waiting:
+            asc.call('PATCH', f"/v1/reviewSubmissions/{one['id']}", json={'data': {'type': 'reviewSubmissions', 'id': one['id'], 'attributes': {'canceled': True}}})
+            print(f"заявка {one['id']} отозвана")
+        for _ in range(40):
+            state = version_named(name)['attributes']['appStoreState']
+            if state in ('DEVELOPER_REJECTED', 'PREPARE_FOR_SUBMISSION'):
+                break
+            time.sleep(15)
+    if state not in ('DEVELOPER_REJECTED', 'PREPARE_FOR_SUBMISSION'):
+        raise SystemExit(f'версия {name}: {state} — сборку в ней уже не сменить')
+    write_notes(version_named(name), json.loads(pathlib.Path(notes_path).read_text(encoding='utf-8')))
+    submit(name, number)
+
+
 def main() -> None:
     if len(sys.argv) >= 2 and sys.argv[1] == 'status':
         return status()
@@ -176,6 +198,8 @@ def main() -> None:
         return prepare(sys.argv[2], sys.argv[3])
     if len(sys.argv) == 4 and sys.argv[1] == 'submit':
         return submit(sys.argv[2], sys.argv[3])
+    if len(sys.argv) == 5 and sys.argv[1] == 'replace':
+        return replace(sys.argv[2], sys.argv[3], sys.argv[4])
     raise SystemExit(__doc__)
 
 

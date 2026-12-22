@@ -8,7 +8,7 @@ on:
       platform:
         description: Что собрать
         type: choice
-        options: [all, apk, linux, aab]
+        options: [all, apk, linux, aab, web]
         default: all
   push:
     tags: ['v*']
@@ -122,6 +122,27 @@ jobs:
         with:
           name: Stowa-${{ env.VERSION }}-linux-x64
           path: dist/*.tar.gz
+
+  # Сайт stowa.work. Только собирает: на сервер его кладёт tool/web/deploy.sh с компьютера
+  # владельца, адреса и ключа сервера в открытом репозитории нет.
+  web:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'web'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter gen-l10n
+      - run: tool/web/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stowa-web
+          path: build/web
+          include-hidden-files: true
 
   # релиз по тегу — один на оба задания: APK и архив Linux
   release:
