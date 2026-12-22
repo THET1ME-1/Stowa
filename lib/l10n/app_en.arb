@@ -7759,5 +7759,9 @@
   "aiKeyNotSaved": "The device didn’t save the key, try again",
   "@aiKeyNotSaved": {
     "description": "Error under the key field: the device's secure storage refused to save the key"
+  },
+  "askFailTooLong": "That’s too much at once, ask for it in parts",
+  "@askFailTooLong": {
+    "description": "Ask AI failed: the model's answer hit its length limit"
   }
 }

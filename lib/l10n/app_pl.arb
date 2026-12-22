@@ -1478,5 +1478,6 @@
   "aiPauseReasonLost": "Klucz zniknął z urządzenia",
   "aiPauseAdviceLost": "Wklej go jeszcze raz, dostawca i model zostały.",
   "aiPauseInsertKey": "Wklej klucz",
-  "aiKeyNotSaved": "Urządzenie nie zapisało klucza, spróbuj ponownie"
+  "aiKeyNotSaved": "Urządzenie nie zapisało klucza, spróbuj ponownie",
+  "askFailTooLong": "Za dużo naraz, poproś o to w częściach"
 }

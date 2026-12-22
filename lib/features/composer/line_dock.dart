@@ -1215,6 +1215,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           AskFailure.missed => l.askFailMissed,
           AskFailure.blind => l.askFailBlind,
           AskFailure.unreadable => l.askFailUnreadable(detail ?? ''),
+          AskFailure.tooLong => l.askFailTooLong,
         });
         putBack();
       // спрошено выше

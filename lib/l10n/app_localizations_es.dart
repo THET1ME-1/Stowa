@@ -6308,4 +6308,7 @@ class LEs extends L {
   @override
   String get aiKeyNotSaved =>
       'El dispositivo no guardó la clave, inténtalo de nuevo';
+
+  @override
+  String get askFailTooLong => 'Es demasiado de una vez, pídelo por partes';
 }

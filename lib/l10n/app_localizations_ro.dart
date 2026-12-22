@@ -6347,4 +6347,7 @@ class LRo extends L {
   @override
   String get aiKeyNotSaved =>
       'Dispozitivul nu a salvat cheia, încearcă din nou';
+
+  @override
+  String get askFailTooLong => 'E prea mult deodată, cere pe părți';
 }

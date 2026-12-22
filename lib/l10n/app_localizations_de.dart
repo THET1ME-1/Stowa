@@ -6331,4 +6331,7 @@ class LDe extends L {
   @override
   String get aiKeyNotSaved =>
       'Das Gerät hat den Schlüssel nicht gespeichert, versuch es noch einmal';
+
+  @override
+  String get askFailTooLong => 'Zu viel auf einmal, frag in Teilen';
 }

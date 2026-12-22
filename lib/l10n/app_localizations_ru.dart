@@ -6381,4 +6381,7 @@ class LRu extends L {
 
   @override
   String get aiKeyNotSaved => 'Телефон не сохранил ключ, попробуй ещё раз';
+
+  @override
+  String get askFailTooLong => 'Слишком много за раз, попроси по частям';
 }

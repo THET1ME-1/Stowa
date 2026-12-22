@@ -1478,5 +1478,6 @@
   "aiPauseReasonLost": "Cheia a dispărut de pe dispozitiv",
   "aiPauseAdviceLost": "Lipește-o din nou, furnizorul și modelul au rămas.",
   "aiPauseInsertKey": "Lipește cheia",
-  "aiKeyNotSaved": "Dispozitivul nu a salvat cheia, încearcă din nou"
+  "aiKeyNotSaved": "Dispozitivul nu a salvat cheia, încearcă din nou",
+  "askFailTooLong": "E prea mult deodată, cere pe părți"
 }

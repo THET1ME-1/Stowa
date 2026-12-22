@@ -6369,4 +6369,7 @@ class LUk extends L {
 
   @override
   String get aiKeyNotSaved => 'Пристрій не зберіг ключ, спробуй ще раз';
+
+  @override
+  String get askFailTooLong => 'Забагато за раз, попроси частинами';
 }

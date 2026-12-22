@@ -1478,5 +1478,6 @@
   "aiPauseReasonLost": "Der Schlüssel fehlt auf diesem Gerät",
   "aiPauseAdviceLost": "Füge ihn noch einmal ein, Anbieter und Modell sind noch da.",
   "aiPauseInsertKey": "Schlüssel einfügen",
-  "aiKeyNotSaved": "Das Gerät hat den Schlüssel nicht gespeichert, versuch es noch einmal"
+  "aiKeyNotSaved": "Das Gerät hat den Schlüssel nicht gespeichert, versuch es noch einmal",
+  "askFailTooLong": "Zu viel auf einmal, frag in Teilen"
 }

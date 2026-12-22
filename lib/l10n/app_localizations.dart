@@ -10654,6 +10654,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The device didn’t save the key, try again'**
   String get aiKeyNotSaved;
+
+  /// Ask AI failed: the model's answer hit its length limit
+  ///
+  /// In en, this message translates to:
+  /// **'That’s too much at once, ask for it in parts'**
+  String get askFailTooLong;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

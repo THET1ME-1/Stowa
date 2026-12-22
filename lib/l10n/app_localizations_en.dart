@@ -6281,4 +6281,7 @@ class LEn extends L {
 
   @override
   String get aiKeyNotSaved => 'The device didn’t save the key, try again';
+
+  @override
+  String get askFailTooLong => 'That’s too much at once, ask for it in parts';
 }

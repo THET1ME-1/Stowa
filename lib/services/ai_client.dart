@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../domain/ai_providers.dart';
@@ -14,7 +15,10 @@ enum AiFailureKind { auth, payment, rateLimit, network, timeout, server, badResp
 /// смены ключа, rateLimit — на [retryAfter]. timeout — сеть есть, но модель
 /// думала дольше срока: виновата вещь, а не связь, очередь идёт дальше.
 class AiFailure implements Exception {
-  const AiFailure(this.kind, this.message, {this.retryAfter, this.status});
+  const AiFailure(this.kind, this.message, {this.retryAfter, this.status, this.cut = false});
+
+  /// Модель упёрлась в предел длины ответа: пришло начало, пользоваться им нельзя.
+  final bool cut;
 
   final AiFailureKind kind;
   final String message;
@@ -64,7 +68,9 @@ abstract interface class AiClient {
 
   /// Ответ модели текстом. Модель без зрения получает тот же запрос без картинок; с
   /// [needsImages] вместо этого возвращается её отказ — без картинки ответ был бы выдумкой.
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false});
+  /// [long] — ответ бывает длинным (дневник за осень): он идёт потоком, и срок считается от
+  /// последнего пришедшего куска, а не на весь ответ.
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false, bool long = false});
 
   /// Ключ рабочий: поставщик ответил на запрос, закрытый ключом.
   Future<void> check();
@@ -127,6 +133,11 @@ List<Map<String, Object?>> _withoutImages(List<Map<String, Object?>> messages) =
 
 bool _hasImages(List<Map<String, Object?>> messages) => messages.any((message) => message['content'] is List && (message['content'] as List).any((part) => part is Map && part['type'] != 'text'));
 
+/// Сколько ждём молчащего поставщика: весь ответ, а у потока — следующий кусок. Бесплатные
+/// модели с размышлениями думают над картинкой минуту и дольше. Меняют только тесты.
+@visibleForTesting
+Duration aiQuiet = const Duration(seconds: 90);
+
 /// Общий транспорт: срок ответа, сеть и разбор кодов ошибок одинаковы у всех поставщиков.
 class _Wire {
   _Wire(this.client, this.baseUrl, this.key);
@@ -166,7 +177,41 @@ class _Wire {
     }
     throw AiFailure(AiFailureKind.server, text, status: code);
   }
+
+  /// Дольше не ждём и тот поток, где вместо ответа одни «ещё думаю».
+  static const _longest = Duration(minutes: 6);
+
+  /// Запрос к модели. [long] — потоком: ждём, пока идут куски, а не [aiQuiet] на всё.
+  Future<http.Response> ask(String path, Map<String, String> headers, Map<String, Object?> body, {required bool long}) {
+    if (!long) return send(() => client.post(url(path), headers: headers, body: jsonEncode(body)), wait: aiQuiet);
+    return send(() async {
+      final request = http.Request('POST', url(path))
+        ..headers.addAll(headers)
+        ..body = jsonEncode({...body, 'stream': true});
+      final answer = await client.send(request).timeout(aiQuiet);
+      final bytes = await http.ByteStream(answer.stream.timeout(aiQuiet)).toBytes();
+      return http.Response.bytes(bytes, answer.statusCode, headers: answer.headers);
+    }, wait: _longest);
+  }
 }
+
+/// События потока (`data: {…}`); null — ответ пришёл целиком, обычным JSON.
+List<Map<String, Object?>>? _events(String text) {
+  if (text.trimLeft().startsWith('{')) return null;
+  final events = <Map<String, Object?>>[];
+  for (final line in const LineSplitter().convert(text)) {
+    if (!line.startsWith('data:')) continue;
+    final data = line.substring(5).trim();
+    if (data == '[DONE]' || data.isEmpty) continue;
+    final event = jsonDecode(data) as Map<String, Object?>;
+    // поставщик сломался уже после «200»
+    if (event['error'] case final error?) throw AiFailure(AiFailureKind.server, 'сбой посреди ответа: $error');
+    events.add(event);
+  }
+  return events;
+}
+
+const _cutShort = AiFailure(AiFailureKind.badResponse, 'ответ не уместился в предел длины', cut: true);
 
 /// OpenRouter, OpenAI и все, кто говорит на языке OpenAI.
 class _OpenAiClient implements AiClient {
@@ -186,7 +231,7 @@ class _OpenAiClient implements AiClient {
   };
 
   @override
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false}) async {
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false, bool long = false}) async {
     Map<String, Object?> body(List<Map<String, Object?>> messages, {bool temperature = true, Map<String, Object?>? format}) => {
       'model': model,
       'messages': messages,
@@ -205,21 +250,39 @@ class _OpenAiClient implements AiClient {
       _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
       !needsImages && _hasImages(messages) ? body(_withoutImages(messages), temperature: false) : null,
-      (body) => _wire.send(
-        () => _wire.client.post(_wire.url('/chat/completions'), headers: _headers, body: jsonEncode(body)),
-        // бесплатные модели с размышлениями думают над картинкой минуту и дольше
-        wait: const Duration(seconds: 90),
-      ),
+      (body) => _wire.ask('/chat/completions', _headers, body, long: long),
     );
     try {
-      final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, Object?>;
-      final choices = json['choices'] as List<Object?>;
-      final content = ((choices.first as Map<String, Object?>)['message'] as Map<String, Object?>)['content'];
-      if (content is! String) throw const FormatException('нет текста');
+      final text = utf8.decode(response.bodyBytes);
+      final (content, finish) = switch (_events(text)) {
+        null => switch (((jsonDecode(text) as Map<String, Object?>)['choices'] as List<Object?>).first) {
+          {'message': {'content': final String content}, 'finish_reason': final Object? finish} => (content, finish),
+          {'message': {'content': final String content}} => (content, null),
+          _ => throw const FormatException('нет текста'),
+        },
+        final events => _joined(events),
+      };
+      if (finish == 'length') throw _cutShort;
       return content;
+    } on AiFailure {
+      rethrow;
     } catch (error) {
       throw AiFailure(AiFailureKind.badResponse, 'ответ без choices: $error');
     }
+  }
+
+  static (String, Object?) _joined(List<Map<String, Object?>> events) {
+    final content = StringBuffer();
+    Object? finish;
+    for (final event in events) {
+      // последним событием бывает счёт потраченного, без choices
+      final choice = (event['choices'] as List<Object?>? ?? const []).firstOrNull;
+      if (choice is! Map) continue;
+      if (choice['delta'] case {'content': final String part}) content.write(part);
+      finish = choice['finish_reason'] ?? finish;
+    }
+    if (content.isEmpty) throw const FormatException('нет текста');
+    return (content.toString(), finish);
   }
 
   @override
@@ -312,14 +375,15 @@ class _AnthropicClient implements AiClient {
   };
 
   @override
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false}) async {
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false, bool long = false}) async {
     final (system, turns) = _anthropicMessages(messages);
     final wrapped = responseFormat == null ? null : responseFormat['json_schema'];
     final schema = responseFormat != null && responseFormat['type'] == 'json_schema' && wrapped is Map ? wrapped['schema'] : null;
     Map<String, Object?> body(List<Map<String, Object?>> turns, {bool effort = true, bool format = true}) => {
       'model': model,
-      // размышления у новых моделей включены всегда и тратят тот же запас
-      'max_tokens': 16000,
+      // размышления у новых моделей включены всегда и тратят тот же запас; больше 16 000
+      // Anthropic отдаёт только потоком
+      'max_tokens': long ? 32000 : 16000,
       'system': ?system,
       'messages': turns,
       if (effort || (format && schema != null))
@@ -335,22 +399,44 @@ class _AnthropicClient implements AiClient {
       _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
       !needsImages && _hasImages(turns) ? body(_withoutImages(turns), effort: false, format: false) : null,
-      (body) => _wire.send(() => _wire.client.post(_wire.url('/messages'), headers: _headers, body: jsonEncode(body)), wait: const Duration(seconds: 90)),
+      (body) => _wire.ask('/messages', _headers, body, long: long),
     );
     final Map<String, Object?> json;
     try {
-      json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, Object?>;
+      final text = utf8.decode(response.bodyBytes);
+      final events = _events(text);
+      json = events == null ? jsonDecode(text) as Map<String, Object?> : _joined(events);
+    } on AiFailure {
+      rethrow;
     } catch (error) {
       throw AiFailure(AiFailureKind.badResponse, 'ответ не JSON: $error');
     }
     final stop = json['stop_reason'];
     if (stop == 'refusal') throw const AiFailure(AiFailureKind.badResponse, 'модель отказалась отвечать');
+    if (stop == 'max_tokens') throw _cutShort;
     final text = [
       for (final block in (json['content'] as List<Object?>? ?? const []).whereType<Map<String, Object?>>())
         if (block['type'] == 'text' && block['text'] is String) block['text'] as String,
     ].join();
     if (text.trim().isEmpty) throw AiFailure(AiFailureKind.badResponse, 'ответ без текста ($stop)');
     return text;
+  }
+
+  /// Поток событий в том же виде, что ответ целиком. Причины конца нет — связь оборвалась.
+  static Map<String, Object?> _joined(List<Map<String, Object?>> events) {
+    final text = StringBuffer();
+    Object? stop;
+    for (final event in events) {
+      if (event['delta'] case {'type': 'text_delta', 'text': final String part}) text.write(part);
+      if (event['delta'] case {'stop_reason': final Object reason}) stop = reason;
+    }
+    if (stop == null) throw const AiFailure(AiFailureKind.network, 'ответ оборвался на середине');
+    return {
+      'stop_reason': stop,
+      'content': [
+        {'type': 'text', 'text': text.toString()},
+      ],
+    };
   }
 
   @override

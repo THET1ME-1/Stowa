@@ -234,6 +234,14 @@ void main() {
     expect(sent, isEmpty);
   });
 
+  test('ответ не уместился — просим по частям, обрывок не записываем', () async {
+    replies.add(() => http.Response(jsonEncode({'choices': [{'message': {'content': '{"notes": [{"title": "Дневник'}, 'finish_reason': 'length'}]}), 200, headers: {'content-type': 'application/json; charset=utf-8'}));
+    final result = await service().run(const AskRequest(text: 'Перенеси дневник', sourceReason: 'Источник'));
+    expect((result as AskFailed).reason, AskFailure.tooLong);
+    expect(sent.single['stream'], isTrue);
+    expect(await db.select(db.items).get(), isEmpty);
+  });
+
   test('без ключа или согласия — не зовёт поставщика', () async {
     await settings.saveConsent(null);
     final result = await service().run(const AskRequest(text: 'Список дел', sourceReason: 'Источник'));

@@ -6385,4 +6385,7 @@ class LPl extends L {
   @override
   String get aiKeyNotSaved =>
       'Urządzenie nie zapisało klucza, spróbuj ponownie';
+
+  @override
+  String get askFailTooLong => 'Za dużo naraz, poproś o to w częściach';
 }

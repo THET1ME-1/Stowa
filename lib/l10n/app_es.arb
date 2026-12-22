@@ -1478,5 +1478,6 @@
   "aiPauseReasonLost": "La clave desapareció del dispositivo",
   "aiPauseAdviceLost": "Pégala otra vez, el proveedor y el modelo siguen ahí.",
   "aiPauseInsertKey": "Pegar la clave",
-  "aiKeyNotSaved": "El dispositivo no guardó la clave, inténtalo de nuevo"
+  "aiKeyNotSaved": "El dispositivo no guardó la clave, inténtalo de nuevo",
+  "askFailTooLong": "Es demasiado de una vez, pídelo por partes"
 }

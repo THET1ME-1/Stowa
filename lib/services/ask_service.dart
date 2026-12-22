@@ -28,8 +28,8 @@ export 'note_changes.dart' show NoteChange;
 
 /// Почему поручение не выполнилось. Строка показывает причину и возвращает текст.
 /// `noKey` — ключ не прочитался из защищённого хранилища, `blind` — модель не видит картинок,
-/// `unreadable` — приложенный файл не прочитался.
-enum AskFailure { off, noKey, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable }
+/// `unreadable` — приложенный файл не прочитался, `tooLong` — ответ не уместился в предел модели.
+enum AskFailure { off, noKey, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable, tooLong }
 
 /// Что строка просит сделать.
 class AskRequest {
@@ -247,6 +247,7 @@ class AskService {
       return await _carryOut(request, answer, seen);
     } on AiFailure catch (failure) {
       if (failure.blind && files.any((file) => file.images.isNotEmpty)) return const AskFailed(AskFailure.blind);
+      if (failure.cut) return const AskFailed(AskFailure.tooLong);
       switch (failure.kind) {
         case AiFailureKind.auth || AiFailureKind.payment:
           await _settings.pause(failure.kind.name);
@@ -271,7 +272,7 @@ class AskService {
     final messages = buildAskMessages(context);
     String? content;
     try {
-      content = await client.chat(model: model, messages: messages, responseFormat: askResponseFormat(), needsImages: context.files.any((file) => file.images.isNotEmpty));
+      content = await client.chat(model: model, messages: messages, responseFormat: askResponseFormat(), needsImages: context.files.any((file) => file.images.isNotEmpty), long: true);
       await writeAiLog(_db, _clock(), null, messages, content, null);
     } on AiFailure catch (failure) {
       await writeAiLog(_db, _clock(), null, messages, null, '${failure.kind.name}: ${failure.message}');

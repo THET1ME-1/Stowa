@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -278,6 +279,98 @@ void main() {
       expect((jsonDecode(seen.body) as Map)['max_tokens'], 1);
       final failure = await failureOf(() => at('https://router.huggingface.co/v1', (_) async => json({}, 401)).check());
       expect(failure.kind, AiFailureKind.auth);
+    });
+  });
+
+  // хозяин 22.12.2026: дневник питания на 13 страниц — ответ идёт дольше полутора минут, и
+  // обычный запрос обрывался бы по сроку
+  group('длинный ответ потоком', () {
+    /// Поток событий: каждое — своим куском через [pause].
+    AiClient streaming(String baseUrl, List<String> events, {Duration pause = Duration.zero, void Function(Map<String, Object?> body)? onBody}) => AiClient(
+      http: MockClient.streaming((request, bytes) async {
+        onBody?.call(jsonDecode(await bytes.bytesToString()) as Map<String, Object?>);
+        final parts = StreamController<List<int>>();
+        for (final (index, event) in events.indexed) {
+          Timer(pause * (index + 1), () {
+            parts.add(utf8.encode(event));
+            if (index == events.length - 1) parts.close();
+          });
+        }
+        return http.StreamedResponse(parts.stream, 200, headers: {'content-type': 'text/event-stream'});
+      }),
+      baseUrl: baseUrl,
+      apiKey: 'k',
+    );
+    const claude = 'https://api.anthropic.com/v1', router = 'https://openrouter.ai/api/v1';
+    String event(Object json) => 'data: ${jsonEncode(json)}\n\n';
+    String claudeText(String text) => 'event: content_block_delta\n${event({'type': 'content_block_delta', 'delta': {'type': 'text_delta', 'text': text}})}';
+    String claudeEnd(String stop) => event({'type': 'message_delta', 'delta': {'stop_reason': stop}});
+    String routerText(String? text, [String? finish]) => event({'choices': [{'delta': {'content': text}, 'finish_reason': finish}]});
+
+    test('Anthropic: текст собирается из кусков, просится поток и запас ответа больше', () async {
+      late Map<String, Object?> sent;
+      final answer = await streaming(claude, [
+        event({'type': 'message_start', 'message': <String, Object?>{}}),
+        event({'type': 'content_block_delta', 'delta': {'type': 'thinking_delta', 'thinking': 'думаю'}}),
+        claudeText('{"за'),
+        'event: ping\ndata: {"type": "ping"}\n\n',
+        claudeText('втрак"}'),
+        claudeEnd('end_turn'),
+      ], onBody: (body) => sent = body).chat(model: 'm', messages: const [], long: true);
+      expect(answer, '{"завтрак"}');
+      expect((sent['stream'], sent['max_tokens']), (true, 32000));
+    });
+
+    test('язык OpenAI: куски, пустые события и [DONE]', () async {
+      final answer = await streaming(router, [': OPENROUTER PROCESSING\n\n', routerText(''), routerText('при'), routerText('вет'), routerText(null, 'stop'), 'data: [DONE]\n\n']).chat(model: 'm', messages: const [], long: true);
+      expect(answer, 'привет');
+    });
+
+    test('буква, разрезанная между кусками, цела', () async {
+      final bytes = utf8.encode(routerText('ёж', 'stop'));
+      final cut = bytes.indexOf(utf8.encode('ё').first) + 1;
+      final client = AiClient(
+        http: MockClient.streaming((_, _) async => http.StreamedResponse(Stream.fromIterable([bytes.sublist(0, cut), bytes.sublist(cut)]), 200)),
+        baseUrl: router,
+        apiKey: 'k',
+      );
+      expect(await client.chat(model: 'm', messages: const [], long: true), 'ёж');
+    });
+
+    test('поставщик поток не понял и ответил целиком — тоже ответ', () async {
+      expect(await client((_) async => ok('привет')).chat(model: 'm', messages: const [], long: true), 'привет');
+    });
+
+    // время настоящее: в поддельном Stream.timeout не замечает конца потока
+    test('идёт долго, но идёт — срок не вышел; замолчал — вышел', () async {
+      final before = aiQuiet;
+      aiQuiet = const Duration(seconds: 1);
+      addTearDown(() => aiQuiet = before);
+      final parts = [for (var part = 0; part < 6; part++) routerText('$part'), routerText(null, 'stop')];
+      expect(await streaming(router, parts, pause: const Duration(milliseconds: 250)).chat(model: 'm', messages: const [], long: true), '012345');
+      final failure = await failureOf(() => streaming(router, [routerText('a'), routerText('b')], pause: const Duration(seconds: 3)).chat(model: 'm', messages: const [], long: true));
+      expect(failure.kind, AiFailureKind.timeout);
+    });
+
+    test('ответ не уместился — сказано об этом, а не обрывок', () async {
+      for (final call in [
+        () => streaming(claude, [claudeText('{"no'), claudeEnd('max_tokens')]).chat(model: 'm', messages: const [], long: true),
+        () => streaming(router, [routerText('{"no', 'length')]).chat(model: 'm', messages: const [], long: true),
+        () => at(claude, (_) async => json({'content': [{'type': 'text', 'text': '{"no'}], 'stop_reason': 'max_tokens'})).chat(model: 'm', messages: const []),
+      ]) {
+        final failure = await failureOf(call);
+        expect((failure.kind, failure.cut), (AiFailureKind.badResponse, true));
+      }
+    });
+
+    test('сбой посреди потока — сбой поставщика; поток оборвался без конца — сеть', () async {
+      for (final (baseUrl, events) in [
+        (claude, [claudeText('{'), event({'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Overloaded'}})]),
+        (router, [routerText('{'), event({'error': {'message': 'Provider returned error'}})]),
+      ]) {
+        expect((await failureOf(() => streaming(baseUrl, events).chat(model: 'm', messages: const [], long: true))).kind, AiFailureKind.server);
+      }
+      expect((await failureOf(() => streaming(claude, [claudeText('{"no')]).chat(model: 'm', messages: const [], long: true))).kind, AiFailureKind.network);
     });
   });
 
