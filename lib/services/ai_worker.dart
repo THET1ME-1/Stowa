@@ -321,17 +321,17 @@ class AiWorker {
         var read = content == null ? null : parseMeasuresAnswer(content, batch, own: own);
         if (read == null) {
           if (batch.length > 1) return await _measuresLater(attempts + 1);
-          read = {batch.single.stamp: const []};
+          read = {batch.single.stamp: LineReading.silent};
         }
         // «вчера» в заметке другого дня — другой день: такая ждёт своего запроса
         final sent = {for (final line in batch) line.stamp: line.at};
         bool sameDay(DateTime one, DateTime two) => one.year == two.year && one.month == two.month && one.day == two.day;
-        final byNote = <String, Map<String, List<ReadMeasure>>>{};
+        final byNote = <String, Map<String, LineReading>>{};
         for (final (:itemId, :line) in lines) {
           final at = sent[line.stamp];
           if (at == null) continue;
-          final records = read[line.stamp] ?? const <ReadMeasure>[];
-          if (sameDay(at, line.at) || records.every((one) => one.day == null)) (byNote[itemId] ??= {})[line.stamp] = records;
+          final said = read[line.stamp] ?? LineReading.silent;
+          if (sameDay(at, line.at) || said.records.every((one) => one.day == null)) (byNote[itemId] ??= {})[line.stamp] = said;
         }
         for (final entry in byNote.entries) {
           await measures.keep(entry.key, entry.value);

@@ -97,24 +97,25 @@ const _nullable = {
   'type': ['string', 'null'],
 };
 
-/// Записи по отпечатку строки; строка, о которой модель промолчала, прочитана и пуста.
+/// Сказанное моделью по отпечатку строки.
 /// null — ответ не разобрался вовсе. [own] — свои показатели: ключ и название.
-Map<String, List<ReadMeasure>>? parseMeasuresAnswer(String content, List<OpenLine> lines, {required Map<String, String> own}) {
+/// Пропущенная строка и отброшенная проверкой запись — не ответ «записей нет».
+Map<String, LineReading>? parseMeasuresAnswer(String content, List<OpenLine> lines, {required Map<String, String> own}) {
   final answered = firstJsonObject(content)?['lines'];
   if (answered is! List) return null;
   final names = {for (final entry in own.entries) ownKey(entry.value): entry.key};
-  final result = {for (final line in lines) line.stamp: <ReadMeasure>[]};
+  final result = {for (final line in lines) line.stamp: LineReading.silent};
+  final rejected = <String>{};
   for (final one in answered) {
     if (one is! Map<String, Object?>) continue;
     final (n, records) = (one['n'], one['records']);
     if (n is! num || n < 1 || n > lines.length || records is! List) continue;
     final line = lines[n.toInt() - 1];
     final numbers = _Numbers(line.text);
-    for (final raw in records) {
-      if (raw is! Map<String, Object?>) continue;
-      final record = _record(raw, line, numbers, names);
-      if (record != null) result[line.stamp]!.add(record);
-    }
+    final said = [for (final raw in records) raw is Map<String, Object?> ? _record(raw, line, numbers, names) : null];
+    if (said.contains(null)) rejected.add(line.stamp);
+    // об одной строке бывает два ответа: записи складываются
+    result[line.stamp] = LineReading([...result[line.stamp]!.records, ...said.nonNulls], answered: !rejected.contains(line.stamp));
   }
   return result;
 }

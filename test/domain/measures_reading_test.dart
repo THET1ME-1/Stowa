@@ -8,7 +8,7 @@ import 'package:stowa/domain/measures_contract.dart';
 // «отдал Феде половину за пиццу, вышло 140» в график пока не попадает)
 void main() {
   final written = DateTime(2026, 12, 22, 9, 30);
-  NoteMeasures note(String text, {Map<String, List<ReadMeasure>> read = const {}, Set<String> own = const {}, String title = ''}) =>
+  NoteMeasures note(String text, {Map<String, LineReading> read = const {}, Set<String> own = const {}, String title = ''}) =>
       measuresIn(itemId: 'n', title: title, body: text, written: written, read: read, own: own);
   List<String> open(String text, {Set<String> own = const {}}) => [for (final one in note(text, own: own).open) one.text];
   String short(Measure one) => [one.key, ?one.group, one.value, ?one.unit, one.label].join(' ');
@@ -75,7 +75,7 @@ void main() {
   });
 
   group('прочитанное моделью', () {
-    Map<String, List<ReadMeasure>> read(String line, List<ReadMeasure> records) => {lineStamp(line): records};
+    Map<String, LineReading> read(String line, List<ReadMeasure> records) => {lineStamp(line): LineReading(records)};
 
     test('ложится точкой с датой строки', () {
       const line = 'отдал Феде половину за пиццу, вышло 140';
@@ -139,8 +139,9 @@ void main() {
     });
 
     test('в базу и обратно', () {
-      final records = {'ab': [ReadMeasure(key: 'money', value: 140, unit: 'MDL', group: 'cafe', label: 'пицца', day: DateTime(2026, 12, 21))], 'cd': const <ReadMeasure>[]};
+      final records = {'ab': LineReading([ReadMeasure(key: 'money', value: 140, unit: 'MDL', group: 'cafe', label: 'пицца', day: DateTime(2026, 12, 21))]), 'cd': LineReading.silent, 'ef': const LineReading([])};
       expect(packReading(unpackReading(packReading(records))), packReading(records));
+      expect(unpackReading(packReading(records)).map((stamp, one) => MapEntry(stamp, one.answered)), {'ab': true, 'cd': false, 'ef': true});
       expect(unpackReading('SocketException: нет сети'), isEmpty);
       expect(unpackReading(null), isEmpty);
     });
@@ -149,7 +150,7 @@ void main() {
   group('ответ модели', () {
     OpenLine line(String text) => OpenLine(stamp: lineStamp(text), text: text, at: written, kinds: const {'money'});
     List<ReadMeasure>? parse(String text, List<Map<String, Object?>> records) =>
-        parseMeasuresAnswer(jsonEncode({'lines': [{'n': 1, 'records': records}]}), [line(text)], own: {ownKey('Настроение'): 'Настроение'})?[lineStamp(text)];
+        parseMeasuresAnswer(jsonEncode({'lines': [{'n': 1, 'records': records}]}), [line(text)], own: {ownKey('Настроение'): 'Настроение'})?[lineStamp(text)]?.records;
     Map<String, Object?> rec(String of, num value, {String? unit, String? group, String? label, bool goal = false, String? day}) =>
         {'of': of, 'value': value, 'unit': unit, 'group': group, 'label': label, 'goal': goal, 'day': day};
 
@@ -182,7 +183,18 @@ void main() {
     });
 
     test('строка без ответа считается прочитанной, мусор вместо ответа — нет', () {
-      expect(parseMeasuresAnswer('{"lines":[]}', [line('отдал 140')], own: const {}), {lineStamp('отдал 140'): isEmpty});
+      expect(parseMeasuresAnswer('{"lines":[]}', [line('отдал 140')], own: const {}), {lineStamp('отдал 140'): LineReading.silent});
+      // об одной строке два ответа: отброшенная запись остаётся неответом и после пустого
+      const wrong = {'of': 'money', 'value': 999, 'unit': null, 'group': 'cafe', 'label': 'пицца', 'goal': false, 'day': null};
+      for (final (answers, answered) in [
+        ([<Object?>[]], true),
+        ([[wrong]], false),
+        ([[wrong], <Object?>[]], false),
+        ([<Object?>[], [wrong]], false),
+      ]) {
+        final text = jsonEncode({'lines': [for (final records in answers) {'n': 1, 'records': records}]});
+        expect(parseMeasuresAnswer(text, [line('отдал 140')], own: const {})![lineStamp('отдал 140')]!.answered, answered, reason: text);
+      }
       expect(parseMeasuresAnswer('не знаю', [line('отдал 140')], own: const {}), isNull);
       expect(parseMeasuresAnswer('{"notes":[]}', [line('отдал 140')], own: const {}), isNull);
     });

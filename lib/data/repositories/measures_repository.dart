@@ -66,7 +66,7 @@ class MeasuresRepository {
 
   /// Записать прочитанное. Заметку стёрли или спрятали, пока модель думала, — не пишется;
   /// строки, которых в тексте больше нет, забываются.
-  Future<void> keep(String itemId, Map<String, List<ReadMeasure>> read) => _db.transaction(() async {
+  Future<void> keep(String itemId, Map<String, LineReading> read) => _db.transaction(() async {
     final row = await _db
         .customSelect('SELECT runs.error AS read $_alive AND items.id = ?', variables: [Variable.withString(itemId)], readsFrom: {_db.items, _db.folders})
         .getSingleOrNull();

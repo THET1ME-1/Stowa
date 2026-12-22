@@ -155,6 +155,40 @@ void main() {
     expect(await spent(), ['other 300 подарок', 'other 500 подарок']);
   });
 
+  // отменить трату из фразы модель может только прямым ответом «записей нет»
+  test('модель пропустила строку, ответила непонятно или мимо — трата остаётся на графике', () async {
+    const line = 'купил подарок маме на юбилей 300 лей';
+    await chart();
+    await note('a', line);
+    expect(await spent(), hasLength(1), reason: 'свой разбор её видит');
+    final before = await spent();
+    String answer(List<Object?> records) => jsonEncode({
+      'lines': [
+        {'n': 1, 'records': records},
+      ],
+    });
+    final replies = {
+      'пропустила': '{"lines":[]}',
+      'непонятно': 'не знаю',
+      'число не из строки': answer([
+        {'of': 'money', 'value': 999, 'unit': 'MDL', 'group': 'shopping', 'label': 'подарок', 'goal': false, 'day': null},
+      ]),
+    };
+    for (final entry in replies.entries) {
+      asked.clear();
+      reply = (_) => content(entry.value);
+      await worker().readMeasures();
+      expect(await spent(), before, reason: entry.key);
+      await worker().readMeasures();
+      expect(asked, hasLength(1), reason: '${entry.key}: второй раз не платим');
+      await db.delete(db.extractorRuns).go();
+      await db.delete(db.vaultFlags).go();
+    }
+    reply = (_) => content(answer(const []));
+    await worker().readMeasures();
+    expect(await spent(), isEmpty, reason: 'прямо сказала: записей нет');
+  });
+
   test('одна фраза в заметках разных дней спрашивается раз и не двоится, «вчера» — у каждой своё', () async {
     reply = money;
     await chart();

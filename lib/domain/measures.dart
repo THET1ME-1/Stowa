@@ -178,7 +178,7 @@ class _Notebook {
   _Notebook(this.itemId, this.read, this.own);
 
   final String itemId;
-  final Map<String, List<ReadMeasure>> read;
+  final Map<String, LineReading> read;
   final Set<String> own;
   final found = <Measure>[];
   final open = <String, OpenLine>{};
@@ -208,10 +208,10 @@ class _Notebook {
     if (!missed && unknown.isEmpty) return found.addAll(own);
     // отпечаток недёшев: у заметки без прочитанного он нужен только строке для модели
     late final stamp = lineStamp(text);
-    final records = read.isEmpty ? null : read[stamp];
-    if (records != null) {
+    final said = read.isEmpty ? null : read[stamp];
+    if (said != null) {
       used.add(stamp);
-      return _merge(own, records, at, phrase: RegExp(r'\p{L}+', unicode: true).allMatches(text).length > _shortSpending);
+      return _merge(own, said.records, at, phrase: said.answered && RegExp(r'\p{L}+', unicode: true).allMatches(text).length > _shortSpending);
     }
     found.addAll(own);
     final kinds = missed ? _kindsOf(text, this.own) : const {'money'};
@@ -221,7 +221,8 @@ class _Notebook {
 
   // свой разбор главнее: модель добавляет то, чего он не увидел, и группу незнакомой трате.
   // Незнакомую трату из целой фразы [phrase] она может и отменить: «Федя отдал за телефон
-  // 9000 лей» — не моя, а короткое «штраф 500 лей» остаётся, даже если она промолчала
+  // 9000 лей» — не моя, а короткое «штраф 500 лей» остаётся. Пропущенная строка не отменяет
+  // ничего ([LineReading.answered])
   void _merge(List<Measure> own, List<ReadMeasure> records, DateTime at, {required bool phrase}) {
     final left = [...own];
     for (final one in records) {
@@ -338,7 +339,7 @@ NoteMeasures measuresIn({
   required String body,
   required DateTime written,
   Map<String, Object?> properties = const {},
-  Map<String, List<ReadMeasure>> read = const {},
+  Map<String, LineReading> read = const {},
   Set<String> own = const {},
 }) {
   final daily = _isoDate.firstMatch(title);

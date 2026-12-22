@@ -52,6 +52,20 @@ class ReadMeasure {
   }
 }
 
+/// Что модель сказала о строке.
+class LineReading {
+  const LineReading(this.records, {this.answered = true});
+
+  /// Строку модель пропустила, или ответ не разобрался.
+  static const silent = LineReading([], answered: false);
+
+  final List<ReadMeasure> records;
+
+  /// Ответила прямо, и ответ прошёл проверку целиком. Иначе её молчание ничего не значит:
+  /// трата, которую увидел свой разбор, остаётся.
+  final bool answered;
+}
+
 /// Строка, которую стоит показать модели.
 class OpenLine {
   const OpenLine({required this.stamp, required this.text, required this.at, required this.kinds, this.label});
@@ -85,17 +99,22 @@ class NoteMeasures {
 /// Отпечаток строки, одинаковый на телефоне и в браузере.
 String lineStamp(String line) => '${sha1.convert(utf8.encode(line.trim().replaceAll(RegExp(r'\s+'), ' ')))}'.substring(0, 12);
 
-String packReading(Map<String, List<ReadMeasure>> read) => jsonEncode({
-  for (final stamp in read.keys.toList()..sort()) stamp: [for (final one in read[stamp]!) one._toJson()],
+String packReading(Map<String, LineReading> read) => jsonEncode({
+  for (final stamp in read.keys.toList()..sort())
+    stamp: {
+      'r': [for (final one in read[stamp]!.records) one._toJson()],
+      if (!read[stamp]!.answered) 'silent': true,
+    },
 });
 
-Map<String, List<ReadMeasure>> unpackReading(String? text) {
+Map<String, LineReading> unpackReading(String? text) {
   if (text == null || !text.startsWith('{')) return const {};
   try {
     final json = jsonDecode(text) as Map<String, Object?>;
     return {
       for (final entry in json.entries)
-        if (entry.value case final List<Object?> records) entry.key: [for (final one in records) ?ReadMeasure._fromJson(one)],
+        if (entry.value case {'r': final List<Object?> records} && final Map<String, Object?> line)
+          entry.key: LineReading([for (final one in records) ?ReadMeasure._fromJson(one)], answered: line['silent'] != true),
     };
   } on Object {
     return const {};

@@ -50,13 +50,13 @@ void main() {
     var right = 0;
     for (final line in lines) {
       final got = [
-        for (final one in read[line.stamp]!)
+        for (final one in read[line.stamp]!.records)
           [one.key, ?one.group, one.value == one.value.roundToDouble() ? one.value.round() : one.value, ?one.day?.day].join(' '),
       ];
       final want = expected[line.text]!;
       final ok = got.length == want.length && [for (final (index, one) in want.indexed) RegExp('^${one.replaceAll('*', r'\w+')}\$').hasMatch(got[index])].every((one) => one);
       if (ok) right++;
-      stdout.writeln('${ok ? 'да ' : 'НЕТ'} ${line.text} → $got [${read[line.stamp]!.map((one) => '${one.label} ${one.unit ?? ''}').join('; ')}]');
+      stdout.writeln('${ok ? 'да ' : 'НЕТ'} ${line.text} → $got [${read[line.stamp]!.records.map((one) => '${one.label} ${one.unit ?? ''}').join('; ')}]');
     }
     stdout.writeln('верно $right из ${lines.length}');
   }, skip: key == null ? 'нет AI_KEY' : null, timeout: const Timeout(Duration(minutes: 4)));
