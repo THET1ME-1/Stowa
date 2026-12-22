@@ -77,6 +77,7 @@ import '../reader/highlights_block.dart';
 import '../reader/reader_screen.dart';
 import 'copying_bar.dart';
 import 'facts_block.dart';
+import 'food_block.dart';
 import 'history_screen.dart';
 import 'math_view.dart';
 import 'note_attach_sheet.dart';
@@ -97,6 +98,7 @@ import 'related_block.dart';
 import '../workspace/workspace_model.dart' show WsTab;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
 import '../places/no_fix_text.dart';
+import '../../services/food_service.dart';
 import '../../services/pdf_export.dart';
 
 /// Страница вырастает из нажатой карточки и складывается в неё (переход темы);
@@ -166,7 +168,7 @@ const _wikiMax = 232.0;
 /// а пустая строка в конце сохраняться не должна.
 final _trailingSpace = RegExp(r'\s+$');
 
-enum _MenuAction { pin, notice, copy, shareLink, pdf, date, place, property, backdrop, history, delete }
+enum _MenuAction { pin, notice, copy, shareLink, pdf, food, date, place, property, backdrop, history, delete }
 
 /// Вещь целиком, по образцу поста Togetherly: шапка с пилюлей папки, заголовок,
 /// теги и напоминание отдельными блоками, текст своей карточкой, внизу плавающая
@@ -951,6 +953,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     // в Stowa Sync этого хранилища история есть всегда: правки лежат на сервере, а без подписки
     // экран истории сам предложит её
     final hasHistory = (ref.read(noteVersionsProvider(_id)).value ?? const []).isNotEmpty || (ref.read(syncSignedInProvider).value ?? false);
+    final photo = (ref.read(itemProvider(_id)).value?.attachments ?? const []).any((file) => showsAsImage(file.mime));
     final action = await showOptionsSheet<_MenuAction>(
       context,
       title: item.title,
@@ -964,6 +967,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         SheetChoice(value: _MenuAction.copy, title: l.itemCopy, icon: 'content_copy'),
         SheetChoice(value: _MenuAction.shareLink, title: l.shareByLink, icon: 'link'),
         SheetChoice(value: _MenuAction.pdf, title: l.itemExportPdf, icon: 'picture_as_pdf'),
+        // новое фото считается само вместе с разбором, прежнее и разложенное руками — отсюда
+        if (photo && ref.read(askAvailableProvider)) SheetChoice(value: _MenuAction.food, title: l.foodCount, icon: 'restaurant'),
         SheetChoice(value: _MenuAction.date, title: l.itemDateChange, icon: 'calendar_today'),
         SheetChoice(value: _MenuAction.place, title: item.latitude == null ? l.itemPlaceAdd : l.itemPlaceTitle, icon: 'location_on'),
         SheetChoice(value: _MenuAction.property, title: l.propertyAdd, icon: 'list_alt'),
@@ -984,6 +989,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await showShareLinkSheet(context, NoteTarget(_id), title: shownTitle(item.title));
       case _MenuAction.pdf:
         await _exportPdf();
+      case _MenuAction.food:
+        await _countFood();
       case _MenuAction.date:
         await _changeDate(item);
       case _MenuAction.place:
@@ -997,6 +1004,20 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       case _MenuAction.delete:
         await _delete();
     }
+  }
+
+  /// «Посчитать калории»: блок под фото появится сам, когда ответ ляжет в базу.
+  bool _countingFood = false;
+  Future<void> _countFood() async {
+    if (_countingFood) return;
+    final l = L.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _countingFood = true);
+    final failure = await ref.read(foodServiceProvider).count(_id);
+    if (!mounted) return;
+    setState(() => _countingFood = false);
+    if (failure != null) return showAskFail(messenger, Navigator.of(context), l, failure);
+    if ((await FoodService.watch(ref.read(databaseProvider), _id).first ?? const []).isEmpty) showNote(messenger, l.foodNone);
   }
 
   /// Заметка в PDF, как экспорт Obsidian (Ctrl+Shift+E). В правке сперва сохраняется набранное.
@@ -1134,6 +1155,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final folder = folders.where((one) => one.id == item.folderId).firstOrNull;
     // картинка — только то, что умеем показать; макет Photoshop или TIFF — файл с карточкой
     final images = full.attachments.where((file) => showsAsImage(file.mime)).toList();
+    // меню читает это по касанию, а провайдер без слушателя ответил бы «не знаю»
+    if (images.isNotEmpty) ref.watch(askAvailableProvider);
     // фото, вставленные в текст, стоят на своём месте в тексте, а не крупно над заголовком
     final attachmentPaths = [for (final file in full.attachments) file.path];
     final inline = {for (final name in embedNames(item.body)) ?embedPath(name, attachmentPaths)};
@@ -1742,6 +1765,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                         if (item.transcript != null && item.transcript!.isNotEmpty) _DeepBlock(title: l.itemTranscript, text: item.transcript!),
                         // описание от ИИ нужно поиску; читать его стоит только у картинки, у заметки оно пересказ её же текста
                         if (images.isNotEmpty && item.aiDescription != null && item.aiDescription!.isNotEmpty) _DeepBlock(title: l.itemDescription, text: item.aiDescription!),
+                        if (images.isNotEmpty && !_editing) FoodBlock(itemId: _id, counting: _countingFood),
                         // PDF — просмотром, как в Obsidian: страницы, масштаб, «1 из N»
                         for (final file in files)
                           if (isPdfFile(file.mime, file.path)) PdfPanel(path: p.join(filesRoot.path, file.path), mime: file.mime) else FileTile(file: file, filesRoot: filesRoot),

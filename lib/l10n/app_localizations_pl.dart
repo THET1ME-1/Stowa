@@ -6406,4 +6406,43 @@ class LPl extends L {
 
   @override
   String get chartExampleCalories => 'śniadanie 450 kcal';
+
+  @override
+  String get foodTitle => 'Kalorie na zdjęciu';
+
+  @override
+  String get foodPer100 => 'na 100 g';
+
+  @override
+  String foodPack(String grams) {
+    return 'opakowanie $grams g';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Białko $protein, tłuszcze $fat, węglowodany $carbs na 100 g';
+  }
+
+  @override
+  String get foodAte => 'Zjadłem to';
+
+  @override
+  String get foodAteTitle => 'Co i ile zjedzone';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Zapisz · $kcal kcal';
+  }
+
+  @override
+  String get foodGrams => 'Ile gramów';
+
+  @override
+  String get foodCount => 'Policz kalorie';
+
+  @override
+  String get foodCounting => 'Liczę kalorie…';
+
+  @override
+  String get foodNone => 'Na zdjęciu nie widać jedzenia';
 }

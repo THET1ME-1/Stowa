@@ -27,12 +27,15 @@ import '../l10n/app_localizations.dart' show lookupL;
 import '../domain/article_text.dart';
 import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
+import '../domain/food.dart' show Food;
 import '../domain/hints.dart';
 import '../domain/known_vaults.dart' show VaultList;
 import '../domain/models.dart' show FactKind;
 import '../domain/measures.dart' show Measure;
 import '../domain/place_groups.dart' show guessHomeAndWork;
 import '../services/ai_image.dart';
+import '../services/ask_files.dart' show askImage;
+import '../services/food_service.dart';
 import '../services/ai_worker.dart';
 import '../services/ask_service.dart';
 import '../services/auto_sorter.dart';
@@ -738,6 +741,24 @@ final askServiceProvider = Provider(
     isIcon: hasSymbol,
   ),
 );
+
+/// Калории по фото.
+final foodServiceProvider = Provider(
+  (ref) => FoodService(
+    ref.watch(databaseProvider),
+    settings: ref.watch(settingsRepositoryProvider),
+    http: ref.watch(aiHttpProvider),
+    clock: ref.watch(clockProvider),
+    filesRoot: ref.watch(filesRootProvider),
+    image: ref.watch(foodImageProvider),
+  ),
+);
+
+/// Сжатие фото для подсчёта: в тестах плагина телефона нет, они подставляют своё.
+final foodImageProvider = Provider<Future<String?> Function(String path)>((ref) => askImage);
+
+/// Еда на фото заметки; null — ещё не считали.
+final foodProvider = StreamProvider.autoDispose.family<List<Food>?, String>((ref, itemId) => FoodService.watch(ref.watch(databaseProvider), itemId));
 
 /// Невыполненное поручение закрытой строки: его заберёт следующая.
 final askLeftoverProvider = Provider((ref) => AskLeftover());

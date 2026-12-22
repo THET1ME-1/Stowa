@@ -6402,4 +6402,43 @@ class LRu extends L {
 
   @override
   String get chartExampleCalories => 'завтрак 450 ккал';
+
+  @override
+  String get foodTitle => 'Калории на фото';
+
+  @override
+  String get foodPer100 => 'на 100 г';
+
+  @override
+  String foodPack(String grams) {
+    return 'упаковка $grams г';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Белки $protein, жиры $fat, углеводы $carbs на 100 г';
+  }
+
+  @override
+  String get foodAte => 'Я это съел';
+
+  @override
+  String get foodAteTitle => 'Что и сколько съел';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Записать · $kcal ккал';
+  }
+
+  @override
+  String get foodGrams => 'Сколько граммов';
+
+  @override
+  String get foodCount => 'Посчитать калории';
+
+  @override
+  String get foodCounting => 'Считаю калории…';
+
+  @override
+  String get foodNone => 'Еды на фото не видно';
 }

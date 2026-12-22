@@ -22,6 +22,7 @@ import '../domain/note_links.dart' show shownTitle;
 import '../domain/related.dart';
 import '../domain/tag_name.dart';
 import 'ai_client.dart';
+import 'food_service.dart';
 import 'privacy/hidden_rows.dart' show plainWhere;
 
 /// Итог одного прохода очереди.
@@ -205,7 +206,7 @@ class AiWorker {
           }
           context = await _context(item);
           messages = buildSortMessages(context);
-          content = await client.chat(model: _settings.ai.sortModel, messages: messages, responseFormat: sortResponseFormat());
+          content = await client.chat(model: _settings.ai.sortModel, messages: messages, responseFormat: sortResponseFormat(photo: context.item.imageBase64Jpeg != null));
           await _log(item.id, messages, content, null);
         } on AiFailure catch (failure) {
           await _log(item.id, messages, null, failure.toString());
@@ -232,6 +233,8 @@ class AiWorker {
           continue;
         }
         await _apply(item, decision);
+        // «еды нет» не записываем: модель без зрения ответила бы так же
+        if (decision.food case final food? when food.isNotEmpty) await FoodService.keep(_db, item.id, food);
         await _dropJob(item.id);
         sorted++;
       }

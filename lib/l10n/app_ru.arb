@@ -1764,5 +1764,16 @@
   "chartOfFat": "Жиры",
   "chartOfCarbs": "Углеводы",
   "unitG": "г",
-  "chartExampleCalories": "завтрак 450 ккал"
+  "chartExampleCalories": "завтрак 450 ккал",
+  "foodTitle": "Калории на фото",
+  "foodPer100": "на 100 г",
+  "foodPack": "упаковка {grams} г",
+  "foodMacros": "Белки {protein}, жиры {fat}, углеводы {carbs} на 100 г",
+  "foodAte": "Я это съел",
+  "foodAteTitle": "Что и сколько съел",
+  "foodAteSave": "Записать · {kcal} ккал",
+  "foodGrams": "Сколько граммов",
+  "foodCount": "Посчитать калории",
+  "foodCounting": "Считаю калории…",
+  "foodNone": "Еды на фото не видно"
 }

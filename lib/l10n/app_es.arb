@@ -1485,5 +1485,16 @@
   "chartOfFat": "Grasas",
   "chartOfCarbs": "Carbohidratos",
   "unitG": "g",
-  "chartExampleCalories": "desayuno 450 kcal"
+  "chartExampleCalories": "desayuno 450 kcal",
+  "foodTitle": "Calorías en la foto",
+  "foodPer100": "por 100 g",
+  "foodPack": "envase {grams} g",
+  "foodMacros": "Proteínas {protein}, grasas {fat}, carbohidratos {carbs} por 100 g",
+  "foodAte": "Me lo comí",
+  "foodAteTitle": "Qué y cuánto comiste",
+  "foodAteSave": "Anotar · {kcal} kcal",
+  "foodGrams": "Cuántos gramos",
+  "foodCount": "Calcular calorías",
+  "foodCounting": "Calculando calorías…",
+  "foodNone": "No se ve comida en la foto"
 }

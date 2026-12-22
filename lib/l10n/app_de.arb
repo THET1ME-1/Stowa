@@ -1485,5 +1485,16 @@
   "chartOfFat": "Fett",
   "chartOfCarbs": "Kohlenhydrate",
   "unitG": "g",
-  "chartExampleCalories": "Frühstück 450 kcal"
+  "chartExampleCalories": "Frühstück 450 kcal",
+  "foodTitle": "Kalorien auf dem Foto",
+  "foodPer100": "pro 100 g",
+  "foodPack": "Packung {grams} g",
+  "foodMacros": "Eiweiß {protein}, Fett {fat}, Kohlenhydrate {carbs} pro 100 g",
+  "foodAte": "Das habe ich gegessen",
+  "foodAteTitle": "Was und wie viel",
+  "foodAteSave": "Eintragen · {kcal} kcal",
+  "foodGrams": "Wie viel Gramm",
+  "foodCount": "Kalorien zählen",
+  "foodCounting": "Zähle Kalorien…",
+  "foodNone": "Auf dem Foto ist kein Essen zu sehen"
 }

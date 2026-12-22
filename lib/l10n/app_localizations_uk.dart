@@ -6390,4 +6390,43 @@ class LUk extends L {
 
   @override
   String get chartExampleCalories => 'сніданок 450 ккал';
+
+  @override
+  String get foodTitle => 'Калорії на фото';
+
+  @override
+  String get foodPer100 => 'на 100 г';
+
+  @override
+  String foodPack(String grams) {
+    return 'упаковка $grams г';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Білки $protein, жири $fat, вуглеводи $carbs на 100 г';
+  }
+
+  @override
+  String get foodAte => 'Я це з’їв';
+
+  @override
+  String get foodAteTitle => 'Що і скільки з’їв';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Записати · $kcal ккал';
+  }
+
+  @override
+  String get foodGrams => 'Скільки грамів';
+
+  @override
+  String get foodCount => 'Порахувати калорії';
+
+  @override
+  String get foodCounting => 'Рахую калорії…';
+
+  @override
+  String get foodNone => 'Їжі на фото не видно';
 }

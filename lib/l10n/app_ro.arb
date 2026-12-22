@@ -1485,5 +1485,16 @@
   "chartOfFat": "Grăsimi",
   "chartOfCarbs": "Carbohidrați",
   "unitG": "g",
-  "chartExampleCalories": "prânz 450 kcal"
+  "chartExampleCalories": "prânz 450 kcal",
+  "foodTitle": "Calorii în fotografie",
+  "foodPer100": "la 100 g",
+  "foodPack": "ambalaj {grams} g",
+  "foodMacros": "Proteine {protein}, grăsimi {fat}, carbohidrați {carbs} la 100 g",
+  "foodAte": "Am mâncat asta",
+  "foodAteTitle": "Ce și cât ai mâncat",
+  "foodAteSave": "Notează · {kcal} kcal",
+  "foodGrams": "Câte grame",
+  "foodCount": "Calculează caloriile",
+  "foodCounting": "Calculez caloriile…",
+  "foodNone": "Nu se vede mâncare în fotografie"
 }

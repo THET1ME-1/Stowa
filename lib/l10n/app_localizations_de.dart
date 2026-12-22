@@ -6352,4 +6352,43 @@ class LDe extends L {
 
   @override
   String get chartExampleCalories => 'Frühstück 450 kcal';
+
+  @override
+  String get foodTitle => 'Kalorien auf dem Foto';
+
+  @override
+  String get foodPer100 => 'pro 100 g';
+
+  @override
+  String foodPack(String grams) {
+    return 'Packung $grams g';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Eiweiß $protein, Fett $fat, Kohlenhydrate $carbs pro 100 g';
+  }
+
+  @override
+  String get foodAte => 'Das habe ich gegessen';
+
+  @override
+  String get foodAteTitle => 'Was und wie viel';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Eintragen · $kcal kcal';
+  }
+
+  @override
+  String get foodGrams => 'Wie viel Gramm';
+
+  @override
+  String get foodCount => 'Kalorien zählen';
+
+  @override
+  String get foodCounting => 'Zähle Kalorien…';
+
+  @override
+  String get foodNone => 'Auf dem Foto ist kein Essen zu sehen';
 }

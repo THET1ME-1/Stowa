@@ -6368,4 +6368,43 @@ class LRo extends L {
 
   @override
   String get chartExampleCalories => 'prânz 450 kcal';
+
+  @override
+  String get foodTitle => 'Calorii în fotografie';
+
+  @override
+  String get foodPer100 => 'la 100 g';
+
+  @override
+  String foodPack(String grams) {
+    return 'ambalaj $grams g';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Proteine $protein, grăsimi $fat, carbohidrați $carbs la 100 g';
+  }
+
+  @override
+  String get foodAte => 'Am mâncat asta';
+
+  @override
+  String get foodAteTitle => 'Ce și cât ai mâncat';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Notează · $kcal kcal';
+  }
+
+  @override
+  String get foodGrams => 'Câte grame';
+
+  @override
+  String get foodCount => 'Calculează caloriile';
+
+  @override
+  String get foodCounting => 'Calculez caloriile…';
+
+  @override
+  String get foodNone => 'Nu se vede mâncare în fotografie';
 }

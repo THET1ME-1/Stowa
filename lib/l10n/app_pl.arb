@@ -1485,5 +1485,16 @@
   "chartOfFat": "Tłuszcze",
   "chartOfCarbs": "Węglowodany",
   "unitG": "g",
-  "chartExampleCalories": "śniadanie 450 kcal"
+  "chartExampleCalories": "śniadanie 450 kcal",
+  "foodTitle": "Kalorie na zdjęciu",
+  "foodPer100": "na 100 g",
+  "foodPack": "opakowanie {grams} g",
+  "foodMacros": "Białko {protein}, tłuszcze {fat}, węglowodany {carbs} na 100 g",
+  "foodAte": "Zjadłem to",
+  "foodAteTitle": "Co i ile zjedzone",
+  "foodAteSave": "Zapisz · {kcal} kcal",
+  "foodGrams": "Ile gramów",
+  "foodCount": "Policz kalorie",
+  "foodCounting": "Liczę kalorie…",
+  "foodNone": "Na zdjęciu nie widać jedzenia"
 }

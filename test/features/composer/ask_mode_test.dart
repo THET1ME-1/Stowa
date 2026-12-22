@@ -223,15 +223,25 @@ void main() {
     // «Убрать» подписан и крестик чипа режима: плитку файла узнаём по ключу с путём
     final tile = find.byWidgetPredicate((widget) => widget.key is ValueKey<String> && (widget.key! as ValueKey<String>).value.startsWith('p/'));
     world.pasted.add([XFile.fromData(utf8.encode('01.12.2026 70,4'), name: 'вес.txt', mimeType: 'text/plain')]);
-    await settle(tester);
+    // вставленное ложится на настоящий диск: на GitHub одного круга не хватило
+    for (var round = 0; round < 10 && tile.evaluate().isEmpty; round++) {
+      await settle(tester);
+    }
     expect(tile, findsOneWidget);
     await give(tester, 'Обнови график веса из файла');
+    // файл читается с диска перед запросом
+    for (var round = 0; round < 10 && find.text('Модель ничего не сделала, скажи поручение иначе').evaluate().isEmpty; round++) {
+      await settle(tester);
+    }
     expect(asked.single, contains('01.12.2026 70,4'));
     expect(find.text('Модель ничего не сделала, скажи поручение иначе'), findsOneWidget);
     expect((field(tester), tile.evaluate().length), ('Обнови график веса из файла', 1));
 
     await tester.tap(find.text('Сделать'));
     await settle(tester);
+    for (var round = 0; round < 10 && asked.length < 3; round++) {
+      await settle(tester);
+    }
     expect(asked, hasLength(3));
     expect(asked.last, contains('01.12.2026 70,4'));
     // приложенное ложится в заметку на настоящий диск: ждём, пока плашка сменится

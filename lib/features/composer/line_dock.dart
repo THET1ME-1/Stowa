@@ -57,6 +57,7 @@ import '../settings/settings_screen.dart' show aiRoute, settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
 import 'ask_changes_sheet.dart';
+import 'ask_fail_text.dart';
 import 'attach_tray.dart';
 import 'color_tags.dart';
 import 'line_controller.dart';
@@ -1200,23 +1201,13 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       case AskFailed(:final reason, :final detail):
         Haptics.error().ignore();
         // чинится в настройках ИИ — кнопка ведёт прямо туда, поручение ждёт в строке
-        final inSettings = const {AskFailure.off, AskFailure.noKey, AskFailure.auth, AskFailure.payment, AskFailure.blind}.contains(reason);
-        _showToast('error', actionLabel: inSettings ? l.settingsTitle : null, onAction: inSettings ? _openAiSettings : null, switch (reason) {
-          AskFailure.off => l.askFailOff,
-          AskFailure.noKey => l.askFailNoKey,
-          AskFailure.network => l.askFailNetwork,
-          AskFailure.auth => l.askFailAuth,
-          AskFailure.payment => l.askFailPayment,
-          AskFailure.rateLimit => l.askFailRateLimit,
-          AskFailure.timeout => l.askFailTimeout,
-          AskFailure.server => l.askFailServer,
-          AskFailure.empty => l.askFailEmpty,
-          AskFailure.nothingFound => l.askFailNothing(detail ?? shown),
-          AskFailure.missed => l.askFailMissed,
-          AskFailure.blind => l.askFailBlind,
-          AskFailure.unreadable => l.askFailUnreadable(detail ?? ''),
-          AskFailure.tooLong => l.askFailTooLong,
-        });
+        final inSettings = askFailInSettings(reason);
+        _showToast(
+          'error',
+          askFailText(l, reason, detail: detail, request: shown),
+          actionLabel: inSettings ? l.settingsTitle : null,
+          onAction: inSettings ? _openAiSettings : null,
+        );
         putBack();
       // спрошено выше
       case AskConfirm():

@@ -31,6 +31,38 @@ export 'note_changes.dart' show NoteChange;
 /// `unreadable` — приложенный файл не прочитался, `tooLong` — ответ не уместился в предел модели.
 enum AskFailure { off, noKey, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable, tooLong }
 
+/// Почему запроса к поставщику не вышло вовсе: ключа для него нет.
+AskFailure askFailureOf(AiSettings ai, DateTime now) {
+  if (!ai.hasKey || !ai.enabled || !ai.consented) return AskFailure.off;
+  if (ai.paused && !ai.keyLost) return ai.pauseReason == AiFailureKind.payment.name ? AskFailure.payment : AskFailure.auth;
+  if (ai.retryAt != null && ai.retryAt!.isAfter(now)) return AskFailure.rateLimit;
+  // всё включено, а клиента нет: ключ не прочитался
+  return AskFailure.noKey;
+}
+
+/// Отказ поставщика причиной для человека. Плохой ключ и пустой счёт ставят разбор на паузу,
+/// «подожди» — откладывает его, как у очереди.
+Future<AskFailure> askFailureFrom(AiFailure failure, SettingsRepository settings, DateTime now) async {
+  if (failure.cut) return AskFailure.tooLong;
+  switch (failure.kind) {
+    case AiFailureKind.auth || AiFailureKind.payment:
+      await settings.pause(failure.kind.name);
+    case AiFailureKind.rateLimit:
+      await settings.retryAfter(now.add(failure.retryAfter ?? const Duration(minutes: 1)));
+    case AiFailureKind.network || AiFailureKind.timeout || AiFailureKind.server || AiFailureKind.badResponse:
+      break;
+  }
+  return switch (failure.kind) {
+    AiFailureKind.auth => AskFailure.auth,
+    AiFailureKind.payment => AskFailure.payment,
+    AiFailureKind.rateLimit => AskFailure.rateLimit,
+    AiFailureKind.network => AskFailure.network,
+    AiFailureKind.timeout => AskFailure.timeout,
+    AiFailureKind.server => AskFailure.server,
+    AiFailureKind.badResponse => AskFailure.empty,
+  };
+}
+
 /// Что строка просит сделать.
 class AskRequest {
   const AskRequest({required this.text, required this.sourceReason, this.chosenFolderId, this.chosenTags = const [], this.lang = 'en', this.files = const []});
@@ -188,18 +220,9 @@ class AskService {
     return AiClient(http: _http, baseUrl: ai.baseUrl, apiKey: key);
   }
 
-  AskFailure _offReason() {
-    final ai = _settings.ai;
-    if (!ai.hasKey || !ai.enabled || !ai.consented) return AskFailure.off;
-    if (ai.paused && !ai.keyLost) return ai.pauseReason == AiFailureKind.payment.name ? AskFailure.payment : AskFailure.auth;
-    if (ai.retryAt != null && ai.retryAt!.isAfter(_clock())) return AskFailure.rateLimit;
-    // всё включено, а клиента нет: ключ не прочитался
-    return AskFailure.noKey;
-  }
-
   Future<AskResult> _run(AskRequest request, bool Function() cancelled) async {
     final client = await _client();
-    if (client == null) return AskFailed(_offReason());
+    if (client == null) return AskFailed(askFailureOf(_settings.ai, _clock()));
     final model = _settings.ai.sortModel;
     final folders = await foldersForAi(_db);
     final tags = await tagsForAi(_db);
@@ -252,24 +275,7 @@ class AskService {
       return await _carryOut(request, answer, seen);
     } on AiFailure catch (failure) {
       if (failure.blind && files.any((file) => file.images.isNotEmpty)) return const AskFailed(AskFailure.blind);
-      if (failure.cut) return const AskFailed(AskFailure.tooLong);
-      switch (failure.kind) {
-        case AiFailureKind.auth || AiFailureKind.payment:
-          await _settings.pause(failure.kind.name);
-        case AiFailureKind.rateLimit:
-          await _settings.retryAfter(_clock().add(failure.retryAfter ?? const Duration(minutes: 1)));
-        case AiFailureKind.network || AiFailureKind.timeout || AiFailureKind.server || AiFailureKind.badResponse:
-          break;
-      }
-      return AskFailed(switch (failure.kind) {
-        AiFailureKind.auth => AskFailure.auth,
-        AiFailureKind.payment => AskFailure.payment,
-        AiFailureKind.rateLimit => AskFailure.rateLimit,
-        AiFailureKind.network => AskFailure.network,
-        AiFailureKind.timeout => AskFailure.timeout,
-        AiFailureKind.server => AskFailure.server,
-        AiFailureKind.badResponse => AskFailure.empty,
-      });
+      return AskFailed(await askFailureFrom(failure, _settings, _clock()));
     }
   }
 

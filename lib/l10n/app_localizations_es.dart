@@ -6329,4 +6329,43 @@ class LEs extends L {
 
   @override
   String get chartExampleCalories => 'desayuno 450 kcal';
+
+  @override
+  String get foodTitle => 'Calorías en la foto';
+
+  @override
+  String get foodPer100 => 'por 100 g';
+
+  @override
+  String foodPack(String grams) {
+    return 'envase $grams g';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Proteínas $protein, grasas $fat, carbohidratos $carbs por 100 g';
+  }
+
+  @override
+  String get foodAte => 'Me lo comí';
+
+  @override
+  String get foodAteTitle => 'Qué y cuánto comiste';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Anotar · $kcal kcal';
+  }
+
+  @override
+  String get foodGrams => 'Cuántos gramos';
+
+  @override
+  String get foodCount => 'Calcular calorías';
+
+  @override
+  String get foodCounting => 'Calculando calorías…';
+
+  @override
+  String get foodNone => 'No se ve comida en la foto';
 }

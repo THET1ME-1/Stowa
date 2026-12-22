@@ -7787,5 +7787,70 @@
   "chartExampleCalories": "breakfast 450 kcal",
   "@chartExampleCalories": {
     "description": "Example of a note line that adds a point to the calories chart"
+  },
+  "foodTitle": "Calories in the photo",
+  "@foodTitle": {
+    "description": "Block under a note's photo: calories of the food seen on it"
+  },
+  "foodPer100": "per 100 g",
+  "@foodPer100": {
+    "description": "Under a calorie number: it is per 100 g, the weight is unknown"
+  },
+  "foodPack": "{grams} g pack",
+  "@foodPack": {
+    "description": "Under a calorie number: it is for the whole package of this weight",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "foodMacros": "Protein {protein}, fat {fat}, carbs {carbs} per 100 g",
+  "@foodMacros": {
+    "description": "Protein, fat and carbs of a product per 100 g",
+    "placeholders": {
+      "protein": {
+        "type": "String"
+      },
+      "fat": {
+        "type": "String"
+      },
+      "carbs": {
+        "type": "String"
+      }
+    }
+  },
+  "foodAte": "I ate this",
+  "@foodAte": {
+    "description": "Button under the calories block: record this food in the food diary"
+  },
+  "foodAteTitle": "What and how much",
+  "@foodAteTitle": {
+    "description": "Title of the sheet where the person picks what they ate and how much"
+  },
+  "foodAteSave": "Save · {kcal} kcal",
+  "@foodAteSave": {
+    "description": "Button: write the picked food with this many calories to the diary",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "foodGrams": "How many grams",
+  "@foodGrams": {
+    "description": "Number pad title: weight eaten in grams"
+  },
+  "foodCount": "Count calories",
+  "@foodCount": {
+    "description": "Note menu item: ask AI to count calories of the food on the note's photo"
+  },
+  "foodCounting": "Counting calories…",
+  "@foodCounting": {
+    "description": "Shown while AI counts calories on the photo"
+  },
+  "foodNone": "No food in the photo",
+  "@foodNone": {
+    "description": "AI found no food on the photo"
   }
 }

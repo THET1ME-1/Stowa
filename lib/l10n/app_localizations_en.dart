@@ -6302,4 +6302,43 @@ class LEn extends L {
 
   @override
   String get chartExampleCalories => 'breakfast 450 kcal';
+
+  @override
+  String get foodTitle => 'Calories in the photo';
+
+  @override
+  String get foodPer100 => 'per 100 g';
+
+  @override
+  String foodPack(String grams) {
+    return '$grams g pack';
+  }
+
+  @override
+  String foodMacros(String protein, String fat, String carbs) {
+    return 'Protein $protein, fat $fat, carbs $carbs per 100 g';
+  }
+
+  @override
+  String get foodAte => 'I ate this';
+
+  @override
+  String get foodAteTitle => 'What and how much';
+
+  @override
+  String foodAteSave(String kcal) {
+    return 'Save · $kcal kcal';
+  }
+
+  @override
+  String get foodGrams => 'How many grams';
+
+  @override
+  String get foodCount => 'Count calories';
+
+  @override
+  String get foodCounting => 'Counting calories…';
+
+  @override
+  String get foodNone => 'No food in the photo';
 }

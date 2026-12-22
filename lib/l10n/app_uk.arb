@@ -1485,5 +1485,16 @@
   "chartOfFat": "Жири",
   "chartOfCarbs": "Вуглеводи",
   "unitG": "г",
-  "chartExampleCalories": "сніданок 450 ккал"
+  "chartExampleCalories": "сніданок 450 ккал",
+  "foodTitle": "Калорії на фото",
+  "foodPer100": "на 100 г",
+  "foodPack": "упаковка {grams} г",
+  "foodMacros": "Білки {protein}, жири {fat}, вуглеводи {carbs} на 100 г",
+  "foodAte": "Я це з’їв",
+  "foodAteTitle": "Що і скільки з’їв",
+  "foodAteSave": "Записати · {kcal} ккал",
+  "foodGrams": "Скільки грамів",
+  "foodCount": "Порахувати калорії",
+  "foodCounting": "Рахую калорії…",
+  "foodNone": "Їжі на фото не видно"
 }

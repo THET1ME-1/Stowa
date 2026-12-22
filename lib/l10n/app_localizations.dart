@@ -10696,6 +10696,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'breakfast 450 kcal'**
   String get chartExampleCalories;
+
+  /// Block under a note's photo: calories of the food seen on it
+  ///
+  /// In en, this message translates to:
+  /// **'Calories in the photo'**
+  String get foodTitle;
+
+  /// Under a calorie number: it is per 100 g, the weight is unknown
+  ///
+  /// In en, this message translates to:
+  /// **'per 100 g'**
+  String get foodPer100;
+
+  /// Under a calorie number: it is for the whole package of this weight
+  ///
+  /// In en, this message translates to:
+  /// **'{grams} g pack'**
+  String foodPack(String grams);
+
+  /// Protein, fat and carbs of a product per 100 g
+  ///
+  /// In en, this message translates to:
+  /// **'Protein {protein}, fat {fat}, carbs {carbs} per 100 g'**
+  String foodMacros(String protein, String fat, String carbs);
+
+  /// Button under the calories block: record this food in the food diary
+  ///
+  /// In en, this message translates to:
+  /// **'I ate this'**
+  String get foodAte;
+
+  /// Title of the sheet where the person picks what they ate and how much
+  ///
+  /// In en, this message translates to:
+  /// **'What and how much'**
+  String get foodAteTitle;
+
+  /// Button: write the picked food with this many calories to the diary
+  ///
+  /// In en, this message translates to:
+  /// **'Save · {kcal} kcal'**
+  String foodAteSave(String kcal);
+
+  /// Number pad title: weight eaten in grams
+  ///
+  /// In en, this message translates to:
+  /// **'How many grams'**
+  String get foodGrams;
+
+  /// Note menu item: ask AI to count calories of the food on the note's photo
+  ///
+  /// In en, this message translates to:
+  /// **'Count calories'**
+  String get foodCount;
+
+  /// Shown while AI counts calories on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Counting calories…'**
+  String get foodCounting;
+
+  /// AI found no food on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'No food in the photo'**
+  String get foodNone;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
