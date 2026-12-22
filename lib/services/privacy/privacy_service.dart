@@ -223,11 +223,14 @@ class PrivacyService {
   }
 
   /// Ключ для отпечатка на этом телефоне.
-  Future<bool> hasFingerprintKey() async => await _fingerprintKey.read() != null;
+  Future<bool> hasFingerprintKey() async => await _savedFingerprint() != null;
+
+  /// Хранилище не ответило — отпечатком не открыть, остаётся код.
+  Future<String?> _savedFingerprint() => _fingerprintKey.read().then<String?>((saved) => saved, onError: (Object _) => null);
 
   /// Открыть скрытое ключом, сохранённым для отпечатка; сам отпечаток уже проверен.
   Future<bool> openWithFingerprint() async {
-    final saved = await _fingerprintKey.read();
+    final saved = await _savedFingerprint();
     if (saved == null || _lock == null) return false;
     final keys = await keysFromPrivate(base64.decode(saved));
     if (keys.publicKey.join(',') != _lock!.keys.publicKey.join(',')) {

@@ -6292,4 +6292,24 @@ class LEs extends L {
   String askFailUnreadable(String name) {
     return 'No se pudo leer «$name»';
   }
+
+  @override
+  String get askFailNoKey => 'No se puede leer la clave de IA, pégala de nuevo';
+
+  @override
+  String get aiPausedLost => 'Clasificación en pausa: pega la clave de nuevo';
+
+  @override
+  String get aiPauseReasonLost => 'La clave desapareció del dispositivo';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Pégala otra vez, el proveedor y el modelo siguen ahí.';
+
+  @override
+  String get aiPauseInsertKey => 'Pegar la clave';
+
+  @override
+  String get aiKeyNotSaved =>
+      'El dispositivo no guardó la clave, inténtalo de nuevo';
 }

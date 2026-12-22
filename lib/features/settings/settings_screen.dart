@@ -66,7 +66,11 @@ String aiSummary(L l, AiSettings ai) => switch (ai) {
 };
 
 /// Почему разбор на паузе: кончились деньги или поставщик не принял ключ.
-String _pauseText(L l, AiSettings ai) => ai.pauseReason == AiFailureKind.payment.name ? l.aiPausedPayment : l.aiPausedAuth;
+String _pauseText(L l, AiSettings ai) => switch (ai) {
+  AiSettings(keyLost: true) => l.aiPausedLost,
+  _ when ai.pauseReason == AiFailureKind.payment.name => l.aiPausedPayment,
+  _ => l.aiPausedAuth,
+};
 
 /// Настройки. Большие разделы (оформление, разбор ИИ, возврат, хранилище) — одной
 /// строкой с итогом и на своём экране, остальное на месте.
@@ -457,7 +461,7 @@ class AiScreen extends ConsumerWidget {
             SettingsGroup(
               tint: settingsTint('violet'),
               children: [
-                SettingsRow(icon: 'key', title: l.aiKey, value: ai.hasKey ? l.aiKeySet : l.aiKeyNone, onTap: () => showSettingsSheet(context, const _KeySheet())),
+                SettingsRow(icon: 'key', title: l.aiKey, value: ai.hasKey && !ai.keyLost ? l.aiKeySet : l.aiKeyNone, onTap: () => showSettingsSheet(context, const _KeySheet())),
                 SettingsRow(icon: 'dns', title: l.aiProvider, value: ai.provider?.name ?? Uri.tryParse(ai.baseUrl)?.host ?? ai.baseUrl, onTap: () => _pickProvider(context, ref, ai)),
                 SettingsRow(icon: 'category', title: l.aiSortModel, value: _modelLabel(ai.sortModel), onTap: () => showSettingsSheet(context, const _ModelSheet(speech: false))),
                 SettingsSwitchRow(
@@ -566,6 +570,13 @@ class _AiCard extends StatelessWidget {
 
     // что сейчас с разбором — плашкой, приклеенной к выключателю снизу
     final Widget? state = switch (settings) {
+      // повторять нечем: ключа на устройстве нет, помогает только новый ввод
+      AiSettings(stalled: true, keyLost: true) => _SwitchFooter(
+        title: l.aiPauseReasonLost,
+        body: l.aiPauseAdviceLost,
+        alarm: true,
+        actions: [(label: l.aiPauseInsertKey, onPressed: onChangeKey, main: true, icon: null)],
+      ),
       AiSettings(stalled: true) => _SwitchFooter(
         title: payment ? l.aiPauseReasonPayment : l.aiPauseReasonAuth,
         body: payment ? l.aiPauseAdvicePayment : l.aiPauseAdviceAuth,
@@ -870,7 +881,17 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
       allowed = await askAiConsent(context, target ?? ai.provider, baseUrl);
       if (allowed) await settings.saveConsent(host);
     }
-    await settings.saveKey(key, enable: allowed);
+    try {
+      await settings.saveKey(key, enable: allowed);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = l.aiKeyNotSaved;
+        });
+      }
+      return;
+    }
     if (target != null && target != settings.ai.provider) {
       // модель — из живого списка нового поставщика: имя по умолчанию могло устареть
       String? model;
@@ -895,7 +916,7 @@ class _KeySheetState extends ConsumerState<_KeySheet> {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
     final ai = ref.watch(aiSettingsProvider).value ?? const AiSettings();
-    final hasKey = ai.hasKey;
+    final hasKey = ai.hasKey && !ai.keyLost;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.screen),
       child: Column(

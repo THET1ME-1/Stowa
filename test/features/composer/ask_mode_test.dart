@@ -289,6 +289,21 @@ void main() {
     expect(await world.db.select(world.db.items).get(), isEmpty);
   });
 
+  testWidgets('ключ пропал с телефона: сказано прямо, «Настройки» ведут к ключу, поручение цело', (tester) async {
+    await withAi();
+    world.settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    await open(tester);
+    await give(tester, 'Распиши дела на завтра');
+    expect(find.text('Ключ ИИ не читается, вставь его заново'), findsOneWidget);
+    expect(field(tester), 'Распиши дела на завтра');
+    expect(asked, isEmpty);
+    await tester.tap(find.text('Настройки'));
+    await settle(tester);
+    expect(find.text('Ключ пропал с устройства'), findsOneWidget);
+    expect(find.text('Не задан'), findsOneWidget);
+    expect(find.text('Работает'), findsNothing);
+  });
+
   testWidgets('вне режима «составь…» предлагает ИИ, но кнопка по-прежнему закидывает', (tester) async {
     await withAi();
     await open(tester);

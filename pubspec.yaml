@@ -75,6 +75,9 @@ dependencies:
   desktop_drop: 0.8.0
   pdfrx: ^2.13.1
   webview_flutter: ^4.14.1
+  # ключи и входы на Android: одно хранилище на все движки процесса
+  stowa_secrets:
+    path: packages/stowa_secrets
 
 dev_dependencies:
   flutter_test:

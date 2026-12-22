@@ -88,7 +88,11 @@ class SubscriptionService {
 
   Future<void> _save(Subscription next) async {
     state.value = next;
-    await _store.write(next.signedIn ? jsonEncode(next.toJson()) : null);
+    try {
+      await _store.write(next.signedIn ? jsonEncode(next.toJson()) : null);
+    } on Object {
+      // снимок — только память о последнем ответе сервера: без него спросим снова
+    }
   }
 
   void dispose() {

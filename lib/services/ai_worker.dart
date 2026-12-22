@@ -144,9 +144,8 @@ class AiWorker {
 
   Future<AiClient?> _client() async {
     final ai = _settings.ai;
-    if (!ai.active) return null;
     if (ai.retryAt != null && ai.retryAt!.isAfter(_clock())) return null;
-    final key = await _settings.readKey();
+    final key = await _settings.keyForRequest();
     if (key == null) return null;
     return AiClient(http: _http, baseUrl: ai.baseUrl, apiKey: key);
   }

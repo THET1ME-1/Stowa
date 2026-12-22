@@ -189,7 +189,14 @@ class SyncService {
 
   Future<SyncAccount?> account() async {
     if (!_loaded) {
-      _account = SyncAccount.fromJson(await _store.read());
+      final String? saved;
+      try {
+        saved = await _store.read();
+      } on Object {
+        // хранилище не ответило — это не выход из аккаунта: спросим в следующий раз
+        return null;
+      }
+      _account = SyncAccount.fromJson(saved);
       _loaded = true;
       status.value = status.value.copyWith(email: _account?.email, otherVault: _account != null && _account!.vaultDb != _vaultDb);
     }

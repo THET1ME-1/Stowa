@@ -222,6 +222,18 @@ void main() {
     expect(await db.select(db.aiLog).get(), hasLength(1));
   });
 
+  // хозяин 22.12.2026: в настройках «Работает», а поручение отвечало «ИИ выключен»
+  test('ключ пропал из хранилища — сказано про ключ, а не «выключен»', () async {
+    settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    expect(settings.ai.active, isTrue);
+    for (var time = 0; time < 2; time++) {
+      final result = await service().run(const AskRequest(text: 'Список дел', sourceReason: 'Источник'));
+      expect((result as AskFailed).reason, AskFailure.noKey);
+    }
+    expect(settings.ai.keyLost, isTrue);
+    expect(sent, isEmpty);
+  });
+
   test('без ключа или согласия — не зовёт поставщика', () async {
     await settings.saveConsent(null);
     final result = await service().run(const AskRequest(text: 'Список дел', sourceReason: 'Источник'));

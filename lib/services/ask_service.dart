@@ -27,8 +27,9 @@ import 'note_changes.dart';
 export 'note_changes.dart' show NoteChange;
 
 /// Почему поручение не выполнилось. Строка показывает причину и возвращает текст.
-/// `blind` — модель не видит картинок, `unreadable` — приложенный файл не прочитался.
-enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable }
+/// `noKey` — ключ не прочитался из защищённого хранилища, `blind` — модель не видит картинок,
+/// `unreadable` — приложенный файл не прочитался.
+enum AskFailure { off, noKey, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable }
 
 /// Что строка просит сделать.
 class AskRequest {
@@ -181,18 +182,19 @@ class AskService {
 
   Future<AiClient?> _client() async {
     final ai = _settings.ai;
-    if (!ai.active) return null;
     if (ai.retryAt != null && ai.retryAt!.isAfter(_clock())) return null;
-    final key = await _settings.readKey();
+    final key = await _settings.keyForRequest();
     if (key == null) return null;
     return AiClient(http: _http, baseUrl: ai.baseUrl, apiKey: key);
   }
 
   AskFailure _offReason() {
     final ai = _settings.ai;
-    if (ai.hasKey && ai.enabled && ai.consented && ai.paused) return ai.pauseReason == AiFailureKind.payment.name ? AskFailure.payment : AskFailure.auth;
+    if (!ai.hasKey || !ai.enabled || !ai.consented) return AskFailure.off;
+    if (ai.paused && !ai.keyLost) return ai.pauseReason == AiFailureKind.payment.name ? AskFailure.payment : AskFailure.auth;
     if (ai.retryAt != null && ai.retryAt!.isAfter(_clock())) return AskFailure.rateLimit;
-    return AskFailure.off;
+    // всё включено, а клиента нет: ключ не прочитался
+    return AskFailure.noKey;
   }
 
   Future<AskResult> _run(AskRequest request, bool Function() cancelled) async {

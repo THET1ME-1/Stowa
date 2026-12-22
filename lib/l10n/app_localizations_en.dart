@@ -6266,4 +6266,23 @@ class LEn extends L {
   String askFailUnreadable(String name) {
     return 'Couldn’t read “$name”';
   }
+
+  @override
+  String get askFailNoKey => 'Can’t read the AI key, paste it again';
+
+  @override
+  String get aiPausedLost => 'Sorting is paused: paste the key again';
+
+  @override
+  String get aiPauseReasonLost => 'The key is gone from this device';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Paste it again, the provider and model are still set.';
+
+  @override
+  String get aiPauseInsertKey => 'Paste key';
+
+  @override
+  String get aiKeyNotSaved => 'The device didn’t save the key, try again';
 }

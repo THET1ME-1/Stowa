@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:stowa_secrets/stowa_secrets.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/platform.dart';
 import '../domain/ai_providers.dart';
 import '../domain/appearance.dart';
 import '../domain/backdrop.dart';
@@ -20,18 +22,64 @@ abstract interface class KeyStore {
   Future<void> write(String? value);
 }
 
+/// Защищённое хранилище системы. На Android — своё (`packages/stowa_secrets`), одно на все
+/// движки процесса: у `flutter_secure_storage` каждый движок открывал своё, и главное окно с
+/// полкой «Под рукой», стартуя вместе, стирали друг другу вход и ключ ИИ (22.12.2026).
+/// На остальных системах движок один — там плагин.
 class SecureKeyStore implements KeyStore {
-  /// [_name] — под каким именем лежит секрет: ключ ИИ или токен бота.
-  const SecureKeyStore([this._name = 'ai_key']);
+  /// [_name] — под каким именем лежит секрет: ключ ИИ или токен бота. [android] подменяют тесты.
+  const SecureKeyStore([this._name = 'ai_key', this._android, this._plugin = plugin, this._secrets = const StowaSecrets()]);
 
-  static const _storage = FlutterSecureStorage();
+  /// Настройки для Android нужны, пока отсюда забираются прежние секреты: по умолчанию плагин
+  /// стирает всё, что не смог расшифровать.
+  static const plugin = FlutterSecureStorage(aOptions: AndroidOptions(resetOnError: false, migrateOnAlgorithmChange: false));
+
   final String _name;
+  final bool? _android;
+  final FlutterSecureStorage _plugin;
+  final StowaSecrets _secrets;
+
+  bool get _own => _android ?? isAndroid;
+
+  static final _reported = <String>{};
 
   @override
-  Future<String?> read() => _storage.read(key: _name);
+  Future<String?> read() async {
+    if (!_own) return _plugin.read(key: _name);
+    switch (await _secrets.where(_name)) {
+      case SecretPlace.none:
+        return null;
+      case SecretPlace.own:
+        try {
+          return await _secrets.read(_name);
+        } on SecretLost catch (lost) {
+          _report('lost', lost.cause);
+          return null;
+        }
+      case SecretPlace.legacy:
+        final String? value;
+        try {
+          value = await _plugin.read(key: _name);
+        } on Object catch (error) {
+          // прежнее уже не открыть: человек введёт заново, и секрет ляжет в своё хранилище
+          _report('legacy unreadable', '${error.runtimeType}');
+          return null;
+        }
+        return value == null ? null : _secrets.adopt(_name, value);
+    }
+  }
 
   @override
-  Future<void> write(String? value) => value == null ? _storage.delete(key: _name) : _storage.write(key: _name, value: value);
+  Future<void> write(String? value) {
+    if (_own) return _secrets.write(_name, value);
+    return value == null ? _plugin.delete(key: _name) : _plugin.write(key: _name, value: value);
+  }
+
+  /// В отчёт об ошибках — только какой секрет пропал и вид сбоя, раз за запуск.
+  void _report(String what, String cause) {
+    if (!_reported.add(_name)) return;
+    FlutterError.reportError(FlutterErrorDetails(exception: StateError('secret $_name $what: $cause'), stack: StackTrace.current, library: 'secrets', silent: true));
+  }
 }
 
 class MemoryKeyStore implements KeyStore {
@@ -65,6 +113,9 @@ enum NoteOpenMode { empty, edit, read }
 /// 06.12.2026: «так же как на сайте, на разном размере, как стикеры»); чатом с собой — новое
 /// внизу у строки ввода; лентой по дням с осью, как было до 06.12.2026.
 enum HomeLayout { stickers, chat, timeline }
+
+/// Причина паузы разбора, когда ключ пропал с устройства. Остальные — имена `AiFailureKind`.
+const lostKeyReason = 'key_lost';
 
 class AiSettings {
   const AiSettings({
@@ -119,6 +170,9 @@ class AiSettings {
 
   /// Разбор идёт: ключ есть, разбор включён, поставщику разрешено и очередь не на паузе.
   bool get active => hasKey && enabled && consented && !paused;
+
+  /// Ключ был, а в защищённом хранилище его больше нет: вставить заново может только человек.
+  bool get keyLost => paused && pauseReason == lostKeyReason;
 
   /// Пауза, о которой надо сказать: человек разбор не выключал, а он стоит.
   bool get stalled => enabled && paused;
@@ -245,6 +299,28 @@ class SettingsRepository {
   }
 
   Future<String?> readKey() => _keys.read();
+
+  /// Ключ для запроса к поставщику; null — запрос слать нельзя: разбор выключен, на паузе, не
+  /// разрешён или ключа нет. Отметка «ключ задан» лежит отдельно от ключа, поэтому пропавший
+  /// ключ ставит паузу [AiSettings.keyLost] — иначе настройки писали бы «Работает», а поручение
+  /// отвечало «ИИ выключен» (хозяин 22.12.2026). Нашёлся — пауза снимается сама.
+  Future<String?> keyForRequest() async {
+    final now = ai;
+    if (!now.active && !(now.keyLost && now.hasKey && now.enabled && now.consented)) return null;
+    final String? key;
+    try {
+      key = await readKey();
+    } on Object {
+      // хранилище не ответило: сейчас ключа нет, но пропавшим его это не делает
+      return null;
+    }
+    if (key == null) {
+      if (!now.keyLost) await pause(lostKeyReason);
+    } else if (now.keyLost) {
+      await resume();
+    }
+    return key;
+  }
 
   /// Перечитать с диска: фоновая очередь могла поставить паузу, пока приложение спало.
   Future<void> reload() => _set(_prefs.reload);

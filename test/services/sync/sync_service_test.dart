@@ -52,6 +52,15 @@ void main() {
     expect(await signIn.token(), isNull);
   });
 
+  test('хранилище один раз не ответило — это не выход из аккаунта', () async {
+    final store = _SleepyKeyStore()..value = SyncAccount(email: 'me@x.io', token: 't', key: VaultKey.generate().bytes, vaultDb: 'stowa').toJson();
+    final waking = SyncService(db: db, root: root, vaultDb: () => 'stowa', reader: VaultReader(db, root: root, clock: DateTime.now), store: store, client: MockClient((_) async => http.Response('', 404)));
+    addTearDown(waking.dispose);
+    expect(await waking.token(), isNull);
+    expect(await waking.token(), 't');
+    expect(waking.status.value.email, 'me@x.io');
+  });
+
   // свои правки возвращаются с сервера, экран открылся — за проходом с работой сразу идёт
   // пустой, и «Отправлено: 1» исчезало через секунду
   test('итог прохода с работой не стирает следующий пустой проход', () async {
@@ -61,6 +70,18 @@ void main() {
     await service.run();
     expect(service.status.value.sent, 1);
   });
+}
+
+/// Хранилище, занятое при первом чтении.
+class _SleepyKeyStore extends MemoryKeyStore {
+  bool _awake = false;
+
+  @override
+  Future<String?> read() async {
+    if (_awake) return value;
+    _awake = true;
+    throw StateError('Keystore is busy');
+  }
 }
 
 /// Связка ключей, которой нет: читать нечего, записать нельзя (libsecret отвечает ошибкой).

@@ -1,0 +1,19 @@
+name: stowa_secrets
+description: Ключи и входы Stowa в защищённом хранилище Android, одном на все движки процесса.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.5
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: app.stowa.secrets
+        pluginClass: StowaSecretsPlugin

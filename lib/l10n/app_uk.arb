@@ -1473,5 +1473,11 @@
   "askDeleteYes": "Видалити",
   "askFailMissed": "Не знайшов, що змінити",
   "askFailBlind": "Ця модель не бачить зображень, вибери іншу в налаштуваннях ШІ",
-  "askFailUnreadable": "Не вдалося прочитати «{name}»"
+  "askFailUnreadable": "Не вдалося прочитати «{name}»",
+  "askFailNoKey": "Ключ ШІ не читається, встав його знову",
+  "aiPausedLost": "Розбір на паузі: встав ключ знову",
+  "aiPauseReasonLost": "Ключ зник із пристрою",
+  "aiPauseAdviceLost": "Встав його ще раз, постачальник і модель на місці.",
+  "aiPauseInsertKey": "Вставити ключ",
+  "aiKeyNotSaved": "Пристрій не зберіг ключ, спробуй ще раз"
 }

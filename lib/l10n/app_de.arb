@@ -1473,5 +1473,11 @@
   "askDeleteYes": "Löschen",
   "askFailMissed": "Nichts zum Ändern gefunden",
   "askFailBlind": "Dieses Modell sieht keine Bilder, wähle in den KI-Einstellungen ein anderes",
-  "askFailUnreadable": "„{name}“ ließ sich nicht lesen"
+  "askFailUnreadable": "„{name}“ ließ sich nicht lesen",
+  "askFailNoKey": "Der KI-Schlüssel ist nicht lesbar, füge ihn neu ein",
+  "aiPausedLost": "Sortieren pausiert: Schlüssel neu einfügen",
+  "aiPauseReasonLost": "Der Schlüssel fehlt auf diesem Gerät",
+  "aiPauseAdviceLost": "Füge ihn noch einmal ein, Anbieter und Modell sind noch da.",
+  "aiPauseInsertKey": "Schlüssel einfügen",
+  "aiKeyNotSaved": "Das Gerät hat den Schlüssel nicht gespeichert, versuch es noch einmal"
 }

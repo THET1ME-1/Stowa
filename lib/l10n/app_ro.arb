@@ -1473,5 +1473,11 @@
   "askDeleteYes": "Șterge",
   "askFailMissed": "N-am găsit ce să modific",
   "askFailBlind": "Acest model nu vede imagini, alege altul în setările AI",
-  "askFailUnreadable": "Nu am putut citi „{name}”"
+  "askFailUnreadable": "Nu am putut citi „{name}”",
+  "askFailNoKey": "Cheia AI nu poate fi citită, lipește-o din nou",
+  "aiPausedLost": "Sortarea e în pauză: lipește cheia din nou",
+  "aiPauseReasonLost": "Cheia a dispărut de pe dispozitiv",
+  "aiPauseAdviceLost": "Lipește-o din nou, furnizorul și modelul au rămas.",
+  "aiPauseInsertKey": "Lipește cheia",
+  "aiKeyNotSaved": "Dispozitivul nu a salvat cheia, încearcă din nou"
 }

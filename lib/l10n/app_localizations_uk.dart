@@ -6354,4 +6354,23 @@ class LUk extends L {
   String askFailUnreadable(String name) {
     return 'Не вдалося прочитати «$name»';
   }
+
+  @override
+  String get askFailNoKey => 'Ключ ШІ не читається, встав його знову';
+
+  @override
+  String get aiPausedLost => 'Розбір на паузі: встав ключ знову';
+
+  @override
+  String get aiPauseReasonLost => 'Ключ зник із пристрою';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Встав його ще раз, постачальник і модель на місці.';
+
+  @override
+  String get aiPauseInsertKey => 'Вставити ключ';
+
+  @override
+  String get aiKeyNotSaved => 'Пристрій не зберіг ключ, спробуй ще раз';
 }

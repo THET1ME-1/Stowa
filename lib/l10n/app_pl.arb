@@ -1473,5 +1473,11 @@
   "askDeleteYes": "Usuń",
   "askFailMissed": "Nie znaleziono nic do zmiany",
   "askFailBlind": "Ten model nie widzi obrazów, wybierz inny w ustawieniach AI",
-  "askFailUnreadable": "Nie udało się odczytać „{name}”"
+  "askFailUnreadable": "Nie udało się odczytać „{name}”",
+  "askFailNoKey": "Nie można odczytać klucza AI, wklej go ponownie",
+  "aiPausedLost": "Sortowanie wstrzymane: wklej klucz ponownie",
+  "aiPauseReasonLost": "Klucz zniknął z urządzenia",
+  "aiPauseAdviceLost": "Wklej go jeszcze raz, dostawca i model zostały.",
+  "aiPauseInsertKey": "Wklej klucz",
+  "aiKeyNotSaved": "Urządzenie nie zapisało klucza, spróbuj ponownie"
 }

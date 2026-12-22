@@ -6369,4 +6369,24 @@ class LPl extends L {
   String askFailUnreadable(String name) {
     return 'Nie udało się odczytać „$name”';
   }
+
+  @override
+  String get askFailNoKey => 'Nie można odczytać klucza AI, wklej go ponownie';
+
+  @override
+  String get aiPausedLost => 'Sortowanie wstrzymane: wklej klucz ponownie';
+
+  @override
+  String get aiPauseReasonLost => 'Klucz zniknął z urządzenia';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Wklej go jeszcze raz, dostawca i model zostały.';
+
+  @override
+  String get aiPauseInsertKey => 'Wklej klucz';
+
+  @override
+  String get aiKeyNotSaved =>
+      'Urządzenie nie zapisało klucza, spróbuj ponownie';
 }

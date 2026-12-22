@@ -6330,4 +6330,24 @@ class LRo extends L {
   String askFailUnreadable(String name) {
     return 'Nu am putut citi „$name”';
   }
+
+  @override
+  String get askFailNoKey => 'Cheia AI nu poate fi citită, lipește-o din nou';
+
+  @override
+  String get aiPausedLost => 'Sortarea e în pauză: lipește cheia din nou';
+
+  @override
+  String get aiPauseReasonLost => 'Cheia a dispărut de pe dispozitiv';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Lipește-o din nou, furnizorul și modelul au rămas.';
+
+  @override
+  String get aiPauseInsertKey => 'Lipește cheia';
+
+  @override
+  String get aiKeyNotSaved =>
+      'Dispozitivul nu a salvat cheia, încearcă din nou';
 }

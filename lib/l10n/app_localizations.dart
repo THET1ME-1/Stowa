@@ -10624,6 +10624,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Couldn’t read “{name}”'**
   String askFailUnreadable(String name);
+
+  /// Ask AI failed: the saved API key can't be read from the device's secure storage
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t read the AI key, paste it again'**
+  String get askFailNoKey;
+
+  /// Banner: AI sorting is paused because the API key disappeared from the device
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting is paused: paste the key again'**
+  String get aiPausedLost;
+
+  /// Title under the AI switch: the API key disappeared from the device
+  ///
+  /// In en, this message translates to:
+  /// **'The key is gone from this device'**
+  String get aiPauseReasonLost;
+
+  /// Advice under the title: paste the key again, everything else is kept
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it again, the provider and model are still set.'**
+  String get aiPauseAdviceLost;
+
+  /// Button: open the API key sheet to paste the key again
+  ///
+  /// In en, this message translates to:
+  /// **'Paste key'**
+  String get aiPauseInsertKey;
+
+  /// Error under the key field: the device's secure storage refused to save the key
+  ///
+  /// In en, this message translates to:
+  /// **'The device didn’t save the key, try again'**
+  String get aiKeyNotSaved;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

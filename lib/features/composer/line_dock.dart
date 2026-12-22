@@ -53,7 +53,7 @@ import '../../core/widgets/undo_snack.dart' show deskToasts, showNote;
 import '../catalog/catalog_screen.dart' show catalogRoute;
 import '../folder/folder_sheets.dart';
 import '../map/map_screen.dart' show mapRoute;
-import '../settings/settings_screen.dart' show settingsRoute;
+import '../settings/settings_screen.dart' show aiRoute, settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
 import 'ask_changes_sheet.dart';
@@ -1197,8 +1197,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         ref.read(hintsRepositoryProvider).record(const [StartEvent.stowed, StartEvent.commanded]).ignore();
       case AskFailed(:final reason, :final detail):
         Haptics.error().ignore();
-        _showToast('error', switch (reason) {
+        // чинится в настройках ИИ — кнопка ведёт прямо туда, поручение ждёт в строке
+        final inSettings = const {AskFailure.off, AskFailure.noKey, AskFailure.auth, AskFailure.payment, AskFailure.blind}.contains(reason);
+        _showToast('error', actionLabel: inSettings ? l.settingsTitle : null, onAction: inSettings ? _openAiSettings : null, switch (reason) {
           AskFailure.off => l.askFailOff,
+          AskFailure.noKey => l.askFailNoKey,
           AskFailure.network => l.askFailNetwork,
           AskFailure.auth => l.askFailAuth,
           AskFailure.payment => l.askFailPayment,
@@ -1217,6 +1220,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       case AskCancelled():
         break;
     }
+  }
+
+  void _openAiSettings() {
+    _hideToast();
+    Navigator.of(context).push(aiRoute()).ignore();
   }
 
   Future<void> _append(ResultRow row) async {

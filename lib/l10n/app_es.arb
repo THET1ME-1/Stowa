@@ -1473,5 +1473,11 @@
   "askDeleteYes": "Eliminar",
   "askFailMissed": "No encontré nada que cambiar",
   "askFailBlind": "Este modelo no ve imágenes, elige otro en los ajustes de IA",
-  "askFailUnreadable": "No se pudo leer «{name}»"
+  "askFailUnreadable": "No se pudo leer «{name}»",
+  "askFailNoKey": "No se puede leer la clave de IA, pégala de nuevo",
+  "aiPausedLost": "Clasificación en pausa: pega la clave de nuevo",
+  "aiPauseReasonLost": "La clave desapareció del dispositivo",
+  "aiPauseAdviceLost": "Pégala otra vez, el proveedor y el modelo siguen ahí.",
+  "aiPauseInsertKey": "Pegar la clave",
+  "aiKeyNotSaved": "El dispositivo no guardó la clave, inténtalo de nuevo"
 }

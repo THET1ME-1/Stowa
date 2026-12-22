@@ -7739,5 +7739,29 @@
         "type": "String"
       }
     }
+  },
+  "askFailNoKey": "Can’t read the AI key, paste it again",
+  "@askFailNoKey": {
+    "description": "Ask AI failed: the saved API key can't be read from the device's secure storage"
+  },
+  "aiPausedLost": "Sorting is paused: paste the key again",
+  "@aiPausedLost": {
+    "description": "Banner: AI sorting is paused because the API key disappeared from the device"
+  },
+  "aiPauseReasonLost": "The key is gone from this device",
+  "@aiPauseReasonLost": {
+    "description": "Title under the AI switch: the API key disappeared from the device"
+  },
+  "aiPauseAdviceLost": "Paste it again, the provider and model are still set.",
+  "@aiPauseAdviceLost": {
+    "description": "Advice under the title: paste the key again, everything else is kept"
+  },
+  "aiPauseInsertKey": "Paste key",
+  "@aiPauseInsertKey": {
+    "description": "Button: open the API key sheet to paste the key again"
+  },
+  "aiKeyNotSaved": "The device didn’t save the key, try again",
+  "@aiKeyNotSaved": {
+    "description": "Error under the key field: the device's secure storage refused to save the key"
   }
 }

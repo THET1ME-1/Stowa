@@ -7,6 +7,15 @@ import 'package:stowa/domain/return_plan.dart';
 import 'package:stowa/l10n/app_language.dart';
 import 'package:stowa/services/ai_client.dart';
 
+/// Защищённое хранилище, которое не отвечает.
+class _BrokenKeyStore implements KeyStore {
+  @override
+  Future<String?> read() async => throw StateError('Keystore is busy');
+
+  @override
+  Future<void> write(String? value) async => throw StateError('Keystore is busy');
+}
+
 void main() {
   late SettingsRepository settings;
   late MemoryKeyStore keys;
@@ -44,6 +53,42 @@ void main() {
     await settings.saveKey('sk-new');
     expect(settings.ai.paused, isFalse);
     expect(settings.ai.active, isTrue);
+  });
+
+  test('ключ пропал с телефона: разбор на паузе и не «Задан»; нашёлся — пошёл сам', () async {
+    await settings.saveKey('sk-ant-good');
+    keys.value = null;
+    expect(await settings.keyForRequest(), isNull);
+    expect((settings.ai.keyLost, settings.ai.active, settings.ai.stalled), (true, false, true));
+
+    keys.value = 'sk-ant-good';
+    expect(await settings.keyForRequest(), 'sk-ant-good');
+    expect((settings.ai.keyLost, settings.ai.active), (false, true));
+
+    keys.value = null;
+    await settings.keyForRequest();
+    await settings.saveKey('sk-ant-new');
+    expect((settings.ai.keyLost, settings.ai.active), (false, true));
+  });
+
+  test('хранилище не ответило — ключа сейчас нет, но пропавшим он не считается', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await settings.saveKey('sk-ant-good');
+    final broken = SettingsRepository(prefs, _BrokenKeyStore());
+    expect(await broken.keyForRequest(), isNull);
+    expect((broken.ai.keyLost, broken.ai.active), (false, true));
+  });
+
+  test('ключ не нужен: разбор выключен или на паузе — хранилище не спрашивают', () async {
+    await settings.saveKey('sk-ant-good');
+    keys.value = null;
+    await settings.setAiEnabled(false);
+    expect(await settings.keyForRequest(), isNull);
+    expect(settings.ai.keyLost, isFalse);
+    await settings.setAiEnabled(true);
+    await settings.pause('payment');
+    expect(await settings.keyForRequest(), isNull);
+    expect(settings.ai.pauseReason, 'payment');
   });
 
   test('пополнил счёт — пауза снимается тем же ключом', () async {

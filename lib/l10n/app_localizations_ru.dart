@@ -6366,4 +6366,23 @@ class LRu extends L {
   String askFailUnreadable(String name) {
     return 'Не получилось прочитать «$name»';
   }
+
+  @override
+  String get askFailNoKey => 'Ключ ИИ не читается, вставь его заново';
+
+  @override
+  String get aiPausedLost => 'Разбор на паузе: вставь ключ заново';
+
+  @override
+  String get aiPauseReasonLost => 'Ключ пропал с устройства';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Вставь его ещё раз, поставщик и модель на месте.';
+
+  @override
+  String get aiPauseInsertKey => 'Вставить ключ';
+
+  @override
+  String get aiKeyNotSaved => 'Телефон не сохранил ключ, попробуй ещё раз';
 }

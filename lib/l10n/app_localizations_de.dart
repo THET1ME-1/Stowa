@@ -6314,4 +6314,25 @@ class LDe extends L {
   String askFailUnreadable(String name) {
     return '„$name“ ließ sich nicht lesen';
   }
+
+  @override
+  String get askFailNoKey =>
+      'Der KI-Schlüssel ist nicht lesbar, füge ihn neu ein';
+
+  @override
+  String get aiPausedLost => 'Sortieren pausiert: Schlüssel neu einfügen';
+
+  @override
+  String get aiPauseReasonLost => 'Der Schlüssel fehlt auf diesem Gerät';
+
+  @override
+  String get aiPauseAdviceLost =>
+      'Füge ihn noch einmal ein, Anbieter und Modell sind noch da.';
+
+  @override
+  String get aiPauseInsertKey => 'Schlüssel einfügen';
+
+  @override
+  String get aiKeyNotSaved =>
+      'Das Gerät hat den Schlüssel nicht gespeichert, versuch es noch einmal';
 }
