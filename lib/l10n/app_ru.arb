@@ -1797,5 +1797,9 @@
   "eatenRowHint": "{kcal} · в дневник питания",
   "chartOfMileage": "Пробег",
   "chartOfFuel": "Топливо",
-  "chartOfConsumption": "Расход топлива"
+  "chartOfConsumption": "Расход топлива",
+  "insightBelowMore": "Когда {cause} меньше {value}, {effect} в среднем больше на {diff}",
+  "insightBelowLess": "Когда {cause} меньше {value}, {effect} в среднем меньше на {diff}",
+  "insightWithMore": "В дни, когда есть {cause}, {effect} в среднем больше на {diff}",
+  "insightWithLess": "В дни, когда есть {cause}, {effect} в среднем меньше на {diff}"
 }

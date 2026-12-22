@@ -7955,5 +7955,71 @@
   "chartOfConsumption": "Fuel consumption",
   "@chartOfConsumption": {
     "description": "Name of a metric: fuel consumption per 100 km"
+  },
+  "insightBelowMore": "On days with {cause} under {value}: {effect} {diff} higher on average",
+  "@insightBelowMore": {
+    "description": "Link between two metrics under a chart. cause and effect are metric names (lower case), value and diff have units",
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "insightBelowLess": "On days with {cause} under {value}: {effect} {diff} lower on average",
+  "@insightBelowLess": {
+    "description": "Same, but the effect is lower on such days",
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "insightWithMore": "On days with {cause}: {effect} {diff} higher on average",
+  "@insightWithMore": {
+    "description": "Link: on days that have a record of cause (a workout, a medicine) the effect is higher",
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "insightWithLess": "On days with {cause}: {effect} {diff} lower on average",
+  "@insightWithLess": {
+    "description": "Same, but the effect is lower on such days",
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -6521,4 +6521,34 @@ class LRu extends L {
 
   @override
   String get chartOfConsumption => 'Расход топлива';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'Когда $cause меньше $value, $effect в среднем больше на $diff';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'Когда $cause меньше $value, $effect в среднем меньше на $diff';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'В дни, когда есть $cause, $effect в среднем больше на $diff';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'В дни, когда есть $cause, $effect в среднем меньше на $diff';
+  }
 }

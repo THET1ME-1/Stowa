@@ -1518,5 +1518,9 @@
   "eatenRowHint": "{kcal} · ins Ernährungstagebuch",
   "chartOfMileage": "Kilometerstand",
   "chartOfFuel": "Benzin",
-  "chartOfConsumption": "Benzinverbrauch"
+  "chartOfConsumption": "Benzinverbrauch",
+  "insightBelowMore": "An Tagen mit {cause} unter {value}: {effect} im Schnitt {diff} mehr",
+  "insightBelowLess": "An Tagen mit {cause} unter {value}: {effect} im Schnitt {diff} weniger",
+  "insightWithMore": "An Tagen mit {cause}: {effect} im Schnitt {diff} mehr",
+  "insightWithLess": "An Tagen mit {cause}: {effect} im Schnitt {diff} weniger"
 }

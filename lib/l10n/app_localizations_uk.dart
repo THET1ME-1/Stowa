@@ -6509,4 +6509,34 @@ class LUk extends L {
 
   @override
   String get chartOfConsumption => 'Витрата пального';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'Коли $cause менше $value, $effect у середньому більше на $diff';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'Коли $cause менше $value, $effect у середньому менше на $diff';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'У дні, коли є $cause, $effect у середньому більше на $diff';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'У дні, коли є $cause, $effect у середньому менше на $diff';
+  }
 }

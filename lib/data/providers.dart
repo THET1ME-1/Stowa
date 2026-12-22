@@ -19,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/icons/icon_registry.dart';
 import '../core/fs/drop_source.dart';
 import '../core/fs/web_files.dart' show watchAutofill;
-import '../core/platform.dart' show aside, isAndroid, isDesktop, isIOS, isWeb;
+import '../core/platform.dart' show aside, inFlutterTest, isAndroid, isDesktop, isIOS, isWeb;
 import '../l10n/app_language.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 
@@ -29,6 +29,7 @@ import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
 import '../domain/food_memory.dart' show FoodMemory;
 import '../domain/hints.dart';
+import '../domain/insight.dart';
 import '../domain/known_vaults.dart' show VaultList;
 import '../domain/models.dart' show FactKind;
 import '../domain/measures.dart' show Measure;
@@ -729,6 +730,17 @@ final aiWorkerProvider = Provider(
 
 /// Записи для графиков: «вес 84», «такси 120» из всех заметок, свежие после каждой правки.
 final measuresProvider = StreamProvider<List<Measure>>((ref) => MeasuresRepository(ref.watch(databaseProvider)).watch());
+
+/// С чем заметно связан показатель графика; null — ни с чем. Счёт недешёвый, идёт в стороне от
+/// кадров и только когда график на экране.
+final insightProvider = FutureProvider.autoDispose.family<Insight?, String>((ref, of) async {
+  final all = ref.watch(measuresProvider).value;
+  if (all == null) return null;
+  return inFlutterTest ? insightOf(of, all) : await aside(_insightJob(of, all));
+});
+
+// замыкание для потока — вне провайдера: иначе оно потянуло бы за собой его окружение
+Insight? Function() _insightJob(String of, List<Measure> all) => () => insightOf(of, all);
 
 /// Свои продукты: знакомая еда записывается без ИИ.
 final foodMemoryProvider = StreamProvider<FoodMemory>((ref) => FoodRepository(ref.watch(databaseProvider)).watch());

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../domain/chart.dart';
 import '../../domain/chart_svg.dart';
+import '../../domain/insight.dart';
 import '../../domain/measures.dart';
 import '../../domain/money.dart' show currencyOf;
 import '../../l10n/app_localizations.dart';
@@ -75,6 +76,23 @@ String chartPart(L l, String key) => switch (key) {
   'walk' => l.chartPartWalk,
   _ => l.chartPartOther,
 };
+
+/// «Когда сон меньше 6 ч, калории в среднем больше на 400 ккал». Фраза целиком — своя у каждого
+/// языка. [of] — о чём график, [label] — его название, если показатель свой.
+String insightText(L l, String of, Insight found, {String label = ''}) {
+  // существительные немецкого — с заглавной
+  String lower(String name) => l.localeName.startsWith('de') || name.isEmpty ? name : name[0].toLowerCase() + name.substring(1);
+  String named(String key, String own) => lower(key.startsWith('x:') && own.isNotEmpty ? own : chartName(l, key));
+  final cause = named(found.cause, found.label), effect = named(of, label);
+  // две значащие цифры: «на 440», а не «на 439» — среднее по дням точнее и не бывает
+  final diff = chartValue(l, double.parse(found.difference.abs().toStringAsPrecision(2)), found.effectUnit);
+  final more = found.difference > 0;
+  if (found.below case final below?) {
+    final value = chartValue(l, below, found.unit);
+    return more ? l.insightBelowMore(cause, value, effect, diff) : l.insightBelowLess(cause, value, effect, diff);
+  }
+  return more ? l.insightWithMore(cause, effect, diff) : l.insightWithLess(cause, effect, diff);
+}
 
 String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) => switch (currentKey(spec.of)) {
   'calories' => l.chartExampleCalories,

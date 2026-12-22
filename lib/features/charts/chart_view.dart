@@ -240,12 +240,32 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
   };
 
   /// Записи под графиком: касание открывает заметку, откуда число.
+  /// С чем показатель заметно связан; не связан или дней мало — ничего.
+  Widget? _insight(L l) {
+    final found = ref.watch(insightProvider(_spec.of)).value;
+    if (found == null) return null;
+    return Padding(
+      key: const ValueKey('chart-insight'),
+      padding: const EdgeInsets.only(top: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(symbolIcon('insights'), size: 20, color: _color)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(insightText(l, _spec.of, found, label: chartTitle(l, _spec, rows: ref.watch(measuresProvider).value ?? const [])), style: _quiet.copyWith(height: 1.4, color: Tokens.onSurface))),
+        ],
+      ),
+    );
+  }
+
   Widget _latest(L l, Iterable<Measure> rows, DateTime now, {String? title, int count = 3}) {
     final shown = rows.toList().reversed.take(count).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // у доли кольца своя подпись: там речь об одной группе, а связь — о показателе целиком
+        if (title == null) ?_insight(l),
         const SizedBox(height: 18),
         Text(title ?? l.chartLatest, style: _quiet.copyWith(fontSize: 14)),
         const SizedBox(height: 2),

@@ -1518,5 +1518,9 @@
   "eatenRowHint": "{kcal} · у щоденник харчування",
   "chartOfMileage": "Пробіг",
   "chartOfFuel": "Пальне",
-  "chartOfConsumption": "Витрата пального"
+  "chartOfConsumption": "Витрата пального",
+  "insightBelowMore": "Коли {cause} менше {value}, {effect} у середньому більше на {diff}",
+  "insightBelowLess": "Коли {cause} менше {value}, {effect} у середньому менше на {diff}",
+  "insightWithMore": "У дні, коли є {cause}, {effect} у середньому більше на {diff}",
+  "insightWithLess": "У дні, коли є {cause}, {effect} у середньому менше на {diff}"
 }

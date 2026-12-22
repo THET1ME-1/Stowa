@@ -71,6 +71,31 @@ Future<void> fillCharts(AppDatabase db, DateTime now) async {
 
 void main() {
   setUpAll(_loadFonts);
+
+  for (final width in [320.0, 412.0]) {
+    testWidgets('связь под графиком $width', (tester) async {
+      final world = TestWorld(now: DateTime(2026, 11, 22, 10));
+      addTearDown(world.dispose);
+      final random = Random(3);
+      for (var day = 0; day < 60; day++) {
+        final sleep = 5 + random.nextInt(7) / 2;
+        final at = world.now.subtract(Duration(days: day + 1));
+        final text = 'спал $sleep ч\nУжин ${1900 + (sleep < 6.5 ? 420 : 0) + random.nextInt(260)} ккал';
+        await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'd$day', kind: ItemKind.note, title: 'День $day', body: Value(text), createdAt: at, updatedAt: at));
+      }
+      await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'c', kind: ItemKind.note, title: 'Калории', body: Value(chartBlock(const ChartSpec(kind: ChartKind.line, of: 'calories', lang: 'ru'))), createdAt: world.now, updatedAt: world.now));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 940);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Калории').first);
+      await tester.pumpAndSettle();
+      await _shot(tester, '${width.round()}-insight');
+      expect(find.byKey(const ValueKey('chart-insight')), findsOneWidget);
+    });
+  }
+
   for (final width in [320.0, 360.0, 412.0]) {
     for (final light in [false, if (width == 412) true]) {
       testWidgets('графики $width ${light ? 'светлая' : 'тёмная'}', (tester) async {

@@ -6525,4 +6525,34 @@ class LPl extends L {
 
   @override
   String get chartOfConsumption => 'Zużycie paliwa';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'W dni, gdy $cause poniżej $value: $effect średnio więcej o $diff';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'W dni, gdy $cause poniżej $value: $effect średnio mniej o $diff';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'W dni, gdy są $cause: $effect średnio więcej o $diff';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'W dni, gdy są $cause: $effect średnio mniej o $diff';
+  }
 }

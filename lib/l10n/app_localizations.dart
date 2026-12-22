@@ -10894,6 +10894,40 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Fuel consumption'**
   String get chartOfConsumption;
+
+  /// Link between two metrics under a chart. cause and effect are metric names (lower case), value and diff have units
+  ///
+  /// In en, this message translates to:
+  /// **'On days with {cause} under {value}: {effect} {diff} higher on average'**
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  );
+
+  /// Same, but the effect is lower on such days
+  ///
+  /// In en, this message translates to:
+  /// **'On days with {cause} under {value}: {effect} {diff} lower on average'**
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  );
+
+  /// Link: on days that have a record of cause (a workout, a medicine) the effect is higher
+  ///
+  /// In en, this message translates to:
+  /// **'On days with {cause}: {effect} {diff} higher on average'**
+  String insightWithMore(String cause, String effect, String diff);
+
+  /// Same, but the effect is lower on such days
+  ///
+  /// In en, this message translates to:
+  /// **'On days with {cause}: {effect} {diff} lower on average'**
+  String insightWithLess(String cause, String effect, String diff);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

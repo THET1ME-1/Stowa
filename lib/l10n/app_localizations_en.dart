@@ -6419,4 +6419,34 @@ class LEn extends L {
 
   @override
   String get chartOfConsumption => 'Fuel consumption';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'On days with $cause under $value: $effect $diff higher on average';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'On days with $cause under $value: $effect $diff lower on average';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'On days with $cause: $effect $diff higher on average';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'On days with $cause: $effect $diff lower on average';
+  }
 }

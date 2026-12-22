@@ -6488,4 +6488,34 @@ class LRo extends L {
 
   @override
   String get chartOfConsumption => 'Consum de carburant';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'În zilele cu $cause sub $value: $effect mai mult cu $diff în medie';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'În zilele cu $cause sub $value: $effect mai puțin cu $diff în medie';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'În zilele cu $cause: $effect mai mult cu $diff în medie';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'În zilele cu $cause: $effect mai puțin cu $diff în medie';
+  }
 }

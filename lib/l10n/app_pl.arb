@@ -1518,5 +1518,9 @@
   "eatenRowHint": "{kcal} · do dziennika żywienia",
   "chartOfMileage": "Przebieg",
   "chartOfFuel": "Paliwo",
-  "chartOfConsumption": "Zużycie paliwa"
+  "chartOfConsumption": "Zużycie paliwa",
+  "insightBelowMore": "W dni, gdy {cause} poniżej {value}: {effect} średnio więcej o {diff}",
+  "insightBelowLess": "W dni, gdy {cause} poniżej {value}: {effect} średnio mniej o {diff}",
+  "insightWithMore": "W dni, gdy są {cause}: {effect} średnio więcej o {diff}",
+  "insightWithLess": "W dni, gdy są {cause}: {effect} średnio mniej o {diff}"
 }

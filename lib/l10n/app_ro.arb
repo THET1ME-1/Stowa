@@ -1518,5 +1518,9 @@
   "eatenRowHint": "{kcal} · în jurnalul alimentar",
   "chartOfMileage": "Kilometraj",
   "chartOfFuel": "Carburant",
-  "chartOfConsumption": "Consum de carburant"
+  "chartOfConsumption": "Consum de carburant",
+  "insightBelowMore": "În zilele cu {cause} sub {value}: {effect} mai mult cu {diff} în medie",
+  "insightBelowLess": "În zilele cu {cause} sub {value}: {effect} mai puțin cu {diff} în medie",
+  "insightWithMore": "În zilele cu {cause}: {effect} mai mult cu {diff} în medie",
+  "insightWithLess": "În zilele cu {cause}: {effect} mai puțin cu {diff} în medie"
 }

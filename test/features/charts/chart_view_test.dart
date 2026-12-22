@@ -62,6 +62,31 @@ void main() {
     expect(await world.db.select(world.db.aiJobs).get(), isEmpty);
   });
 
+  // пункт 5 «умных чисел»: связь — только на самом графике и только когда она заметна
+  testWidgets('под графиком — с чем он связан; дней мало — строки нет', (tester) async {
+    Future<void> days(int count) async {
+      for (var day = 0; day < count; day++) {
+        final short = day % 3 == 0;
+        await note('d$day', 'спал ${short ? '5' : '8'} часов\nУжин ${(short ? 2500 : 2000) + day * 7 % 60} ккал', title: 'День $day', daysAgo: day + 1);
+      }
+    }
+
+    await days(15);
+    await note('c', chartBlock(const ChartSpec(kind: ChartKind.line, of: 'calories')), title: 'Мои калории');
+    await open(tester);
+    await tester.tap(find.text('Мои калории').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChartView), findsOneWidget);
+    expect(find.byKey(const ValueKey('chart-insight')), findsNothing);
+    for (var day = 15; day < 45; day++) {
+      final short = day % 3 == 0;
+      await note('d$day', 'спал ${short ? '5' : '8'} часов\nУжин ${(short ? 2500 : 2000) + day * 7 % 60} ккал', title: 'День $day', daysAgo: day + 1);
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Когда сон меньше 8'), findsOneWidget);
+    expect(find.textContaining('калории в среднем больше на'), findsOneWidget);
+  });
+
   testWidgets('второй такой же график не заводится — открывается готовый', (tester) async {
     await note('a', 'вес 84,6');
     await note('c', chartBlock(const ChartSpec(kind: ChartKind.line, of: 'weight', unit: 'kg')), title: 'Мой вес');

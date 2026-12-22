@@ -6471,4 +6471,34 @@ class LDe extends L {
 
   @override
   String get chartOfConsumption => 'Benzinverbrauch';
+
+  @override
+  String insightBelowMore(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'An Tagen mit $cause unter $value: $effect im Schnitt $diff mehr';
+  }
+
+  @override
+  String insightBelowLess(
+    String cause,
+    String value,
+    String effect,
+    String diff,
+  ) {
+    return 'An Tagen mit $cause unter $value: $effect im Schnitt $diff weniger';
+  }
+
+  @override
+  String insightWithMore(String cause, String effect, String diff) {
+    return 'An Tagen mit $cause: $effect im Schnitt $diff mehr';
+  }
+
+  @override
+  String insightWithLess(String cause, String effect, String diff) {
+    return 'An Tagen mit $cause: $effect im Schnitt $diff weniger';
+  }
 }
