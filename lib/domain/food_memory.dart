@@ -99,13 +99,13 @@ final _weightHead = RegExp(r'^(?:вес|вага|грамм|грам|порц|к
 /// Строки дневника с их днём. Строка таблицы «| Обед | рис 150 г | 195 |» под шапкой с калориями
 /// становится такой же строкой: «рис 150 г: 195 ккал».
 List<(String, DateTime)> diaryLines(String body, {required DateTime written, required DateTime edited}) {
-  final span = (written: written, edited: edited);
   final lines = body.split('\n');
+  final spans = spansOf(lines, spanOf(written, edited));
   final found = <(String, DateTime)>[];
   var day = written;
   for (var index = 0; index < lines.length; index++) {
     final line = lines[index];
-    if (dayOfLine(line, span) case final date?) {
+    if (dayOfLine(line, spans[index]) case final date?) {
       day = date;
       continue;
     }
@@ -120,11 +120,11 @@ List<(String, DateTime)> diaryLines(String body, {required DateTime written, req
     for (; index < lines.length && lines[index].contains('|'); index++) {
       final cells = tableCells(lines[index]);
       if (!columns.contains('calories')) continue;
-      final at = [for (final cell in cells) ?dayOfLine(cell, span)].firstOrNull ?? day;
+      final at = [for (final cell in cells) ?dayOfLine(cell, spans[index])].firstOrNull ?? day;
       String? name, grams;
       final parts = <String, String>{};
       for (final (column, cell) in cells.indexed) {
-        if (column >= head.length || cell.trim().isEmpty || dayOfLine(cell, span) != null) continue;
+        if (column >= head.length || cell.trim().isEmpty || dayOfLine(cell, spans[index]) != null) continue;
         final number = RegExp(r'\d+(?:[.,]\d+)?').stringMatch(cell);
         if (nutrients.contains(columns[column])) {
           if (number != null) parts[columns[column]!] = number;

@@ -736,7 +736,8 @@ final measuresProvider = StreamProvider<List<Measure>>((ref) => MeasuresReposito
 final insightProvider = FutureProvider.autoDispose.family<Insight?, String>((ref, of) async {
   final all = ref.watch(measuresProvider).value;
   if (all == null) return null;
-  return inFlutterTest ? insightOf(of, all) : await aside(_insightJob(of, all));
+  if (inFlutterTest) return insightOf(of, all);
+  return isWeb ? insightInTurns(of, all) : aside(_insightJob(of, all));
 });
 
 // замыкание для потока — вне провайдера: иначе оно потянуло бы за собой его окружение

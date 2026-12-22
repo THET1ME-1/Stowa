@@ -233,6 +233,12 @@ SearchQuery parseSearch(String text, DateTime now) => _Parser(text, now).parse()
 /// границы пусты. `around` — день, о котором «месяц назад».
 ({DateTime? from, DateTime? to, DateTime? around, List<String> rest}) periodIn(String text, DateTime now) => _Parser(text, now).period();
 
+/// Название месяца в любой форме: «декабря», «Dec». Дешевле целого [periodIn].
+bool isMonthWord(String word) {
+  final clean = _clean(word);
+  return _months.any((one) => one.$2.has(clean) || one.$3.has(clean));
+}
+
 // ---------------------------------------------------------------------------
 // Списки слов. Пишутся как в языке, со знаками; сравниваются свёрнутыми.
 

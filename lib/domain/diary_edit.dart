@@ -68,12 +68,13 @@ String? addToDiary(
 }) {
   final lines = body.split('\n');
   if (eaten.isEmpty || lines.any(tableDivider.hasMatch)) return null;
-  final span = (written: written, edited: today);
-  final days = [for (final (index, line) in lines.indexed) if (dayOfLine(line, span) case final day?) (index: index, day: day)];
+  final span = spanOf(written, today);
+  final spans = spansOf(lines, span);
+  final days = [for (final (index, line) in lines.indexed) if (dayOfLine(line, spans[index]) case final day?) (index: index, day: day)];
   if (days.isEmpty) return null;
   int endOf(int at) {
     var end = at + 1;
-    while (end < lines.length && dayOfLine(lines[end], span) == null && !lines[end].startsWith('#')) {
+    while (end < lines.length && dayOfLine(lines[end], spans[end]) == null && !lines[end].startsWith('#')) {
       end++;
     }
     while (end > at + 1 && lines[end - 1].trim().isEmpty) {

@@ -3,9 +3,9 @@ import 'dart:ui' show Locale;
 
 import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/format/chart_words.dart';
+import '../core/format/diary_words.dart';
 import '../core/format/tally_words.dart';
 import '../data/repositories/food_repository.dart';
 import '../data/repositories/measures_repository.dart';
@@ -464,24 +464,17 @@ class AskService {
     return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
   }
 
-  static final _diaryTitle = RegExp(r'дневник|щоденник|питани|кбжу|калори|diary|food log|jurnal|alimenta|dziennik|tagebuch|ernähr|diario|calor', caseSensitive: false);
+  static final _diaryTitle = RegExp(r'дневник|щоденник|diary|journal|log|jurnal|dziennik|tagebuch|diario', caseSensitive: false);
+  static final _foodTitle = RegExp(r'питани|харчуван|кбжу|бжу|калори|еда|еды|їж[аі]|food|meal|calor|kalor|alimenta|mânc|żywien|jedzen|ernähr|essen|comida', caseSensitive: false);
 
   /// Записать съеденное в дневник без ИИ. null — дневник есть, а как в него вписать, не понять:
   /// это дело модели. [anyway] — модели нет: тогда годится и дневник поменьше, и новый.
   Future<AskDone?> eat(List<Eaten> eaten, {String? meal, required String lang, bool anyway = false}) async {
     final l = _words(lang), now = _clock();
-    final words = DiaryWords(
-      grams: l.unitG,
-      kcal: l.unitKcal,
-      protein: l.chartOfProtein.toLowerCase(),
-      fat: l.chartOfFat.toLowerCase(),
-      carbs: l.chartOfCarbs.toLowerCase(),
-      total: l.diaryTotal,
-      day: DateFormat.MMMMd(l.localeName).format(now),
-      title: l.diaryTitle,
-    );
+    final words = diaryWords(l, now);
     // дневник — заметка, где калории записаны хотя бы за два дня из последних тридцати или
-    // которая так названа; первым — тот, что ведут чаще
+    // которая названа дневником еды; первым — тот, что ведут чаще. Просто «Дневник» бывает
+    // личным: без калорий в нём еде там не место
     final days = <String, Set<DateTime>>{};
     for (final one in await MeasuresRepository(_db).all()) {
       if (one.key != 'calories' || one.goal || now.difference(one.at).inDays > 30) continue;
@@ -493,7 +486,7 @@ class AskService {
     int kept(Item row) => days[row.id]?.length ?? 0;
     final diaries = [
       for (final row in rows)
-        if (!isDocumentKind(row.kind) && (row.folderId == null || folders.contains(row.folderId)) && (kept(row) > 1 || _diaryTitle.hasMatch(row.title))) row,
+        if (!isDocumentKind(row.kind) && (row.folderId == null || folders.contains(row.folderId)) && (kept(row) > 1 || (_diaryTitle.hasMatch(row.title) && (kept(row) > 0 || _foodTitle.hasMatch(row.title))))) row,
     ]..sort((a, b) => kept(b) != kept(a) ? kept(b).compareTo(kept(a)) : b.updatedAt.compareTo(a.updatedAt));
     for (final diary in anyway ? diaries : diaries.take(1)) {
       final body = addToDiary(diary.body, title: diary.title, written: diary.createdAt, today: now, eaten: eaten, meal: meal, words: words);

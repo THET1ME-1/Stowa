@@ -96,7 +96,9 @@ class MeasuresRepository {
   // о чём есть графики: ради остального модель не зовётся
   Future<Set<String>> _wanted() async {
     final rows = await _db.customSelect("SELECT items.body AS body $_alive AND instr(items.body, '%% stowa: ') > 0", readsFrom: {_db.items, _db.folders}).get();
-    return {for (final row in rows) for (final chart in chartsIn(row.read<String>('body'))) currentKey(chart.of)};
+    final keys = {for (final row in rows) for (final chart in chartsIn(row.read<String>('body'))) currentKey(chart.of)};
+    // расход считается из заправок и пробега, а о нижнем давлении говорит то же слово, что о верхнем
+    return {...keys, if (keys.contains('consumption')) ...const ['fuel', 'mileage'], if (keys.contains('pressure_low')) 'pressure'};
   }
 
   // два устройства с одинаковыми заметками должны прийти к одному: порядок — по id заметки,

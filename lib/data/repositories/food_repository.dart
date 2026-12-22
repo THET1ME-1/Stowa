@@ -20,9 +20,11 @@ class FoodRepository {
   /// Свежих дневников хватает: чем человек питался два года назад, ему уже не поможет.
   static const _notes = 200;
 
+  static final _read = Expando<Map<String, ({String body, DateTime edited, List<(String, DateTime)> lines})>>();
+
   Future<FoodMemory> memory() async {
     final diaries = await _db
-        .customSelect('SELECT items.body AS body, items.created_at AS at, items.updated_at AS edited FROM items WHERE $_alive AND $_diary ORDER BY items.updated_at DESC LIMIT $_notes', readsFrom: {_db.items, _db.folders})
+        .customSelect('SELECT items.id AS id, items.body AS body, items.created_at AS at, items.updated_at AS edited FROM items WHERE $_alive AND $_diary ORDER BY items.updated_at DESC LIMIT $_notes', readsFrom: {_db.items, _db.folders})
         .get();
     final photos = await _db
         .customSelect(
@@ -31,12 +33,23 @@ class FoodRepository {
           readsFrom: {_db.items, _db.folders, _db.extractorRuns},
         )
         .get();
+    // «кал» есть и в «календаре», и в «скале»: непоправленное второй раз не читаем
+    final before = _read[_db] ?? const {};
+    final read = <String, ({String body, DateTime edited, List<(String, DateTime)> lines})>{};
+    for (final row in diaries) {
+      final id = row.read<String>('id'), body = row.read<String>('body'), edited = row.read<DateTime>('edited');
+      final known = before[id];
+      read[id] = known != null && known.edited == edited && known.body == body
+          ? known
+          : (body: body, edited: edited, lines: diaryLines(body, written: row.read<DateTime>('at'), edited: edited));
+    }
+    _read[_db] = read;
     return FoodMemory.of(
       labels: [
         for (final row in photos)
           for (final food in unpackPhoto(row.readNullable<String>('said'))?.food ?? const []) (food: food, at: row.read<DateTime>('at')),
       ],
-      lines: [for (final row in diaries) ...diaryLines(row.read<String>('body'), written: row.read<DateTime>('at'), edited: row.read<DateTime>('edited'))],
+      lines: [for (final one in read.values) ...one.lines],
     );
   }
 

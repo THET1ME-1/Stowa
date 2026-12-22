@@ -114,16 +114,34 @@ double _nice(double value, double range) {
 }
 
 /// С чем заметнее всего связан показатель [of]; null — ни с чем или данных мало.
-Insight? insightOf(String of, List<Measure> all) {
+Insight? insightOf(String of, List<Measure> all) => _search(of, all).last;
+
+/// То же с передышками: на сайте отдельного потока нет, и счёт целиком задержал бы кадры.
+Future<Insight?> insightInTurns(String of, List<Measure> all) async {
+  final busy = Stopwatch()..start();
+  Insight? found;
+  for (final step in _search(of, all)) {
+    found = step;
+    if (busy.elapsedMilliseconds < 6) continue;
+    await Future<void>.delayed(Duration.zero);
+    busy.reset();
+  }
+  return found;
+}
+
+// счёт по кускам: пустые шаги — места для передышки, последний — ответ
+Iterable<Insight?> _search(String of, List<Measure> all) sync* {
+  yield null;
   final target = currentKey(of);
   final keys = {for (final one in all) if (!one.goal && one.key.isNotEmpty) one.key}.toList()..sort();
-  if (!keys.contains(target)) return null;
+  if (!keys.contains(target)) return;
   final effect = _seriesOf(target, all);
-  if (!_daily(target, effect.unit) || _eventful(target, effect.unit) || effect.days.length < _leastDays) return null;
+  if (!_daily(target, effect.unit) || _eventful(target, effect.unit) || effect.days.length < _leastDays) return;
 
   final tries = <({_Series cause, double? below, List<double> values, List<double> plain, List<bool> inside, double score})>[];
   for (final key in keys) {
     if (key == target) continue;
+    yield null;
     final cause = _seriesOf(key, all);
     if (!_daily(key, cause.unit) || _family(key, cause.unit) == _family(target, effect.unit) || cause.days.isEmpty) continue;
     void consider(List<int> days, List<bool> inside, double? below) {
@@ -151,31 +169,28 @@ Insight? insightOf(String of, List<Measure> all) {
       consider(days, [for (final day in days) cause.days[day]! < cut], cut);
     }
   }
-  if (tries.isEmpty) return null;
+  if (tries.isEmpty) return;
 
   tries.sort((a, b) => b.score.abs().compareTo(a.score.abs()));
   for (final one in tries) {
     // дальше только слабее, а перемешивание недёшево
-    if (one.score.abs() < 3) return null;
+    if (one.score.abs() < 3) return;
     final inside = [for (final (index, value) in one.values.indexed) if (one.inside[index]) value];
     final outside = [for (final (index, value) in one.values.indexed) if (!one.inside[index]) value];
     final difference = _mean(inside) - _mean(outside);
     if (difference.sign != one.score.sign || difference.abs() < _mean(one.values).abs() * _leastShare) continue;
-    if (!_real(one.plain, one.inside, one.score.abs(), tries.length)) continue;
-    return Insight(cause: one.cause.key, below: one.below, unit: one.cause.unit, label: one.cause.label, difference: difference, effectUnit: effect.unit, days: one.values.length);
+    // перемешанные дни дают такую же разницу реже, чем раз на сто, — с поправкой на число сравнений
+    final allowed = _shuffles * _chance / tries.length;
+    final random = Random(7);
+    final mixed = [...one.inside];
+    var as = 0;
+    for (var round = 0; round < _shuffles && as <= allowed; round++) {
+      mixed.shuffle(random);
+      if (_score(one.plain, mixed).abs() >= one.score.abs()) as++;
+      if (round % 100 == 99) yield null;
+    }
+    if (as > allowed) continue;
+    yield Insight(cause: one.cause.key, below: one.below, unit: one.cause.unit, label: one.cause.label, difference: difference, effectUnit: effect.unit, days: one.values.length);
+    return;
   }
-  return null;
-}
-
-/// Перемешанные дни дают такую же разницу реже, чем раз на сто, — с поправкой на число сравнений.
-bool _real(List<double> values, List<bool> inside, double score, int compared) {
-  final allowed = _shuffles * _chance / compared;
-  final random = Random(7);
-  final mixed = [...inside];
-  var as = 0;
-  for (var round = 0; round < _shuffles; round++) {
-    mixed.shuffle(random);
-    if (_score(values, mixed).abs() >= score && ++as > allowed) return false;
-  }
-  return true;
 }

@@ -24,6 +24,10 @@ void main() {
     'после зала пробежался ещё 25 минут на дорожке': ['workout run 25'],
     'проспал сегодня аж 9 часов, давно так не было': ['sleep 9'],
     'Fedya paid for dinner and I paid him back 180 lei': ['money cafe 180'],
+    'на заправке по дороге домой залил почти полный бак, вышло 43 литра': ['fuel 43'],
+    'глянул на одометр, там уже 121300 км, время летит': ['mileage 121300'],
+    'сосед залил себе 60 литров и уехал': <String>[],
+    'до Кишинёва от нас 1200 км, ехать не хочется': <String>[],
     'надо бы купить куртку, видел за 1500 лей': <String>[],
     'Федя отдал за свой телефон 9000 лей': <String>[],
     'чек лежит в папке 12, оплатили в прошлом году': <String>[],
@@ -41,7 +45,7 @@ void main() {
       final note = measuresIn(itemId: 'n', title: '', body: line.text, written: written);
       if (note.open.isEmpty) stdout.writeln('до модели не дойдёт: ${line.text}');
     }
-    final client = AiClient(http: http.Client(), baseUrl: defaultAiBaseUrl, apiKey: key!);
+    final client = AiClient(http: http.Client(), baseUrl: Platform.environment['AI_URL'] ?? defaultAiBaseUrl, apiKey: key!);
     final started = DateTime.now();
     final content = await client.chat(model: model, messages: buildMeasuresMessages(lines), responseFormat: measuresResponseFormat());
     final read = parseMeasuresAnswer(content, lines, own: const {});

@@ -111,6 +111,20 @@ void main() {
     expect(asked, isEmpty);
   });
 
+  // «Дневник» — это и личный дневник: еду в него не пишем
+  testWidgets('личный дневник не трогаем: заводится свой, для еды', (tester) async {
+    const personal = '## 1 ноября\nВстретились с Федей, долго гуляли.';
+    await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'mine', kind: ItemKind.note, title: 'Дневник', body: const Value(personal), createdAt: world.now, updatedAt: world.now));
+    await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'cake', kind: ItemKind.note, title: 'Состав', body: const Value('Овсянка 200 г: 180 ккал'), createdAt: world.now, updatedAt: world.now));
+    await open(tester);
+    await type(tester, 'съел овсянку');
+    await tester.tap(find.text('Записать'));
+    await settle(tester);
+    expect(await body('mine'), personal);
+    expect((await notes()).map((one) => one.title), contains('Дневник питания'));
+    expect(await today(), 180);
+  });
+
   testWidgets('дневник таблицей правит модель — с готовыми числами; не вышло — слова человека назад', (tester) async {
     await withAi();
     await diary('| День | Продукт | Ккал |\n|---|---|---|\n| 1.11.2026 | Гречка 200 г | 220 |');

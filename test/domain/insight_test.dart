@@ -101,8 +101,10 @@ void main() {
     expect(insightOf('weight', all), isNull);
   });
 
-  test('на одних данных ответ один и тот же', () {
+  test('на одних данных ответ один и тот же, с передышками — тоже', () async {
     final all = linked(60);
+    expect((await insightInTurns('calories', all)).toString(), insightOf('calories', all).toString());
+    expect(await insightInTurns('calories', linked(18)), isNull);
     expect(insightOf('calories', all).toString(), insightOf('calories', all.reversed.toList()).toString());
   });
 }

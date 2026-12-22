@@ -93,6 +93,20 @@ void main() {
       expect(short('odometer 120500, fuel 40 l'), ['fuel 40 l', 'mileage 120500 km']);
       expect(short('вода 2 л'), ['water 2 l']);
       expect(short('пробежка 10 км'), ['workout 10 km']);
+      // по-украински «пробіг» — и показание, и пробежка: различает число
+      expect(short('пробіг 5 км'), ['workout 5 km']);
+      expect(short('пробігла 5 км'), ['workout 5 km']);
+      expect(short('пробіг 120500 км'), ['mileage 120500 km']);
+      // фраза целиком — модели, а не свой показатель «там»
+      for (final (phrase, kind) in [('глянул на одометр, там уже 121300 км, время летит', 'mileage'), ('на заправке залил почти полный бак, вышло 43 литра', 'fuel')]) {
+        final note = measuresIn(itemId: 'n', title: '', body: phrase, written: DateTime(2026, 12, 22));
+        expect(note.found, isEmpty, reason: phrase);
+        expect(note.open.single.kinds, contains(kind), reason: phrase);
+      }
+      // испанское «peso» — вес человека, «peso muerto» — становая
+      expect(short('peso 84 kg'), ['weight 84 kg']);
+      expect(short('peso 84 x 3'), isNot(contains('peso 84 kg')));
+      expect(short('peso muerto 90x5x3'), ['peso muerto 90 kg', 'workout 1 x']);
       expect(read('масло 4 л').where((one) => one.key == 'fuel'), isEmpty);
     });
 

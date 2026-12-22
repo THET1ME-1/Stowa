@@ -53,6 +53,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Пока диск шифрует, кадров никто не просит, и [settle] вышел бы раньше: ждём само появление.
+  Future<void> appears(WidgetTester tester, Finder finder) async {
+    for (var round = 0; round < 1200 && finder.evaluate().isEmpty; round++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await settle(tester);
+    expect(finder, findsOneWidget);
+  }
+
   Future<void> enterCode(WidgetTester tester, String code) async {
     // цифры только с клавиатуры кода: на экране под ней тоже бывают «1» и «2»
     final pad = find.byType(CodeEntry).last;
@@ -165,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byWidgetPredicate((widget) => widget is Icon && widget.semanticLabel == 'скрыта'), findsOneWidget);
     await tester.tap(find.text('Закрыть скрытые папки'));
-    await settle(tester);
+    await appears(tester, find.text('Скрытые папки'));
     expect(find.text('Секрет'), findsNothing);
     expect(await db.select(db.items).get(), isEmpty);
 
@@ -175,7 +185,7 @@ void main() {
     await enterCode(tester, '654321');
     expect(find.text('Неверный код'), findsOneWidget);
     await enterCode(tester, '123456');
-    expect(find.text('Секрет'), findsOneWidget);
+    await appears(tester, find.text('Секрет'));
     expect((await db.select(db.items).getSingle()).body, 'План побега');
   });
 }

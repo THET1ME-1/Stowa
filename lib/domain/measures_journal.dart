@@ -26,8 +26,14 @@ final _setNumber = RegExp(r'\d+(?:[.,]\d+)?');
 
 /// Силовое упражнение: рабочий вес подходов, а без веса — сколько раз всего. null — не оно.
 Measure? _strength(String text, String itemId, DateTime at) {
-  final first = RegExp(r'\d').firstMatch(text);
-  if (first == null) return null;
+  // почти каждая строка с числом — не упражнение: первое слово решает раньше всего остального
+  final opening = _wordOrHyphen.firstMatch(text);
+  if (opening == null) return null;
+  final begins = foldText(opening.group(0)!);
+  if (!_lifts.contains(begins) && !_bodyweight.contains(begins)) return null;
+  // «peso muerto» — тяга, а просто «peso» — вес человека
+  if (begins == 'peso' && !foldText(text).startsWith('peso muerto')) return null;
+  final first = _hasDigit.firstMatch(text)!;
   final name = text.substring(0, first.start).replaceAll(':', ' ').replaceAll(RegExp(r'\s+(?:по|на|po|na|by|of)\s*$'), '').trim();
   final words = [for (final match in _wordOrHyphen.allMatches(name)) match.group(0)!];
   if (words.isEmpty || words.length > 4) return null;
@@ -95,8 +101,11 @@ final _clock = RegExp(r'(?:\s(?:в|во|о|об|at|la|o|um|a\slas))?\s\d{1,2}:\d
 final _dosing = RegExp(r'\d+\s*(?:раз|дн|день|дня|нед|мес|times|days|weeks|ori|zile|razy|dni|mal|tage|veces|días)|(?:мг|mg|мкг|mcg)\s*/', caseSensitive: false);
 final _doseLine = RegExp(r'^(\p{L}[\p{L}\d-]*(?: \p{L}[\p{L}\d-]*){0,2}) (\d+(?:[.,]\d+)?)\s?([\p{L}µμ]+)\.?$', unicode: true);
 
+final _afterNumber = RegExp(r'\d\s*([\p{L}µμ]+)', unicode: true);
+
 /// Принятое лекарство или витамин с дозой. null — не оно.
 Measure? _dose(String text, String itemId, DateTime at) {
+  if (!_afterNumber.allMatches(text).any((match) => _doseUnits.containsKey(foldText(match.group(1)!)))) return null;
   var said = text.replaceAll(_clock, '').replaceAll(':', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   final words = said.split(' ');
   if (words.length > 9 || words.any((word) => _notTaken.contains(foldText(word)))) return null;
@@ -128,9 +137,9 @@ final _litres = RegExp(r'(?<![\d.,])(\d{1,3}(?:[.,]\d+)?)\s*(\p{L}+)', unicode: 
 
 /// Литры на заправке. Отдаёт запись и строку без них: «заправил на 900 лей» — ещё и трата.
 (Measure?, String) _fuel(String text, String itemId, DateTime at) {
-  if (!_wordOrHyphen.allMatches(text).any((match) => _fuelWords.contains(foldText(match.group(0)!)))) return (null, text);
   final found = [for (final match in _litres.allMatches(text)) if (_units[foldText(match.group(2)!)]?.$1 == 'l') match];
   if (found.length != 1) return (null, text);
+  if (!_wordOrHyphen.allMatches(text).any((match) => _fuelWords.contains(foldText(match.group(0)!)))) return (null, text);
   final value = double.parse(found.single.group(1)!.replaceAll(',', '.'));
   if (value < 1 || value > 300) return (null, text);
   // «бензин 95 40 л 900 лей»: марка — не сумма
