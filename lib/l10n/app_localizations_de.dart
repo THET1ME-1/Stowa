@@ -5917,7 +5917,7 @@ class LDe extends L {
   String get askRowTitle => 'Mit KI erledigen';
 
   @override
-  String get askRowOffer => 'Schreibt fertige Notizen für dich';
+  String get askRowOffer => 'Schreibt Neues oder ändert Vorhandenes';
 
   @override
   String get askRowEmpty => 'Schreib, was zu tun ist';
@@ -5978,7 +5978,7 @@ class LDe extends L {
 
   @override
   String get askFailEmpty =>
-      'Das Modell hat keine Notizen geschrieben, formuliere es anders';
+      'Das Modell hat nichts getan, formuliere es anders';
 
   @override
   String askFailNothing(String query) {
@@ -6242,4 +6242,67 @@ class LDe extends L {
 
   @override
   String get guideSettings => 'Einstellungen: Aussehen, Eingabe, KI, Code.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Geändert: „$title“';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen geändert',
+      one: '$count Notiz geändert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Gelöscht: „$title“';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen gelöscht',
+      one: '$count Notiz gelöscht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Nicht geklappt: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Was sich geändert hat';
+
+  @override
+  String get askChangeCreated => 'Neue Notiz';
+
+  @override
+  String get askChangeDeleted => 'Jetzt im Papierkorb';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen löschen?',
+      one: '$count Notiz löschen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Löschen';
+
+  @override
+  String get askFailMissed => 'Nichts zum Ändern gefunden';
 }

@@ -5898,7 +5898,7 @@ class LEs extends L {
   String get askRowTitle => 'Hacer con IA';
 
   @override
-  String get askRowOffer => 'Escribe las notas por ti';
+  String get askRowOffer => 'Escribe notas nuevas o cambia las tuyas';
 
   @override
   String get askRowEmpty => 'Escribe qué hacer';
@@ -5956,7 +5956,7 @@ class LEs extends L {
       'El proveedor de IA no respondió, inténtalo de nuevo';
 
   @override
-  String get askFailEmpty => 'El modelo no escribió notas, dilo de otra forma';
+  String get askFailEmpty => 'El modelo no hizo nada, dilo de otra forma';
 
   @override
   String askFailNothing(String query) {
@@ -6220,4 +6220,67 @@ class LEs extends L {
 
   @override
   String get guideSettings => 'Ajustes: aspecto, línea de texto, IA, código.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Cambiado: «$title»';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas cambiadas',
+      one: '$count nota cambiada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Eliminado: «$title»';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas eliminadas',
+      one: '$count nota eliminada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'No se pudo: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Qué cambió';
+
+  @override
+  String get askChangeCreated => 'Nota nueva';
+
+  @override
+  String get askChangeDeleted => 'Ahora en la papelera';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Eliminar $count notas?',
+      one: '¿Eliminar $count nota?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Eliminar';
+
+  @override
+  String get askFailMissed => 'No encontré nada que cambiar';
 }

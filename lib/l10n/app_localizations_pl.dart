@@ -5962,7 +5962,7 @@ class LPl extends L {
   String get askRowTitle => 'Zrób przez AI';
 
   @override
-  String get askRowOffer => 'Sam napisze gotowe notatki';
+  String get askRowOffer => 'Napisze nowe albo poprawi gotowe';
 
   @override
   String get askRowEmpty => 'Napisz, co zrobić';
@@ -6022,7 +6022,7 @@ class LPl extends L {
       'Dostawca AI nie odpowiedział, spróbuj jeszcze raz';
 
   @override
-  String get askFailEmpty => 'Model nie napisał notatek, ujmij prośbę inaczej';
+  String get askFailEmpty => 'Model nic nie zrobił, powiedz to inaczej';
 
   @override
   String askFailNothing(String query) {
@@ -6290,4 +6290,73 @@ class LPl extends L {
 
   @override
   String get guideSettings => 'Ustawienia: wygląd, pole tekstu, AI, kod.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Zmieniono: „$title”';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zmieniono $count notatki',
+      many: 'Zmieniono $count notatek',
+      few: 'Zmieniono $count notatki',
+      one: 'Zmieniono $count notatkę',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Usunięto: „$title”';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunięto $count notatki',
+      many: 'Usunięto $count notatek',
+      few: 'Usunięto $count notatki',
+      one: 'Usunięto $count notatkę',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Nie udało się: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Co się zmieniło';
+
+  @override
+  String get askChangeCreated => 'Nowa notatka';
+
+  @override
+  String get askChangeDeleted => 'Teraz w koszu';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunąć $count notatki?',
+      many: 'Usunąć $count notatek?',
+      few: 'Usunąć $count notatki?',
+      one: 'Usunąć $count notatkę?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Usuń';
+
+  @override
+  String get askFailMissed => 'Nie znaleziono nic do zmiany';
 }

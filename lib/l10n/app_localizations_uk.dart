@@ -5949,7 +5949,7 @@ class LUk extends L {
   String get askRowTitle => 'Зробити через ШІ';
 
   @override
-  String get askRowOffer => 'Напише готові нотатки сам';
+  String get askRowOffer => 'Напише нове або виправить готове';
 
   @override
   String get askRowEmpty => 'Напиши, що зробити';
@@ -6008,8 +6008,7 @@ class LUk extends L {
   String get askFailServer => 'Постачальник ШІ не відповів, спробуй ще раз';
 
   @override
-  String get askFailEmpty =>
-      'Модель не написала нотаток, скажи доручення інакше';
+  String get askFailEmpty => 'Модель нічого не зробила, скажи інакше';
 
   @override
   String askFailNothing(String query) {
@@ -6276,4 +6275,73 @@ class LUk extends L {
 
   @override
   String get guideSettings => 'Налаштування: вигляд, поле вводу, ШІ, код.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Змінено: «$title»';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Змінено $count нотатки',
+      many: 'Змінено $count нотаток',
+      few: 'Змінено $count нотатки',
+      one: 'Змінено $count нотатку',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Видалено: «$title»';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалено $count нотатки',
+      many: 'Видалено $count нотаток',
+      few: 'Видалено $count нотатки',
+      one: 'Видалено $count нотатку',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Не вийшло: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Що змінилося';
+
+  @override
+  String get askChangeCreated => 'Нова нотатка';
+
+  @override
+  String get askChangeDeleted => 'Тепер у кошику';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалити $count нотатки?',
+      many: 'Видалити $count нотаток?',
+      few: 'Видалити $count нотатки?',
+      one: 'Видалити $count нотатку?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Видалити';
+
+  @override
+  String get askFailMissed => 'Не знайшов, що змінити';
 }

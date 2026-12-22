@@ -21,6 +21,28 @@ void main() {
     }
   });
 
+  test('просьбы поправить и удалить записанное — тоже поручения', () {
+    for (final text in [
+      'добавь сыр в список покупок',
+      'Удали старые черновики',
+      'Отметь молоко купленным',
+      'вычеркни хлеб',
+      'Додай сир до списку',
+      'delete my old drafts',
+      'Rename the trip note',
+      'Șterge lista veche',
+      'Adaugă brânză la listă',
+      'Usuń stare notatki',
+      'Połącz notatki o remoncie',
+      'Lösche alte Entwürfe',
+      'Füge Käse hinzu',
+      'Añade queso a la lista',
+      'Borra los borradores',
+    ]) {
+      expect(looksLikeAsk(text), isTrue, reason: text);
+    }
+  });
+
   test('обычные заметки — не поручения', () {
     for (final text in ['купить молоко', 'Позвонить маме вечером', 'Списки дел', 'составь', 'Planning notes from the meeting', '', '#тег составь план']) {
       expect(looksLikeAsk(text), isFalse, reason: text);

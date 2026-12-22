@@ -5961,7 +5961,7 @@ class LRu extends L {
   String get askRowTitle => 'Сделать через ИИ';
 
   @override
-  String get askRowOffer => 'Напишет готовые заметки сам';
+  String get askRowOffer => 'Напишет новое или поправит готовое';
 
   @override
   String get askRowEmpty => 'Напиши, что сделать';
@@ -6020,8 +6020,7 @@ class LRu extends L {
   String get askFailServer => 'Поставщик ИИ не ответил, попробуй ещё раз';
 
   @override
-  String get askFailEmpty =>
-      'Модель не написала заметок, скажи поручение иначе';
+  String get askFailEmpty => 'Модель ничего не сделала, скажи поручение иначе';
 
   @override
   String askFailNothing(String query) {
@@ -6288,4 +6287,73 @@ class LRu extends L {
 
   @override
   String get guideSettings => 'Настройки: вид, поле ввода, ИИ, код.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Изменено: «$title»';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Изменено $count заметки',
+      many: 'Изменено $count заметок',
+      few: 'Изменены $count заметки',
+      one: 'Изменена $count заметка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Удалено: «$title»';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалено $count заметки',
+      many: 'Удалено $count заметок',
+      few: 'Удалены $count заметки',
+      one: 'Удалена $count заметка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Не получилось: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Что изменилось';
+
+  @override
+  String get askChangeCreated => 'Новая заметка';
+
+  @override
+  String get askChangeDeleted => 'Теперь в корзине';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалить $count заметки?',
+      many: 'Удалить $count заметок?',
+      few: 'Удалить $count заметки?',
+      one: 'Удалить $count заметку?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Удалить';
+
+  @override
+  String get askFailMissed => 'Не нашёл, что изменить';
 }

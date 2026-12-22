@@ -9,8 +9,8 @@ import '../../core/fs/paths.dart' as p;
 
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
-import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/diff_view.dart';
 import '../../core/widgets/file_picture.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -686,8 +686,8 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
                 decoration: BoxDecoration(color: Tokens.container, borderRadius: BorderRadius.circular(Radii.card)),
                 child: switch (_view) {
-                  _VersionView.changes => _DiffView(rows: diffRows(widget.previous!.body, entry.body)),
-                  _VersionView.now when current != null => _DiffView(rows: diffRows(entry.body, current.body)),
+                  _VersionView.changes => DiffView(rows: diffRows(widget.previous!.body, entry.body)),
+                  _VersionView.now when current != null => DiffView(rows: diffRows(entry.body, current.body)),
                   _ => NoteBody(blocks: parseNoteBlocks(entry.body), onToggle: (_) {}, onEdit: () {}, onLink: (_) {}, image: image, chart: (chart) => ChartView(spec: chart.spec)),
                 },
               ),
@@ -713,88 +713,6 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// Разница строк: убранное зачёркнуто на красноватом, добавленное — на мятном, с отметкой
-/// «−» и «+» слева, чтобы читалось и без цвета. В паре изменённых строк сами слова
-/// подсвечены плотнее.
-class _DiffView extends StatelessWidget {
-  const _DiffView({required this.rows});
-
-  final List<DiffRow> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final body = Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 15, height: 1.5, color: Tokens.onSurface);
-    final mint = FolderPalette.colors['mint']!;
-    final dark = Tokens.palette.isDark;
-    Color? lineTint(DiffKind kind) => switch (kind) {
-      DiffKind.same => null,
-      DiffKind.added => mint.withValues(alpha: dark ? 0.16 : 0.32),
-      DiffKind.removed => Tokens.error.withValues(alpha: 0.12),
-    };
-    Color wordTint(DiffKind kind) => kind == DiffKind.added ? mint.withValues(alpha: dark ? 0.42 : 0.7) : Tokens.error.withValues(alpha: 0.3);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final row in rows)
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: lineTint(row.kind), borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 16,
-                  child: Text(switch (row.kind) {
-                    DiffKind.same => '',
-                    DiffKind.added => '+',
-                    DiffKind.removed => '−',
-                  }, style: body.copyWith(fontWeight: FontWeight.w700, color: row.kind == DiffKind.added ? FolderPalette.ink(mint) : Tokens.error)),
-                ),
-                Expanded(
-                  child: switch (embedLine.firstMatch(row.text)) {
-                    // картинка — значком и именем файла, без скобок разметки
-                    final embed? => Row(
-                      children: [
-                        Icon(symbolIcon('image'), size: 18, color: Tokens.muted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            embed.group(1)!.trim().split('/').last,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: body.copyWith(color: Tokens.muted, decoration: row.kind == DiffKind.removed ? TextDecoration.lineThrough : null, decorationColor: Tokens.muted),
-                          ),
-                        ),
-                      ],
-                    ),
-                    _ when row.pieces != null => Text.rich(
-                      TextSpan(
-                        children: [
-                          for (final piece in row.pieces!)
-                            TextSpan(
-                              text: piece.text,
-                              style: piece.changed
-                                  ? body.copyWith(backgroundColor: wordTint(row.kind), decoration: row.kind == DiffKind.removed ? TextDecoration.lineThrough : null, decorationColor: Tokens.onSurface)
-                                  : body.copyWith(color: row.kind == DiffKind.removed ? Tokens.onSurfaceVariant : null),
-                            ),
-                        ],
-                      ),
-                    ),
-                    _ => Text(
-                      row.text,
-                      style: row.kind == DiffKind.removed ? body.copyWith(color: Tokens.onSurfaceVariant, decoration: TextDecoration.lineThrough, decorationColor: Tokens.onSurfaceVariant) : body,
-                    ),
-                  },
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

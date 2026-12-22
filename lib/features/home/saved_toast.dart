@@ -5,7 +5,11 @@ import '../../core/theme/tokens.dart';
 
 /// Белая плашка над строкой: что случилось и действие, пока не поздно.
 class SavedToast extends StatelessWidget {
-  const SavedToast({super.key, required this.icon, required this.message, this.actionLabel, this.onAction, this.busy = false});
+  const SavedToast({super.key, required this.icon, required this.message, this.actionLabel, this.onAction, this.detailLabel, this.onDetail, this.busy = false});
+
+  /// Вторая строка, которая открывает подробности: «Что изменилось».
+  final String? detailLabel;
+  final VoidCallback? onDetail;
 
   /// Дело ещё идёт: в кружке крутилка вместо значка.
   final bool busy;
@@ -36,11 +40,40 @@ class SavedToast extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              message,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodyMedium!.copyWith(fontSize: 14, fontWeight: FontWeight.w500, color: Tokens.onAccent),
+            child: Semantics(
+              button: onDetail != null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onDetail,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message,
+                      // с подробностями в плашке бывает три дела разом: «Готово · Изменено · Удалено»
+                      maxLines: onDetail == null ? 2 : 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium!.copyWith(fontSize: 14, fontWeight: FontWeight.w500, color: Tokens.onAccent),
+                    ),
+                    if (detailLabel case final label?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 2),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodyMedium!.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Tokens.onAccent.withValues(alpha: 0.72),
+                            decoration: TextDecoration.underline,
+                            decorationColor: Tokens.onAccent.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
           if (actionLabel != null) ...[

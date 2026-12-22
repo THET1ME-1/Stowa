@@ -110,19 +110,6 @@ void main() {
     expect(second, contains('Продал велосипед за 3000 лей'));
   });
 
-  test('длинная найденная заметка урезается', () {
-    final long = AskContext(
-      request: 'итог',
-      folders: const [],
-      tags: const [],
-      now: now,
-      timeZone: 'UTC',
-      found: [FoundNote(id: 'a', title: 'Длинная', text: 'x' * 5000, createdAt: now)],
-    );
-    final text = jsonEncode(buildAskMessages(long));
-    expect(RegExp('x+').allMatches(text).map((match) => match.end - match.start).reduce((a, b) => a > b ? a : b), askFoundTextLimit);
-  });
-
   test('графики: вид и что считать из списка данных, чужое отбрасывается, чисел модель не пишет', () {
     final data = AskContext(
       request: 'сделай сводку здоровья с графиками',
@@ -156,8 +143,122 @@ void main() {
   test('схема строгая и требует все поля', () {
     final format = askResponseFormat();
     final schema = (format['json_schema'] as Map)['schema'] as Map;
-    expect(schema['required'], ['notes', 'search', 'sources']);
+    expect(schema['required'], ['notes', 'edits', 'delete', 'search', 'sources']);
+    final edits = ((schema['properties'] as Map)['edits'] as Map)['items'] as Map;
+    expect(edits['required'], (edits['properties'] as Map).keys.toList());
     final noteSchema = ((schema['properties'] as Map)['notes'] as Map)['items'] as Map;
     expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder']);
+  });
+
+  group('правка и удаление', () {
+    final shown = AskContext(
+      request: 'Отметь купленным молоко',
+      folders: context.folders,
+      tags: context.tags,
+      now: now,
+      timeZone: 'Europe/Chisinau',
+      chosenFolder: 'Еда',
+      chosenTags: const ['дом'],
+      found: [
+        FoundNote(id: 'list', title: 'Покупки', text: '- [ ] молоко', createdAt: now, tags: const ['покупки'], reminder: DateTime(2026, 12, 25, 9)),
+        FoundNote(id: 'long', title: 'Дневник', text: 'начало\n[…]', whole: false, createdAt: now),
+        FoundNote(id: 'board', title: 'Холст', text: '', editable: false, createdAt: now),
+        FoundNote(id: 'far', title: 'Старая', text: '', brief: true, createdAt: now),
+      ],
+    );
+    Map<String, Object?> edit(String id, [Map<String, Object?> json = const {}]) => {
+      'id': id, 'title': null, 'body': null, 'replace': <Object?>[], 'append': null, 'folder_id': null, 'new_folder': null, //
+      'add_tags': <String>[], 'remove_tags': <String>[], 'reminder': null, ...json,
+    };
+    AskAnswer parse(Map<String, Object?> json, [AskContext? inside]) => parseAskAnswer(jsonEncode({'notes': <Object?>[], 'search': <Object?>[], 'sources': <Object?>[], ...json}), inside ?? shown)!;
+
+    test('модель видит метки, напоминание, выбранную папку и что показано не целиком', () {
+      final text = (buildAskMessages(shown).last['content'] as String);
+      expect(text, contains('#покупки'));
+      expect(text, contains('напоминание 2026-12-25T09:00:00.000'));
+      expect(text, contains('показано не целиком'));
+      expect(text, contains('текст не правится'));
+      expect(text, contains('Выбрана папка: Еда'));
+      expect(text, contains('Выбраны теги: дом'));
+      expect(text, contains('far'));
+    });
+
+    test('замены, дописанное, папка, метки и напоминание', () {
+      final one = parse({
+        'edits': [
+          edit('list', {
+            'title': 'Продукты',
+            'replace': [{'find': '- [ ] молоко', 'with': '- [x] молоко', 'everywhere': false}, {'find': '', 'with': 'x', 'everywhere': false}],
+            'append': '- [ ] сыр',
+            'folder_id': 'food',
+            'add_tags': ['#Еда'],
+            'remove_tags': ['покупки'],
+            'reminder': '2026-12-24T00:00:00',
+          }),
+        ],
+      }).edits.single;
+      expect(one.title, 'Продукты');
+      expect([for (final change in one.replace) (change.find, change.replace)], [('- [ ] молоко', '- [x] молоко')]);
+      expect(one.append, '- [ ] сыр');
+      expect(one.folderId, 'food');
+      expect(one.addTags, ['еда']);
+      expect(one.removeTags, ['покупки']);
+      expect(one.reminder, DateTime(2026, 12, 24, 9));
+      expect(one.clearReminder, isFalse);
+      expect(parse({'edits': [edit('list', {'reminder': 'none'})]}).edits.single.clearReminder, isTrue);
+    });
+
+    test('чужие и ненайденные заметки, пустые правки отбрасываются', () {
+      final answer = parse({
+        'edits': [edit('stranger', {'append': 'x'}), edit('list')],
+        'delete': ['stranger', 'list', 'list', 7],
+      });
+      expect(answer.edits, isEmpty);
+      expect(answer.delete, ['list']);
+      expect(answer.isEmpty, isFalse);
+      // без найденных заметок править нечего: первый шаг ничего не меняет
+      expect(parse({'edits': [edit('list', {'append': 'x'})], 'delete': ['list']}, context).isEmpty, isTrue);
+    });
+
+    test('новый текст целиком — только у показанной целиком, у холста текст не правится', () {
+      final answer = parse({'edits': [edit('long', {'body': 'коротко'}), edit('far', {'body': 'x', 'append': 'y'}), edit('board', {'append': 'x', 'folder_id': 'food'}), edit('list', {'body': 'коротко'})]});
+      expect([for (final one in answer.edits) (one.id, one.body, one.append, one.folderId)], [('far', null, 'y', null), ('board', null, null, 'food'), ('list', 'коротко', null, null)]);
+    });
+
+    // так ответила живая модель 22.12.2026: номер вместе с датой из заголовка заметки
+    test('номер, списанный вместе с хвостом заголовка, узнаётся', () {
+      final answer = parse({'edits': [edit('list · 2026-12-20', {'append': 'x'})], 'delete': ['--- far', 'id: board'], 'sources': ['#long']});
+      expect(answer.edits.single.id, 'list');
+      expect(answer.delete, ['far', 'board']);
+      expect(answer.sources, ['long']);
+    });
+
+    test('время с поясом становится местным', () {
+      final at = parse({'edits': [edit('list', {'reminder': '2026-12-24T16:00:00Z'})]}).edits.single.reminder!;
+      expect(at.isUtc, isFalse);
+      expect(at.isAtSameMomentAs(DateTime.utc(2026, 12, 24, 16)), isTrue);
+    });
+
+    // и так: по записи на каждую строку
+    test('несколько записей об одной заметке — одна правка', () {
+      final one = parse({
+        'edits': [
+          edit('list', {'replace': [{'find': '- [ ] молоко', 'with': '- [x] молоко', 'everywhere': false}]}),
+          edit('list', {'replace': [{'find': 'хлеб', 'with': 'батон', 'everywhere': false}], 'add_tags': ['еда']}),
+          edit('list', {'append': '- [ ] сыр'}),
+          edit('list', {'append': '- [ ] чай', 'folder_id': 'food'}),
+        ],
+      }).edits.single;
+      expect(one.replace, hasLength(2));
+      expect(one.append, '- [ ] сыр\n- [ ] чай');
+      expect(one.addTags, ['еда']);
+      expect(one.folderId, 'food');
+    });
+
+    test('удаляемая заметка не правится', () {
+      final answer = parse({'edits': [edit('list', {'append': 'x'})], 'delete': ['list']});
+      expect(answer.edits, isEmpty);
+      expect(answer.delete, ['list']);
+    });
   });
 }

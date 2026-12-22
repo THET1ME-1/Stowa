@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/app.dart';
+import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/providers.dart';
 import 'package:stowa/features/composer/line_dock.dart';
 import 'package:http/http.dart' as http;
@@ -67,9 +69,10 @@ void main() {
   Future<void> open(WidgetTester tester) async {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(world.app());
-    await tester.pumpAndSettle();
+    // заметки ленты разбирают факты в настоящем времени: одних кадров мало
+    await settle(tester);
     await tester.showKeyboard(find.byType(TextField));
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
 
   testWidgets('без ключа искорки нет', (tester) async {
@@ -148,6 +151,83 @@ void main() {
     final gone = await world.db.select(world.db.items).getSingle();
     expect(gone.deletedAt, isNotNull);
     expect(field(tester), 'Составь список покупок на неделю в пятницу');
+  });
+
+  http.Response changes({List<Map<String, Object?>> edits = const [], List<String> delete = const [], List<String> search = const []}) => http.Response(
+    jsonEncode({
+      'choices': [
+        {
+          'message': {'content': jsonEncode({'notes': <Object?>[], 'edits': edits, 'delete': delete, 'search': search, 'sources': <String>[]})},
+        },
+      ],
+    }),
+    200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  Future<void> add(String id, String title, {String? body}) async {
+    final at = DateTime.now().subtract(const Duration(hours: 1));
+    await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: id, kind: ItemKind.note, title: title, body: Value(body ?? title), createdAt: at, updatedAt: at));
+  }
+
+  Future<void> give(WidgetTester tester, String text) async {
+    await tester.tap(find.byKey(const ValueKey('line-ask')));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), text);
+    await settle(tester);
+    await tester.tap(find.text('Сделать'));
+    await settle(tester);
+  }
+
+  testWidgets('готовая заметка поправлена: плашка, лист с разницей, «Отменить» в нём возвращает', (tester) async {
+    await withAi();
+    final replies = [
+      changes(search: ['молоко']),
+      changes(edits: [
+        {'id': 'list', 'replace': [{'find': '- [ ] молоко', 'with': '- [x] молоко', 'everywhere': false}]},
+      ]),
+    ];
+    world.aiHttp = MockClient((request) async => replies.removeAt(0));
+    await add('list', 'Покупки',body: '- [ ] молоко\n- [ ] хлеб');
+    await open(tester);
+    await give(tester, 'Отметь молоко купленным');
+    expect(find.text('Изменено: «Покупки»'), findsOneWidget);
+    Future<String> body() async => (await world.db.select(world.db.items).getSingle()).body;
+    expect(await body(), '- [x] молоко\n- [ ] хлеб');
+
+    await tester.tap(find.text('Что изменилось'));
+    await settle(tester);
+    expect(find.textContaining('хлеб', findRichText: true), findsWidgets);
+    expect(find.text('−'), findsOneWidget);
+    await tester.tap(find.text('Отменить'));
+    await settle(tester);
+    expect(await body(), '- [ ] молоко\n- [ ] хлеб');
+    expect(field(tester), 'Отметь молоко купленным');
+  });
+
+  testWidgets('много удалений — сперва вопрос; «Отмена» ничего не трогает', (tester) async {
+    await withAi();
+    for (var index = 0; index < 12; index++) {
+      await add('n$index', 'Черновик $index');
+    }
+    final all = [for (var index = 0; index < 12; index++) 'n$index'];
+    final replies = [changes(search: ['черновик']), changes(delete: all), changes(search: ['черновик']), changes(delete: all)];
+    world.aiHttp = MockClient((request) async => replies.removeAt(0));
+    await open(tester);
+    await give(tester, 'Удали черновики');
+    expect(find.text('Удалить 12 заметок?'), findsOneWidget);
+    await tester.tap(find.text('Отмена'));
+    await settle(tester);
+    Future<int> alive() async => (await world.db.select(world.db.items).get()).where((one) => one.deletedAt == null).length;
+    expect(await alive(), 12);
+    expect(field(tester), 'Удали черновики');
+
+    await tester.tap(find.text('Сделать'));
+    await settle(tester);
+    await tester.tap(find.text('Удалить'));
+    await settle(tester);
+    expect(await alive(), 0);
+    expect(find.text('Удалено 12 заметок'), findsOneWidget);
   });
 
   testWidgets('ключ не принят — поручение снова в строке, в режиме', (tester) async {

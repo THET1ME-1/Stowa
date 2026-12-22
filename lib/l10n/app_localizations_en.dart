@@ -5873,7 +5873,7 @@ class LEn extends L {
   String get askRowTitle => 'Do it with AI';
 
   @override
-  String get askRowOffer => 'Writes finished notes for you';
+  String get askRowOffer => 'Writes new notes or edits yours';
 
   @override
   String get askRowEmpty => 'Write what to do';
@@ -5930,8 +5930,7 @@ class LEn extends L {
   String get askFailServer => 'The AI provider didn’t answer, try again';
 
   @override
-  String get askFailEmpty =>
-      'The model wrote no notes, try wording it differently';
+  String get askFailEmpty => 'The model did nothing, try rephrasing';
 
   @override
   String askFailNothing(String query) {
@@ -6194,4 +6193,67 @@ class LEn extends L {
 
   @override
   String get guideSettings => 'Settings: look, input line, AI, code.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Changed: “$title”';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Changed $count notes',
+      one: 'Changed $count note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Deleted: “$title”';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count notes',
+      one: 'Deleted $count note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Skipped: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'What changed';
+
+  @override
+  String get askChangeCreated => 'New note';
+
+  @override
+  String get askChangeDeleted => 'Now in the trash';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count notes?',
+      one: 'Delete $count note?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Delete';
+
+  @override
+  String get askFailMissed => 'Found nothing to change';
 }

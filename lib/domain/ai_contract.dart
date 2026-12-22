@@ -297,7 +297,7 @@ SortDecision? parseSortDecision(String content, SortContext context, {bool Funct
   final answered = _text(json['folder_id']);
   final folderId = answered == null || folderIds.contains(answered) ? answered : byName[answered.trim().toLowerCase()];
   final newFolder = json['new_folder'];
-  final parsed = DateTime.tryParse(_text(json['reminder']) ?? '');
+  final parsed = DateTime.tryParse(_text(json['reminder']) ?? '')?.toLocal();
   // модель ставит полночь, когда в тексте только день («до 1 июня»): такой день звенит в 9 утра, как в строке
   final reminder = parsed != null && parsed.hour == 0 && parsed.minute == 0 && parsed.second == 0 ? DateTime(parsed.year, parsed.month, parsed.day, 9) : parsed;
   return SortDecision(

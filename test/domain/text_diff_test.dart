@@ -102,6 +102,14 @@ void main() {
       expect(other.every((row) => row.pieces == null), isTrue);
     });
 
+    test('для листа — изменённые строки с соседними, пропуск отмечен один раз', () {
+      final before = [for (var index = 0; index < 20; index++) 'строка $index'];
+      final after = [...before]..[10] = 'совсем иначе';
+      final rows = changedRows(diffRows(before.join('\n'), after.join('\n')));
+      expect([for (final row in rows) row?.text], [null, 'строка 9', 'строка 10', 'совсем иначе', 'строка 11', null]);
+      expect(changedRows(diffRows('а', 'а\nб')), hasLength(2));
+    });
+
     test('длинная строка не вешает', () {
       final a = List.generate(20000, (index) => 'слово$index').join(' ');
       final b = List.generate(20000, (index) => 'слово${index + 3}').join(' ');

@@ -5930,7 +5930,7 @@ class LRo extends L {
   String get askRowTitle => 'Fă cu AI';
 
   @override
-  String get askRowOffer => 'Scrie singur notițele gata';
+  String get askRowOffer => 'Scrie notițe noi sau le modifică pe ale tale';
 
   @override
   String get askRowEmpty => 'Scrie ce să fac';
@@ -5988,7 +5988,7 @@ class LRo extends L {
   String get askFailServer => 'Furnizorul AI nu a răspuns, încearcă din nou';
 
   @override
-  String get askFailEmpty => 'Modelul nu a scris notițe, formulează altfel';
+  String get askFailEmpty => 'Modelul nu a făcut nimic, reformulează';
 
   @override
   String askFailNothing(String query) {
@@ -6255,4 +6255,70 @@ class LRo extends L {
 
   @override
   String get guideSettings => 'Setări: aspect, câmp de text, AI, cod.';
+
+  @override
+  String askChangedOne(Object title) {
+    return 'Modificat: „$title”';
+  }
+
+  @override
+  String askChangedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de notițe modificate',
+      few: '$count notițe modificate',
+      one: '$count notiță modificată',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askDeletedOne(Object title) {
+    return 'Șters: „$title”';
+  }
+
+  @override
+  String askDeletedMany(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de notițe șterse',
+      few: '$count notițe șterse',
+      one: '$count notiță ștearsă',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askMissed(Object count) {
+    return 'Nereușite: $count';
+  }
+
+  @override
+  String get askChangesTitle => 'Ce s-a schimbat';
+
+  @override
+  String get askChangeCreated => 'Notiță nouă';
+
+  @override
+  String get askChangeDeleted => 'Acum în coș';
+
+  @override
+  String askDeleteAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ștergi $count de notițe?',
+      few: 'Ștergi $count notițe?',
+      one: 'Ștergi $count notiță?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askDeleteYes => 'Șterge';
+
+  @override
+  String get askFailMissed => 'N-am găsit ce să modific';
 }

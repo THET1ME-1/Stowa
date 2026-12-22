@@ -13,14 +13,20 @@ import '../data/db/database.dart';
 import '../data/repositories/items_repository.dart';
 import '../data/settings_repository.dart';
 import '../domain/ask_contract.dart';
+import '../domain/line_query.dart' show searchWords;
 import '../domain/models.dart';
+import '../domain/note_edit.dart' show excerptFor;
 import '../domain/search_query.dart';
+import '../domain/word_forms.dart' show stemOf;
 import 'ai_client.dart';
 import 'ai_worker.dart' show createAiFolder, foldersForAi, tagsForAi, writeAiLog;
 import 'capture_service.dart';
+import 'note_changes.dart';
+
+export 'note_changes.dart' show NoteChange;
 
 /// Почему поручение не выполнилось. Строка показывает причину и возвращает текст.
-enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty, nothingFound }
+enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed }
 
 /// Что строка просит сделать.
 class AskRequest {
@@ -44,8 +50,15 @@ sealed class AskResult {
 }
 
 class AskDone extends AskResult {
-  const AskDone({required this.ids, required this.titles, this.folderIds = const []});
+  const AskDone({required this.ids, required this.titles, this.folderIds = const [], this.changes = const [], this.missed = 0});
 
+  /// Что поправлено и удалено из готового.
+  final List<NoteChange> changes;
+
+  /// Правки, которые не подошли: заметка уже другая.
+  final int missed;
+
+  /// Новые заметки.
   final List<String> ids;
   final List<String> titles;
 
@@ -60,6 +73,17 @@ class AskFailed extends AskResult {
 
   /// У «не нашёл» — что искали.
   final String? detail;
+}
+
+/// Удалений много: сперва спросить человека. Ничего ещё не сделано — делает [AskService.confirm].
+class AskConfirm extends AskResult {
+  const AskConfirm._(this.deleting, this._request, this._answer, this._seen);
+
+  /// Названия заметок, которые модель собралась удалить.
+  final List<String> deleting;
+  final AskRequest _request;
+  final AskAnswer _answer;
+  final Map<String, DateTime> _seen;
 }
 
 class AskCancelled extends AskResult {
@@ -81,8 +105,20 @@ class AskLeftover {
 }
 
 /// Сколько заметок уходит модели по одному запросу поиска и всего.
-const _perQuery = 12;
-const _foundLimit = 30;
+const _perQuery = 30;
+const _foundLimit = 200;
+
+/// Первым — текст: ближайшим щедро (в них и правят), следующим короче, остальным только заголовок.
+const _wideNotes = 6;
+const _wideText = 6000;
+const _textNotes = 30;
+const _shortText = 1500;
+
+/// «Последние заметки» — столько.
+const _recentNotes = 20;
+
+/// Больше удалений за раз — только с согласия человека.
+const askDeleteFreely = 10;
 
 /// Поручение строки «Попросить ИИ»: модель пишет готовые заметки, Stowa их сохраняет.
 /// Свой провайдер, а не часть строки: ответ идёт до 90 с, строка за это время
@@ -112,6 +148,8 @@ class AskService {
   final CaptureService _capture;
   final ItemsRepository _items;
   final bool Function(String icon)? isIcon;
+
+  late final _changes = NoteChanges(_db, _items);
 
   Future<void> _queue = Future.value();
 
@@ -155,23 +193,41 @@ class AskService {
     final folders = await foldersForAi(_db);
     final tags = await tagsForAi(_db);
     final data = await _data(request.lang);
-    AskContext context({List<FoundNote>? found}) => AskContext(data: data, request: request.text, folders: folders, tags: tags, now: _clock(), timeZone: _timeZone, found: found);
+    final chosen = request.chosenFolderId;
+    AskContext context({List<FoundNote>? found}) => AskContext(
+      chosenFolder: folders.where((folder) => folder.id == chosen).firstOrNull?.name,
+      chosenTags: request.chosenTags,
+      data: data,
+      request: request.text,
+      folders: folders,
+      tags: tags,
+      now: _clock(),
+      timeZone: _timeZone,
+      found: found,
+    );
+    var seen = const <String, DateTime>{};
 
     try {
       var asked = context();
       var answer = await _ask(client, model, asked);
       if (answer == null) return const AskFailed(AskFailure.empty);
-      if (answer.notes.isEmpty && answer.search.isNotEmpty) {
-        final found = await _find(answer.search, folders: {for (final folder in folders) folder.id: folder.name});
+      if (answer.isEmpty && answer.search.isNotEmpty) {
+        final (:notes, :edited) = await _find(answer.search, folders: {for (final folder in folders) folder.id: folder.name});
+        final found = notes;
+        seen = edited;
         if (found.isEmpty) return AskFailed(AskFailure.nothingFound, detail: answer.search.first);
         if (cancelled()) return const AskCancelled();
         asked = context(found: found);
         answer = await _ask(client, model, asked);
         if (answer == null) return const AskFailed(AskFailure.empty);
       }
-      if (answer.notes.isEmpty) return const AskFailed(AskFailure.empty);
+      if (answer.isEmpty) return const AskFailed(AskFailure.empty);
       if (cancelled()) return const AskCancelled();
-      return await _save(request, answer);
+      if (answer.delete.length > askDeleteFreely) {
+        final titles = {for (final note in asked.found ?? const <FoundNote>[]) note.id: note.title};
+        return AskConfirm._([for (final id in answer.delete) titles[id] ?? ''], request, answer, seen);
+      }
+      return await _carryOut(request, answer, seen);
     } on AiFailure catch (failure) {
       switch (failure.kind) {
         case AiFailureKind.auth || AiFailureKind.payment:
@@ -228,48 +284,94 @@ class AskService {
 
   /// Заметки по запросам модели тем же поиском, что у строки. Скрытое модель не видит даже
   /// открытым: заметка из папки, которой нет в списке для модели, выбрасывается.
-  Future<List<FoundNote>> _find(List<String> queries, {required Map<String, String> folders}) async {
+  /// `edited` — время правки каждой: по нему видно, что заметку сменили, пока модель думала.
+  Future<({List<FoundNote> notes, Map<String, DateTime> edited})> _find(List<String> queries, {required Map<String, String> folders}) async {
     final now = _clock();
-    final ids = <String>[];
+    final ids = <String>{};
+    final stems = <String>{};
+    Future<void> newest(String where, List<Variable<Object>> variables, int limit) async {
+      final rows = await _db
+          .customSelect('SELECT id FROM items WHERE deleted_at IS NULL $where ORDER BY created_at DESC, id LIMIT $limit', variables: variables, readsFrom: {_db.items})
+          .get();
+      ids.addAll([for (final row in rows) row.read<String>('id')]);
+    }
+
     for (final query in queries) {
-      final found = await _items.search(query: parseSearch(query, now), now: now, limit: _perQuery);
-      for (final result in found.results) {
-        if (!ids.contains(result.card.id)) ids.add(result.card.id);
+      if (query == askRecentQuery) {
+        await newest("AND coalesce(folder_id, '') NOT IN (SELECT id FROM folders WHERE hidden = 1)", const [], _recentNotes);
+      } else if (query.startsWith(askFolderQuery)) {
+        final named = query.substring(askFolderQuery.length).trim();
+        // модель иногда пишет имя папки вместо id
+        final id = folders.containsKey(named) ? named : folders.entries.where((one) => one.value.toLowerCase() == named.toLowerCase()).firstOrNull?.key;
+        if (id != null) await newest('AND folder_id = ?', [Variable.withString(id)], _foundLimit);
+      } else {
+        stems.addAll([for (final word in searchWords(query)) if (!isServiceWord(word)) stemOf(word)]);
+        final found = await _items.search(query: parseSearch(query, now), now: now, limit: _perQuery);
+        ids.addAll([for (final result in found.results) result.card.id]);
       }
     }
-    if (ids.isEmpty) return const [];
-    final rows = await _db
-        .customSelect(
-          'SELECT id, title, body, transcript, folder_id, created_at FROM items WHERE deleted_at IS NULL AND id IN (${List.filled(ids.length, '?').join(',')})',
-          variables: [for (final id in ids) Variable.withString(id)],
-          readsFrom: {_db.items},
-        )
-        .get();
-    final byId = {for (final row in rows) row.read<String>('id'): row};
+    if (ids.isEmpty) return (notes: const <FoundNote>[], edited: const <String, DateTime>{});
+    final byId = {for (final row in await (_db.select(_db.items)..where((t) => t.id.isIn(ids) & t.deletedAt.isNull())).get()) row.id: row};
+    final tags = <String, List<String>>{};
+    for (final row
+        in await _db
+            .customSelect(
+              'SELECT item_tags.item_id AS id, tags.name AS name FROM item_tags JOIN tags ON tags.id = item_tags.tag_id WHERE item_tags.item_id IN (${List.filled(ids.length, '?').join(',')})',
+              variables: [for (final id in ids) Variable.withString(id)],
+              readsFrom: {_db.itemTags, _db.tags},
+            )
+            .get()) {
+      (tags[row.read<String>('id')] ??= []).add(row.read<String>('name'));
+    }
     final notes = <FoundNote>[];
+    final edited = <String, DateTime>{};
     for (final id in ids) {
-      final row = byId[id];
-      if (row == null) continue;
-      final folderId = row.readNullable<String>('folder_id');
-      if (folderId != null && !folders.containsKey(folderId)) continue;
+      final item = byId[id];
+      if (item == null) continue;
+      if (item.folderId != null && !folders.containsKey(item.folderId)) continue;
+      final brief = notes.length >= _textNotes;
+      final limit = notes.length < _wideNotes ? _wideText : _shortText;
+      final editable = !isDocumentKind(item.kind);
+      final shown = brief || !editable ? (text: '', whole: false) : excerptFor(item.body, stems, limit);
+      final said = brief ? null : item.transcript;
+      edited[id] = item.updatedAt;
       notes.add(
         FoundNote(
           id: id,
-          title: row.read<String>('title'),
-          text: [withoutCharts(row.read<String>('body')), ?row.readNullable<String>('transcript')].join('\n'),
-          folderName: folderId == null ? null : folders[folderId],
-          createdAt: row.read<DateTime>('created_at'),
+          title: item.title,
+          text: shown.text,
+          whole: shown.whole,
+          editable: editable,
+          brief: brief,
+          transcript: said == null ? null : excerptFor(said, stems, limit).text,
+          tags: tags[id] ?? const [],
+          reminder: item.reminderAt,
+          folderName: item.folderId == null ? null : folders[item.folderId],
+          createdAt: item.createdAt,
         ),
       );
       if (notes.length == _foundLimit) break;
     }
-    return notes;
+    return (notes: notes, edited: edited);
+  }
+
+  /// Человек согласился на большое удаление: делается всё поручение.
+  Future<AskResult> confirm(AskConfirm asked) => _carryOut(asked._request, asked._answer, asked._seen);
+
+  /// Новые заметки — первыми: из удаляемых их и собрали, и сорванная запись ничего не потеряет.
+  Future<AskResult> _carryOut(AskRequest request, AskAnswer answer, Map<String, DateTime> seen) async {
+    final saved = answer.notes.isEmpty ? const AskDone(ids: [], titles: []) : await _save(request, answer);
+    final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock());
+    if (saved.ids.isEmpty && done.isEmpty) return const AskFailed(AskFailure.missed);
+    return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
   }
 
   /// «Отменить»: созданное — в корзину, папки модели, где ничего не осталось, — стираются.
   /// Папку, куда человек успел положить своё, не трогаем.
+  /// Поправленное и удалённое возвращается как было.
   Future<void> undo(AskDone done) async {
     final now = _clock();
+    await _changes.undo(done.changes, now);
     for (final id in done.ids) {
       await _items.softDelete(id, now);
     }

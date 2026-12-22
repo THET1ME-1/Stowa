@@ -1,0 +1,97 @@
+// Живая проверка «Попросить ИИ»: настоящая модель правит и удаляет придуманные заметки.
+// Запуск: AI_KEY=… AI_MODEL=… TMPDIR=~/.cache/flutter-tmp flutter test tool/ask_live_check_test.dart
+// Без ключа ничего не делает. Настоящих заметок не трогает: база в памяти.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stowa/data/db/database.dart';
+import 'package:stowa/data/repositories/items_repository.dart';
+import 'package:stowa/data/repositories/tags_repository.dart';
+import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/models.dart';
+import 'package:stowa/services/ask_service.dart';
+import 'package:stowa/services/capture_service.dart';
+
+/// Печатает ответ модели: по нему видно, что она поняла не так. Ключ в вывод не попадает.
+class _Loud extends http.BaseClient {
+  final _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await http.Response.fromStream(await _inner.send(request));
+    try {
+      final message = ((jsonDecode(utf8.decode(response.bodyBytes)) as Map)['choices'] as List).first as Map;
+      // ignore: avoid_print
+      print('  модель: ${(message['message'] as Map)['content']}');
+    } on Object {
+      // ignore: avoid_print
+      print('  ответ ${response.statusCode}');
+    }
+    return http.StreamedResponse(Stream.value(response.bodyBytes), response.statusCode, headers: response.headers, request: request);
+  }
+}
+
+void main() {
+  // одно поручение вместо всего списка: AI_ASK='Сократи заметку про ремонт'
+  final only = Platform.environment['AI_ASK'];
+  final key = Platform.environment['AI_KEY'];
+  final model = Platform.environment['AI_MODEL'];
+
+  test('модель правит, раскладывает и удаляет заметки', () async {
+    HttpOverrides.global = null;
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({'ai_sort_model': ?model});
+    final settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    await settings.saveKey(key!);
+    await settings.saveConsent('openrouter.ai');
+
+    for (final request in only != null ? [only] : const [
+      'Отметь молоко и хлеб купленными и добавь в список сыр',
+      'Удали старые черновики',
+      'Переложи рецепт борща в папку Еда и напомни о нём завтра в 18',
+      'Замени в заметке про отпуск Барселону на Лиссабон',
+      'Сократи заметку про ремонт до двух пунктов',
+    ]) {
+      final db = AppDatabase.memory();
+      final home = await Directory.systemTemp.createTemp('stowa_ask_live');
+      final now = DateTime.now();
+      await db.into(db.folders).insert(FoldersCompanion.insert(id: 'food', name: 'Еда', icon: 'restaurant', shape: 'pill'));
+      Future<void> add(String id, String title, [String? body]) => db
+          .into(db.items)
+          .insert(ItemsCompanion.insert(id: id, kind: ItemKind.note, title: title, body: Value(body ?? title), createdAt: now.subtract(const Duration(days: 2)), updatedAt: now));
+      await add('list', 'Покупки', '- [ ] молоко\n- [ ] хлеб\n- [ ] яйца');
+      await add('d1', 'Черновик письма хозяйке');
+      await add('d2', 'Черновик поста про велосипед');
+      await add('borsch', 'Рецепт борща', 'Рецепт борща\nСвёкла, капуста, картошка. Варить час.');
+      await add('trip', 'Отпуск в мае', 'Отпуск в мае\nЕдем в Барселону на неделю. В Барселоне посмотреть парк.');
+      await add('fix', 'Ремонт', 'Нужно купить плитку в ванную, затирку и клей. Потом позвонить мастеру и договориться на март. Ещё выбрать краску для коридора, лучше светлую.');
+      final service = AskService(
+        db,
+        settings: settings,
+        http: _Loud(),
+        clock: DateTime.now,
+        timeZone: 'Europe/Chisinau',
+        capture: CaptureService(db, tags: TagsRepository(db), filesRoot: home),
+        items: ItemsRepository(db),
+      );
+      final started = DateTime.now();
+      final result = await service.run(AskRequest(text: request, sourceReason: 'Источник', lang: 'ru'));
+      // ignore: avoid_print
+      print('\n=== $request · ${DateTime.now().difference(started).inSeconds} с · ${result.runtimeType}${result is AskFailed ? ' ${result.reason} ${result.detail ?? ''}' : ''}');
+      if (result is AskDone) {
+        for (final change in result.changes) {
+          // ignore: avoid_print
+          print('${change.deleted ? 'УДАЛЕНО' : 'ИЗМЕНЕНО'} ${change.title}${change.folderTo == null ? '' : ' → ${change.folderTo}'}${change.reminderTo == null ? '' : ' · ${change.reminderTo}'}\n${change.after}');
+        }
+        // ignore: avoid_print
+        print('новых: ${result.titles}, не подошло: ${result.missed}');
+      }
+      await db.close();
+      await home.delete(recursive: true);
+    }
+  }, skip: key == null ? 'нет AI_KEY' : null, timeout: const Timeout(Duration(minutes: 12)));
+}

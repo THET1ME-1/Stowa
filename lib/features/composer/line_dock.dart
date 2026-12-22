@@ -56,6 +56,7 @@ import '../map/map_screen.dart' show mapRoute;
 import '../settings/settings_screen.dart' show settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
+import 'ask_changes_sheet.dart';
 import 'attach_tray.dart';
 import 'color_tags.dart';
 import 'line_controller.dart';
@@ -77,6 +78,7 @@ import '../workspace/workspace_keys.dart' show keyHint;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
 
 const _toastTime = Duration(milliseconds: 3400);
+const _changesTime = Duration(seconds: 8);
 
 /// Сколько строка раскрывается на весь экран и сворачивается обратно.
 const _lineMorph = Duration(milliseconds: 460);
@@ -94,7 +96,10 @@ class _Attached {
 }
 
 class _Toast {
-  const _Toast({required this.id, required this.icon, required this.message, this.actionLabel, this.onAction, this.busy = false});
+  const _Toast({required this.id, required this.icon, required this.message, this.actionLabel, this.onAction, this.detailLabel, this.onDetail, this.busy = false});
+
+  final String? detailLabel;
+  final VoidCallback? onDetail;
 
   /// Дело идёт (поручение модели): крутилка вместо значка, плашка не уходит сама.
   final bool busy;
@@ -692,18 +697,21 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     });
   }
 
-  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction, bool busy = false}) {
+  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction, String? detailLabel, VoidCallback? onDetail, bool busy = false, Duration time = _toastTime}) {
     _toastTimer?.cancel();
     final id = ++_toastCount;
-    setState(() => _toast = _Toast(id: id, icon: icon, message: message, actionLabel: actionLabel, onAction: onAction, busy: busy));
+    setState(
+      () => _toast = _Toast(id: id, icon: icon, message: message, actionLabel: actionLabel, onAction: onAction, detailLabel: detailLabel, onDetail: onDetail, busy: busy),
+    );
     if (busy) return;
-    _toastTimer = Timer(_toastTime, () {
+    _toastTimer = Timer(time, () {
       if (mounted && _toast?.id == id) setState(() => _toast = null);
     });
   }
 
   void _hideToast() {
     _toastTimer?.cancel();
+    if (!mounted) return;
     setState(() => _toast = null);
   }
 
@@ -1118,7 +1126,17 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final service = ref.read(askServiceProvider);
     final leftover = ref.read(askLeftoverProvider);
     final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason, lang: l.localeName.split('_').first);
-    final result = await service.run(asked, cancelled: () => cancelled);
+    var result = await service.run(asked, cancelled: () => cancelled);
+    // удалить просят много: спросить можно, только пока строка на экране, иначе не удаляется ничего
+    if (result case final AskConfirm many when mounted && !cancelled) {
+      _hideToast();
+      Haptics.error().ignore();
+      if (!await confirmAskDelete(context, many.deleting)) {
+        putBack();
+        return;
+      }
+      result = await service.confirm(many);
+    }
     // «Отменить» нажали, когда запись уже шла: созданное уходит следом
     if (cancelled) {
       if (result is AskDone) await service.undo(result);
@@ -1126,25 +1144,39 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     }
     if (!mounted) {
       // строку закрыли, пока модель думала (ушли из папки): поручение ждёт следующую строку
-      if (result is AskFailed) leftover.keep(asked);
+      if (result is AskFailed || result is AskConfirm) leftover.keep(asked);
       return;
     }
     switch (result) {
-      case AskDone(:final ids, :final titles):
-        (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(ids);
+      case final AskDone done:
+        final ids = done.ids;
+        if (ids.isNotEmpty) (widget.onSaved ?? WorkspaceScope.maybeOf(context)?.captureTarget?.onSaved)?.call(ids);
+        Future<void> undo() async {
+          Haptics.restore().ignore();
+          _hideToast();
+          await service.undo(done);
+          putBack();
+        }
+
+        final changed = done.changes.isNotEmpty;
         _showToast(
           'auto_awesome',
-          ids.length == 1 ? l.askDoneOne(titles.single) : l.askDoneMany(ids.length),
+          askDoneText(l, done),
           actionLabel: l.undo,
-          onAction: () async {
-            Haptics.restore().ignore();
-            _hideToast();
-            await service.undo(result);
-            putBack();
-          },
+          onAction: undo,
+          detailLabel: changed ? l.askChangesTitle : null,
+          onDetail: !changed
+              ? null
+              : () async {
+                  _hideToast();
+                  if (await showAskChanges(context, done, now: _now, onOpen: widget.onOpenItem)) await undo();
+                },
+          // поправленное готовое — не новая заметка: на взгляд и решение нужно больше времени
+          time: changed ? _changesTime : _toastTime,
         );
         final saved = [for (final id in ids) await ref.read(itemsRepositoryProvider).get(id)];
-        if (mounted && saved.any((one) => one?.item.reminderAt != null)) askNotifications(providersOf(context)).ignore();
+        final reminded = saved.any((one) => one?.item.reminderAt != null) || done.changes.any((one) => one.reminderTo != null && one.reminded);
+        if (mounted && reminded) askNotifications(providersOf(context)).ignore();
         ref.read(hintsRepositoryProvider).record(const [StartEvent.stowed, StartEvent.commanded]).ignore();
       case AskFailed(:final reason, :final detail):
         Haptics.error().ignore();
@@ -1158,8 +1190,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           AskFailure.server => l.askFailServer,
           AskFailure.empty => l.askFailEmpty,
           AskFailure.nothingFound => l.askFailNothing(detail ?? shown),
+          AskFailure.missed => l.askFailMissed,
         });
         putBack();
+      // спрошено выше
+      case AskConfirm():
       case AskCancelled():
         break;
     }
@@ -1707,7 +1742,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           : Padding(
               key: ValueKey(toast.id),
               padding: const EdgeInsets.only(bottom: 8),
-              child: SavedToast(icon: toast.icon, message: toast.message, actionLabel: toast.actionLabel, onAction: toast.onAction, busy: toast.busy),
+              child: SavedToast(icon: toast.icon, message: toast.message, actionLabel: toast.actionLabel, onAction: toast.onAction, detailLabel: toast.detailLabel, onDetail: toast.onDetail, busy: toast.busy),
             ),
     );
   }

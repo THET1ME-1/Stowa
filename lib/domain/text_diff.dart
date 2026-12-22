@@ -247,6 +247,25 @@ List<DiffRow> diffRows(String before, String after) {
   return rows;
 }
 
+/// Только изменённые строки и по [around] соседних с каждой стороны; null — пропуск между ними.
+List<DiffRow?> changedRows(List<DiffRow> rows, {int around = 1}) {
+  final shown = <int>{
+    for (final (index, row) in rows.indexed)
+      if (row.kind != DiffKind.same)
+        for (var near = index - around; near <= index + around; near++)
+          if (near >= 0 && near < rows.length) near,
+  };
+  final result = <DiffRow?>[];
+  for (var index = 0; index < rows.length; index++) {
+    if (shown.contains(index)) {
+      result.add(rows[index]);
+    } else if (result.isEmpty || result.last != null) {
+      result.add(null);
+    }
+  }
+  return result;
+}
+
 /// Сколько строк добавлено и убрано: подпись версии в списке.
 ({int added, int removed}) diffCounts(List<DiffLine> lines) => (
   added: lines.where((line) => line.kind == DiffKind.added).length,

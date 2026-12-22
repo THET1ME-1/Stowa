@@ -9995,10 +9995,10 @@ abstract class L {
   /// **'Do it with AI'**
   String get askRowTitle;
 
-  /// askRowOffer
+  /// Подпись строки «Сделать через ИИ»: что она умеет
   ///
   /// In en, this message translates to:
-  /// **'Writes finished notes for you'**
+  /// **'Writes new notes or edits yours'**
   String get askRowOffer;
 
   /// askRowEmpty
@@ -10085,10 +10085,10 @@ abstract class L {
   /// **'The AI provider didn’t answer, try again'**
   String get askFailServer;
 
-  /// askFailEmpty
+  /// Модель ничего не сделала по поручению
   ///
   /// In en, this message translates to:
-  /// **'The model wrote no notes, try wording it differently'**
+  /// **'The model did nothing, try rephrasing'**
   String get askFailEmpty;
 
   /// askFailNothing
@@ -10546,6 +10546,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Settings: look, input line, AI, code.'**
   String get guideSettings;
+
+  /// Плашка: ИИ изменил одну заметку
+  ///
+  /// In en, this message translates to:
+  /// **'Changed: “{title}”'**
+  String askChangedOne(Object title);
+
+  /// Плашка: ИИ изменил несколько заметок
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Changed {count} note} other{Changed {count} notes}}'**
+  String askChangedMany(num count);
+
+  /// Плашка: ИИ удалил одну заметку
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted: “{title}”'**
+  String askDeletedOne(Object title);
+
+  /// Плашка: ИИ удалил несколько заметок
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Deleted {count} note} other{Deleted {count} notes}}'**
+  String askDeletedMany(num count);
+
+  /// Сколько правок ИИ не подошло: заметка уже другая
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: {count}'**
+  String askMissed(Object count);
+
+  /// Кнопка плашки и заголовок листа с разницей
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get askChangesTitle;
+
+  /// Лист с разницей: новая заметка
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get askChangeCreated;
+
+  /// Лист с разницей: заметка удалена
+  ///
+  /// In en, this message translates to:
+  /// **'Now in the trash'**
+  String get askChangeDeleted;
+
+  /// Вопрос перед удалением больше десяти заметок поручением
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Delete {count} note?} other{Delete {count} notes?}}'**
+  String askDeleteAsk(num count);
+
+  /// Кнопка согласия на удаление
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get askDeleteYes;
+
+  /// ИИ не нашёл, что менять в заметках
+  ///
+  /// In en, this message translates to:
+  /// **'Found nothing to change'**
+  String get askFailMissed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

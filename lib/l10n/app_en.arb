@@ -7230,9 +7230,9 @@
   "@askRowTitle": {
     "description": "askRowTitle"
   },
-  "askRowOffer": "Writes finished notes for you",
+  "askRowOffer": "Writes new notes or edits yours",
   "@askRowOffer": {
-    "description": "askRowOffer"
+    "description": "Подпись строки «Сделать через ИИ»: что она умеет"
   },
   "askRowEmpty": "Write what to do",
   "@askRowEmpty": {
@@ -7305,9 +7305,9 @@
   "@askFailServer": {
     "description": "askFailServer"
   },
-  "askFailEmpty": "The model wrote no notes, try wording it differently",
+  "askFailEmpty": "The model did nothing, try rephrasing",
   "@askFailEmpty": {
-    "description": "askFailEmpty"
+    "description": "Модель ничего не сделала по поручению"
   },
   "askFailNothing": "Found no notes about “{query}”",
   "@askFailNothing": {
@@ -7682,5 +7682,49 @@
   "guideSettings": "Settings: look, input line, AI, code.",
   "@guideSettings": {
     "description": "guideSettings"
+  },
+  "askChangedOne": "Changed: “{title}”",
+  "@askChangedOne": {
+    "description": "Плашка: ИИ изменил одну заметку"
+  },
+  "askChangedMany": "{count, plural, one{Changed {count} note} other{Changed {count} notes}}",
+  "@askChangedMany": {
+    "description": "Плашка: ИИ изменил несколько заметок"
+  },
+  "askDeletedOne": "Deleted: “{title}”",
+  "@askDeletedOne": {
+    "description": "Плашка: ИИ удалил одну заметку"
+  },
+  "askDeletedMany": "{count, plural, one{Deleted {count} note} other{Deleted {count} notes}}",
+  "@askDeletedMany": {
+    "description": "Плашка: ИИ удалил несколько заметок"
+  },
+  "askMissed": "Skipped: {count}",
+  "@askMissed": {
+    "description": "Сколько правок ИИ не подошло: заметка уже другая"
+  },
+  "askChangesTitle": "What changed",
+  "@askChangesTitle": {
+    "description": "Кнопка плашки и заголовок листа с разницей"
+  },
+  "askChangeCreated": "New note",
+  "@askChangeCreated": {
+    "description": "Лист с разницей: новая заметка"
+  },
+  "askChangeDeleted": "Now in the trash",
+  "@askChangeDeleted": {
+    "description": "Лист с разницей: заметка удалена"
+  },
+  "askDeleteAsk": "{count, plural, one{Delete {count} note?} other{Delete {count} notes?}}",
+  "@askDeleteAsk": {
+    "description": "Вопрос перед удалением больше десяти заметок поручением"
+  },
+  "askDeleteYes": "Delete",
+  "@askDeleteYes": {
+    "description": "Кнопка согласия на удаление"
+  },
+  "askFailMissed": "Found nothing to change",
+  "@askFailMissed": {
+    "description": "ИИ не нашёл, что менять в заметках"
   }
 }
