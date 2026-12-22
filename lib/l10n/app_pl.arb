@@ -1387,7 +1387,7 @@
   "askFailEmpty": "Model nic nie zrobił, powiedz to inaczej",
   "askFailNothing": "Nie znalazłem notatek o „{query}”",
   "askVoiceFailed": "Nie udało się rozpoznać głosu",
-  "aiConsentAsks": "Twoje prośby do AI i notatki znalezione do nich",
+  "aiConsentAsks": "Twoje prośby do AI, dołączone pliki i notatki znalezione do nich",
   "chartOfWeight": "Waga",
   "chartOfSleep": "Sen",
   "chartOfSteps": "Kroki",
@@ -1471,5 +1471,7 @@
   "askChangeDeleted": "Teraz w koszu",
   "askDeleteAsk": "{count, plural, one{Usunąć {count} notatkę?} few{Usunąć {count} notatki?} many{Usunąć {count} notatek?} other{Usunąć {count} notatki?}}",
   "askDeleteYes": "Usuń",
-  "askFailMissed": "Nie znaleziono nic do zmiany"
+  "askFailMissed": "Nie znaleziono nic do zmiany",
+  "askFailBlind": "Ten model nie widzi obrazów, wybierz inny w ustawieniach AI",
+  "askFailUnreadable": "Nie udało się odczytać „{name}”"
 }

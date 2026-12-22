@@ -1,5 +1,6 @@
 // Живая проверка «Попросить ИИ»: настоящая модель правит и удаляет придуманные заметки.
 // Запуск: AI_KEY=… AI_MODEL=… TMPDIR=~/.cache/flutter-tmp flutter test tool/ask_live_check_test.dart
+// AI_FILE=/путь/к/файлу — приложить его к поручению (файл — только придуманный).
 // Без ключа ничего не делает. Настоящих заметок не трогает: база в памяти.
 import 'dart:convert';
 import 'dart:io';
@@ -7,12 +8,16 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/repositories/items_repository.dart';
+import 'package:stowa/data/repositories/measures_repository.dart';
 import 'package:stowa/data/repositories/tags_repository.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/chart.dart';
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/services/ask_files.dart';
 import 'package:stowa/services/ask_service.dart';
 import 'package:stowa/services/capture_service.dart';
 
@@ -40,9 +45,11 @@ void main() {
   final only = Platform.environment['AI_ASK'];
   final key = Platform.environment['AI_KEY'];
   final model = Platform.environment['AI_MODEL'];
+  final attached = Platform.environment['AI_FILE'];
 
   test('модель правит, раскладывает и удаляет заметки', () async {
     HttpOverrides.global = null;
+    Pdfrx.cacheDirectoryPath ??= Directory.systemTemp.createTempSync('stowa_pdfrx').path;
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({'ai_sort_model': ?model});
     final settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
@@ -69,6 +76,7 @@ void main() {
       await add('borsch', 'Рецепт борща', 'Рецепт борща\nСвёкла, капуста, картошка. Варить час.');
       await add('trip', 'Отпуск в мае', 'Отпуск в мае\nЕдем в Барселону на неделю. В Барселоне посмотреть парк.');
       await add('fix', 'Ремонт', 'Нужно купить плитку в ванную, затирку и клей. Потом позвонить мастеру и договориться на март. Ещё выбрать краску для коридора, лучше светлую.');
+      if (attached != null) await add('chart', 'График веса', chartBlock(const ChartSpec(kind: ChartKind.line, of: 'weight', unit: 'kg')));
       final service = AskService(
         db,
         settings: settings,
@@ -77,9 +85,13 @@ void main() {
         timeZone: 'Europe/Chisinau',
         capture: CaptureService(db, tags: TagsRepository(db), filesRoot: home),
         items: ItemsRepository(db),
+        // сжимает фото плагин телефона, здесь его нет: картинка уходит как есть
+        files: AskFileReader(image: (path) async => base64Encode(await File(path).readAsBytes())),
       );
       final started = DateTime.now();
-      final result = await service.run(AskRequest(text: request, sourceReason: 'Источник', lang: 'ru'));
+      final result = await service.run(AskRequest(text: request, sourceReason: 'Источник', lang: 'ru', files: [
+        if (attached != null) PickedFile(path: attached, mime: attached.endsWith('.pdf') ? 'application/pdf' : attached.endsWith('.jpg') ? 'image/jpeg' : 'text/plain', size: await File(attached).length()),
+      ]));
       // ignore: avoid_print
       print('\n=== $request · ${DateTime.now().difference(started).inSeconds} с · ${result.runtimeType}${result is AskFailed ? ' ${result.reason} ${result.detail ?? ''}' : ''}');
       if (result is AskDone) {
@@ -89,6 +101,8 @@ void main() {
         }
         // ignore: avoid_print
         print('новых: ${result.titles}, не подошло: ${result.missed}');
+        // ignore: avoid_print
+        if (attached != null) print('на графике: ${[for (final one in await MeasuresRepository(db).all()) if (one.key == 'weight') '${one.at.day}.${one.at.month} ${one.value}']}');
       }
       await db.close();
       await home.delete(recursive: true);

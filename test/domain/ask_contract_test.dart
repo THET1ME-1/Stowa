@@ -147,7 +147,7 @@ void main() {
     final edits = ((schema['properties'] as Map)['edits'] as Map)['items'] as Map;
     expect(edits['required'], (edits['properties'] as Map).keys.toList());
     final noteSchema = ((schema['properties'] as Map)['notes'] as Map)['items'] as Map;
-    expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder']);
+    expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder', 'attach']);
   });
 
   group('правка и удаление', () {
@@ -259,6 +259,66 @@ void main() {
       final answer = parse({'edits': [edit('list', {'append': 'x'})], 'delete': ['list']});
       expect(answer.edits, isEmpty);
       expect(answer.delete, ['list']);
+    });
+  });
+
+  // «вставить фото или файл, ИИ не работает одновременно с промтом» (22.12.2026)
+  group('приложенные файлы', () {
+    AskContext withFiles(List<AskFile> files, {List<FoundNote>? found}) =>
+        AskContext(request: 'Обнови график веса', folders: const [], tags: const [], now: now, timeZone: 'Europe/Chisinau', files: files, found: found);
+    Object? user(AskContext context) => buildAskMessages(context).last['content'];
+    final list = FoundNote(id: 'list', title: 'Вес', text: 'график', createdAt: DateTime(2026, 12, 3));
+    AskAnswer parse(Map<String, Object?> json, AskContext context) =>
+        parseAskAnswer(jsonEncode({'notes': <Object?>[], 'edits': <Object?>[], 'delete': <Object?>[], 'search': <Object?>[], 'sources': <Object?>[], ...json}), context)!;
+
+    test('текст файла — в сообщении под своим номером и именем, сообщение остаётся строкой', () {
+      final text = user(withFiles(const [AskFile(name: 'вес.pdf', text: '01.12.2026 70,4'), AskFile(name: 'большой.txt', text: 'начало', whole: false)])) as String;
+      expect(text, contains('Приложенные файлы:'));
+      expect(text, contains('--- файл 1: вес.pdf\n01.12.2026 70,4'));
+      expect(text, contains('--- файл 2: большой.txt · показано не целиком\nначало'));
+    });
+
+    test('без файлов раздела нет', () => expect(user(withFiles(const [])), isNot(contains('Приложенные файлы'))));
+
+    test('картинки — частями сообщения по порядку, текст первым', () {
+      final parts = user(withFiles(const [AskFile(name: 'чек.jpg', images: ['QUJD']), AskFile(name: 'скан.pdf', images: ['REVG', 'R0hJ'])])) as List;
+      expect([for (final part in parts) (part as Map)['type']], ['text', 'image_url', 'image_url', 'image_url']);
+      expect((parts[0] as Map)['text'], allOf(contains('--- файл 1: чек.jpg · картинка 1'), contains('--- файл 2: скан.pdf · картинки 2–3')));
+      expect(((parts[1] as Map)['image_url'] as Map)['url'], 'data:image/jpeg;base64,QUJD');
+    });
+
+    test('непрочитанный файл назван непрочитанным', () {
+      expect(user(withFiles(const [AskFile(name: 'архив.zip')])), contains('--- файл 1: архив.zip · содержимое прочитать нельзя'));
+    });
+
+    test('attach кладёт файл в заметку один раз, чужие номера отбрасываются', () {
+      final context = withFiles(const [AskFile(name: 'a.pdf', text: 'x'), AskFile(name: 'b.pdf', text: 'y')], found: [list]);
+      final answer = parse({
+        'notes': [note({'attach': [1, 7, 0]})],
+        'edits': [{'id': 'list', 'attach': [1, '2']}],
+      }, context);
+      expect(answer.notes.single.attach, [0]);
+      expect(answer.edits.single.attach, [1]);
+    });
+
+    test('правка только из вложения — тоже правка, записи об одной заметке складываются', () {
+      final context = withFiles(const [AskFile(name: 'a.pdf'), AskFile(name: 'b.pdf')], found: [list]);
+      final answer = parse({'edits': [{'id': 'list', 'attach': [1]}, {'id': 'list', 'attach': [2]}]}, context);
+      expect(answer.edits.single.attach, [0, 1]);
+    });
+
+    // снимок камеры, сделанный из строки, больше нигде не лежит
+    test('единственный снимок, который модель никуда не положила, идёт к первой заметке', () {
+      const files = [AskFile(name: 'весы.jpg', images: ['QUJD'], onlyCopy: true), AskFile(name: 'b.pdf', text: 'y')];
+      expect(parse({'edits': [{'id': 'list', 'append': '- 22.12.2026 Вес: 70'}]}, withFiles(files, found: [list])).edits.single.attach, [0]);
+      expect(parse({'notes': [note({}), note({})]}, withFiles(files)).notes.map((one) => one.attach), [[0], isEmpty]);
+    });
+
+    test('схема спрашивает номера файлов и у новых заметок, и у правок', () {
+      final schema = ((askResponseFormat()['json_schema']! as Map)['schema'] as Map)['properties'] as Map;
+      for (final part in ['notes', 'edits']) {
+        expect(((schema[part] as Map)['items'] as Map)['required'], contains('attach'));
+      }
     });
   });
 }

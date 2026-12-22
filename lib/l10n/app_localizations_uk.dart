@@ -6019,7 +6019,8 @@ class LUk extends L {
   String get askVoiceFailed => 'Не вдалося розібрати голос';
 
   @override
-  String get aiConsentAsks => 'Твої доручення ШІ і нотатки, знайдені для них';
+  String get aiConsentAsks =>
+      'Твої доручення ШІ, додані до них файли і нотатки, знайдені для них';
 
   @override
   String get chartOfWeight => 'Вага';
@@ -6344,4 +6345,13 @@ class LUk extends L {
 
   @override
   String get askFailMissed => 'Не знайшов, що змінити';
+
+  @override
+  String get askFailBlind =>
+      'Ця модель не бачить зображень, вибери іншу в налаштуваннях ШІ';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'Не вдалося прочитати «$name»';
+  }
 }

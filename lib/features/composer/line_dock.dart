@@ -86,7 +86,10 @@ const _searchDelay = Duration(milliseconds: 90);
 
 /// Вложение в строке: грузится, пока крутится значок, потом галочка.
 class _Attached {
-  _Attached({required this.key, required this.mime, required this.future, this.thumb, this.file});
+  _Attached({required this.key, required this.mime, required this.future, this.thumb});
+
+  /// Файл уже на диске.
+  _Attached.ready(PickedFile this.file) : key = file.path, mime = file.mime, future = Future.value(file), thumb = null;
 
   final String key;
   final String mime;
@@ -258,6 +261,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       if (left != null) {
         final folders = ref.read(foldersProvider).value ?? const <FolderCard>[];
         _line.restore(text: left.text, tags: left.chosenTags, folder: folders.where((one) => one.id == left.chosenFolderId).firstOrNull ?? widget.homeFolder, asking: true);
+        _files.addAll([for (final file in left.files) _Attached.ready(file)]);
       }
     }
     _line.addListener(_onLine);
@@ -721,7 +725,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     if (picked.isEmpty || !mounted) return;
     setState(() {
       for (final file in picked) {
-        _files.add(_Attached(key: file.path, mime: file.mime, future: Future.value(file), file: file));
+        _files.add(_Attached.ready(file));
       }
       _active = true;
     });
@@ -1087,10 +1091,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     if (!mounted) return;
     final folder = _line.folder;
     final tags = _line.tags;
-    // вложения поручение не берёт: они остаются в строке до следующей заметки
+    // приложенное уходит вместе с поручением; не вышло — возвращается в строку вместе с текстом
     final files = List.of(_files);
     _clearLine();
-    _files.addAll(files);
     if (DeskMode.of(context)) {
       setState(() {
         _tray = false;
@@ -1104,7 +1107,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     var cancelled = false;
     void putBack() {
       // за время ответа человек мог начать новую мысль: её не затираем
-      if (!mounted || _line.text.trim().isNotEmpty) return;
+      if (!mounted || _line.text.trim().isNotEmpty || _files.isNotEmpty) return;
+      _files.addAll(files);
       _line.restore(text: request, tags: tags, folder: folder, asking: true);
       _activate();
       _focus.requestFocus();
@@ -1125,7 +1129,20 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     );
     final service = ref.read(askServiceProvider);
     final leftover = ref.read(askLeftoverProvider);
-    final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: l.askSourceReason, lang: l.localeName.split('_').first);
+    final reason = l.askSourceReason, lang = l.localeName.split('_').first;
+    final List<PickedFile> picked;
+    try {
+      // фото из галереи ещё могло готовиться: поручение ждёт его, как и сохранение
+      picked = await Future.wait(files.map((file) => file.future));
+    } on Object {
+      if (cancelled || !mounted) return;
+      Haptics.error().ignore();
+      _showToast('error', l.attachFailed);
+      files.removeWhere((file) => file.file == null);
+      putBack();
+      return;
+    }
+    final asked = AskRequest(text: request, chosenFolderId: folder?.id, chosenTags: tags, sourceReason: reason, lang: lang, files: picked);
     var result = await service.run(asked, cancelled: () => cancelled);
     // удалить просят много: спросить можно, только пока строка на экране, иначе не удаляется ничего
     if (result case final AskConfirm many when mounted && !cancelled) {
@@ -1191,6 +1208,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           AskFailure.empty => l.askFailEmpty,
           AskFailure.nothingFound => l.askFailNothing(detail ?? shown),
           AskFailure.missed => l.askFailMissed,
+          AskFailure.blind => l.askFailBlind,
+          AskFailure.unreadable => l.askFailUnreadable(detail ?? ''),
         });
         putBack();
       // спрошено выше

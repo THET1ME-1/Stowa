@@ -6033,7 +6033,8 @@ class LPl extends L {
   String get askVoiceFailed => 'Nie udało się rozpoznać głosu';
 
   @override
-  String get aiConsentAsks => 'Twoje prośby do AI i notatki znalezione do nich';
+  String get aiConsentAsks =>
+      'Twoje prośby do AI, dołączone pliki i notatki znalezione do nich';
 
   @override
   String get chartOfWeight => 'Waga';
@@ -6359,4 +6360,13 @@ class LPl extends L {
 
   @override
   String get askFailMissed => 'Nie znaleziono nic do zmiany';
+
+  @override
+  String get askFailBlind =>
+      'Ten model nie widzi obrazów, wybierz inny w ustawieniach AI';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'Nie udało się odczytać „$name”';
+  }
 }

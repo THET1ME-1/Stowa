@@ -1387,7 +1387,7 @@
   "askFailEmpty": "Das Modell hat nichts getan, formuliere es anders",
   "askFailNothing": "Keine Notizen zu „{query}“ gefunden",
   "askVoiceFailed": "Die Stimme war nicht zu verstehen",
-  "aiConsentAsks": "Deine KI-Aufträge und die dafür gefundenen Notizen",
+  "aiConsentAsks": "Deine KI-Aufträge, die angehängten Dateien und die dafür gefundenen Notizen",
   "chartOfWeight": "Gewicht",
   "chartOfSleep": "Schlaf",
   "chartOfSteps": "Schritte",
@@ -1471,5 +1471,7 @@
   "askChangeDeleted": "Jetzt im Papierkorb",
   "askDeleteAsk": "{count, plural, one{{count} Notiz löschen?} other{{count} Notizen löschen?}}",
   "askDeleteYes": "Löschen",
-  "askFailMissed": "Nichts zum Ändern gefunden"
+  "askFailMissed": "Nichts zum Ändern gefunden",
+  "askFailBlind": "Dieses Modell sieht keine Bilder, wähle in den KI-Einstellungen ein anderes",
+  "askFailUnreadable": "„{name}“ ließ sich nicht lesen"
 }

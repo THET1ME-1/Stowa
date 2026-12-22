@@ -12,6 +12,7 @@ import 'package:stowa/data/providers.dart';
 import 'package:stowa/features/composer/line_dock.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/settings_repository.dart';
 import 'package:stowa/domain/models.dart';
@@ -203,6 +204,44 @@ void main() {
     await settle(tester);
     expect(await body(), '- [ ] молоко\n- [ ] хлеб');
     expect(field(tester), 'Отметь молоко купленным');
+  });
+
+  // хозяин 22.12.2026: «вставить фото или файл, ИИ не получается работать одновременно с промтом»
+  testWidgets('приложенный файл уходит с поручением, при отказе и «Отменить» возвращается в строку', (tester) async {
+    await withAi();
+    final replies = [
+      changes(),
+      changes(search: ['вес']),
+      changes(edits: [{'id': 'chart', 'append': '- 01.12.2026 Вес: 70,4 кг'}]),
+    ];
+    world.aiHttp = MockClient((request) async {
+      asked.add(request.body);
+      return replies.removeAt(0);
+    });
+    await add('chart', 'График веса', body: 'Вес по дням');
+    await open(tester);
+    // «Убрать» подписан и крестик чипа режима: плитку файла узнаём по ключу с путём
+    final tile = find.byWidgetPredicate((widget) => widget.key is ValueKey<String> && (widget.key! as ValueKey<String>).value.startsWith('p/'));
+    world.pasted.add([XFile.fromData(utf8.encode('01.12.2026 70,4'), name: 'вес.txt', mimeType: 'text/plain')]);
+    await settle(tester);
+    expect(tile, findsOneWidget);
+    await give(tester, 'Обнови график веса из файла');
+    expect(asked.single, contains('01.12.2026 70,4'));
+    expect(find.text('Модель ничего не сделала, скажи поручение иначе'), findsOneWidget);
+    expect((field(tester), tile.evaluate().length), ('Обнови график веса из файла', 1));
+
+    await tester.tap(find.text('Сделать'));
+    await settle(tester);
+    expect(asked, hasLength(3));
+    expect(asked.last, contains('01.12.2026 70,4'));
+    expect(find.text('Изменено: «График веса»'), findsOneWidget);
+    expect(tile, findsNothing);
+    Future<String> body() async => (await world.db.select(world.db.items).getSingle()).body;
+    expect(await body(), contains('70,4'));
+    await tester.tap(find.text('Отменить'));
+    await settle(tester);
+    expect(await body(), 'Вес по дням');
+    expect(tile, findsOneWidget);
   });
 
   testWidgets('много удалений — сперва вопрос; «Отмена» ничего не трогает', (tester) async {

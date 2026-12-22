@@ -20,17 +20,22 @@ import '../domain/search_query.dart';
 import '../domain/word_forms.dart' show stemOf;
 import 'ai_client.dart';
 import 'ai_worker.dart' show createAiFolder, foldersForAi, tagsForAi, writeAiLog;
+import 'ask_files.dart';
 import 'capture_service.dart';
 import 'note_changes.dart';
 
 export 'note_changes.dart' show NoteChange;
 
 /// Почему поручение не выполнилось. Строка показывает причину и возвращает текст.
-enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed }
+/// `blind` — модель не видит картинок, `unreadable` — приложенный файл не прочитался.
+enum AskFailure { off, network, auth, payment, rateLimit, timeout, server, empty, nothingFound, missed, blind, unreadable }
 
 /// Что строка просит сделать.
 class AskRequest {
-  const AskRequest({required this.text, required this.sourceReason, this.chosenFolderId, this.chosenTags = const [], this.lang = 'en'});
+  const AskRequest({required this.text, required this.sourceReason, this.chosenFolderId, this.chosenTags = const [], this.lang = 'en', this.files = const []});
+
+  /// Приложенное к поручению: содержимое уходит модели, сами файлы — к заметке, если просят.
+  final List<PickedFile> files;
 
   /// Язык интерфейса: на нём подписаны графики.
   final String lang;
@@ -71,7 +76,7 @@ class AskFailed extends AskResult {
 
   final AskFailure reason;
 
-  /// У «не нашёл» — что искали.
+  /// У «не нашёл» — что искали, у «файл не прочитался» — его имя.
   final String? detail;
 }
 
@@ -133,7 +138,9 @@ class AskService {
     required CaptureService capture,
     required ItemsRepository items,
     this.isIcon,
-  }) : _settings = settings, // ignore: prefer_initializing_formals
+    AskFileReader files = const AskFileReader(),
+  }) : _files = files, // ignore: prefer_initializing_formals
+       _settings = settings, // ignore: prefer_initializing_formals
        _http = http, // ignore: prefer_initializing_formals
        _clock = clock, // ignore: prefer_initializing_formals
        _timeZone = timeZone, // ignore: prefer_initializing_formals
@@ -149,7 +156,9 @@ class AskService {
   final ItemsRepository _items;
   final bool Function(String icon)? isIcon;
 
-  late final _changes = NoteChanges(_db, _items);
+  final AskFileReader _files;
+
+  late final _changes = NoteChanges(_db, _items, _capture);
 
   Future<void> _queue = Future.value();
 
@@ -194,7 +203,13 @@ class AskService {
     final tags = await tagsForAi(_db);
     final data = await _data(request.lang);
     final chosen = request.chosenFolderId;
+    final files = request.files.isEmpty ? const <AskFile>[] : await _files.read(request.files, transcribe: transcribe);
+    if (cancelled()) return const AskCancelled();
+    // модель ничего не сделала, а файл не прочитан — дело в файле, а не в словах поручения
+    final unread = files.where((file) => !file.readable).firstOrNull;
+    final nothing = unread == null ? const AskFailed(AskFailure.empty) : AskFailed(AskFailure.unreadable, detail: unread.name);
     AskContext context({List<FoundNote>? found}) => AskContext(
+      files: files,
       chosenFolder: folders.where((folder) => folder.id == chosen).firstOrNull?.name,
       chosenTags: request.chosenTags,
       data: data,
@@ -221,7 +236,7 @@ class AskService {
         answer = await _ask(client, model, asked);
         if (answer == null) return const AskFailed(AskFailure.empty);
       }
-      if (answer.isEmpty) return const AskFailed(AskFailure.empty);
+      if (answer.isEmpty) return nothing;
       if (cancelled()) return const AskCancelled();
       if (answer.delete.length > askDeleteFreely) {
         final titles = {for (final note in asked.found ?? const <FoundNote>[]) note.id: note.title};
@@ -229,6 +244,7 @@ class AskService {
       }
       return await _carryOut(request, answer, seen);
     } on AiFailure catch (failure) {
+      if (failure.blind && files.any((file) => file.images.isNotEmpty)) return const AskFailed(AskFailure.blind);
       switch (failure.kind) {
         case AiFailureKind.auth || AiFailureKind.payment:
           await _settings.pause(failure.kind.name);
@@ -253,7 +269,7 @@ class AskService {
     final messages = buildAskMessages(context);
     String? content;
     try {
-      content = await client.chat(model: model, messages: messages, responseFormat: askResponseFormat());
+      content = await client.chat(model: model, messages: messages, responseFormat: askResponseFormat(), needsImages: context.files.any((file) => file.images.isNotEmpty));
       await writeAiLog(_db, _clock(), null, messages, content, null);
     } on AiFailure catch (failure) {
       await writeAiLog(_db, _clock(), null, messages, null, '${failure.kind.name}: ${failure.message}');
@@ -361,7 +377,7 @@ class AskService {
   /// Новые заметки — первыми: из удаляемых их и собрали, и сорванная запись ничего не потеряет.
   Future<AskResult> _carryOut(AskRequest request, AskAnswer answer, Map<String, DateTime> seen) async {
     final saved = answer.notes.isEmpty ? const AskDone(ids: [], titles: []) : await _save(request, answer);
-    final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock());
+    final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock(), files: request.files);
     if (saved.ids.isEmpty && done.isEmpty) return const AskFailed(AskFailure.missed);
     return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
   }
@@ -413,6 +429,7 @@ class AskService {
           detectReminder: false,
           detectPlace: false,
           byAi: true,
+          files: [for (final index in note.attach) await _capture.files.spare(request.files[index])],
         ),
       );
     }

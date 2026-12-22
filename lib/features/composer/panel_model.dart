@@ -390,7 +390,7 @@ PanelState buildPanel(PanelInput input) {
   if (chart case (final spec, final title)?) {
     return PanelState(rows: [ChartRow(spec, title), SaveRow(plan!)], plan: plan);
   }
-  final offer = input.canAsk && plan != null && command == null && input.attachmentMimes.isEmpty && looksLikeAsk(query.rest);
+  final offer = input.canAsk && plan != null && command == null && looksLikeAsk(query.rest);
   final rows = <PanelRow>[
     if (plan != null) SaveRow(plan),
     if (offer) const AskRow(offer: true),

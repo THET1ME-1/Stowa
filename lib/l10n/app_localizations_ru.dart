@@ -6031,7 +6031,8 @@ class LRu extends L {
   String get askVoiceFailed => 'Не получилось разобрать голос';
 
   @override
-  String get aiConsentAsks => 'Твои поручения ИИ и заметки, найденные для них';
+  String get aiConsentAsks =>
+      'Твои поручения ИИ, приложенные к ним файлы и заметки, найденные для них';
 
   @override
   String get chartOfWeight => 'Вес';
@@ -6356,4 +6357,13 @@ class LRu extends L {
 
   @override
   String get askFailMissed => 'Не нашёл, что изменить';
+
+  @override
+  String get askFailBlind =>
+      'Эта модель не видит картинок, выбери в настройках ИИ другую';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'Не получилось прочитать «$name»';
+  }
 }

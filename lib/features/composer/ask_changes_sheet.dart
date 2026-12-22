@@ -99,6 +99,7 @@ class _ChangeCard extends StatelessWidget {
         // заголовок из первой строки меняется вместе с ней: разница строк это уже показывает
         if (change.renamed && !change.rewritten) DiffView(rows: diffRows(change.titleBefore, change.title)),
         if (change.rewritten) DiffView(rows: changedRows(diffRows(change.before, change.after))),
+        for (final file in change.attached) _Fact(icon: 'attach_file', text: file.name),
         if (change.moved) _Fact(icon: 'folder', text: '${change.folderFrom ?? l.folderNone} → ${change.folderTo ?? l.folderNone}'),
         if (change.addedTags.isNotEmpty || change.removedTags.isNotEmpty)
           _Fact(icon: 'tag', text: [for (final name in change.addedTags) '+ #$name', for (final name in change.removedTags) '− #$name'].join('   ')),

@@ -1387,7 +1387,7 @@
   "askFailEmpty": "Модель нічого не зробила, скажи інакше",
   "askFailNothing": "Не знайшов нотаток про «{query}»",
   "askVoiceFailed": "Не вдалося розібрати голос",
-  "aiConsentAsks": "Твої доручення ШІ і нотатки, знайдені для них",
+  "aiConsentAsks": "Твої доручення ШІ, додані до них файли і нотатки, знайдені для них",
   "chartOfWeight": "Вага",
   "chartOfSleep": "Сон",
   "chartOfSteps": "Кроки",
@@ -1471,5 +1471,7 @@
   "askChangeDeleted": "Тепер у кошику",
   "askDeleteAsk": "{count, plural, one{Видалити {count} нотатку?} few{Видалити {count} нотатки?} many{Видалити {count} нотаток?} other{Видалити {count} нотатки?}}",
   "askDeleteYes": "Видалити",
-  "askFailMissed": "Не знайшов, що змінити"
+  "askFailMissed": "Не знайшов, що змінити",
+  "askFailBlind": "Ця модель не бачить зображень, вибери іншу в налаштуваннях ШІ",
+  "askFailUnreadable": "Не вдалося прочитати «{name}»"
 }

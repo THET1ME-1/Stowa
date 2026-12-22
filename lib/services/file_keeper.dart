@@ -158,6 +158,32 @@ class FileKeeper {
     }
   }
 
+  /// Копия файла, которую не жалко отдать вложению. Файл из своей временной папки хранитель
+  /// переносит, и вернуть его строке по «Отменить» было бы неоткуда; чужой и так копируется.
+  Future<PickedFile> spare(PickedFile file) async {
+    if (!_isMovable(file.path)) return file;
+    final name = p.basename(file.path);
+    final folder = Directory(p.join(p.dirname(file.path), const Uuid().v4()));
+    try {
+      await folder.create(recursive: true);
+      final copy = await File(file.path).copy(p.join(folder.path, name));
+      return PickedFile(path: copy.path, mime: file.mime, size: file.size, seconds: file.seconds, name: file.name ?? name);
+    } on FileSystemException {
+      // места на копию нет: важнее, чтобы файл лёг к заметке, чем вернулся в строку
+      return file;
+    }
+  }
+
+  /// Убрать вложения вещи вместе с файлами: «Отменить» у поручения, которое их приложило.
+  Future<void> drop(List<String> attachmentIds) async {
+    final rows = await (_db.select(_db.attachments)..where((t) => t.id.isIn(attachmentIds))).get();
+    await (_db.delete(_db.attachments)..where((t) => t.id.isIn(attachmentIds))).go();
+    for (final row in rows) {
+      final file = File(vaultAbsolute(_filesRoot.path, row.path));
+      await file.delete().then((_) {}, onError: (_) {});
+    }
+  }
+
   /// Разобрать очередь. Идущий проход не дублируется: новый вызов ждёт его же,
   /// а задачи, добавленные по ходу, проход подберёт сам.
   Future<void> drain() => _running ??= _drainAll().whenComplete(() => _running = null);

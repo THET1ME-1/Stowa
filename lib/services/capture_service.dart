@@ -70,7 +70,10 @@ List<Directory> ownTemporaryFolders(Directory filesRoot, [Directory? cache]) => 
 ];
 
 class PickedFile {
-  const PickedFile({required this.path, required this.mime, required this.size, this.seconds, this.name});
+  const PickedFile({required this.path, required this.mime, required this.size, this.seconds, this.name, this.onlyCopy = false});
+
+  /// Снято камерой из строки: в галерее такого снимка нет, потерять его нельзя.
+  final bool onlyCopy;
 
   final String path;
   final String mime;
@@ -367,11 +370,15 @@ class CaptureService {
   }
 
   /// Дописать файлы к готовой вещи со страницы правки: встают после уже приложенных.
-  Future<void> attach(String itemId, List<PickedFile> files) async {
-    final count = await (_db.select(_db.attachments)..where((t) => t.itemId.equals(itemId))).get().then((rows) => rows.length);
+  /// Возвращает номера новых вложений — тех, что уже легли.
+  Future<List<String>> attach(String itemId, List<PickedFile> files) async {
+    Future<List<Attachment>> all() => (_db.select(_db.attachments)..where((t) => t.itemId.equals(itemId))..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
+    final before = {for (final row in await all()) row.id};
     final waiting = await (_db.select(_db.fileJobs)..where((t) => t.itemId.equals(itemId))).get().then((rows) => rows.length);
-    await this.files.enqueue(itemId, files, from: count + waiting);
+    final from = before.length + waiting;
+    await this.files.enqueue(itemId, files, from: from);
     await this.files.drain();
+    return [for (final row in await all()) if (!before.contains(row.id) && row.position >= from) row.id];
   }
 
   /// Вещам без текста, которым раньше в заголовок шло имя файла, дать заголовок по

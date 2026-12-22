@@ -5941,7 +5941,8 @@ class LEn extends L {
   String get askVoiceFailed => 'Couldn’t make out the voice';
 
   @override
-  String get aiConsentAsks => 'Your AI requests and the notes found for them';
+  String get aiConsentAsks =>
+      'Your AI requests, the files attached to them and the notes found for them';
 
   @override
   String get chartOfWeight => 'Weight';
@@ -6256,4 +6257,13 @@ class LEn extends L {
 
   @override
   String get askFailMissed => 'Found nothing to change';
+
+  @override
+  String get askFailBlind =>
+      'This model can’t see images, pick another one in AI settings';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'Couldn’t read “$name”';
+  }
 }

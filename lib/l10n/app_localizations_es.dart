@@ -5968,7 +5968,7 @@ class LEs extends L {
 
   @override
   String get aiConsentAsks =>
-      'Tus encargos a la IA y las notas encontradas para ellos';
+      'Tus encargos a la IA, los archivos adjuntos y las notas encontradas para ellos';
 
   @override
   String get chartOfWeight => 'Peso';
@@ -6283,4 +6283,13 @@ class LEs extends L {
 
   @override
   String get askFailMissed => 'No encontré nada que cambiar';
+
+  @override
+  String get askFailBlind =>
+      'Este modelo no ve imágenes, elige otro en los ajustes de IA';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'No se pudo leer «$name»';
+  }
 }

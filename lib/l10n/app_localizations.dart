@@ -10106,7 +10106,7 @@ abstract class L {
   /// Consent sheet line: what Ask AI mode sends
   ///
   /// In en, this message translates to:
-  /// **'Your AI requests and the notes found for them'**
+  /// **'Your AI requests, the files attached to them and the notes found for them'**
   String get aiConsentAsks;
 
   /// chartOfWeight
@@ -10612,6 +10612,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Found nothing to change'**
   String get askFailMissed;
+
+  /// Shown when the chosen AI model can't read images attached to a request
+  ///
+  /// In en, this message translates to:
+  /// **'This model can’t see images, pick another one in AI settings'**
+  String get askFailBlind;
+
+  /// Shown when a file attached to an AI request has no readable content
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read “{name}”'**
+  String askFailUnreadable(String name);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

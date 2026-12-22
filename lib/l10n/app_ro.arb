@@ -1387,7 +1387,7 @@
   "askFailEmpty": "Modelul nu a făcut nimic, reformulează",
   "askFailNothing": "Nu am găsit notițe despre „{query}”",
   "askVoiceFailed": "Nu am putut înțelege vocea",
-  "aiConsentAsks": "Cererile tale către AI și notițele găsite pentru ele",
+  "aiConsentAsks": "Cererile tale către AI, fișierele atașate și notițele găsite pentru ele",
   "chartOfWeight": "Greutate",
   "chartOfSleep": "Somn",
   "chartOfSteps": "Pași",
@@ -1471,5 +1471,7 @@
   "askChangeDeleted": "Acum în coș",
   "askDeleteAsk": "{count, plural, one{Ștergi {count} notiță?} few{Ștergi {count} notițe?} other{Ștergi {count} de notițe?}}",
   "askDeleteYes": "Șterge",
-  "askFailMissed": "N-am găsit ce să modific"
+  "askFailMissed": "N-am găsit ce să modific",
+  "askFailBlind": "Acest model nu vede imagini, alege altul în setările AI",
+  "askFailUnreadable": "Nu am putut citi „{name}”"
 }

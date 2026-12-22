@@ -5990,7 +5990,7 @@ class LDe extends L {
 
   @override
   String get aiConsentAsks =>
-      'Deine KI-Aufträge und die dafür gefundenen Notizen';
+      'Deine KI-Aufträge, die angehängten Dateien und die dafür gefundenen Notizen';
 
   @override
   String get chartOfWeight => 'Gewicht';
@@ -6305,4 +6305,13 @@ class LDe extends L {
 
   @override
   String get askFailMissed => 'Nichts zum Ändern gefunden';
+
+  @override
+  String get askFailBlind =>
+      'Dieses Modell sieht keine Bilder, wähle in den KI-Einstellungen ein anderes';
+
+  @override
+  String askFailUnreadable(String name) {
+    return '„$name“ ließ sich nicht lesen';
+  }
 }

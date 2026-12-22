@@ -1666,7 +1666,7 @@
   "askFailEmpty": "Модель ничего не сделала, скажи поручение иначе",
   "askFailNothing": "Не нашёл заметок про «{query}»",
   "askVoiceFailed": "Не получилось разобрать голос",
-  "aiConsentAsks": "Твои поручения ИИ и заметки, найденные для них",
+  "aiConsentAsks": "Твои поручения ИИ, приложенные к ним файлы и заметки, найденные для них",
   "chartOfWeight": "Вес",
   "chartOfSleep": "Сон",
   "chartOfSteps": "Шаги",
@@ -1750,5 +1750,7 @@
   "askChangeDeleted": "Теперь в корзине",
   "askDeleteAsk": "{count, plural, one{Удалить {count} заметку?} few{Удалить {count} заметки?} many{Удалить {count} заметок?} other{Удалить {count} заметки?}}",
   "askDeleteYes": "Удалить",
-  "askFailMissed": "Не нашёл, что изменить"
+  "askFailMissed": "Не нашёл, что изменить",
+  "askFailBlind": "Эта модель не видит картинок, выбери в настройках ИИ другую",
+  "askFailUnreadable": "Не получилось прочитать «{name}»"
 }

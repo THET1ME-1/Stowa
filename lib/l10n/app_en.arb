@@ -7322,7 +7322,7 @@
   "@askVoiceFailed": {
     "description": "askVoiceFailed"
   },
-  "aiConsentAsks": "Your AI requests and the notes found for them",
+  "aiConsentAsks": "Your AI requests, the files attached to them and the notes found for them",
   "@aiConsentAsks": {
     "description": "Consent sheet line: what Ask AI mode sends"
   },
@@ -7726,5 +7726,18 @@
   "askFailMissed": "Found nothing to change",
   "@askFailMissed": {
     "description": "ИИ не нашёл, что менять в заметках"
+  },
+  "askFailBlind": "This model can’t see images, pick another one in AI settings",
+  "@askFailBlind": {
+    "description": "Shown when the chosen AI model can't read images attached to a request"
+  },
+  "askFailUnreadable": "Couldn’t read “{name}”",
+  "@askFailUnreadable": {
+    "description": "Shown when a file attached to an AI request has no readable content",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

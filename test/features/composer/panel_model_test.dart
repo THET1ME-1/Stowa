@@ -211,8 +211,12 @@ void main() {
   });
 
   group('поручение ИИ', () {
-    PanelState ask(String text, {bool asking = false, bool canAsk = true, List<SearchResult> found = const []}) =>
-        buildPanel(PanelInput(text: text, caret: text.length, commandKeys: _keys, folders: const [_car], found: found, asking: asking, canAsk: canAsk));
+    PanelState ask(String text, {bool asking = false, bool canAsk = true, List<SearchResult> found = const [], List<String> mimes = const []}) =>
+        buildPanel(PanelInput(text: text, caret: text.length, commandKeys: _keys, folders: const [_car], found: found, asking: asking, canAsk: canAsk, attachmentMimes: mimes));
+
+    test('с приложенным файлом предложение остаётся: файл уйдёт вместе с поручением', () {
+      expect(ask('составь список из файла', mimes: ['application/pdf']).rows.whereType<AskRow>().single.offer, isTrue);
+    });
 
     test('в режиме — одна строка поручения, без поиска и «Закинуть»', () {
       final panel = ask('собери отчёт о продажах', asking: true, found: [_found('a', 'Продажи')]);

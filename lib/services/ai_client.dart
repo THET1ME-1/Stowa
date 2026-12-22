@@ -26,6 +26,16 @@ class AiFailure implements Exception {
   /// Поставщик не понял запрос (400, 422): без какой-то настройки он, может быть, ответит.
   bool get refused => kind == AiFailureKind.server && (status == 400 || status == 422);
 
+  /// Модель не приняла картинку. Спрашивать только про запрос с картинками: 400 и 422 поставщики
+  /// объясняют по-разному («unknown variant `image_url`», «content must be a string»), поэтому
+  /// исключается понятное другое — запрос не влез.
+  bool get blind {
+    if (kind != AiFailureKind.server) return false;
+    final said = message.toLowerCase();
+    if (refused) return !RegExp(r'context|token|too (long|large|big)|maximum').hasMatch(said) || said.contains('image_url');
+    return (status == 404 || status == 415) && RegExp('image|vision|multimodal|modalit').hasMatch(said);
+  }
+
   @override
   String toString() => 'AiFailure(${kind.name}): $message';
 }
@@ -52,8 +62,9 @@ abstract interface class AiClient {
     };
   }
 
-  /// Ответ модели текстом.
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat});
+  /// Ответ модели текстом. Модель без зрения получает тот же запрос без картинок; с
+  /// [needsImages] вместо этого возвращается её отказ — без картинки ответ был бы выдумкой.
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false});
 
   /// Ключ рабочий: поставщик ответил на запрос, закрытый ключом.
   Future<void> check();
@@ -175,7 +186,7 @@ class _OpenAiClient implements AiClient {
   };
 
   @override
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat}) async {
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false}) async {
     Map<String, Object?> body(List<Map<String, Object?>> messages, {bool temperature = true, Map<String, Object?>? format}) => {
       'model': model,
       'messages': messages,
@@ -193,7 +204,7 @@ class _OpenAiClient implements AiClient {
     final response = await _relaxing(
       _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
-      _hasImages(messages) ? body(_withoutImages(messages), temperature: false) : null,
+      !needsImages && _hasImages(messages) ? body(_withoutImages(messages), temperature: false) : null,
       (body) => _wire.send(
         () => _wire.client.post(_wire.url('/chat/completions'), headers: _headers, body: jsonEncode(body)),
         // бесплатные модели с размышлениями думают над картинкой минуту и дольше
@@ -301,7 +312,7 @@ class _AnthropicClient implements AiClient {
   };
 
   @override
-  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat}) async {
+  Future<String> chat({required String model, required List<Map<String, Object?>> messages, Map<String, Object?>? responseFormat, bool needsImages = false}) async {
     final (system, turns) = _anthropicMessages(messages);
     final wrapped = responseFormat == null ? null : responseFormat['json_schema'];
     final schema = responseFormat != null && responseFormat['type'] == 'json_schema' && wrapped is Map ? wrapped['schema'] : null;
@@ -323,7 +334,7 @@ class _AnthropicClient implements AiClient {
     final response = await _relaxing(
       _passedKey(_wire.baseUrl, model, responseFormat),
       variants,
-      _hasImages(turns) ? body(_withoutImages(turns), effort: false, format: false) : null,
+      !needsImages && _hasImages(turns) ? body(_withoutImages(turns), effort: false, format: false) : null,
       (body) => _wire.send(() => _wire.client.post(_wire.url('/messages'), headers: _headers, body: jsonEncode(body)), wait: const Duration(seconds: 90)),
     );
     final Map<String, Object?> json;

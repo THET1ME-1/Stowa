@@ -6000,7 +6000,7 @@ class LRo extends L {
 
   @override
   String get aiConsentAsks =>
-      'Cererile tale către AI și notițele găsite pentru ele';
+      'Cererile tale către AI, fișierele atașate și notițele găsite pentru ele';
 
   @override
   String get chartOfWeight => 'Greutate';
@@ -6321,4 +6321,13 @@ class LRo extends L {
 
   @override
   String get askFailMissed => 'N-am găsit ce să modific';
+
+  @override
+  String get askFailBlind =>
+      'Acest model nu vede imagini, alege altul în setările AI';
+
+  @override
+  String askFailUnreadable(String name) {
+    return 'Nu am putut citi „$name”';
+  }
 }
