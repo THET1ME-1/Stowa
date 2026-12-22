@@ -70,6 +70,9 @@ class TestWorld {
   /// Сколько раз приложение просило систему доделать файлы в фоне.
   var fileWorkAsked = 0;
 
+  /// Сколько раз главная просила модель прочесть фразы с числами для графиков.
+  var measuresAsked = 0;
+
   /// Включён ли показ 18+ в настройках.
   var showAdult = false;
 
@@ -240,6 +243,7 @@ class TestWorld {
         mediaProbeProvider.overrideWithValue(const _NoMedia()),
         // очередь ИИ в тестах не ходит в сеть сама, плашек разбора не бывает
         aiDrainProvider.overrideWithValue(() async {}),
+        aiMeasuresProvider.overrideWithValue(() async => measuresAsked++),
         aiSortedProvider.overrideWith((ref) => const Stream.empty()),
         aiBusyProvider.overrideWith((ref) => const Stream.empty()),
         // GPS в тестах нет: место не ставится

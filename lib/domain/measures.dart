@@ -5,11 +5,14 @@
 /// о чём угодно, и лишняя точка на графике хуже пропущенной.
 library;
 
+import 'measures_reading.dart';
 import 'money.dart';
 import 'note_blocks.dart' show tableCells, tableDivider;
 import 'search_query.dart' show isServiceWord;
 import 'topics.dart';
 import 'word_forms.dart';
+
+export 'measures_reading.dart';
 
 /// Одна запись: что, сколько, когда и из какой заметки.
 class Measure {
@@ -34,6 +37,9 @@ class Measure {
 
   /// Это цель, а не запись. Пустой [key] — «цель 78» без названия.
   final bool goal;
+
+  Measure regrouped(String group, {String? label, DateTime? at}) =>
+      Measure(itemId: itemId, key: key, value: value, at: at ?? this.at, unit: unit, group: group, label: label ?? this.label, goal: goal);
 }
 
 /// Группы трат по порядку показа; незнакомое — `other`.
@@ -91,6 +97,157 @@ const _units = <String, (String unit, double factor)>{
   'стр': ('p', 1), 'страниц': ('p', 1), 'страницы': ('p', 1), 'стор': ('p', 1), 'сторінок': ('p', 1), 'pages': ('p', 1), 'page': ('p', 1), 'pagini': ('p', 1), 'stron': ('p', 1), 'seiten': ('p', 1), 'páginas': ('p', 1), 'paginas': ('p', 1), //
   'ккал': ('kcal', 1), 'kcal': ('kcal', 1), 'раз': ('x', 1), 'раза': ('x', 1), 'times': ('x', 1), '%': ('%', 1),
 };
+
+/// Единица по слову: «минут» — `min`, «мл» — литры с множителем. Не единица — null.
+(String unit, double factor)? unitOf(String word) => _units[foldText(word.trim().replaceAll('.', ''))];
+
+/// Виды тренировок.
+Set<String> get workoutGroups => _workouts.keys.toSet();
+
+// слова, рядом с которыми число во фразе — скорее всего деньги. Предлоги («за», «for») стоят
+// где угодно, их здесь нет
+final _paid = {
+  ..._bought.difference(_set('за на for por')),
+  ..._set('вышло обошлось обошлась обошёлся скинулись скинулся скинулась скинул скинула стоило стоила стоил занял заняла вернул вернула заплатили отдали купили потратили оплатили счёт чек расход расходы трата траты'),
+  ..._set('вийшло коштувало коштував скинулися заплатили віддав віддала віддали витратила витратили рахунок'),
+  ..._set('cost costs split bill owed lent spend pay'),
+  ..._set('costat costă ieșit împărțit cheltuială factură'),
+  ..._set('kosztowało kosztował wyszło oddałem oddałam zapłaciliśmy zapłaciłam złożyliśmy wydałam rachunek'),
+  ..._set('gekostet kostete kostet geteilt rechnung bezahlen'),
+  ..._set('costó salió pagamos gastamos gastado pagado cuenta'),
+};
+// о чём ещё говорит фраза; для своего разбора эти слова слишком свободны
+final _hints = <String, Set<String>>{
+  'sleep': _set('проспал проспала выспался выспалась уснул уснула заснул заснула проспав проспала asleep adormit przespałem przespałam eingeschlafen durmiendo'),
+  'workout': _set('пробежался пробежалась отжался отжалась потренировался потренировалась покатался покаталась проплыл проплыла прошёлся прошлась jogged cycled trained exercise'),
+  'weight': _set('похудел похудела поправился поправилась скинул скинула сбросил сбросила набрал набрала взвесился взвесилась весы схуд схудла fat scale slăbit schudłem schudłam abgenommen zugenommen adelgacé'),
+  'water': _set('выпил выпила випив випила drank băut wypiłem wypiłam getrunken bebí'),
+  'steps': _set('шагомер находил находила прошагал прошагала walked'),
+};
+// числа, которые записью не бывают: время, дата с годом, телефон, буква с цифрой
+final _notAmount = RegExp(r'\d{1,2}:\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{4}-\d{2}-\d{2}|\+\d[\d\s()-]{7,}|\d{7,}|(?<=\p{L})\d+|(?:19|20)\d{2}(?=\s*(?:г|год|рік|року|year)(?!\p{L}))', unicode: true);
+final _sentences = RegExp(r'(?<=[.!?…])\s+');
+// длиннее предложение делится: расшифровка голосового бывает одной строкой без точек
+const _longSentence = 300;
+// «заплатил штраф 500 лей»: столько слов — запись, больше — фраза
+const _shortSpending = 4;
+
+/// О чём фраза, судя по словам: по ним видно, стоит ли показывать её модели.
+Set<String> _kindsOf(String line, Set<String> own) {
+  final kinds = <String>{};
+  for (final match in _token.allMatches(line)) {
+    final word = match.group(0)!;
+    if (_hasDigit.hasMatch(word) || word == ':' || word == '%') continue;
+    if (_kindMemo.length > 20000) _kindMemo.clear();
+    kinds.addAll(_kindMemo[word] ??= _kindsOfWord(word));
+    if (own.isNotEmpty && own.contains(ownKey(word))) kinds.add(ownKey(word));
+  }
+  return kinds;
+}
+
+// слова в заметках повторяются, а сверка каждого со всеми таблицами дорогая
+final _kindMemo = <String, Set<String>>{};
+Set<String> _kindsOfWord(String word) {
+  if (currencyOf(word) != null) return const {'money', 'income'};
+  final folded = foldText(word);
+  return {
+    if (_in(_paid, folded) || _in(_income, folded) || _groupOf(_spending, folded) != null) ...const ['money', 'income'],
+    ?metricOf(folded),
+    ?_groupOf(_hints, folded),
+  };
+}
+
+List<String> _pieces(String line) {
+  if (line.length <= _longLine) return [line];
+  final pieces = <String>[];
+  for (final sentence in line.split(_sentences)) {
+    var rest = sentence.trim();
+    while (rest.length > _longSentence) {
+      final comma = rest.lastIndexOf(', ', _longSentence), space = rest.lastIndexOf(' ', _longSentence);
+      final cut = comma > 0 ? comma + 1 : (space > 0 ? space : _longSentence);
+      pieces.add(rest.substring(0, cut).trim());
+      rest = rest.substring(cut).trim();
+    }
+    if (rest.isNotEmpty) pieces.add(rest);
+  }
+  return pieces;
+}
+
+// куда складывается разбор заметки: записи, непонятое и названные моделью группы
+class _Notebook {
+  _Notebook(this.itemId, this.read, this.own);
+
+  final String itemId;
+  final Map<String, List<ReadMeasure>> read;
+  final Set<String> own;
+  final found = <Measure>[];
+  final open = <String, OpenLine>{};
+  final groups = <String, String>{};
+  final used = <String>{};
+
+  void line(String text, DateTime at) {
+    for (final piece in _pieces(text)) {
+      if (_hasDigit.hasMatch(piece)) _piece(piece, at, short: text.length <= _longLine);
+    }
+  }
+
+  void _piece(String text, DateTime at, {required bool short}) {
+    final own = <Measure>[];
+    var missed = !short;
+    if (short) {
+      for (final clause in text.split(_clauses)) {
+        if (!_hasDigit.hasMatch(clause)) continue;
+        final said = _clause(clause, itemId, at);
+        if (said.isEmpty && _hasDigit.hasMatch(clause.replaceAll(_notAmount, ' '))) missed = true;
+        own.addAll(said);
+      }
+    } else {
+      missed = _hasDigit.hasMatch(text.replaceAll(_notAmount, ' '));
+    }
+    final unknown = [for (final one in own) if (one.key == 'money' && one.group == 'other') one.label];
+    if (!missed && unknown.isEmpty) return found.addAll(own);
+    // отпечаток недёшев: у заметки без прочитанного он нужен только строке для модели
+    late final stamp = lineStamp(text);
+    final records = read.isEmpty ? null : read[stamp];
+    if (records != null) {
+      used.add(stamp);
+      return _merge(own, records, at, phrase: RegExp(r'\p{L}+', unicode: true).allMatches(text).length > _shortSpending);
+    }
+    found.addAll(own);
+    final kinds = missed ? _kindsOf(text, this.own) : const {'money'};
+    if (kinds.isEmpty) return;
+    open[stamp] = OpenLine(stamp: stamp, text: text, at: at, kinds: kinds, label: missed || unknown.length != 1 ? null : unknown.single);
+  }
+
+  // свой разбор главнее: модель добавляет то, чего он не увидел, и группу незнакомой трате.
+  // Незнакомую трату из целой фразы [phrase] она может и отменить: «Федя отдал за телефон
+  // 9000 лей» — не моя, а короткое «штраф 500 лей» остаётся, даже если она промолчала
+  void _merge(List<Measure> own, List<ReadMeasure> records, DateTime at, {required bool phrase}) {
+    final left = [...own];
+    for (final one in records) {
+      final same = left.indexWhere((said) => (said.value - one.value).abs() < .011);
+      if (same < 0) {
+        found.add(Measure(itemId: itemId, key: one.key, value: one.value, unit: one.unit, group: one.group, label: one.label, goal: one.goal, at: one.day ?? at));
+        continue;
+      }
+      final said = left.removeAt(same);
+      if (said.key != 'money' || said.group != 'other' || one.key != 'money' || one.group == null) {
+        found.add(said);
+        continue;
+      }
+      if (one.label.isNotEmpty && ownKey(one.label) == ownKey(said.label)) groups[ownKey(said.label)] = one.group!;
+      found.add(said.regrouped(one.group!, label: one.label.isEmpty ? null : one.label, at: one.day));
+    }
+    for (final said in left) {
+      // модель о трате промолчала: «подарок» остаётся в «Прочем» и в других заметках не спрашивается
+      if (said.key == 'money' && said.group == 'other') {
+        if (phrase) continue;
+        groups.putIfAbsent(ownKey(said.label), () => 'other');
+      }
+      found.add(said);
+    }
+  }
+}
 
 final _token = RegExp(r'\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?(?!\d)|\d+(?:[.,]\d+)?|[\p{L}’]+|[%$€£₽₴:]', unicode: true);
 final _clauses = RegExp(r'[;·]|,(?=\s)|\.(?=\s)|\s[—–]\s(?=\p{L})|\s(?:и|та|and|și|und|y)\s(?=[^,;]*\d)', unicode: true);
@@ -169,10 +326,25 @@ class _Number {
 }
 
 /// Все записи заметки. [written] — когда она написана, [properties] — её свойства шапки.
-List<Measure> measuresOf({required String itemId, required String title, required String body, required DateTime written, Map<String, Object?> properties = const {}}) {
+List<Measure> measuresOf({required String itemId, required String title, required String body, required DateTime written, Map<String, Object?> properties = const {}}) =>
+    measuresIn(itemId: itemId, title: title, body: body, written: written, properties: properties).found;
+
+/// То же вместе с прочитанным моделью ([read], по [lineStamp]) и строками, которые она ещё не
+/// видела. [own] — ключи своих показателей, по которым есть графики: слово из них во фразе
+/// тоже повод спросить.
+NoteMeasures measuresIn({
+  required String itemId,
+  required String title,
+  required String body,
+  required DateTime written,
+  Map<String, Object?> properties = const {},
+  Map<String, List<ReadMeasure>> read = const {},
+  Set<String> own = const {},
+}) {
   final daily = _isoDate.firstMatch(title);
   final day = (daily == null ? null : _date(int.parse(daily.group(1)!), int.parse(daily.group(2)!), int.parse(daily.group(3)!))) ?? written;
-  final found = <Measure>[];
+  final book = _Notebook(itemId, read, own);
+  final found = book.found;
   for (final entry in properties.entries) {
     final value = switch (entry.value) {
       final num number => number.toDouble(),
@@ -181,31 +353,37 @@ List<Measure> measuresOf({required String itemId, required String title, require
     };
     if (value != null) found.addAll(_clause('${entry.key}: $value', itemId, day));
   }
-  if (!_hasDigit.hasMatch(title) && !_hasDigit.hasMatch(body)) return found;
+  if (!_hasDigit.hasMatch(title) && !_hasDigit.hasMatch(body)) return NoteMeasures(found: found);
 
-  _lines(body, itemId, day, written, found);
+  _lines(body, day, written, book);
   // заголовок обычно повторяет первую строку, а после правки текста хранит прежнее число:
   // берётся только то, чего в тексте нет
   if (daily == null && _hasDigit.hasMatch(title)) {
-    final own = <Measure>[];
-    _lines(title, itemId, day, written, own);
-    found.addAll([for (final one in own) if (!found.any((said) => said.key == one.key)) one]);
+    final heading = _Notebook(itemId, read, own);
+    _lines(title, day, written, heading);
+    found.addAll([for (final one in heading.found) if (!found.any((said) => said.key == one.key)) one]);
+    // обрезанная первая строка — не новая фраза
+    final start = title.replaceAll('…', '').trim();
+    if (!body.contains(start)) {
+      book.open.addAll(heading.open);
+      book.used.addAll(heading.used);
+    }
   }
-  return found;
+  return NoteMeasures(found: found, open: book.open.values.toList(), groups: book.groups, used: book.used);
 }
 
 final _address = RegExp(r'(?:https?://|www\.)\S+');
 
-void _lines(String text, String itemId, DateTime day, DateTime written, List<Measure> found) {
+void _lines(String text, DateTime day, DateTime written, _Notebook book) {
   final lines = withoutCode(text).replaceAll(_address, ' ').split('\n');
   var at = day;
   for (var index = 0; index < lines.length; index++) {
     final raw = lines[index];
     if (raw.contains('|') && index + 1 < lines.length && tableDivider.hasMatch(lines[index + 1])) {
-      index = _table(lines, index, itemId, day, written, found);
+      index = _table(lines, index, book.itemId, day, written, book.found);
       continue;
     }
-    if (raw.length > _longLine || !_hasDigit.hasMatch(raw)) continue;
+    if (!_hasDigit.hasMatch(raw)) continue;
     var line = raw.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '').replaceFirst(_marker, '').trim();
     final box = _box.firstMatch(line);
     if (box != null) {
@@ -223,9 +401,7 @@ void _lines(String text, String itemId, DateTime day, DateTime written, List<Mea
         continue;
       }
     }
-    for (final clause in line.split(_clauses)) {
-      if (_hasDigit.hasMatch(clause)) found.addAll(_clause(clause, itemId, when));
-    }
+    book.line(line, when);
   }
 }
 
@@ -365,6 +541,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
   // своё: «настроение: 7», «чтение 30 стр» — только название, число и единица
   final names = [for (final (index, word) in folded.indexed) if (!_light.contains(word)) words[index]];
   if (names.isEmpty || names.length > 2 || (!colon && (unit == null || unit == 'kg'))) return const [];
+  // «проспал аж 9 часов» — сон другими словами, а не свой показатель «проспал аж»
+  if (!colon && folded.any((word) => _groupOf(_hints, word) != null)) return const [];
   final label = names.join(' ');
   return [make(ownKey(label), value, unit: unit, label: label)];
 }

@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/db/database.dart';
+import 'package:stowa/data/settings_repository.dart';
 import 'package:stowa/domain/chart.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/charts/chart_view.dart';
@@ -154,6 +156,37 @@ void main() {
       await tester.tap(find.byTooltip('Назад').last);
       await tester.pumpAndSettle();
     }
+  });
+
+  // «отдал Феде половину за пиццу, вышло 140»: читает модель, и только когда ИИ работает
+  testWidgets('новая заметка зовёт чтение чисел моделью, без ИИ — нет', (tester) async {
+    Future<void> settle(Duration step) async {
+      for (var index = 0; index < 10; index++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+        await tester.pump(step);
+      }
+    }
+
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await note('a', 'вес 90');
+    await tester.pumpWidget(world.app());
+    await settle(const Duration(seconds: 1));
+    expect(world.measuresAsked, 0);
+
+    await tester.pumpWidget(const SizedBox());
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    await settings.saveKey('sk-or-test');
+    await settings.saveConsent('openrouter.ai');
+    world.settings = settings;
+    await tester.pumpWidget(world.app());
+    await settle(const Duration(milliseconds: 300));
+    await note('b', 'отдал Феде половину за пиццу, вышло 140');
+    final before = world.measuresAsked;
+    await settle(const Duration(milliseconds: 300));
+    expect(world.measuresAsked, before, reason: 'человек ещё может дописывать');
+    await settle(const Duration(seconds: 1));
+    expect(world.measuresAsked, before + 1);
   });
 
   testWidgets('Enter на «Создать график» делает написанное на кнопке', (tester) async {

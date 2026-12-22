@@ -10,10 +10,13 @@ import '../core/fs/paths.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../data/db/database.dart';
+import '../data/repositories/measures_repository.dart';
 import '../data/settings_repository.dart';
 import '../domain/ai_contract.dart';
 import '../domain/folder_tree.dart';
 import '../domain/item_kind.dart' show shownImageTypes;
+import '../domain/measures.dart';
+import '../domain/measures_contract.dart';
 import '../domain/models.dart';
 import '../domain/note_links.dart' show shownTitle;
 import '../domain/related.dart';
@@ -260,6 +263,103 @@ class AiWorker {
       _draining = false;
       _busy.add(false);
     }
+    // после раскладки и мимо её замка: чтение чисел не держит заметки, пришедшие следом
+    await readMeasures();
+  }
+
+  /// За один проход — столько запросов по столько строк: первый график в большом хранилище
+  /// не должен разом потратить деньги на все старые заметки.
+  static const _measureRounds = 3, _measureLines = 20;
+  static const _measuresFlag = 'ai:measures';
+  bool _readingMeasures = false;
+
+  /// Фразы с числами, которых не понял свой разбор («отдал Феде половину за пиццу, вышло
+  /// 140»), и группы незнакомых трат. Только о том, по чему есть графики; прочитанная строка
+  /// второй раз не уходит. Ответ не разобрался — пауза растёт, а пачка сужается вдвое, пока
+  /// не останется одна виновная строка: она считается пустой.
+  Future<void> readMeasures() async {
+    if (_readingMeasures) return;
+    _readingMeasures = true;
+    try {
+      final measures = MeasuresRepository(_db);
+      for (var round = 0; round < _measureRounds; round++) {
+        final client = await _client();
+        if (client == null) return;
+        final waiting = ((await (_db.select(_db.vaultFlags)..where((t) => t.name.equals(_measuresFlag))).getSingleOrNull())?.value ?? '').split(' ');
+        final attempts = int.tryParse(waiting.first) ?? 0;
+        if (waiting.length > 1 && _clock().millisecondsSinceEpoch < (int.tryParse(waiting[1]) ?? 0)) return;
+
+        final (:lines, :own) = await measures.unread();
+        if (lines.isEmpty) return;
+        // одна и та же фраза в двух заметках спрашивается один раз
+        final size = max(1, _measureLines >> attempts);
+        final once = <String, OpenLine>{};
+        for (final (itemId: _, :line) in lines) {
+          once.putIfAbsent(line.stamp, () => line);
+        }
+        final batch = once.values.take(size).toList();
+        final messages = buildMeasuresMessages(batch, own: own);
+        String? content;
+        try {
+          content = await client.chat(model: _settings.ai.sortModel, messages: messages, responseFormat: measuresResponseFormat());
+          await _log(null, messages, content, null);
+        } on AiFailure catch (failure) {
+          await _log(null, messages, null, failure.toString());
+          switch (failure.kind) {
+            case AiFailureKind.auth || AiFailureKind.payment:
+              return await _settings.pause(failure.kind.name);
+            case AiFailureKind.rateLimit:
+              return await _settings.retryAfter(_clock().add(failure.retryAfter ?? const Duration(minutes: 1)));
+            case AiFailureKind.network:
+              return;
+            case AiFailureKind.timeout || AiFailureKind.server:
+              return await _measuresLater(attempts + 1);
+            case AiFailureKind.badResponse:
+              break;
+          }
+        }
+        var read = content == null ? null : parseMeasuresAnswer(content, batch, own: own);
+        if (read == null) {
+          if (batch.length > 1) return await _measuresLater(attempts + 1);
+          read = {batch.single.stamp: const []};
+        }
+        // «вчера» в заметке другого дня — другой день: такая ждёт своего запроса
+        final sent = {for (final line in batch) line.stamp: line.at};
+        bool sameDay(DateTime one, DateTime two) => one.year == two.year && one.month == two.month && one.day == two.day;
+        final byNote = <String, Map<String, List<ReadMeasure>>>{};
+        for (final (:itemId, :line) in lines) {
+          final at = sent[line.stamp];
+          if (at == null) continue;
+          final records = read[line.stamp] ?? const <ReadMeasure>[];
+          if (sameDay(at, line.at) || records.every((one) => one.day == null)) (byNote[itemId] ??= {})[line.stamp] = records;
+        }
+        for (final entry in byNote.entries) {
+          await measures.keep(entry.key, entry.value);
+        }
+        await _measuresLater(min(attempts, 5) - 1, wait: false);
+      }
+      // осталось ещё — передышка: запись ответа будит график, а тот звал бы следующий проход
+      if ((await measures.unread()).lines.isNotEmpty) await _measuresRest();
+    } finally {
+      _readingMeasures = false;
+    }
+  }
+
+  Future<void> _measuresRest() async {
+    final known = await (_db.select(_db.vaultFlags)..where((t) => t.name.equals(_measuresFlag))).getSingleOrNull();
+    final attempts = (known?.value ?? '0').split(' ').first;
+    final until = _clock().add(const Duration(minutes: 10)).millisecondsSinceEpoch;
+    await _db.into(_db.vaultFlags).insertOnConflictUpdate(VaultFlagsCompanion.insert(name: _measuresFlag, value: Value('$attempts $until')));
+  }
+
+  // пауза помнится в базе: фон заводит очередь заново каждые 15 минут
+  Future<void> _measuresLater(int attempts, {bool wait = true}) async {
+    if (attempts <= 0) {
+      await (_db.delete(_db.vaultFlags)..where((t) => t.name.equals(_measuresFlag))).go();
+      return;
+    }
+    final until = wait ? _clock().add(nextTryDelay(min(attempts, 9))).millisecondsSinceEpoch : 0;
+    await _db.into(_db.vaultFlags).insertOnConflictUpdate(VaultFlagsCompanion.insert(name: _measuresFlag, value: Value('$attempts $until')));
   }
 
   bool _draining = false;

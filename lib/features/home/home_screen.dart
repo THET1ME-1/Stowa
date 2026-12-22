@@ -164,6 +164,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     // новые «вес 84» и «такси 120» меняют числа графиков: их файлы встают в очередь записи
     ref.listenManual(measuresProvider, (previous, next) {
       if (next.value case final all?) ChartFiles(ref.read(databaseProvider)).refresh(all).ignore();
+      // правка, новый график, заметка с другого устройства: сложную фразу читает модель, когда
+      // человек допишет
+      if (ref.read(aiSettingsProvider).value?.active != true) return;
+      _measuresTimer?.cancel();
+      _measuresTimer = Timer(const Duration(seconds: 5), () => ref.read(aiMeasuresProvider)().ignore());
     }, fireImmediately: true);
     // правки ждут записи в файлы хранилища: писатель забирает их, пока приложение открыто;
     // наткнулся на файл, поправленный снаружи, — полная сверка, чтобы его не затереть
@@ -283,6 +288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _measuresTimer?.cancel();
     _syncStatus?.removeListener(_refreshShares);
     _watch?.stop().ignore();
     _placeTimer?.cancel();
@@ -376,6 +382,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 
   Timer? _placeTimer;
+  Timer? _measuresTimer;
   StreamSubscription<List<SharedPiece>>? _shared;
   StreamSubscription<DroppedFiles>? _looseDrops;
   StreamSubscription<DropFailure>? _failedDrops;

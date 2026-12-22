@@ -756,6 +756,9 @@ final askAvailableProvider = Provider<bool>((ref) {
 /// Разобрать всё, что ждёт ИИ. Тесты подменяют пустышкой: ключа и сети там нет.
 final aiDrainProvider = Provider<Future<void> Function()>((ref) => ref.watch(aiWorkerProvider).drain);
 
+/// Прочесть моделью фразы с числами для графиков.
+final aiMeasuresProvider = Provider<Future<void> Function()>((ref) => ref.watch(aiWorkerProvider).readMeasures);
+
 /// Вещи, которые ИИ только что положил в папку: плашка «Положил в …».
 final aiSortedProvider = StreamProvider((ref) => ref.watch(aiWorkerProvider).sorted);
 
