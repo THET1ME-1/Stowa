@@ -6518,4 +6518,34 @@ class LRo extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'În zilele cu $cause: $effect mai puțin cu $diff în medie';
   }
+
+  @override
+  String get chartLowWord => 'Minim';
+
+  @override
+  String get chartNowWord => 'Acum';
+
+  @override
+  String get chartKindPath => 'Drumul spre obiectiv';
+
+  @override
+  String get chartKindLevels => 'Trei niveluri';
+
+  @override
+  String get chartChanges => 'Cât a crescut sau a scăzut pe lună';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'de zile',
+      few: 'zile',
+      one: 'zi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Mai devreme';
 }

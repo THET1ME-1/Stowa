@@ -6551,4 +6551,35 @@ class LRu extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'В дни, когда есть $cause, $effect в среднем меньше на $diff';
   }
+
+  @override
+  String get chartLowWord => 'Минимум';
+
+  @override
+  String get chartNowWord => 'Сейчас';
+
+  @override
+  String get chartKindPath => 'Путь к цели';
+
+  @override
+  String get chartKindLevels => 'Три высоты';
+
+  @override
+  String get chartChanges => 'Сколько прибавилось или ушло за месяц';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'дня',
+      many: 'дней',
+      few: 'дня',
+      one: 'день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Раньше';
 }

@@ -1801,5 +1801,12 @@
   "insightBelowMore": "Когда {cause} меньше {value}, {effect} в среднем больше на {diff}",
   "insightBelowLess": "Когда {cause} меньше {value}, {effect} в среднем меньше на {diff}",
   "insightWithMore": "В дни, когда есть {cause}, {effect} в среднем больше на {diff}",
-  "insightWithLess": "В дни, когда есть {cause}, {effect} в среднем меньше на {diff}"
+  "insightWithLess": "В дни, когда есть {cause}, {effect} в среднем меньше на {diff}",
+  "chartLowWord": "Минимум",
+  "chartNowWord": "Сейчас",
+  "chartKindPath": "Путь к цели",
+  "chartKindLevels": "Три высоты",
+  "chartChanges": "Сколько прибавилось или ушло за месяц",
+  "chartDaysTotal": "{count, plural, one{день} few{дня} many{дней} other{дня}}",
+  "chartPartEarlier": "Раньше"
 }

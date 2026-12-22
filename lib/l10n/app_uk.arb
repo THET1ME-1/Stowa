@@ -1522,5 +1522,12 @@
   "insightBelowMore": "Коли {cause} менше {value}, {effect} у середньому більше на {diff}",
   "insightBelowLess": "Коли {cause} менше {value}, {effect} у середньому менше на {diff}",
   "insightWithMore": "У дні, коли є {cause}, {effect} у середньому більше на {diff}",
-  "insightWithLess": "У дні, коли є {cause}, {effect} у середньому менше на {diff}"
+  "insightWithLess": "У дні, коли є {cause}, {effect} у середньому менше на {diff}",
+  "chartLowWord": "Мінімум",
+  "chartNowWord": "Зараз",
+  "chartKindPath": "Шлях до цілі",
+  "chartKindLevels": "Три висоти",
+  "chartChanges": "Скільки додалося або пішло за місяць",
+  "chartDaysTotal": "{count, plural, one{день} few{дні} many{днів} other{дня}}",
+  "chartPartEarlier": "Раніше"
 }

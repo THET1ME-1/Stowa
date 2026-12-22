@@ -6501,4 +6501,33 @@ class LDe extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'An Tagen mit $cause: $effect im Schnitt $diff weniger';
   }
+
+  @override
+  String get chartLowWord => 'Minimum';
+
+  @override
+  String get chartNowWord => 'Jetzt';
+
+  @override
+  String get chartKindPath => 'Weg zum Ziel';
+
+  @override
+  String get chartKindLevels => 'Drei Höhen';
+
+  @override
+  String get chartChanges => 'Veränderung pro Monat';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tage',
+      one: 'Tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Früher';
 }

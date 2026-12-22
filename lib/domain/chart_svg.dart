@@ -1,4 +1,4 @@
-/// График рисунком SVG для печати в PDF: светлый лист, те же четыре вида, что на экране.
+/// График рисунком SVG для печати в PDF: светлый лист, те же шесть видов, что на экране.
 library;
 
 import 'dart:math' as math;
@@ -13,6 +13,10 @@ const _partColors = {
   'food': '#0A7DA6', 'run': '#0A7DA6', 'cafe': '#C7570B', 'gym': '#C7570B', 'home': '#6D55FF', 'yoga': '#6D55FF', 'transport': '#82781A', 'swim': '#82781A', //
   'health': '#2A8858', 'bike': '#2A8858', 'clothes': '#C23A77', 'walk': '#C23A77', 'fun': '#2E6FD8',
 };
+
+// у пределов и месяцев своего цвета нет: берут по порядку
+const _inTurn = ['#0A7DA6', '#C7570B', '#6D55FF', '#82781A', '#2A8858', '#C23A77', '#2E6FD8'];
+String _partColor(String key, int index) => _partColors[key] ?? _colors[key] ?? (rangeOf(key) != null || monthOfPart(key) != null ? _inTurn[index % _inTurn.length] : '#5F6066');
 
 String _n(double value) => value.toStringAsFixed(1);
 String _escape(String text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -60,6 +64,51 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
         ..write('<circle cx="${_n(x(last))}" cy="${_n(y(last.value))}" r="6" fill="$color"/>')
         ..write(_text(0, 292, day(first)))
         ..write(_text(_wide, 292, day(last.at), anchor: 'end'));
+    case ChartKind.path:
+      final path = pathOf(spec, list, now: now)!;
+      final fill = math.max(56.0, _wide * path.share);
+      body
+        ..write('<rect x="0" y="40" width="$_wide" height="56" rx="28" fill="$color" fill-opacity=".25"/>')
+        ..write('<rect x="0" y="40" width="${_n(fill)}" height="56" rx="28" fill="$color"/>')
+        ..write(_text(_wide, 22, '${number(path.current)}$unit', anchor: 'end', size: 19, color: _ink, weight: 700))
+        ..write(_text(4, 120, '${path.fromTop ? words.top : words.low} ${number(path.from)}'))
+        ..write(_text(_wide - 4, 120, '${path.toGoal ? words.goal : words.top} ${number(path.to)}', anchor: 'end'));
+      if (path.changes.isEmpty) {
+        height = 136;
+      } else {
+        final most = [for (final one in path.changes) one.value.abs(), .0001].reduce(math.max), step = _wide / path.changes.length;
+        for (final (index, one) in path.changes.indexed) {
+          final middle = step * index + step / 2, tall = math.max(2.0, one.value.abs() / most * 46), up = one.value > 0;
+          body
+            ..write('<rect x="${_n(middle - 14)}" y="${_n(up ? 204 - tall : 204)}" width="28" height="${_n(tall)}" rx="5" fill="$color"/>')
+            ..write(_text(middle, up ? 198 - tall : 220 + tall, '${up ? '+' : (one.value < 0 ? '−' : '')}${number(one.value.abs())}', anchor: 'middle', size: 14, color: _ink))
+            ..write(_text(middle, 292, words.monthOf(one.month), anchor: 'middle'));
+        }
+      }
+    case ChartKind.levels:
+      final levels = levelsOf(spec, list, now: now);
+      final data = lineOf(spec, list, now: now);
+      final values = [for (final one in levels) ...[one.low, one.high], ?data.goal];
+      var low = values.reduce(math.min), high = values.reduce(math.max);
+      final pad = high == low ? 1.0 : (high - low) * .06;
+      (low, high) = (low - pad, high + pad);
+      const above = 60.0, base = 264.0;
+      double y(double value) => above + (high - value) / (high - low) * (base - above);
+      final step = _wide / levels.length;
+      body.write(_text(_wide, 22, '${number(data.current!.value)}$unit', anchor: 'end', size: 19, color: _ink, weight: 700));
+      for (final (index, one) in levels.indexed) {
+        final tall = math.max(14.0, y(one.low) - y(one.high)), top = (y(one.low) + y(one.high)) / 2 - tall / 2;
+        body.write('<rect x="${_n(step * index + step / 2 - 7)}" y="${_n(top)}" width="14" height="${_n(tall)}" rx="7" fill="$color" fill-opacity="${index == levels.length - 1 ? 1 : .55}"/>');
+      }
+      body.write(_text(0, 44, '${words.top} ${number(data.top!.value)}'));
+      if (data.goal case final goal?) {
+        body
+          ..write('<line x1="0" x2="$_wide" y1="${_n(y(goal))}" y2="${_n(y(goal))}" stroke="$_soft" stroke-width="1.5" stroke-dasharray="6 4"/>')
+          ..write(_text(0, y(goal) - 7, '${words.goal} ${number(goal)}', halo: true));
+      }
+      body
+        ..write(_text(0, 292, day(data.points.first.at)))
+        ..write(_text(_wide, 292, day(data.points.last.at), anchor: 'end'));
     case ChartKind.bars:
       final data = barsOf(spec, list, now: now);
       const above = 66.0, base = 264.0;
@@ -78,18 +127,18 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
         body.write(_text(middle, 288, words.monthOf(bar.month), anchor: 'middle'));
       }
     case ChartKind.ring:
-      final data = ringOf(spec, list, now: now, period: ChartPeriod.month);
+      final data = ringOf(spec, list, now: now);
       final shown = data.parts.isEmpty ? ringOf(spec, list, now: now, period: ChartPeriod.all) : data;
       height = math.max(230, 60.0 + shown.parts.length * 28);
       const radius = 72.0, around = 2 * math.pi * radius;
       var from = 0.0;
       for (final (index, part) in shown.parts.indexed) {
-        final share = part.value / shown.total, paint = _partColors[part.key] ?? '#5F6066', y = 72.0 + index * 28;
+        final share = part.value / shown.total, paint = _partColor(part.key, index), y = 72.0 + index * 28;
         final arc = shown.parts.length == 1 ? around : math.max(1.0, share * around - 3);
         body
           ..write('<circle cx="100" cy="136" r="$radius" fill="none" stroke="$paint" stroke-width="30" stroke-dasharray="${_n(arc)} ${_n(around)}" stroke-dashoffset="${_n(-from * around)}" transform="rotate(-90 100 136)"/>')
           ..write('<rect x="240" y="${_n(y - 12)}" width="13" height="13" rx="4" fill="$paint"/>')
-          ..write(_text(264, y, words.groups[part.key] ?? part.key, color: _ink))
+          ..write(_text(264, y, words.partOf(part.key), color: _ink))
           ..write(_text(530, y, number(part.value), anchor: 'end', color: _ink))
           ..write(_text(600, y, '${(share * 100).round()}%', anchor: 'end'));
         from += share;
@@ -98,13 +147,12 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
     case ChartKind.days:
       final data = daysOf(spec, list, now: now);
       height = 220;
-      final high = data.values.values.fold<double>(0, math.max);
       body.write(_text(_wide, 22, '${data.count}', anchor: 'end', size: 19, color: _ink, weight: 700));
       for (var index = 0; ; index++) {
         final date = DateTime(data.start.year, data.start.month, data.start.day + index);
         if (date.isAfter(data.end)) break;
-        final value = data.valueOn(date), x = (index ~/ 7) * 26.0, y = 44 + (index % 7) * 24.0;
-        body.write('<rect x="${_n(x)}" y="${_n(y)}" width="22" height="20" rx="6" fill="${value > 0 ? color : _line}" fill-opacity="${value > 0 ? _n((value / high).clamp(.4, 1)) : '.45'}"/>');
+        final level = data.levelOn(date), x = (index ~/ 7) * 26.0, y = 44 + (index % 7) * 24.0;
+        body.write('<rect x="${_n(x)}" y="${_n(y)}" width="22" height="20" rx="6" fill="${level > 0 ? color : _line}" fill-opacity="${level > 0 ? _n(level) : '.45'}"/>');
       }
   }
   return '<svg class="chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $_wide ${_n(height)}" width="100%" style="display:block;margin:0.6em 0 1em;page-break-inside:avoid;break-inside:avoid">$body</svg>';

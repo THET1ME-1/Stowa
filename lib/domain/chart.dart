@@ -11,8 +11,24 @@ import 'dart:math' as math;
 
 import 'measures.dart';
 
-/// Линия к цели, кольцо частей, столбцы по месяцам, календарь дней.
-enum ChartKind { line, ring, bars, days }
+part 'chart_parts.dart';
+
+/// Линия к цели, путь от максимума к цели, три высоты, кольцо частей, столбцы по месяцам,
+/// календарь дней. Любой вид годится любому показателю.
+enum ChartKind {
+  line,
+  path,
+  levels,
+  ring,
+  bars,
+  days;
+
+  /// Вид показывает цель.
+  bool get hasGoal => this == line || this == path || this == levels;
+}
+
+// версии до 0.1.10 этих видов не знают и показали бы вместо графика код: для них это линия
+const _asLine = {ChartKind.path, ChartKind.levels};
 
 enum ChartPeriod { month, quarter, year, all }
 
@@ -46,7 +62,8 @@ class ChartSpec {
   );
 
   Map<String, Object?> toJson() => {
-    'kind': kind.name,
+    'kind': _asLine.contains(kind) ? ChartKind.line.name : kind.name,
+    'view': ?(_asLine.contains(kind) ? kind.name : null),
     'of': of,
     'unit': ?unit,
     'goal': ?(goal == null ? null : _tidy(goal!)),
@@ -57,7 +74,7 @@ class ChartSpec {
 
   static ChartSpec? fromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
-    final kind = ChartKind.values.where((one) => one.name == json['kind']).firstOrNull;
+    final kind = _asLine.where((one) => one.name == json['view']).firstOrNull ?? ChartKind.values.where((one) => one.name == json['kind']).firstOrNull;
     final of = json['of'];
     if (kind == null || of is! String || of.isEmpty) return null;
     String? text(String key) => json[key] is String && (json[key] as String).trim().isNotEmpty ? json[key] as String : null;
@@ -158,7 +175,10 @@ DateTime? _from(ChartPeriod period, DateTime now) => switch (period) {
 };
 
 class LineData {
-  const LineData({required this.points, required this.unit, this.current, this.top, this.goal});
+  const LineData({required this.points, required this.unit, this.current, this.top, this.goal, this.left = 0});
+
+  /// Сколько осталось до цели; пройдена или её нет — ноль.
+  final double left;
   final List<Measure> points;
   final String? unit;
   final Measure? current;
@@ -177,7 +197,9 @@ LineData lineOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, C
   }
   final from = _from(period, now);
   final points = [for (final one in rows) if (from == null || !one.at.isBefore(from)) one];
-  return LineData(points: points, unit: unit, current: rows.lastOrNull, top: top, goal: goalOf(spec, list, current: rows.lastOrNull?.value));
+  final goal = goalOf(spec, list, current: rows.lastOrNull?.value);
+  final left = goal == null || rows.isEmpty ? 0.0 : _leftTo(goal, rows.last.value, down: _goesDown(spec, rows.first.value, goal));
+  return LineData(points: points, unit: unit, current: rows.lastOrNull, top: top, goal: goal, left: left);
 }
 
 /// Цель: названная последней — на графике или заметкой. «Цель 78» без названия берётся,
@@ -188,7 +210,7 @@ double? goalOf(ChartSpec spec, Iterable<Measure> all, {double? current}) {
   for (final one in all) {
     if (!one.goal || (one.key.isNotEmpty && one.key != of)) continue;
     if (one.unit != null && spec.unit != null && one.unit != spec.unit) continue;
-    if (one.key.isEmpty && (current == null || spec.kind != ChartKind.line || one.value < current * .5 || one.value > current * 1.5)) continue;
+    if (one.key.isEmpty && (current == null || !spec.kind.hasGoal || one.value < current * .5 || one.value > current * 1.5)) continue;
     if (said == null || !one.at.isBefore(said.at)) said = one;
   }
   if (said == null) return spec.goal;
@@ -214,23 +236,39 @@ List<ChartPart> _parts(Iterable<Measure> rows) {
 }
 
 class RingData {
-  const RingData({required this.parts, required this.total, required this.unit});
+  const RingData({required this.parts, required this.total, required this.unit, this.byDays = false});
   final List<ChartPart> parts;
   final double total;
   final String? unit;
+
+  /// Величина части — число дней в пределах [rangeOf], а не сам показатель.
+  final bool byDays;
 }
 
-/// Кольцо: «месяц» — нынешний календарный, «три месяца» — он и два прошлых.
-RingData ringOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, ChartPeriod period = ChartPeriod.month}) {
-  final (:rows, :unit) = rowsOf(spec, all);
-  final from = switch (period) {
+/// Кольцо: «месяц» — нынешний календарный, «три месяца» — он и два прошлых. Что считать
+/// частью, решает [ringBy]; период не назван — свой у показателя ([ringPeriod]).
+RingData ringOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, ChartPeriod? period}) {
+  final list = all.toList();
+  final (:rows, :unit) = rowsOf(spec, list);
+  final from = switch (period ?? ringPeriod(spec, list)) {
     ChartPeriod.month => DateTime(now.year, now.month),
     ChartPeriod.quarter => DateTime(now.year, now.month - 2),
     ChartPeriod.year => DateTime(now.year, now.month - 11),
     ChartPeriod.all => null,
   };
-  final parts = _parts([for (final one in rows) if (from == null || !one.at.isBefore(from)) one]);
-  return RingData(parts: parts, total: parts.fold(0, (sum, one) => sum + one.value), unit: unit);
+  bool inPeriod(Measure one) => from == null || !one.at.isBefore(from);
+  RingData ring(List<ChartPart> parts, {String? unit, bool byDays = false}) =>
+      RingData(parts: parts, total: parts.fold(0, (sum, one) => sum + one.value), unit: unit, byDays: byDays);
+  final parts = switch (ringBy(spec, unit: unit)) {
+    RingBy.groups => _parts(rows.where(inPeriod)),
+    RingBy.nutrients => _nutrientParts(list, inPeriod),
+    RingBy.months => rows.isEmpty ? const <ChartPart>[] : _monthParts(spec, list, rows, now: now, from: from),
+    RingBy.ranges => const <ChartPart>[],
+  };
+  if (ringBy(spec, unit: unit) == RingBy.groups) return ring(parts, unit: unit);
+  if (parts.isNotEmpty) return ring(parts, unit: ringBy(spec, unit: unit) == RingBy.nutrients ? 'g' : unit);
+  // частей своих нет (калории без БЖУ, одно показание счётчика) — дни по значениям
+  return ring(_rangeParts(pointsOf(spec, list).points.where(inPeriod)), unit: unit, byDays: true);
 }
 
 class ChartBar {
@@ -259,7 +297,7 @@ BarsData barsOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, i
   for (var back = months - 1; back >= 0; back--) {
     final month = DateTime(now.year, now.month - back);
     final own = [for (final one in rows) if (one.at.year == month.year && one.at.month == month.month) one];
-    if (grows) {
+    if (grows && rows.isNotEmpty) {
       // от последнего показания до этого месяца; первого показания сравнить не с чем
       final before = rows.lastWhere((one) => one.at.isBefore(month), orElse: () => own.isEmpty ? rows.first : own.first);
       final passed = own.isEmpty ? 0.0 : math.max(0.0, own.last.value - before.value);
@@ -275,7 +313,10 @@ BarsData barsOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, i
 }
 
 class DaysData {
-  const DaysData({required this.start, required this.end, required this.values, required this.rows, required this.thisWeek});
+  const DaysData({required this.start, required this.end, required this.values, required this.rows, required this.thisWeek, this.floor = 0});
+
+  /// С чего считается яркость: у трат с нуля, у веса — с наименьшего, иначе все дни одинаковы.
+  final double floor;
 
   /// Понедельник первой недели и последний показанный день.
   final DateTime start;
@@ -286,12 +327,24 @@ class DaysData {
 
   int get count => values.length;
   double valueOn(DateTime day) => values[_day(day)] ?? 0;
+
+  /// Яркость дня: 0 — записи нет, дальше три ступени.
+  double levelOn(DateTime day) {
+    final value = values[_day(day)];
+    if (value == null || (floor == 0 && value <= 0)) return 0;
+    final high = values.values.reduce(math.max);
+    final share = high == floor ? 1.0 : (value - floor) / (high - floor);
+    return share < .4 ? .42 : (share < .7 ? .68 : 1);
+  }
 }
 
 const chartWeeks = 16;
 
 DaysData daysOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, int weeks = chartWeeks}) {
-  final (:rows, unit: _) = rowsOf(spec, all);
+  final (:rows, :unit) = rowsOf(spec, all);
+  final of = currentKey(spec.of);
+  // шагомер и весы показывают итог дня: второе число за день — новое, а не добавка
+  final adds = of != 'steps' && (sumsUp(of, unit: unit) || sumsInDay(of, unit: unit));
   final today = _day(now);
   final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
   final start = DateTime(monday.year, monday.month, monday.day - 7 * (weeks - 1));
@@ -305,9 +358,10 @@ DaysData daysOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, i
       'x' => 45.0,
       _ => one.value,
     };
-    values[_day(one.at)] = (values[_day(one.at)] ?? 0) + value;
+    values[_day(one.at)] = (adds ? values[_day(one.at)] ?? 0 : 0) + value;
   }
-  return DaysData(start: start, end: today, values: values, rows: shown, thisWeek: values.keys.where((day) => !day.isBefore(monday)).length);
+  final floor = sumsUp(of, unit: unit) || values.isEmpty ? 0.0 : values.values.reduce(math.min);
+  return DaysData(start: start, end: today, values: values, rows: shown, floor: floor, thisWeek: values.keys.where((day) => !day.isBefore(monday)).length);
 }
 
 // ———————————————— блок в файле
@@ -359,7 +413,8 @@ String withoutCharts(String body) => !body.contains(_mark) ? body : body.replace
 
 /// Подписи графика в файле на его языке.
 class ChartWords {
-  const ChartWords({required this.title, required this.unit, required this.goal, this.top = '', required this.months, required this.groups});
+  const ChartWords({required this.title, required this.unit, required this.goal, this.top = '', this.low = '', required this.months, required this.groups});
+  final String low;
   final String title;
   final String unit;
   final String goal;
@@ -369,6 +424,13 @@ class ChartWords {
 
   /// Месяц сам по себе, под столбцом: «май», а не «мая».
   String monthOf(DateTime at) => months[at.month - 1] == 'мая' ? 'май' : months[at.month - 1];
+
+  /// Название части кольца: группа, месяц или пределы.
+  String partOf(String key) {
+    if (monthOfPart(key) case final month?) return '${monthOf(month)} ${month.year}';
+    if (rangeOf(key) case (final low, final high)?) return low == high ? '${_tidy(low)}' : '${_tidy(low)}–${_tidy(high)}';
+    return groups[key] ?? key;
+  }
 }
 
 /// Файл на диске: к настройке дописаны числа, чтобы график нарисовал и Obsidian. Числа
@@ -407,7 +469,8 @@ List<String> _mermaid(ChartSpec spec, Iterable<Measure> all, ChartWords words) {
 
   String day(DateTime at) => '${at.day} ${words.months[at.month - 1]}';
   switch (spec.kind) {
-    case ChartKind.line:
+    // пути и высот в Mermaid нет: в файле это та же линия с целью
+    case ChartKind.line || ChartKind.path || ChartKind.levels:
       final points = pointsOf(spec, list).points;
       final picked = _thin(points);
       return plot([for (final one in picked) day(one.at)], [for (final one in picked) one.value], goal: goalOf(spec, list, current: points.last.value));
@@ -416,7 +479,7 @@ List<String> _mermaid(ChartSpec spec, Iterable<Measure> all, ChartWords words) {
       return plot([for (final bar in data.bars) words.monthOf(bar.month)], [for (final bar in data.bars) bar.value], bars: true);
     case ChartKind.ring:
       final data = ringOf(spec, list, now: now);
-      return ['pie showData title $title', for (final part in data.parts) '  "${_clean(words.groups[part.key] ?? part.key)}" : ${_tidy(part.value)}'];
+      return ['pie showData title $title', for (final part in data.parts) '  "${_clean(words.partOf(part.key))}" : ${_tidy(part.value)}'];
     case ChartKind.days:
       // календаря в Mermaid нет: сколько дней в каждую неделю
       final data = daysOf(spec, list, now: now);

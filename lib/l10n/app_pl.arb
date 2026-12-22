@@ -1522,5 +1522,12 @@
   "insightBelowMore": "W dni, gdy {cause} poniżej {value}: {effect} średnio więcej o {diff}",
   "insightBelowLess": "W dni, gdy {cause} poniżej {value}: {effect} średnio mniej o {diff}",
   "insightWithMore": "W dni, gdy są {cause}: {effect} średnio więcej o {diff}",
-  "insightWithLess": "W dni, gdy są {cause}: {effect} średnio mniej o {diff}"
+  "insightWithLess": "W dni, gdy są {cause}: {effect} średnio mniej o {diff}",
+  "chartLowWord": "Minimum",
+  "chartNowWord": "Teraz",
+  "chartKindPath": "Droga do celu",
+  "chartKindLevels": "Trzy poziomy",
+  "chartChanges": "Zmiana w każdym miesiącu",
+  "chartDaysTotal": "{count, plural, one{dzień} few{dni} many{dni} other{dnia}}",
+  "chartPartEarlier": "Wcześniej"
 }

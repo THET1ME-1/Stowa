@@ -1522,5 +1522,12 @@
   "insightBelowMore": "Los días con {cause} por debajo de {value}: {effect} {diff} más de media",
   "insightBelowLess": "Los días con {cause} por debajo de {value}: {effect} {diff} menos de media",
   "insightWithMore": "Los días con {cause}: {effect} {diff} más de media",
-  "insightWithLess": "Los días con {cause}: {effect} {diff} menos de media"
+  "insightWithLess": "Los días con {cause}: {effect} {diff} menos de media",
+  "chartLowWord": "Mínimo",
+  "chartNowWord": "Ahora",
+  "chartKindPath": "Camino a la meta",
+  "chartKindLevels": "Tres niveles",
+  "chartChanges": "Cambio de cada mes",
+  "chartDaysTotal": "{count, plural, one{día} other{días}}",
+  "chartPartEarlier": "Antes"
 }

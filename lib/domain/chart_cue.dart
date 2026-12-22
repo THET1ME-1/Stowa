@@ -13,6 +13,8 @@ final _chart = _set('график графика графики графік г�
 final _ring = _set('диаграмма диаграмму кольцо кольцевая круговая діаграма діаграму кільце pie ring donut diagram diagrama inel pierścień kreisdiagramm anillo');
 final _bars = _set('столбцы столбики гистограмма стовпці bars bar histogram coloane słupki balken barras');
 final _days = _set('календарь календарём календар calendar kalendarz kalender calendario');
+final _path = _set('путь прогресс шлях прогрес progress path progres postęp fortschritt progreso');
+final _levels = _set('высоты высот уровни уровней висоти рівні levels heights niveluri poziomy stufen niveles');
 final _months = _set('месяц месяцам месяцы місяцям місяць month months monthly luni lunar miesiącach miesiące monat monaten monaten meses mes mensual');
 final _asks = _set(
   'составь составьте создай сделай построй нарисуй покажи собери хочу нужен склади створи зроби побудуй намалюй покажи make create build draw show plot want need '
@@ -48,6 +50,10 @@ ChartSpec? chartCue(String text, {Set<String> ownKeys = const {}}) {
       (asked, kind) = (true, ChartKind.bars);
     } else if (_days.contains(folded)) {
       (asked, kind) = (true, ChartKind.days);
+    } else if (_path.contains(folded)) {
+      (asked, kind) = (true, ChartKind.path);
+    } else if (_levels.contains(folded)) {
+      (asked, kind) = (true, ChartKind.levels);
     } else if (_months.contains(folded)) {
       monthly = true;
     } else if (_money.contains(folded)) {
@@ -65,10 +71,9 @@ ChartSpec? chartCue(String text, {Set<String> ownKeys = const {}}) {
   }
   if (!asked || about.length != 1) return null;
   final of = about.single;
-  // «купить календарь» без показателя сюда не доходит; «диаграмма веса» частей не имеет
-  if (kind == ChartKind.ring && of != 'money' && of != 'workout') kind = null;
+  // «купить календарь» без показателя сюда не доходит
   final said = _goal.firstMatch(text)?.group(1);
   final goal = said == null ? null : double.tryParse(said.replaceAll(',', '.'));
   final picked = monthly ? ChartKind.bars : kind ?? kindFor(of);
-  return ChartSpec(kind: picked, of: of, unit: of == 'weight' ? 'kg' : null, goal: picked == ChartKind.line ? goal : null);
+  return ChartSpec(kind: picked, of: of, unit: of == 'weight' ? 'kg' : null, goal: picked.hasGoal ? goal : null);
 }

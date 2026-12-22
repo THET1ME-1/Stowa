@@ -10928,6 +10928,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'On days with {cause}: {effect} {diff} lower on average'**
   String insightWithLess(String cause, String effect, String diff);
+
+  /// Label next to the lowest value on a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get chartLowWord;
+
+  /// Label next to the current value on a chart
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get chartNowWord;
+
+  /// Chart type: a bar filled from the highest value to the goal, with monthly changes below
+  ///
+  /// In en, this message translates to:
+  /// **'Path to goal'**
+  String get chartKindPath;
+
+  /// Chart type: highest, current and goal values shown at their own heights
+  ///
+  /// In en, this message translates to:
+  /// **'Three levels'**
+  String get chartKindLevels;
+
+  /// Caption above monthly change bars; a unit may follow after a comma
+  ///
+  /// In en, this message translates to:
+  /// **'Change each month'**
+  String get chartChanges;
+
+  /// Word under the number of days in the middle of a ring chart
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{day} other{days}}'**
+  String chartDaysTotal(num count);
+
+  /// Ring chart part: all months before the ones shown separately
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get chartPartEarlier;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

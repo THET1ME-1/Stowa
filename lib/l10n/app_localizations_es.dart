@@ -6476,4 +6476,33 @@ class LEs extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'Los días con $cause: $effect $diff menos de media';
   }
+
+  @override
+  String get chartLowWord => 'Mínimo';
+
+  @override
+  String get chartNowWord => 'Ahora';
+
+  @override
+  String get chartKindPath => 'Camino a la meta';
+
+  @override
+  String get chartKindLevels => 'Tres niveles';
+
+  @override
+  String get chartChanges => 'Cambio de cada mes';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'días',
+      one: 'día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Antes';
 }

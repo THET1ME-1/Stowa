@@ -6449,4 +6449,33 @@ class LEn extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'On days with $cause: $effect $diff lower on average';
   }
+
+  @override
+  String get chartLowWord => 'Lowest';
+
+  @override
+  String get chartNowWord => 'Now';
+
+  @override
+  String get chartKindPath => 'Path to goal';
+
+  @override
+  String get chartKindLevels => 'Three levels';
+
+  @override
+  String get chartChanges => 'Change each month';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Earlier';
 }

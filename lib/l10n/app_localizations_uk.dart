@@ -6539,4 +6539,35 @@ class LUk extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'У дні, коли є $cause, $effect у середньому менше на $diff';
   }
+
+  @override
+  String get chartLowWord => 'Мінімум';
+
+  @override
+  String get chartNowWord => 'Зараз';
+
+  @override
+  String get chartKindPath => 'Шлях до цілі';
+
+  @override
+  String get chartKindLevels => 'Три висоти';
+
+  @override
+  String get chartChanges => 'Скільки додалося або пішло за місяць';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'дня',
+      many: 'днів',
+      few: 'дні',
+      one: 'день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Раніше';
 }

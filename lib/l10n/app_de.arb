@@ -1522,5 +1522,12 @@
   "insightBelowMore": "An Tagen mit {cause} unter {value}: {effect} im Schnitt {diff} mehr",
   "insightBelowLess": "An Tagen mit {cause} unter {value}: {effect} im Schnitt {diff} weniger",
   "insightWithMore": "An Tagen mit {cause}: {effect} im Schnitt {diff} mehr",
-  "insightWithLess": "An Tagen mit {cause}: {effect} im Schnitt {diff} weniger"
+  "insightWithLess": "An Tagen mit {cause}: {effect} im Schnitt {diff} weniger",
+  "chartLowWord": "Minimum",
+  "chartNowWord": "Jetzt",
+  "chartKindPath": "Weg zum Ziel",
+  "chartKindLevels": "Drei Höhen",
+  "chartChanges": "Veränderung pro Monat",
+  "chartDaysTotal": "{count, plural, one{Tag} other{Tage}}",
+  "chartPartEarlier": "Früher"
 }

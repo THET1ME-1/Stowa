@@ -6555,4 +6555,35 @@ class LPl extends L {
   String insightWithLess(String cause, String effect, String diff) {
     return 'W dni, gdy są $cause: $effect średnio mniej o $diff';
   }
+
+  @override
+  String get chartLowWord => 'Minimum';
+
+  @override
+  String get chartNowWord => 'Teraz';
+
+  @override
+  String get chartKindPath => 'Droga do celu';
+
+  @override
+  String get chartKindLevels => 'Trzy poziomy';
+
+  @override
+  String get chartChanges => 'Zmiana w każdym miesiącu';
+
+  @override
+  String chartDaysTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dnia',
+      many: 'dni',
+      few: 'dni',
+      one: 'dzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartPartEarlier => 'Wcześniej';
 }

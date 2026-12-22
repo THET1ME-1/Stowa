@@ -1522,5 +1522,12 @@
   "insightBelowMore": "În zilele cu {cause} sub {value}: {effect} mai mult cu {diff} în medie",
   "insightBelowLess": "În zilele cu {cause} sub {value}: {effect} mai puțin cu {diff} în medie",
   "insightWithMore": "În zilele cu {cause}: {effect} mai mult cu {diff} în medie",
-  "insightWithLess": "În zilele cu {cause}: {effect} mai puțin cu {diff} în medie"
+  "insightWithLess": "În zilele cu {cause}: {effect} mai puțin cu {diff} în medie",
+  "chartLowWord": "Minim",
+  "chartNowWord": "Acum",
+  "chartKindPath": "Drumul spre obiectiv",
+  "chartKindLevels": "Trei niveluri",
+  "chartChanges": "Cât a crescut sau a scăzut pe lună",
+  "chartDaysTotal": "{count, plural, one{zi} few{zile} other{de zile}}",
+  "chartPartEarlier": "Mai devreme"
 }

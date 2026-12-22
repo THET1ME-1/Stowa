@@ -60,7 +60,11 @@ String chartUnit(L l, String? unit) => switch (unit) {
   _ => compoundUnitText(unit, cyrillic: l.localeName.startsWith('ru') || l.localeName.startsWith('uk')),
 };
 
-String chartPart(L l, String key) => switch (key) {
+/// Часть кольца: группа, «Белки», «Ноябрь 2026» или пределы «80–82 кг» ([unit] — их единица).
+String chartPart(L l, String key, {String? unit}) => switch (key) {
+  _ when nutrients.contains(key) => chartName(l, key),
+  _ when monthOfPart(key) != null => _capital('${chartMonth(l, monthOfPart(key)!)} ${monthOfPart(key)!.year}'),
+  _ when rangeOf(key) != null => _rangeText(l, rangeOf(key)!, unit),
   'food' => l.chartPartFood,
   'cafe' => l.chartPartCafe,
   'home' => l.chartPartHome,
@@ -74,8 +78,20 @@ String chartPart(L l, String key) => switch (key) {
   'swim' => l.chartPartSwim,
   'bike' => l.chartPartBike,
   'walk' => l.chartPartWalk,
+  'earlier' => l.chartPartEarlier,
   _ => l.chartPartOther,
 };
+
+String _rangeText(L l, (double, double) range, String? unit) {
+  final (low, high) = range;
+  // пределы веса бывают по две десятых: `chartNumber` у сотен дробь срезает
+  String number(double value) => NumberFormat('#,##0.##', l.localeName).format(value);
+  final sign = chartUnit(l, unit);
+  return '${low == high ? number(low) : '${number(low)}–${number(high)}'}${sign.isEmpty ? '' : (unit == '%' ? '%' : '\u00a0$sign')}';
+}
+
+/// «+1,2», «−0,9»: насколько изменилось.
+String chartChange(L l, double value) => '${value > 0 ? '+' : (value < 0 ? '−' : '')}${chartNumber(l, value.abs())}';
 
 /// «Когда сон меньше 6 ч, калории в среднем больше на 400 ккал». Фраза целиком — своя у каждого
 /// языка. [of] — о чём график, [label] — его название, если показатель свой.
@@ -150,11 +166,12 @@ ChartWords chartWordsFor(ChartSpec spec, Iterable<Measure> all) {
   final l = lookupL(locale);
   return ChartWords(
     title: chartTitle(l, spec, rows: all),
-    unit: chartUnit(l, rowsOf(spec, all).unit),
+    unit: chartUnit(l, shownUnit(spec, all)),
     goal: l.chartGoalWord,
     top: l.chartTopWord,
+    low: l.chartLowWord,
     months: [for (var month = 1; month <= 12; month++) _shortMonths[locale.languageCode]![month - 1]],
-    groups: {for (final key in [...moneyGroups, 'run', 'gym', 'yoga', 'swim', 'bike', 'walk']) key: chartPart(l, key)},
+    groups: {for (final key in [...moneyGroups, 'run', 'gym', 'yoga', 'swim', 'bike', 'walk', 'earlier', ...nutrients]) key: chartPart(l, key)},
   );
 }
 

@@ -8021,5 +8021,33 @@
         "type": "String"
       }
     }
+  },
+  "chartLowWord": "Lowest",
+  "@chartLowWord": {
+    "description": "Label next to the lowest value on a chart"
+  },
+  "chartNowWord": "Now",
+  "@chartNowWord": {
+    "description": "Label next to the current value on a chart"
+  },
+  "chartKindPath": "Path to goal",
+  "@chartKindPath": {
+    "description": "Chart type: a bar filled from the highest value to the goal, with monthly changes below"
+  },
+  "chartKindLevels": "Three levels",
+  "@chartKindLevels": {
+    "description": "Chart type: highest, current and goal values shown at their own heights"
+  },
+  "chartChanges": "Change each month",
+  "@chartChanges": {
+    "description": "Caption above monthly change bars; a unit may follow after a comma"
+  },
+  "chartDaysTotal": "{count, plural, one{day} other{days}}",
+  "@chartDaysTotal": {
+    "description": "Word under the number of days in the middle of a ring chart"
+  },
+  "chartPartEarlier": "Earlier",
+  "@chartPartEarlier": {
+    "description": "Ring chart part: all months before the ones shown separately"
   }
 }

@@ -1,5 +1,5 @@
-/// Рисунок графиков: линия к цели, кольцо, столбцы, календарь. Только краски и места —
-/// что считать, решает `domain/chart.dart`, слова даёт `chart_view.dart`.
+/// Рисунок графиков: линия к цели, путь, три высоты, кольцо, столбцы, календарь. Только
+/// краски и места — что считать, решает `domain/chart.dart`, слова даёт `chart_view.dart`.
 library;
 
 import 'dart:math' as math;
@@ -7,8 +7,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/folder_palette.dart';
+import '../../core/theme/palette.dart' show inkOn;
 import '../../core/theme/tokens.dart';
-import '../../domain/measures.dart' show currentKey;
+import '../../domain/chart.dart' show monthOfPart, rangeOf;
+import '../../domain/measures.dart' show currentKey, nutrients;
+
+part 'chart_paint_goal.dart';
 
 /// Цвет показателя, когда у заметки нет папки.
 Color chartColorOf(String of) => FolderPalette.colors[switch (currentKey(of)) {
@@ -28,7 +32,10 @@ Color chartColorOf(String of) => FolderPalette.colors[switch (currentKey(of)) {
 
 /// Цвет части кольца. Постоянный у части, а не по месту: «Еда» голубая и первой, и третьей.
 /// Соседние первые четыре проверены на дальтонизм (сценарий `dataviz`, 22.12.2026).
-Color chartPartColor(String key) => FolderPalette.ink(switch (key) {
+/// У пределов и месяцев своего цвета нет — берут по порядку [index].
+Color chartPartColor(String key, [int index = 0]) => FolderPalette.ink(switch (key) {
+  _ when nutrients.contains(key) => chartColorOf(key),
+  _ when rangeOf(key) != null || monthOfPart(key) != null => FolderPalette.colors[_inTurn[index % _inTurn.length]]!,
   'food' || 'run' => FolderPalette.colors['sky']!,
   'cafe' || 'gym' => FolderPalette.colors['tangerine']!,
   'home' || 'yoga' => FolderPalette.colors['violet']!,
@@ -38,6 +45,8 @@ Color chartPartColor(String key) => FolderPalette.ink(switch (key) {
   'fun' => FolderPalette.colors['blue']!,
   _ => Tokens.muted,
 });
+
+const _inTurn = ['sky', 'tangerine', 'violet', 'lemon', 'mint', 'rose', 'blue'];
 
 TextStyle _label({bool strong = false, double size = 13}) =>
     TextStyle(fontFamily: 'Onest', fontSize: size, fontWeight: strong ? FontWeight.w600 : FontWeight.w500, color: strong ? Tokens.onSurface : Tokens.onSurfaceVariant, height: 1.2);
@@ -289,7 +298,7 @@ class RingPainter extends _ChartPainter {
     } else {
       for (final (index, (start, sweep)) in _arcs(radius, thick).indexed) {
         final key = parts[index].$1;
-        paint.color = chartPartColor(key).withValues(alpha: picked != null && picked != key ? .28 : 1);
+        paint.color = chartPartColor(key, index).withValues(alpha: picked != null && picked != key ? .28 : 1);
         final from = -math.pi / 2 + (start + math.pi / 2) * reveal;
         canvas.drawArc(Rect.fromCircle(center: center, radius: radius), from, sweep * reveal, false, paint);
       }
