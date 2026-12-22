@@ -1494,7 +1494,13 @@
   "foodAteTitle": "Ce și cât ai mâncat",
   "foodAteSave": "Notează · {kcal} kcal",
   "foodGrams": "Câte grame",
-  "foodCount": "Calculează caloriile",
-  "foodCounting": "Calculez caloriile…",
-  "foodNone": "Nu se vede mâncare în fotografie"
+  "chartOfPressure": "Tensiune",
+  "chartOfPressureLow": "Tensiune, minimă",
+  "photoNumbersTitle": "Numere în fotografie",
+  "photoNumbersSave": "Notează în notiță",
+  "photoNumbersPick": "Verifică numerele",
+  "photoNumbersSaved": "Notat în notiță",
+  "photoRead": "Citește fotografia",
+  "photoReading": "Citesc fotografia…",
+  "photoNothing": "Nu se văd nici mâncare, nici numere în fotografie"
 }

@@ -19,6 +19,8 @@ String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch 
   'steps' => l.chartOfSteps,
   'water' => l.chartOfWater,
   'pulse' => l.chartOfPulse,
+  'pressure' => l.chartOfPressure,
+  'pressure_low' => l.chartOfPressureLow,
   'workout' => l.chartOfWorkout,
   'money' => l.chartOfMoney,
   'income' => l.chartOfIncome,
@@ -51,7 +53,7 @@ String chartUnit(L l, String? unit) => switch (unit) {
   'RUB' => '₽',
   'UAH' => '₴',
   'PLN' => 'zł',
-  _ => unit,
+  _ => compoundUnitText(unit, cyrillic: l.localeName.startsWith('ru') || l.localeName.startsWith('uk')),
 };
 
 String chartPart(L l, String key) => switch (key) {
@@ -81,6 +83,7 @@ String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) =>
   'sleep' => l.chartExampleSleep,
   'steps' => l.chartExampleSteps,
   'water' => l.chartExampleWater,
+  'pressure' || 'pressure_low' => '${l.chartOfPressure}: 120/80',
   _ => '${chartTitle(l, spec, rows: rows)}: 7',
 };
 

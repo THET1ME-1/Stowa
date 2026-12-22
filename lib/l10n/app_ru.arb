@@ -1773,7 +1773,13 @@
   "foodAteTitle": "Что и сколько съел",
   "foodAteSave": "Записать · {kcal} ккал",
   "foodGrams": "Сколько граммов",
-  "foodCount": "Посчитать калории",
-  "foodCounting": "Считаю калории…",
-  "foodNone": "Еды на фото не видно"
+  "chartOfPressure": "Давление",
+  "chartOfPressureLow": "Давление, нижнее",
+  "photoNumbersTitle": "Числа на фото",
+  "photoNumbersSave": "Записать в заметку",
+  "photoNumbersPick": "Проверьте числа",
+  "photoNumbersSaved": "Записано в заметку",
+  "photoRead": "Прочитать фото",
+  "photoReading": "Читаю фото…",
+  "photoNothing": "Ни еды, ни чисел на фото не видно"
 }

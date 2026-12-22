@@ -10745,23 +10745,59 @@ abstract class L {
   /// **'How many grams'**
   String get foodGrams;
 
-  /// Note menu item: ask AI to count calories of the food on the note's photo
+  /// Name of a metric: blood pressure (upper value)
   ///
   /// In en, this message translates to:
-  /// **'Count calories'**
-  String get foodCount;
+  /// **'Blood pressure'**
+  String get chartOfPressure;
 
-  /// Shown while AI counts calories on the photo
+  /// Name of a metric: lower (diastolic) blood pressure
   ///
   /// In en, this message translates to:
-  /// **'Counting calories…'**
-  String get foodCounting;
+  /// **'Blood pressure, lower'**
+  String get chartOfPressureLow;
 
-  /// AI found no food on the photo
+  /// Block under a note's photo: numbers read from it (receipt, scales, lab results)
   ///
   /// In en, this message translates to:
-  /// **'No food in the photo'**
-  String get foodNone;
+  /// **'Numbers in the photo'**
+  String get photoNumbersTitle;
+
+  /// Button under the numbers block and in its sheet: write the numbers into this note
+  ///
+  /// In en, this message translates to:
+  /// **'Save to note'**
+  String get photoNumbersSave;
+
+  /// Title of the sheet where the person checks the numbers before saving
+  ///
+  /// In en, this message translates to:
+  /// **'Check the numbers'**
+  String get photoNumbersPick;
+
+  /// Toast: the numbers from the photo are written into the note
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to the note'**
+  String get photoNumbersSaved;
+
+  /// Note menu item: ask AI to read food and numbers from the note's photo
+  ///
+  /// In en, this message translates to:
+  /// **'Read the photo'**
+  String get photoRead;
+
+  /// Shown while AI reads the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the photo…'**
+  String get photoReading;
+
+  /// AI found neither food nor numbers on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'No food or numbers in the photo'**
+  String get photoNothing;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -21,7 +21,7 @@ Color chartColorOf(String of) => FolderPalette.colors[switch (currentKey(of)) {
   'workout' => 'orchid',
   'sleep' => 'blue',
   'water' => 'sky',
-  'pulse' => 'coral',
+  'pulse' || 'pressure' || 'pressure_low' => 'coral',
   'steps' => 'lime',
   _ => 'teal',
 }]!;

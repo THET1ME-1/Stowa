@@ -6361,11 +6361,29 @@ class LEs extends L {
   String get foodGrams => 'Cuántos gramos';
 
   @override
-  String get foodCount => 'Calcular calorías';
+  String get chartOfPressure => 'Presión';
 
   @override
-  String get foodCounting => 'Calculando calorías…';
+  String get chartOfPressureLow => 'Presión, mínima';
 
   @override
-  String get foodNone => 'No se ve comida en la foto';
+  String get photoNumbersTitle => 'Números en la foto';
+
+  @override
+  String get photoNumbersSave => 'Anotar en la nota';
+
+  @override
+  String get photoNumbersPick => 'Revisa los números';
+
+  @override
+  String get photoNumbersSaved => 'Anotado en la nota';
+
+  @override
+  String get photoRead => 'Leer la foto';
+
+  @override
+  String get photoReading => 'Leyendo la foto…';
+
+  @override
+  String get photoNothing => 'No se ven ni comida ni números en la foto';
 }

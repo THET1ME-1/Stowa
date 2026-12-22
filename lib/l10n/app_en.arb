@@ -7841,16 +7841,40 @@
   "@foodGrams": {
     "description": "Number pad title: weight eaten in grams"
   },
-  "foodCount": "Count calories",
-  "@foodCount": {
-    "description": "Note menu item: ask AI to count calories of the food on the note's photo"
+  "chartOfPressure": "Blood pressure",
+  "@chartOfPressure": {
+    "description": "Name of a metric: blood pressure (upper value)"
   },
-  "foodCounting": "Counting calories…",
-  "@foodCounting": {
-    "description": "Shown while AI counts calories on the photo"
+  "chartOfPressureLow": "Blood pressure, lower",
+  "@chartOfPressureLow": {
+    "description": "Name of a metric: lower (diastolic) blood pressure"
   },
-  "foodNone": "No food in the photo",
-  "@foodNone": {
-    "description": "AI found no food on the photo"
+  "photoNumbersTitle": "Numbers in the photo",
+  "@photoNumbersTitle": {
+    "description": "Block under a note's photo: numbers read from it (receipt, scales, lab results)"
+  },
+  "photoNumbersSave": "Save to note",
+  "@photoNumbersSave": {
+    "description": "Button under the numbers block and in its sheet: write the numbers into this note"
+  },
+  "photoNumbersPick": "Check the numbers",
+  "@photoNumbersPick": {
+    "description": "Title of the sheet where the person checks the numbers before saving"
+  },
+  "photoNumbersSaved": "Saved to the note",
+  "@photoNumbersSaved": {
+    "description": "Toast: the numbers from the photo are written into the note"
+  },
+  "photoRead": "Read the photo",
+  "@photoRead": {
+    "description": "Note menu item: ask AI to read food and numbers from the note's photo"
+  },
+  "photoReading": "Reading the photo…",
+  "@photoReading": {
+    "description": "Shown while AI reads the photo"
+  },
+  "photoNothing": "No food or numbers in the photo",
+  "@photoNothing": {
+    "description": "AI found neither food nor numbers on the photo"
   }
 }

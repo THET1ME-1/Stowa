@@ -34,14 +34,6 @@ void main() {
     expect(usualPortion(parseFood([yogurt({'grams': null})]).single), 100);
   });
 
-  test('хранится и читается обратно; «не считали» и «еды нет» — разное', () {
-    final food = parseFood([yogurt(), yogurt({'grams': null, 'served': true})]);
-    expect([for (final one in unpackFood(packFood(food))!) one.toJson()], [for (final one in food) one.toJson()]);
-    expect(unpackFood(null), isNull);
-    expect(unpackFood('сломано'), isNull);
-    expect(unpackFood(packFood(const [])), isEmpty);
-  });
-
   test('поручение «съел» — с готовыми числами и итогом', () {
     final food = parseFood([yogurt(), yogurt({'name': 'Банан', 'kcal': 90, 'protein': 1, 'fat': 0, 'carbs': 21})]);
     final text = eatenRequest([(food: food.first, grams: 200), (food: food.last, grams: 100)]);
@@ -61,19 +53,23 @@ void main() {
     );
     Map<String, Object?> schema(SortContext context) => ((sortResponseFormat(photo: context.item.imageBase64Jpeg != null)['json_schema']! as Map)['schema'] as Map).cast();
 
-    test('про еду спрашивают только у фото: обычной заметке это лишние деньги', () {
-      expect(jsonEncode(buildSortMessages(context(null))), isNot(contains('food')));
+    test('про еду и числа спрашивают только у фото: обычной заметке это лишние деньги', () {
+      expect(jsonEncode(buildSortMessages(context(null))), isNot(anyOf(contains('food'), contains('records'))));
       expect(schema(context(null))['required'], isNot(contains('food')));
-      expect(jsonEncode(buildSortMessages(context('QUJD'))), contains('food'));
-      expect(schema(context('QUJD'))['required'], contains('food'));
+      expect(jsonEncode(buildSortMessages(context('QUJD'))), allOf(contains('food'), contains('records')));
+      expect(schema(context('QUJD'))['required'], containsAll(['food', 'records']));
     });
 
-    test('еда из ответа — в решении; без фото её не бывает', () {
-      final answer = jsonEncode({'folder_id': null, 'tags': <String>[], 'description': 'йогурт', 'food': [yogurt()]});
-      expect(parseSortDecision(answer, context('QUJD'))!.food!.single.name, 'Йогурт греческий');
-      expect(parseSortDecision(answer, context(null))!.food, isNull);
-      // старая модель без схемы поле не вернула — фото не посчитано, а не «еды нет»
-      expect(parseSortDecision(jsonEncode({'folder_id': null}), context('QUJD'))!.food, isNull);
+    test('прочитанное из ответа — в решении; без фото его не бывает', () {
+      final answer = jsonEncode({
+        'folder_id': null, 'tags': <String>[], 'description': 'йогурт', 'food': [yogurt()], //
+        'records': [{'of': 'weight', 'name': '', 'value': 80.4, 'low': null, 'unit': 'кг', 'group': null, 'day': null}],
+      });
+      final photo = parseSortDecision(answer, context('QUJD'))!.photo!;
+      expect((photo.food.single.name, photo.records.single.value), ('Йогурт греческий', 80.4));
+      expect(parseSortDecision(answer, context(null))!.photo, isNull);
+      // старая модель без схемы полей не вернула — фото не прочитано, а не «ничего нет»
+      expect(parseSortDecision(jsonEncode({'folder_id': null}), context('QUJD'))!.photo, isNull);
     });
   });
 }

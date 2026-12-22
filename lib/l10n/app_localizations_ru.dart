@@ -6434,11 +6434,29 @@ class LRu extends L {
   String get foodGrams => 'Сколько граммов';
 
   @override
-  String get foodCount => 'Посчитать калории';
+  String get chartOfPressure => 'Давление';
 
   @override
-  String get foodCounting => 'Считаю калории…';
+  String get chartOfPressureLow => 'Давление, нижнее';
 
   @override
-  String get foodNone => 'Еды на фото не видно';
+  String get photoNumbersTitle => 'Числа на фото';
+
+  @override
+  String get photoNumbersSave => 'Записать в заметку';
+
+  @override
+  String get photoNumbersPick => 'Проверьте числа';
+
+  @override
+  String get photoNumbersSaved => 'Записано в заметку';
+
+  @override
+  String get photoRead => 'Прочитать фото';
+
+  @override
+  String get photoReading => 'Читаю фото…';
+
+  @override
+  String get photoNothing => 'Ни еды, ни чисел на фото не видно';
 }

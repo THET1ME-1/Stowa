@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'food.dart';
 import 'models.dart';
+import 'photo_reading.dart';
 import 'tag_name.dart';
 
 /// Сколько текста вещи уходит модели.
@@ -66,7 +66,7 @@ class LinkCandidate {
 class SortContext {
   const SortContext({required this.item, required this.folders, required this.tags, required this.examples, required this.candidates, required this.now, required this.timeZone, this.lang = 'en'});
 
-  /// Язык приложения: на нём называется еда с фото.
+  /// Язык приложения: на нём называется прочитанное с фото.
   final String lang;
   final ItemForAi item;
   final List<FolderForAi> folders;
@@ -109,11 +109,11 @@ class SortDecision {
     this.description = '',
     this.reminder,
     this.links = const [],
-    this.food,
+    this.photo,
   });
 
-  /// Еда на фото; null — не спрашивали или модель не ответила.
-  final List<Food>? food;
+  /// Еда и числа на фото; null — не спрашивали или модель не ответила.
+  final PhotoReading? photo;
 
   final String? folderId;
   final NewFolder? newFolder;
@@ -188,8 +188,8 @@ List<Map<String, Object?>> buildSortMessages(SortContext context) {
     'Сейчас: ${context.now.toIso8601String()} ${context.timeZone}',
   ];
   return [
-    // про еду — только у фото: остальным заметкам это лишние деньги
-    {'role': 'system', 'content': '$_sortSystem${item.imageBase64Jpeg == null ? '' : '${foodRule(context.lang)}\n'}$_onlyJson'},
+    // про еду и числа — только у фото: остальным заметкам это лишние деньги
+    {'role': 'system', 'content': '$_sortSystem${item.imageBase64Jpeg == null ? '' : '${photoRule(context.lang)}\n'}$_onlyJson'},
     {
       'role': 'user',
       'content': [
@@ -209,8 +209,8 @@ Map<String, Object?> _named() => {
   'additionalProperties': false,
 };
 
-/// Схема ответа для `response_format`: поставщик держит модель в ней сам. [photo] — с едой на
-/// фото; имя своё: по нему помнится, какая схема модели не подошла.
+/// Схема ответа для `response_format`: поставщик держит модель в ней сам. [photo] — с едой и
+/// числами на фото; имя своё: по нему помнится, какая схема модели не подошла.
 Map<String, Object?> sortResponseFormat({bool photo = false}) => {
   'type': 'json_schema',
   'json_schema': {
@@ -237,9 +237,9 @@ Map<String, Object?> sortResponseFormat({bool photo = false}) => {
             'additionalProperties': false,
           },
         },
-        if (photo) 'food': foodSchema(),
+        if (photo) ...photoProperties(),
       },
-      'required': ['folder_id', 'new_folder', 'tags', 'new_tags', 'title', 'description', 'reminder', 'links', if (photo) 'food'],
+      'required': ['folder_id', 'new_folder', 'tags', 'new_tags', 'title', 'description', 'reminder', 'links', if (photo) ...['food', 'records']],
       'additionalProperties': false,
     },
   },
@@ -321,7 +321,7 @@ SortDecision? parseSortDecision(String content, SortContext context, {bool Funct
           NewTag(name: normalizeTagName(_text(raw['name'])!), icon: icon(raw['icon'])),
     ],
     title: _text(json['title']),
-    food: context.item.imageBase64Jpeg != null && json['food'] is List ? parseFood(json['food']) : null,
+    photo: context.item.imageBase64Jpeg == null ? null : parsePhoto(json, now: context.now),
     description: _text(json['description']) ?? '',
     reminder: reminder != null && reminder.isAfter(context.now) ? reminder : null,
     links: [

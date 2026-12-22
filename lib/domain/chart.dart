@@ -87,8 +87,9 @@ num _tidy(double value) {
 bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
   'money' || 'income' || 'workout' || 'steps' || 'water' => true,
   // съеденное за месяц никто не считает: столбец — средний день
-  'weight' || 'sleep' || 'pulse' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
-  _ => unit != null && unit != '%',
+  'weight' || 'sleep' || 'pulse' || 'pressure' || 'pressure_low' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
+  // «ммоль/л» и «м³» показывает анализ или счётчик: сумма таких показаний ничего не значит
+  _ => unit != null && unit != '%' && !isCompoundUnit(unit),
 };
 
 /// Вид, который показателю подходит сам.

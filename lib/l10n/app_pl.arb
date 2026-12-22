@@ -1494,7 +1494,13 @@
   "foodAteTitle": "Co i ile zjedzone",
   "foodAteSave": "Zapisz · {kcal} kcal",
   "foodGrams": "Ile gramów",
-  "foodCount": "Policz kalorie",
-  "foodCounting": "Liczę kalorie…",
-  "foodNone": "Na zdjęciu nie widać jedzenia"
+  "chartOfPressure": "Ciśnienie",
+  "chartOfPressureLow": "Ciśnienie, dolne",
+  "photoNumbersTitle": "Liczby na zdjęciu",
+  "photoNumbersSave": "Zapisz w notatce",
+  "photoNumbersPick": "Sprawdź liczby",
+  "photoNumbersSaved": "Zapisano w notatce",
+  "photoRead": "Odczytaj zdjęcie",
+  "photoReading": "Odczytuję zdjęcie…",
+  "photoNothing": "Na zdjęciu nie widać ani jedzenia, ani liczb"
 }

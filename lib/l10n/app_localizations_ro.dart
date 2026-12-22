@@ -6400,11 +6400,30 @@ class LRo extends L {
   String get foodGrams => 'Câte grame';
 
   @override
-  String get foodCount => 'Calculează caloriile';
+  String get chartOfPressure => 'Tensiune';
 
   @override
-  String get foodCounting => 'Calculez caloriile…';
+  String get chartOfPressureLow => 'Tensiune, minimă';
 
   @override
-  String get foodNone => 'Nu se vede mâncare în fotografie';
+  String get photoNumbersTitle => 'Numere în fotografie';
+
+  @override
+  String get photoNumbersSave => 'Notează în notiță';
+
+  @override
+  String get photoNumbersPick => 'Verifică numerele';
+
+  @override
+  String get photoNumbersSaved => 'Notat în notiță';
+
+  @override
+  String get photoRead => 'Citește fotografia';
+
+  @override
+  String get photoReading => 'Citesc fotografia…';
+
+  @override
+  String get photoNothing =>
+      'Nu se văd nici mâncare, nici numere în fotografie';
 }

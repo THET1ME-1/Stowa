@@ -27,15 +27,14 @@ import '../l10n/app_localizations.dart' show lookupL;
 import '../domain/article_text.dart';
 import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
-import '../domain/food.dart' show Food;
 import '../domain/hints.dart';
 import '../domain/known_vaults.dart' show VaultList;
 import '../domain/models.dart' show FactKind;
 import '../domain/measures.dart' show Measure;
+import '../domain/photo_reading.dart' show PhotoReading;
 import '../domain/place_groups.dart' show guessHomeAndWork;
 import '../services/ai_image.dart';
 import '../services/ask_files.dart' show askImage;
-import '../services/food_service.dart';
 import '../services/ai_worker.dart';
 import '../services/ask_service.dart';
 import '../services/auto_sorter.dart';
@@ -56,6 +55,7 @@ import '../services/link_checker.dart';
 import '../services/link_preview_service.dart';
 import '../services/media_probe.dart';
 import '../services/page_cache.dart';
+import '../services/photo_service.dart';
 import '../services/place_channel.dart';
 import '../services/place_search.dart';
 import '../services/place_service.dart';
@@ -742,23 +742,23 @@ final askServiceProvider = Provider(
   ),
 );
 
-/// Калории по фото.
-final foodServiceProvider = Provider(
-  (ref) => FoodService(
+/// Еда и числа с фото.
+final photoServiceProvider = Provider(
+  (ref) => PhotoService(
     ref.watch(databaseProvider),
     settings: ref.watch(settingsRepositoryProvider),
     http: ref.watch(aiHttpProvider),
     clock: ref.watch(clockProvider),
     filesRoot: ref.watch(filesRootProvider),
-    image: ref.watch(foodImageProvider),
+    image: ref.watch(photoImageProvider),
   ),
 );
 
-/// Сжатие фото для подсчёта: в тестах плагина телефона нет, они подставляют своё.
-final foodImageProvider = Provider<Future<String?> Function(String path)>((ref) => askImage);
+/// Сжатие фото для чтения: в тестах плагина телефона нет, они подставляют своё.
+final photoImageProvider = Provider<Future<String?> Function(String path)>((ref) => askImage);
 
-/// Еда на фото заметки; null — ещё не считали.
-final foodProvider = StreamProvider.autoDispose.family<List<Food>?, String>((ref, itemId) => FoodService.watch(ref.watch(databaseProvider), itemId));
+/// Прочитанное с фото заметки; null — ещё не читали.
+final photoReadingProvider = StreamProvider.autoDispose.family<PhotoReading?, String>((ref, itemId) => PhotoService.watch(ref.watch(databaseProvider), itemId));
 
 /// Невыполненное поручение закрытой строки: его заберёт следующая.
 final askLeftoverProvider = Provider((ref) => AskLeftover());

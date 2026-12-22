@@ -6384,11 +6384,30 @@ class LDe extends L {
   String get foodGrams => 'Wie viel Gramm';
 
   @override
-  String get foodCount => 'Kalorien zählen';
+  String get chartOfPressure => 'Blutdruck';
 
   @override
-  String get foodCounting => 'Zähle Kalorien…';
+  String get chartOfPressureLow => 'Blutdruck, unterer';
 
   @override
-  String get foodNone => 'Auf dem Foto ist kein Essen zu sehen';
+  String get photoNumbersTitle => 'Zahlen auf dem Foto';
+
+  @override
+  String get photoNumbersSave => 'In die Notiz eintragen';
+
+  @override
+  String get photoNumbersPick => 'Zahlen prüfen';
+
+  @override
+  String get photoNumbersSaved => 'In die Notiz eingetragen';
+
+  @override
+  String get photoRead => 'Foto auslesen';
+
+  @override
+  String get photoReading => 'Foto wird ausgelesen…';
+
+  @override
+  String get photoNothing =>
+      'Auf dem Foto sind weder Essen noch Zahlen zu sehen';
 }

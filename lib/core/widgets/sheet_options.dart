@@ -131,6 +131,7 @@ class SheetOption extends StatelessWidget {
     this.trailing,
     this.subtitle,
     this.badges = const [],
+    this.below,
     this.selected = false,
     this.danger = false,
     this.radius = const BorderRadius.all(_inner),
@@ -150,6 +151,9 @@ class SheetOption extends StatelessWidget {
 
   /// Справа от подписи: пилюля «Скоро», кнопка.
   final Widget? trailing;
+
+  /// Под подписью: то же, что [trailing], когда на узком экране рядом оно рвало бы подпись.
+  final Widget? below;
   final String? subtitle;
   final List<String> badges;
   final bool selected;
@@ -167,6 +171,7 @@ class SheetOption extends StatelessWidget {
     trailing: trailing,
     subtitle: subtitle,
     badges: badges,
+    below: below,
     selected: selected,
     danger: danger,
     radius: radius,
@@ -222,6 +227,7 @@ class SheetOption extends StatelessWidget {
                         ],
                       ),
                     ],
+                    if (below case final below?) Padding(padding: const EdgeInsets.only(top: 6), child: below),
                   ],
                 ),
               ),

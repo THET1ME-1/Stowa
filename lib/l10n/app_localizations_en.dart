@@ -6334,11 +6334,29 @@ class LEn extends L {
   String get foodGrams => 'How many grams';
 
   @override
-  String get foodCount => 'Count calories';
+  String get chartOfPressure => 'Blood pressure';
 
   @override
-  String get foodCounting => 'Counting calories…';
+  String get chartOfPressureLow => 'Blood pressure, lower';
 
   @override
-  String get foodNone => 'No food in the photo';
+  String get photoNumbersTitle => 'Numbers in the photo';
+
+  @override
+  String get photoNumbersSave => 'Save to note';
+
+  @override
+  String get photoNumbersPick => 'Check the numbers';
+
+  @override
+  String get photoNumbersSaved => 'Saved to the note';
+
+  @override
+  String get photoRead => 'Read the photo';
+
+  @override
+  String get photoReading => 'Reading the photo…';
+
+  @override
+  String get photoNothing => 'No food or numbers in the photo';
 }

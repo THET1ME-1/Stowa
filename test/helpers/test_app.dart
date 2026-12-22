@@ -321,7 +321,7 @@ class TestWorld {
           ),
         ],
         if (aiHttp case final aiHttp?) aiHttpProvider.overrideWithValue(aiHttp),
-        if (foodImage case final foodImage?) foodImageProvider.overrideWithValue(foodImage),
+        if (photoImage case final photoImage?) photoImageProvider.overrideWithValue(photoImage),
         // аккаунт синхронизации — в памяти, сервер — поддельный, если тест его дал
         syncAccountStoreProvider.overrideWithValue(syncAccount),
         subscriptionStoreProvider.overrideWithValue(subscription),
@@ -462,8 +462,8 @@ class TestWorld {
   /// Поддельный поставщик ИИ.
   http.Client? aiHttp;
 
-  /// Сжатие фото для подсчёта калорий: плагина телефона в тестах нет.
-  Future<String?> Function(String path)? foodImage;
+  /// Сжатие фото для чтения моделью: плагина телефона в тестах нет.
+  Future<String?> Function(String path)? photoImage;
 
   /// Что отвечает `downloads.json` окну «Приложения Stowa».
   AppDownloads appDownloads = AppDownloads.soon;

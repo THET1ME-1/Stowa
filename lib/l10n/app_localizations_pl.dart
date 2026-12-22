@@ -6438,11 +6438,29 @@ class LPl extends L {
   String get foodGrams => 'Ile gramów';
 
   @override
-  String get foodCount => 'Policz kalorie';
+  String get chartOfPressure => 'Ciśnienie';
 
   @override
-  String get foodCounting => 'Liczę kalorie…';
+  String get chartOfPressureLow => 'Ciśnienie, dolne';
 
   @override
-  String get foodNone => 'Na zdjęciu nie widać jedzenia';
+  String get photoNumbersTitle => 'Liczby na zdjęciu';
+
+  @override
+  String get photoNumbersSave => 'Zapisz w notatce';
+
+  @override
+  String get photoNumbersPick => 'Sprawdź liczby';
+
+  @override
+  String get photoNumbersSaved => 'Zapisano w notatce';
+
+  @override
+  String get photoRead => 'Odczytaj zdjęcie';
+
+  @override
+  String get photoReading => 'Odczytuję zdjęcie…';
+
+  @override
+  String get photoNothing => 'Na zdjęciu nie widać ani jedzenia, ani liczb';
 }

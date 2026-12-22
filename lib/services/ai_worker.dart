@@ -22,7 +22,7 @@ import '../domain/note_links.dart' show shownTitle;
 import '../domain/related.dart';
 import '../domain/tag_name.dart';
 import 'ai_client.dart';
-import 'food_service.dart';
+import 'photo_service.dart';
 import 'privacy/hidden_rows.dart' show plainWhere;
 
 /// Итог одного прохода очереди.
@@ -233,8 +233,8 @@ class AiWorker {
           continue;
         }
         await _apply(item, decision);
-        // «еды нет» не записываем: модель без зрения ответила бы так же
-        if (decision.food case final food? when food.isNotEmpty) await FoodService.keep(_db, item.id, food);
+        // «ничего нет» не записываем: модель без зрения ответила бы так же
+        if (decision.photo case final photo? when !photo.isEmpty) await PhotoService.keep(_db, item.id, photo);
         await _dropJob(item.id);
         sorted++;
       }

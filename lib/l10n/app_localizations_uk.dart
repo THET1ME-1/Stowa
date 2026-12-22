@@ -6422,11 +6422,29 @@ class LUk extends L {
   String get foodGrams => 'Скільки грамів';
 
   @override
-  String get foodCount => 'Порахувати калорії';
+  String get chartOfPressure => 'Тиск';
 
   @override
-  String get foodCounting => 'Рахую калорії…';
+  String get chartOfPressureLow => 'Тиск, нижній';
 
   @override
-  String get foodNone => 'Їжі на фото не видно';
+  String get photoNumbersTitle => 'Числа на фото';
+
+  @override
+  String get photoNumbersSave => 'Записати в нотатку';
+
+  @override
+  String get photoNumbersPick => 'Перевірте числа';
+
+  @override
+  String get photoNumbersSaved => 'Записано в нотатку';
+
+  @override
+  String get photoRead => 'Прочитати фото';
+
+  @override
+  String get photoReading => 'Читаю фото…';
+
+  @override
+  String get photoNothing => 'Ні їжі, ні чисел на фото не видно';
 }

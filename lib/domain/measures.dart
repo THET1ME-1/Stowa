@@ -20,7 +20,8 @@ class Measure {
 
   final String itemId;
 
-  /// Что измерено: `weight`, `sleep`, `steps`, `water`, `pulse`, `workout`, `money`, `income`
+  /// Что измерено: `weight`, `sleep`, `steps`, `water`, `pulse`, `pressure` (верхнее),
+  /// `pressure_low`, `workout`, `money`, `income`
   /// или своё — `x:основа слова`.
   final String key;
   final double value;
@@ -56,6 +57,8 @@ final _metrics = <String, Set<String>>{
   'steps': _set('шаги шагов шага кроки кроків steps step pași pasi kroki kroków schritte pasos'),
   'water': _set('вода воды воду води water apă apa woda wody wasser agua'),
   'pulse': _set('пульс pulse puls tętno pulso'),
+  // пара «120/80» читается отдельно ([_pressure]); здесь — слово для «график давления» и цели
+  'pressure': _set('давление давления тиск тиску pressure tensiune tensiunea ciśnienie ciśnienia blutdruck presión'),
   'calories': _set('калории калорий калория калорії калорій ккал calories calorie kcal calorii kalorie kalorii kalorien calorías'),
   'protein': _set('белки белков белок білки білків білок protein proteins proteine białko białka eiweiß proteínas proteina'),
   'fat': _set('жиры жиров жири жирів fat fats grăsimi tłuszcze tłuszcz fett fette grasas'),
@@ -93,7 +96,7 @@ final _workouts = <String, Set<String>>{
   'yoga': _set('йога йогу yoga joga растяжка stretching'),
   'swim': _set('плавание плавал плавала бассейн плавання swim swimming swam înot pływanie basen schwimmen natación'),
   'bike': _set('велосипед велик велотренажёр bike cycling bicicletă rower radfahren bicicleta'),
-  'walk': _set('прогулка прогулку прогулок гулял гуляла ходьба прогулянка walk walked walking plimbare spacer spaziergang paseo caminata'),
+  'walk': _set('прогулка прогулку прогулок гулял гуляла ходьба прогулянка прогулянки walk walks walked walking plimbare plimbări spacer spacery spaziergang spaziergänge paseo paseos caminata'),
 };
 // траты, понятные без валюты: «такси 120». «Молоко 2» сюда нельзя: это количество
 final _spending = <String, Set<String>>{
@@ -107,10 +110,14 @@ final _spending = <String, Set<String>>{
 };
 // с валютой узнаётся больше слов: это уже точно деньги
 final _spendingMore = <String, Set<String>>{
-  'food': _set('хлеб молоко мясо сыр овощи фрукты хліб м’ясо bread milk meat cheese'),
-  'home': _set('свет газ мебель ремонт лампа світло меблі'),
+  // здесь же названия самих групп: «Еда: 240 лей» пишут и руками, и с чека
+  'food': _set('хлеб молоко мясо сыр овощи фрукты хліб м’ясо bread milk meat cheese еда еду їжа їжу food mâncare jedzenie essen comida'),
+  'cafe': _set('cafés cafenea cafenele kawiarnia kawiarnie'),
+  'home': _set('свет газ мебель ремонт лампа світло меблі дом дім home casă dom wohnen hogar'),
+  'transport': _set('транспорт transport transporte verkehr'),
+  'health': _set('здоровье здоров’я health sănătate zdrowie gesundheit salud'),
   'clothes': _set('кроссовки куртка джинсы штаны футболка кросівки sneakers jacket jeans'),
-  'fun': _set('билет билеты книга книги квиток tickets ticket book'),
+  'fun': _set('билет билеты книга книги квиток tickets ticket book отдых дозвілля fun distracție rozrywka freizeit ocio'),
 };
 final _income = _set('продал продала продажа продажи зарплата зп аванс доход гонорар премия получил получила продав зарплатня sold sale salary income wage paycheck vândut salariu venit sprzedałem wypłata pensja przychód verkauft gehalt lohn einnahme vendí venta sueldo ingreso');
 final _bought = _set('купил купила потратил потратила заплатил заплатила отдал отдала оплатил оплатила за на купив витратив bought spent paid for cumpărat plătit cheltuit kupiłem kupiłam wydałem zapłaciłem gekauft bezahlt ausgegeben für compré pagué gasté por');
@@ -251,7 +258,11 @@ class _Notebook {
     if (short) {
       // «взвесилась, 80 кг»: по частям запятой смысл теряется
       if (_weighing(text, itemId, at) case final weight?) return found.add(goals ? weight.asGoal() : weight);
-      for (final clause in text.split(_clauses)) {
+      if (_named(text, itemId, at) case final one?) return found.add(goals ? one.asGoal() : one);
+      // «давление 120/80, пульс 72»: пара уходит целиком, остальное — обычным порядком
+      final (pair, rest) = _pressure(text, itemId, at);
+      own.addAll([for (final one in pair) goals ? one.asGoal() : one]);
+      for (final clause in rest.split(_clauses)) {
         if (!_hasDigit.hasMatch(clause)) continue;
         var said = _clause(clause, itemId, at);
         if (goals) {
@@ -492,6 +503,91 @@ Measure? _weighing(String text, String itemId, DateTime at) {
   return about ? Measure(itemId: itemId, key: 'weight', value: said.value, unit: said.unit ?? 'kg', at: at) : null;
 }
 
+// из чего сложены единицы анализов и счётчиков: «ммоль/л», «кВт·ч», «мм рт. ст.». Слово вне
+// списка — не единица: «140 попугаев» записью не станет
+const _unitParts = {
+  'г': 'g', 'гр': 'g', 'g': 'g', 'мг': 'mg', 'mg': 'mg', 'мкг': 'mcg', 'mcg': 'mcg', 'µg': 'mcg', 'μg': 'mcg', 'ug': 'mcg', 'нг': 'ng', 'ng': 'ng', 'пг': 'pg', 'pg': 'pg', 'кг': 'kg', 'kg': 'kg', //
+  'л': 'l', 'l': 'l', 'дл': 'dl', 'dl': 'dl', 'мл': 'ml', 'ml': 'ml', 'мкл': 'mcl', 'µl': 'mcl', 'μl': 'mcl', 'ul': 'mcl', //
+  'моль': 'mol', 'mol': 'mol', 'ммоль': 'mmol', 'mmol': 'mmol', 'мкмоль': 'mcmol', 'µmol': 'mcmol', 'μmol': 'mcmol', 'umol': 'mcmol', 'нмоль': 'nmol', 'nmol': 'nmol', 'пмоль': 'pmol', 'pmol': 'pmol', //
+  'ед': 'u', 'од': 'u', 'u': 'u', 'ме': 'iu', 'мо': 'iu', 'iu': 'iu', 'ui': 'iu', 'ie': 'iu', 'мме': 'miu', 'ммо': 'miu', 'miu': 'miu', 'мкме': 'mciu', 'мкмо': 'mciu', 'µiu': 'mciu', 'μiu': 'mciu', 'uiu': 'mciu', //
+  'квт': 'kw', 'kw': 'kw', 'ч': 'h', 'h': 'h', 'час': 'h', 'год': 'h', 'std': 'h', 'godz': 'h', 'квтч': 'kwh', 'kwh': 'kwh', 'мин': 'min', 'хв': 'min', 'min': 'min', //
+  'м': 'm', 'm': 'm', 'м²': 'm2', 'м2': 'm2', 'm²': 'm2', 'm2': 'm2', 'м³': 'm3', 'м3': 'm3', 'm³': 'm3', 'm3': 'm3', 'куб': 'm3', 'см': 'cm', 'cm': 'cm', 'мм': 'mm', 'mm': 'mm', //
+  '10^9': '10^9', '10⁹': '10^9', '10^12': '10^12', '10¹²': '10^12', //
+  '°c': '°c', '°с': '°c', '°f': '°f', 'мкм': 'mcm', 'µm': 'mcm', 'μm': 'mcm', 'фл': 'fl', 'fl': 'fl', 'бар': 'bar', 'bar': 'bar', 'атм': 'atm', 'atm': 'atm', 'psi': 'psi', //
+};
+final _namedLine = RegExp(r'^\*{0,2}(\p{L}[\p{L}\d()’-]*(?: [\p{L}(][\p{L}\d()’-]*){0,3})\*{0,2}\s*:\*{0,2}\s*(\d[\d \u00a0\u202f]*(?:[.,]\d+)?)\s*(%|10(?:\^\d{1,2}|[⁹¹²]{1,2})\s?/\s?\p{L}{1,3}|[°\p{L}µμ][\p{L}\d°²³µμ/·*.\s]{0,16})$', unicode: true);
+
+/// Единица анализа или счётчика одним видом для всех языков: «ммоль/л» и «mmol/L» — `mmol/l`.
+/// Простая («кг», «мин») сюда не относится, её знает [unitOf]. Не единица — null.
+String? compoundUnitOf(String text) {
+  final said = foldText(text.trim()).replaceAll('·', '*').replaceAllMapped(RegExp(r'\s*([/*])\s*'), (match) => match.group(1)!);
+  if (RegExp(r'^(?:мм\.?\s*рт\.?\s*ст\.?|mm\s*hg)$').hasMatch(said)) return 'mmhg';
+  final parts = <String>[];
+  for (final part in said.split(RegExp(r'[/*]'))) {
+    final known = _unitParts[part.replaceAll('.', '').trim()];
+    if (known == null) return null;
+    parts.add(known);
+  }
+  if (parts.isEmpty || parts.length > 2) return null;
+  final joined = said.contains('/') ? parts.join('/') : parts.join();
+  return parts.length == 1 && unitOf(text) != null ? null : joined;
+}
+
+/// Единица из [compoundUnitOf], а не простая.
+bool isCompoundUnit(String unit) => unit == 'mmhg' || (unitOf(unit) == null && unit.split('/').every(_unitParts.containsValue));
+
+const _cyrillicParts = {
+  'g': 'г', 'mg': 'мг', 'mcg': 'мкг', 'ng': 'нг', 'pg': 'пг', 'kg': 'кг', 'l': 'л', 'dl': 'дл', 'ml': 'мл', 'mcl': 'мкл', 'mol': 'моль', 'mmol': 'ммоль', 'mcmol': 'мкмоль', 'nmol': 'нмоль', 'pmol': 'пмоль', //
+  'u': 'ед', 'iu': 'МЕ', 'miu': 'мМЕ', 'mciu': 'мкМЕ', 'kw': 'кВт', 'h': 'ч', 'min': 'мин', 'm': 'м', 'm2': 'м²', 'm3': 'м³', 'cm': 'см', 'mm': 'мм', 'mcm': 'мкм', 'fl': 'фл', 'bar': 'бар', 'atm': 'атм', //
+};
+const _latinParts = {'mcg': 'µg', 'mcl': 'µl', 'mcmol': 'µmol', 'u': 'U', 'iu': 'IU', 'miu': 'mIU', 'mciu': 'µIU', 'kw': 'kW', 'm2': 'm²', 'm3': 'm³', 'mcm': 'µm', 'fl': 'fL'};
+
+/// Единица [compoundUnitOf] для человека: `mmol/l` — «ммоль/л» по-русски и «mmol/l» на прочих.
+String compoundUnitText(String unit, {required bool cyrillic}) {
+  switch (unit) {
+    case 'mmhg':
+      return cyrillic ? 'мм рт. ст.' : 'mmHg';
+    case 'kwh':
+      return cyrillic ? 'кВт·ч' : 'kWh';
+    case '°c' || '°f':
+      return unit.toUpperCase();
+  }
+  final names = {...cyrillic ? _cyrillicParts : _latinParts, '10^9': '10⁹', '10^12': '10¹²'};
+  return [for (final part in unit.split('/')) names[part] ?? part].join('/');
+}
+
+/// «Гемоглобин: 140 г/л», «Счётчик горячей воды: 123,4 м³» — вся строка из названия, числа и
+/// единицы, которой обычный разбор не знает. Так пишется и прочитанное с фото.
+Measure? _named(String text, String itemId, DateTime at) {
+  final match = _namedLine.firstMatch(text.trim());
+  if (match == null) return null;
+  final unit = match.group(3) == '%' ? '%' : compoundUnitOf(match.group(3)!);
+  if (unit == null) return null;
+  final digits = match.group(2)!.trim();
+  // «0,012» — доля: три цифры после запятой здесь не тысячи
+  final value = digits.startsWith('0') ? double.tryParse(digits.replaceAll(',', '.')) : parseAmount(digits);
+  if (value == null) return null;
+  final label = match.group(1)!;
+  return Measure(itemId: itemId, key: ownKey(label), value: value, unit: unit, label: label, at: at);
+}
+
+final _pressureWords = _set('давление ад тиск ат pressure bp tensiune tensiunea ta ciśnienie rr blutdruck presión pa');
+final _pair = RegExp(r'(?<![\d.,/])(\d{2,3})\s*(?:/|\s(?:на|over|la|na|zu|sobre|a)\s)\s*(\d{2,3})(?!\d|[.,/]\d)', unicode: true);
+
+/// Давление: «120/80», «120 на 80» рядом со словом о давлении. Отдаёт пару и строку без неё.
+(List<Measure>, String) _pressure(String text, String itemId, DateTime at) {
+  final match = _pair.firstMatch(text);
+  if (match == null) return (const [], text);
+  final before = [for (final word in _token.allMatches(text.substring(0, match.start))) foldText(word.group(0)!)];
+  final named = before.lastIndexWhere(_pressureWords.contains);
+  // между словом и числами — ничего своего: «давление в шинах 120/80» не о человеке
+  if (named < 0 || before.skip(named + 1).any((word) => word != ':' && !_light.contains(word))) return (const [], text);
+  final high = double.parse(match.group(1)!), low = double.parse(match.group(2)!);
+  if (high < 60 || high > 260 || low < 30 || low > 160 || low >= high) return (const [], text);
+  Measure make(String key, double value) => Measure(itemId: itemId, key: key, value: value, at: at);
+  return ([make('pressure', high), make('pressure_low', low)], text.replaceRange(match.start, match.end, ' '));
+}
+
 final _address = RegExp(r'(?:https?://|www\.)\S+');
 
 void _lines(String text, DateTime day, DateTime written, _Notebook book) {
@@ -641,6 +737,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
         'steps' => unit == null && value >= 100,
         'water' => unit == 'l' || (unit == null && colon),
         'pulse' => unit == null && value >= 25 && value <= 240,
+        // одно число — это верхнее, и только подписанное: «давление 100» бывает и в насосе
+        'pressure' => unit == null && colon && value >= 60 && value <= 260,
         'calories' => (unit == null || unit == 'kcal') && value <= 20000,
         'protein' || 'fat' || 'carbs' => (unit == null || unit == 'g') && value <= 2000,
         _ => true,

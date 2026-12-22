@@ -16,7 +16,7 @@ const _groups = {
   'fun': 'развлечения, подписки, игры, книги, хобби, кальян',
   'other': 'ничего из этого: подарки, долги, штрафы',
 };
-const _of = {'weight', 'sleep', 'steps', 'water', 'pulse', 'workout', 'money', 'income', ...nutrients};
+const _of = {'weight', 'sleep', 'steps', 'water', 'pulse', 'pressure', 'pressure_low', 'workout', 'money', 'income', ...nutrients};
 
 String _day(DateTime at) => '${at.year}-${'${at.month}'.padLeft(2, '0')}-${'${at.day}'.padLeft(2, '0')}';
 
@@ -25,7 +25,7 @@ const _system = '''
 
 Лишняя запись хуже пропущенной. Пиши только то, что случилось с автором. Не записи: планы и желания потратить, чужие траты, цены в магазине и в рекламе, вес вещей и животных, время, даты, номера, адреса, возраст, количество.
 
-- of — о чём запись: weight, sleep, steps, water, pulse, workout, calories, protein, fat, carbs (съел, а не сжёг), money (потратил), income (получил) или одно из названий из списка «Своё», буква в букву.
+- of — о чём запись: weight, sleep, steps, water, pulse, pressure (верхнее) и pressure_low (нижнее) двумя записями, workout, calories, protein, fat, carbs (съел, а не сжёг), money (потратил), income (получил) или одно из названий из списка «Своё», буква в букву.
 - value — число из строки. Счёт поделили и доля не названа — доля автора. «7 часов 30 минут» — в минутах. Итог и его части вместе не пиши: если названы части, пиши части.
 - unit — единица из строки (кг, фунты, ч, мин, км, л, код валюты), не названа — null. Валюту не угадывай.
 - group — для money одна из групп ниже, для workout одно из run, gym, yoga, swim, bike, walk, иначе null.
@@ -163,6 +163,10 @@ ReadMeasure? _record(Map<String, Object?> raw, OpenLine line, _Numbers numbers, 
       return value > 2000 || (unit != null && unit != 'g') ? null : make(value, 'g');
     case 'pulse':
       return value < 25 || value > 240 ? null : make(value, null);
+    case 'pressure':
+      return value < 60 || value > 260 ? null : make(value, null);
+    case 'pressure_low':
+      return value < 30 || value > 160 ? null : make(value, null);
     case 'workout':
       final kind = workoutGroups.contains(group) ? group : 'gym';
       if (unit == 'km' || unit == 'mi') return make(value, unit, group: kind);

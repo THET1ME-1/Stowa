@@ -1494,7 +1494,13 @@
   "foodAteTitle": "Was und wie viel",
   "foodAteSave": "Eintragen · {kcal} kcal",
   "foodGrams": "Wie viel Gramm",
-  "foodCount": "Kalorien zählen",
-  "foodCounting": "Zähle Kalorien…",
-  "foodNone": "Auf dem Foto ist kein Essen zu sehen"
+  "chartOfPressure": "Blutdruck",
+  "chartOfPressureLow": "Blutdruck, unterer",
+  "photoNumbersTitle": "Zahlen auf dem Foto",
+  "photoNumbersSave": "In die Notiz eintragen",
+  "photoNumbersPick": "Zahlen prüfen",
+  "photoNumbersSaved": "In die Notiz eingetragen",
+  "photoRead": "Foto auslesen",
+  "photoReading": "Foto wird ausgelesen…",
+  "photoNothing": "Auf dem Foto sind weder Essen noch Zahlen zu sehen"
 }

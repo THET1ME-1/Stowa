@@ -1494,7 +1494,13 @@
   "foodAteTitle": "Що і скільки з’їв",
   "foodAteSave": "Записати · {kcal} ккал",
   "foodGrams": "Скільки грамів",
-  "foodCount": "Порахувати калорії",
-  "foodCounting": "Рахую калорії…",
-  "foodNone": "Їжі на фото не видно"
+  "chartOfPressure": "Тиск",
+  "chartOfPressureLow": "Тиск, нижній",
+  "photoNumbersTitle": "Числа на фото",
+  "photoNumbersSave": "Записати в нотатку",
+  "photoNumbersPick": "Перевірте числа",
+  "photoNumbersSaved": "Записано в нотатку",
+  "photoRead": "Прочитати фото",
+  "photoReading": "Читаю фото…",
+  "photoNothing": "Ні їжі, ні чисел на фото не видно"
 }
