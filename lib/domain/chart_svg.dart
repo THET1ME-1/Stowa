@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'chart.dart';
 import 'measures.dart';
+import 'note_numbers.dart' show isListed, ownPart;
 
 const _ink = '#1B1C1E', _soft = '#46474C', _line = '#C6C6C2', _wide = 640.0;
 // цвета папок светлой темы (`FolderPalette.ink`): показатель и части кольца
@@ -16,7 +17,10 @@ const _partColors = {
 
 // у пределов и месяцев своего цвета нет: берут по порядку
 const _inTurn = ['#0A7DA6', '#C7570B', '#6D55FF', '#82781A', '#2A8858', '#C23A77', '#2E6FD8'];
-String _partColor(String key, int index) => _partColors[key] ?? _colors[key] ?? (rangeOf(key) != null || monthOfPart(key) != null ? _inTurn[index % _inTurn.length] : '#5F6066');
+String _partColor(String key, int index) => _partColors[key] ?? _colors[key] ?? (rangeOf(key) != null || monthOfPart(key) != null || ownPart(key) != null ? _inTurn[index % _inTurn.length] : '#5F6066');
+
+// под столбцом помещается немного: дальше подписи легли бы друг на друга
+String _short(String text) => text.length > 9 ? '${text.substring(0, 8)}…' : text;
 
 String _n(double value) => value.toStringAsFixed(1);
 String _escape(String text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -32,6 +36,8 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
   final color = _colors[currentKey(spec.of)] ?? '#0E7C78';
   final unit = words.unit.isEmpty ? '' : ' ${words.unit}';
   String day(DateTime at) => '${at.day} ${words.months[at.month - 1]}${at.year == now.year ? '' : ' ${at.year}'}';
+  // строка заметки без даты подписана своим названием
+  String when(Measure one) => isListed(one) ? one.label : day(one.at);
   final body = StringBuffer(_text(0, 22, words.title, size: 19, color: _ink, weight: 600));
   var height = 300.0;
   switch (spec.kind) {
@@ -62,8 +68,8 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
       }
       body
         ..write('<circle cx="${_n(x(last))}" cy="${_n(y(last.value))}" r="6" fill="$color"/>')
-        ..write(_text(0, 292, day(first)))
-        ..write(_text(_wide, 292, day(last.at), anchor: 'end'));
+        ..write(_text(0, 292, when(data.points.first)))
+        ..write(_text(_wide, 292, when(last), anchor: 'end'));
     case ChartKind.path:
       final path = pathOf(spec, list, now: now)!;
       final fill = math.max(56.0, _wide * path.share);
@@ -82,7 +88,7 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
           body
             ..write('<rect x="${_n(middle - 14)}" y="${_n(up ? 204 - tall : 204)}" width="28" height="${_n(tall)}" rx="5" fill="$color"/>')
             ..write(_text(middle, up ? 198 - tall : 220 + tall, '${up ? '+' : (one.value < 0 ? '−' : '')}${number(one.value.abs())}', anchor: 'middle', size: 14, color: _ink))
-            ..write(_text(middle, 292, words.monthOf(one.month), anchor: 'middle'));
+            ..write(_text(middle, 292, _short(one.label ?? words.monthOf(one.month)), anchor: 'middle'));
         }
       }
     case ChartKind.levels:
@@ -107,8 +113,8 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
           ..write(_text(0, y(goal) - 7, '${words.goal} ${number(goal)}', halo: true));
       }
       body
-        ..write(_text(0, 292, day(data.points.first.at)))
-        ..write(_text(_wide, 292, day(data.points.last.at), anchor: 'end'));
+        ..write(_text(0, 292, when(data.points.first)))
+        ..write(_text(_wide, 292, when(data.points.last), anchor: 'end'));
     case ChartKind.bars:
       final data = barsOf(spec, list, now: now);
       const above = 66.0, base = 264.0;
@@ -124,7 +130,7 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
             ..write('<rect x="${_n(middle - 14)}" y="${_n(base - tall)}" width="28" height="${_n(tall)}" rx="5" fill="$color"/>')
             ..write(_text(middle, base - tall - 7, number(bar.value), anchor: 'middle', size: 14, color: _ink, halo: true));
         }
-        body.write(_text(middle, 288, words.monthOf(bar.month), anchor: 'middle'));
+        body.write(_text(middle, 288, _short(bar.label ?? words.monthOf(bar.month)), anchor: 'middle'));
       }
     case ChartKind.ring:
       final data = ringOf(spec, list, now: now);

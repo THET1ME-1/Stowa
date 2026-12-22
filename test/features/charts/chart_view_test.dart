@@ -165,6 +165,26 @@ void main() {
     expect(find.byKey(const ValueKey('chart-bars-money')), findsOneWidget);
   });
 
+  // хозяин 23.12.2026: «неоткуда брать данные» — числа лежат в самой заметке
+  testWidgets('«График из чисел» в меню заметки строит кольцо по её строкам и живёт с ними', (tester) async {
+    await note('b', '- Аренда: 300\n- Еда: 100', title: 'Бюджет');
+    await open(tester);
+    await tester.tap(find.text('Бюджет').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ещё').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('График из чисел'));
+    await tester.tap(find.text('График из чисел'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChartView), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    final body = await bodyOf('Бюджет');
+    expect(body, endsWith('- Аренда: 300\n- Еда: 100'));
+    await (world.db.update(world.db.items)..where((t) => t.id.equals('b'))).write(ItemsCompanion(body: Value(body.replaceFirst('Еда: 100', 'Еда: 300'))));
+    await tester.pumpAndSettle();
+    expect(find.text('50%'), findsNWidgets(2));
+  });
+
   testWidgets('записей нет — подсказка, что написать, и ничего не падает ни в одном виде', (tester) async {
     for (final kind in ChartKind.values) {
       await note(kind.name, chartBlock(ChartSpec(kind: kind, of: kind == ChartKind.ring ? 'money' : 'workout')), title: 'График ${kind.name}');

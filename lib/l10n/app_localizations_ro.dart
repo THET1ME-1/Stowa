@@ -6539,13 +6539,34 @@ class LRo extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'de zile',
-      few: 'zile',
-      one: 'zi',
+      other: '$count de zile',
+      few: '$count zile',
+      one: '$count zi',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Mai devreme';
+
+  @override
+  String get chartOfNote => 'Numerele notiței';
+
+  @override
+  String get chartExampleNote => 'Chirie: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Scrie „$example” în această notiță și apare prima parte';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'Calendarul are nevoie de date: începe rândul cu „01.12.2026”';
+
+  @override
+  String get chartChangesRows => 'Diferența față de rândul anterior';
+
+  @override
+  String get chartFromNote => 'Grafic din numere';
 }

@@ -10,7 +10,9 @@ import 'package:intl/intl.dart';
 import '../composer/color_tags.dart' show guardColorTags;
 import '../charts/chart_view.dart';
 import '../../core/format/chart_words.dart' show chartTitle;
-import '../../domain/chart.dart' show chartsIn, replaceChart;
+import '../../domain/chart.dart' show ChartKind, ChartSpec, chartsIn, replaceChart;
+import '../../domain/note_edit.dart' show addCharts;
+import '../../domain/note_numbers.dart' show noteKey, noteNumbers;
 import '../../core/fs/paths.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -167,7 +169,7 @@ const _wikiMax = 232.0;
 /// а пустая строка в конце сохраняться не должна.
 final _trailingSpace = RegExp(r'\s+$');
 
-enum _MenuAction { pin, notice, copy, shareLink, pdf, readPhoto, date, place, property, backdrop, history, delete }
+enum _MenuAction { pin, notice, copy, shareLink, pdf, chart, readPhoto, date, place, property, backdrop, history, delete }
 
 /// Вещь целиком, по образцу поста Togetherly: шапка с пилюлей папки, заголовок,
 /// теги и напоминание отдельными блоками, текст своей карточкой, внизу плавающая
@@ -557,6 +559,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     // смена вида — тот же график, а не новый: период и анимация не начинаются заново
     key: ValueKey('note-chart-${chart.index}'),
     spec: chart.spec,
+    note: item.body,
     color: folder?.color,
     titled: chartsIn(item.body).length > 1 || chartTitle(L.of(context), chart.spec) != item.title.trim(),
     surface: DeskMode.of(context) ? Tokens.background : Tokens.container,
@@ -967,6 +970,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         SheetChoice(value: _MenuAction.copy, title: l.itemCopy, icon: 'content_copy'),
         SheetChoice(value: _MenuAction.shareLink, title: l.shareByLink, icon: 'link'),
         SheetChoice(value: _MenuAction.pdf, title: l.itemExportPdf, icon: 'picture_as_pdf'),
+        // «- Аренда: 300»: из таких строк график строится и без ИИ
+        if (!chartsIn(item.body).any((one) => one.of == noteKey) && noteNumbers(item.body).length > 1) SheetChoice(value: _MenuAction.chart, title: l.chartFromNote, icon: 'donut_large'),
         // новое фото читается само вместе с разбором, прежнее и разложенное руками — отсюда
         if (photo && ref.read(askAvailableProvider)) SheetChoice(value: _MenuAction.readPhoto, title: l.photoRead, icon: 'document_scanner'),
         SheetChoice(value: _MenuAction.date, title: l.itemDateChange, icon: 'calendar_today'),
@@ -989,6 +994,11 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         await showShareLinkSheet(context, NoteTarget(_id), title: shownTitle(item.title));
       case _MenuAction.pdf:
         await _exportPdf();
+      case _MenuAction.chart:
+        final fresh = await _items.get(_id);
+        if (fresh == null) return;
+        final spec = ChartSpec(kind: ChartKind.ring, of: noteKey, lang: l.localeName.split('_').first);
+        await _items.setBody(_id, addCharts(fresh.item.body, [spec], title: fresh.item.title), _clock());
       case _MenuAction.readPhoto:
         await _readPhoto();
       case _MenuAction.date:

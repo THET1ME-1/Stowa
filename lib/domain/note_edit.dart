@@ -2,7 +2,7 @@
 /// заметку заново. Всё, чего она не назвала, остаётся как было.
 library;
 
-import 'chart.dart' show chartBlock, chartsIn;
+import 'chart.dart' show ChartSpec, chartBlock, chartsIn;
 import 'item_title.dart' show titleFor, titleIsFirstLine;
 import 'word_forms.dart' show foldText, stemOf;
 
@@ -84,7 +84,19 @@ String appendText(String body, String text) {
   return '$before${list ? '\n' : '\n\n'}$added';
 }
 
-final _embed = RegExp(r'!\[\[[^\]\n]+\]\]');
+/// Графики в начало заметки: их просили увидеть. Первая строка, ставшая заголовком, остаётся
+/// первой. Такой же график уже есть — второй не нужен.
+String addCharts(String body, List<ChartSpec> charts, {required String title}) {
+  final own = chartsIn(body);
+  final blocks = [for (final one in charts) if (!own.any((had) => had.kind == one.kind && had.of == one.of)) chartBlock(one)].join('\n\n');
+  if (blocks.isEmpty) return body;
+  if (body.trim().isEmpty) return blocks;
+  if (!titleIsFirstLine(body, title)) return '$blocks\n\n$body';
+  final [first, ...rest] = body.trimLeft().split('\n');
+  return ['$first\n\n$blocks', rest.join('\n').trimLeft()].where((part) => part.isNotEmpty).join('\n\n');
+}
+
+final _embed =RegExp(r'!\[\[[^\]\n]+\]\]');
 
 /// Модель переписала заметку целиком. Графики и вложения, которые она пропустила, встают в
 /// конец: переписывать просили слова, а не терять фото.

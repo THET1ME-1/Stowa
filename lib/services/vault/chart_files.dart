@@ -5,11 +5,15 @@ import '../../data/db/database.dart';
 import '../../data/repositories/measures_repository.dart';
 import '../../domain/chart.dart';
 import '../../domain/measures.dart';
+import '../../domain/note_numbers.dart';
 
 /// Текст заметки для файла: графикам дописаны числа. Без графика — как есть и без чтения базы.
 Future<String> bodyWithCharts(AppDatabase db, String body) async => hasChart(body) ? _expand(body, await MeasuresRepository(db).all()) : body;
 
-String _expand(String body, List<Measure> all) => expandCharts(body, all, (spec) => chartWordsFor(spec, all));
+String _expand(String body, List<Measure> known) {
+  final all = withNumbers(known, body);
+  return expandCharts(body, all, (spec) => chartWordsFor(spec, all));
+}
 
 /// Числа графиков в файлах догоняют записи. Новая заметка «вес 84» саму заметку с графиком
 /// не правит, поэтому триггеры базы её файл не перепишут: в очередь её ставит этот класс,

@@ -1528,6 +1528,12 @@
   "chartKindPath": "Шлях до цілі",
   "chartKindLevels": "Три висоти",
   "chartChanges": "Скільки додалося або пішло за місяць",
-  "chartDaysTotal": "{count, plural, one{день} few{дні} many{днів} other{дня}}",
-  "chartPartEarlier": "Раніше"
+  "chartDaysTotal": "{count, plural, one{{count} день} few{{count} дні} many{{count} днів} other{{count} дня}}",
+  "chartPartEarlier": "Раніше",
+  "chartOfNote": "Числа нотатки",
+  "chartExampleNote": "Оренда: 300",
+  "chartEmptyNote": "Напиши в цій нотатці «{example}», і з’явиться перша частина",
+  "chartNeedDates": "Календарю потрібні дати: почни рядок з «01.12.2026»",
+  "chartChangesRows": "Наскільки відрізняється від попереднього рядка",
+  "chartFromNote": "Графік із чисел"
 }

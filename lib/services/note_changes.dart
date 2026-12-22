@@ -106,12 +106,14 @@ class NoteChanges {
     required Map<String, DateTime> seen,
     required DateTime at,
     List<PickedFile> files = const [],
+    // язык подписей новых графиков
+    String? lang,
   }) async {
     final done = <NoteChange>[];
     final created = <String>[];
     var missed = 0;
     for (final edit in edits) {
-      final result = await _db.transaction(() => _edit(edit, seen[edit.id], at, created));
+      final result = await _db.transaction(() => _edit(edit, seen[edit.id], at, created, lang));
       missed += result.missed;
       var change = result.change;
       // файлы — после транзакции: хранитель переносит их сам и пишет в базу своими
@@ -161,7 +163,7 @@ class NoteChanges {
   }
 
   /// [change] есть всегда, когда заметка жива, — и пустой: к нему ещё лягут файлы.
-  Future<({NoteChange? change, int missed})> _edit(AskEdit edit, DateTime? seen, DateTime at, List<String> created) async {
+  Future<({NoteChange? change, int missed})> _edit(AskEdit edit, DateTime? seen, DateTime at, List<String> created, String? lang) async {
     final item = await _alive(edit.id);
     if (item == null) return (change: null, missed: 1);
     var missed = 0;
@@ -184,6 +186,9 @@ class NoteChanges {
       }
     }
     if (edit.append case final added?) body = appendText(body, added);
+    if (edit.charts.isNotEmpty) {
+      body = addCharts(body, [for (final chart in edit.charts) chart.copyWith(lang: lang, goalAt: chart.goal == null ? null : at)], title: item.title);
+    }
     final title = edit.title ?? (body == before ? item.title : titleAfter(title: item.title, before: before, after: body));
     final text = body == before ? item.body : body;
     if (title != item.title || text != item.body) await _history.restoreText(item.id, title: title, body: text, at: at);

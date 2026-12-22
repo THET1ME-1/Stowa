@@ -8042,12 +8042,36 @@
   "@chartChanges": {
     "description": "Caption above monthly change bars; a unit may follow after a comma"
   },
-  "chartDaysTotal": "{count, plural, one{day} other{days}}",
+  "chartDaysTotal": "{count, plural, one{{count} day} other{{count} days}}",
   "@chartDaysTotal": {
-    "description": "Word under the number of days in the middle of a ring chart"
+    "description": "How many days fall into a part of a ring chart"
   },
   "chartPartEarlier": "Earlier",
   "@chartPartEarlier": {
     "description": "Ring chart part: all months before the ones shown separately"
+  },
+  "chartOfNote": "Numbers in this note",
+  "@chartOfNote": {
+    "description": "Name of a chart built from the numbers written in the same note"
+  },
+  "chartExampleNote": "Rent: 300",
+  "@chartExampleNote": {
+    "description": "Example of a line in a note that a chart can read"
+  },
+  "chartEmptyNote": "Write “{example}” in this note and the first part appears",
+  "@chartEmptyNote": {
+    "description": "Hint on an empty chart that reads the note's own numbers"
+  },
+  "chartNeedDates": "The calendar needs dates: start a line with “2026-12-01”",
+  "@chartNeedDates": {
+    "description": "Hint on a calendar chart when the note's numbers have no dates"
+  },
+  "chartChangesRows": "Change from the previous line",
+  "@chartChangesRows": {
+    "description": "Caption above bars comparing each line of a note with the line before it; a unit may follow after a comma"
+  },
+  "chartFromNote": "Chart from numbers",
+  "@chartFromNote": {
+    "description": "Note menu item: build a chart from the numbers written in this note"
   }
 }

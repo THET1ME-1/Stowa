@@ -140,6 +140,25 @@ void main() {
     expect(only.notes.single.charts.single.of, 'money');
   });
 
+  // хозяин 23.12.2026: «кроме 2 штук ничего нельзя делать, пишет не может и неоткуда брать данные»
+  test('графики: вид не подменяется, а свои числа берутся из текста заметки', () {
+    List<(ChartKind, String, double?)> charts(String body, List<Map<String, Object?>> said) =>
+        [for (final one in parseAskAnswer(answer(notes: [note({'body': body, 'charts': said})]), context)!.notes.single.charts) (one.kind, one.of, one.goal)];
+    expect(charts('', [for (final kind in ['ring', 'path', 'levels', 'days']) {'kind': kind, 'of': 'weight', 'goal': 80}]), [
+      (ChartKind.ring, 'weight', null),
+      (ChartKind.path, 'weight', 80.0),
+      (ChartKind.levels, 'weight', 80.0),
+      (ChartKind.days, 'weight', null),
+    ]);
+    const budget = '- Аренда: 300\n- Еда: 200';
+    expect(charts(budget, [{'kind': 'ring', 'of': 'note', 'goal': null}, {'kind': 'bars', 'of': 'budget', 'goal': null}]), [(ChartKind.ring, 'note', null), (ChartKind.bars, 'note', null)]);
+    expect(charts('слова без чисел', [{'kind': 'bars', 'of': 'budget', 'goal': null}]), isEmpty);
+    final system = (buildAskMessages(context).first['content'] as String);
+    for (final kind in ChartKind.values) {
+      expect(system, contains('${kind.name} ('));
+    }
+  });
+
   test('схема строгая и требует все поля', () {
     final format = askResponseFormat();
     final schema = (format['json_schema'] as Map)['schema'] as Map;

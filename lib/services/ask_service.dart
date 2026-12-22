@@ -459,7 +459,7 @@ class AskService {
   /// Новые заметки — первыми: из удаляемых их и собрали, и сорванная запись ничего не потеряет.
   Future<AskResult> _carryOut(AskRequest request, AskAnswer answer, Map<String, DateTime> seen) async {
     final saved = answer.notes.isEmpty ? const AskDone(ids: [], titles: []) : await _save(request, answer);
-    final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock(), files: request.files);
+    final (:done, :missed, :folderIds) = await _changes.apply(edits: answer.edits, delete: answer.delete, seen: seen, at: _clock(), files: request.files, lang: request.lang);
     if (saved.ids.isEmpty && done.isEmpty) return const AskFailed(AskFailure.missed);
     return AskDone(ids: saved.ids, titles: saved.titles, folderIds: [...saved.folderIds, ...folderIds], changes: done, missed: missed);
   }

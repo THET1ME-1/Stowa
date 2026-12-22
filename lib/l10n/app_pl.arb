@@ -1528,6 +1528,12 @@
   "chartKindPath": "Droga do celu",
   "chartKindLevels": "Trzy poziomy",
   "chartChanges": "Zmiana w każdym miesiącu",
-  "chartDaysTotal": "{count, plural, one{dzień} few{dni} many{dni} other{dnia}}",
-  "chartPartEarlier": "Wcześniej"
+  "chartDaysTotal": "{count, plural, one{{count} dzień} few{{count} dni} many{{count} dni} other{{count} dnia}}",
+  "chartPartEarlier": "Wcześniej",
+  "chartOfNote": "Liczby z notatki",
+  "chartExampleNote": "Czynsz: 300",
+  "chartEmptyNote": "Napisz w tej notatce „{example}”, a pojawi się pierwsza część",
+  "chartNeedDates": "Kalendarz potrzebuje dat: zacznij wiersz od „01.12.2026”",
+  "chartChangesRows": "Zmiana względem poprzedniego wiersza",
+  "chartFromNote": "Wykres z liczb"
 }

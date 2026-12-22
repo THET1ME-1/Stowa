@@ -19,6 +19,7 @@ import '../core/widget_image.dart';
 import '../data/providers.dart';
 import '../data/repositories/items_repository.dart' show ItemFull;
 import '../domain/note_blocks.dart';
+import '../domain/note_numbers.dart' show withNumbers;
 import 'html_render.dart';
 import 'pdf_document.dart';
 import 'pdf_print.dart' if (dart.library.js_interop) 'pdf_print_web.dart';
@@ -61,7 +62,7 @@ class PdfRequests extends Notifier<PdfRequest?> {
 final notePdfExporterProvider = Provider<Future<PdfOutcome> Function(ItemFull note, {Rect? origin})>((ref) {
   return (note, {origin}) async {
     // графики — рисунком на день выгрузки: числа берутся из всех заметок
-    final all = hasChart(note.item.body) ? await MeasuresRepository(ref.read(databaseProvider)).all() : const <Measure>[];
+    final all = hasChart(note.item.body) ? withNumbers(await MeasuresRepository(ref.read(databaseProvider)).all(), note.item.body) : const <Measure>[];
     return exportNotePdf(note, filesRoot: ref.read(filesRootProvider), origin: origin, chart: (spec) => chartForPrint(spec, all, now: ref.read(clockProvider)()));
   };
 });

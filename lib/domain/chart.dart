@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'measures.dart';
+import 'money.dart' show currencyOf;
+import 'note_numbers.dart';
 
 part 'chart_parts.dart';
 
@@ -105,6 +107,8 @@ bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
   'money' || 'income' || 'workout' || 'steps' || 'water' => true,
   // съеденное за месяц никто не считает: столбец — средний день
   'fuel' => true,
+  // суммы по дням складываются в месяц, прочие числа заметки — средним
+  noteKey => unit != null && currencyOf(unit) != null,
   'weight' || 'sleep' || 'pulse' || 'pressure' || 'pressure_low' || 'mileage' || 'consumption' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
   // «ммоль/л» и «м³» показывает анализ или счётчик: сумма таких показаний ничего не значит
   _ => unit != null && unit != '%' && !isCompoundUnit(unit),
@@ -112,7 +116,7 @@ bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
 
 /// Вид, который показателю подходит сам.
 ChartKind kindFor(String key) => switch (key) {
-  'money' => ChartKind.ring,
+  'money' || noteKey => ChartKind.ring,
   'workout' => ChartKind.days,
   'steps' || 'water' || 'income' || 'fuel' || 'mileage' => ChartKind.bars,
   _ => ChartKind.line,
@@ -260,7 +264,7 @@ RingData ringOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, C
   RingData ring(List<ChartPart> parts, {String? unit, bool byDays = false}) =>
       RingData(parts: parts, total: parts.fold(0, (sum, one) => sum + one.value), unit: unit, byDays: byDays);
   final parts = switch (ringBy(spec, unit: unit)) {
-    RingBy.groups => _parts(rows.where(inPeriod)),
+    RingBy.groups => _fewParts(_parts(rows.where(inPeriod))),
     RingBy.nutrients => _nutrientParts(list, inPeriod),
     RingBy.months => rows.isEmpty ? const <ChartPart>[] : _monthParts(spec, list, rows, now: now, from: from),
     RingBy.ranges => const <ChartPart>[],
@@ -272,8 +276,11 @@ RingData ringOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, C
 }
 
 class ChartBar {
-  const ChartBar({required this.month, required this.value, required this.parts});
+  const ChartBar({required this.month, required this.value, required this.parts, this.label});
   final DateTime month;
+
+  /// Название строки заметки: у чисел без дат столбец — строка, а не месяц.
+  final String? label;
   final double value;
   final List<ChartPart> parts;
 }
@@ -289,6 +296,9 @@ class BarsData {
 
 BarsData barsOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, int months = 8}) {
   final (rows: said, :unit) = rowsOf(spec, all);
+  if (said.any(isListed)) {
+    return BarsData(bars: [for (final one in said.take(_mostListed)) ChartBar(month: one.at, value: one.value, parts: const [], label: one.label)], average: null, unit: unit);
+  }
   final sums = sumsUp(spec.of, unit: unit);
   // калории и дозы — средний день месяца, а пишут их частями
   final rows = !sums && sumsInDay(currentKey(spec.of), unit: unit) ? pointsOf(spec, all).points : said;
@@ -428,6 +438,7 @@ class ChartWords {
   /// Название части кольца: группа, месяц или пределы.
   String partOf(String key) {
     if (monthOfPart(key) case final month?) return '${monthOf(month)} ${month.year}';
+    if (ownPart(key) case final own?) return own;
     if (rangeOf(key) case (final low, final high)?) return low == high ? '${_tidy(low)}' : '${_tidy(low)}–${_tidy(high)}';
     return groups[key] ?? key;
   }
@@ -473,10 +484,10 @@ List<String> _mermaid(ChartSpec spec, Iterable<Measure> all, ChartWords words) {
     case ChartKind.line || ChartKind.path || ChartKind.levels:
       final points = pointsOf(spec, list).points;
       final picked = _thin(points);
-      return plot([for (final one in picked) day(one.at)], [for (final one in picked) one.value], goal: goalOf(spec, list, current: points.last.value));
+      return plot([for (final one in picked) isListed(one) ? one.label : day(one.at)], [for (final one in picked) one.value], goal: goalOf(spec, list, current: points.last.value));
     case ChartKind.bars:
       final data = barsOf(spec, list, now: now);
-      return plot([for (final bar in data.bars) words.monthOf(bar.month)], [for (final bar in data.bars) bar.value], bars: true);
+      return plot([for (final bar in data.bars) bar.label ?? words.monthOf(bar.month)], [for (final bar in data.bars) bar.value], bars: true);
     case ChartKind.ring:
       final data = ringOf(spec, list, now: now);
       return ['pie showData title $title', for (final part in data.parts) '  "${_clean(words.partOf(part.key))}" : ${_tidy(part.value)}'];

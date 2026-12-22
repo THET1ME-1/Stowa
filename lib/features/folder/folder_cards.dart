@@ -296,7 +296,7 @@ class _NoteCard extends StatelessWidget {
             Text(shownTitle(card.title), style: text.titleMedium!.copyWith(fontSize: 16, height: 1.3)),
             if (chartsIn(card.body).firstOrNull case final chart?) ...[
               const SizedBox(height: 8),
-              ChartMini(spec: chart, color: card.folderColor, surface: Tokens.container),
+              ChartMini(spec: chart, note: card.body, color: card.folderColor, surface: Tokens.container),
             ],
             if (rest.isNotEmpty) ...[
               const SizedBox(height: 6),

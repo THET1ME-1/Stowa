@@ -1807,6 +1807,12 @@
   "chartKindPath": "Путь к цели",
   "chartKindLevels": "Три высоты",
   "chartChanges": "Сколько прибавилось или ушло за месяц",
-  "chartDaysTotal": "{count, plural, one{день} few{дня} many{дней} other{дня}}",
-  "chartPartEarlier": "Раньше"
+  "chartDaysTotal": "{count, plural, one{{count} день} few{{count} дня} many{{count} дней} other{{count} дня}}",
+  "chartPartEarlier": "Раньше",
+  "chartOfNote": "Числа заметки",
+  "chartExampleNote": "Аренда: 300",
+  "chartEmptyNote": "Напиши в этой заметке «{example}», и появится первая часть",
+  "chartNeedDates": "Календарю нужны даты: начни строку с «01.12.2026»",
+  "chartChangesRows": "Насколько отличается от предыдущей строки",
+  "chartFromNote": "График из чисел"
 }

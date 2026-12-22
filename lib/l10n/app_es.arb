@@ -1528,6 +1528,12 @@
   "chartKindPath": "Camino a la meta",
   "chartKindLevels": "Tres niveles",
   "chartChanges": "Cambio de cada mes",
-  "chartDaysTotal": "{count, plural, one{día} other{días}}",
-  "chartPartEarlier": "Antes"
+  "chartDaysTotal": "{count, plural, one{{count} día} other{{count} días}}",
+  "chartPartEarlier": "Antes",
+  "chartOfNote": "Números de la nota",
+  "chartExampleNote": "Alquiler: 300",
+  "chartEmptyNote": "Escribe «{example}» en esta nota y aparecerá la primera parte",
+  "chartNeedDates": "El calendario necesita fechas: empieza la línea con «01.12.2026»",
+  "chartChangesRows": "Cambio respecto a la línea anterior",
+  "chartFromNote": "Gráfico con los números"
 }

@@ -6576,14 +6576,35 @@ class LPl extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'dnia',
-      many: 'dni',
-      few: 'dni',
-      one: 'dzień',
+      other: '$count dnia',
+      many: '$count dni',
+      few: '$count dni',
+      one: '$count dzień',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Wcześniej';
+
+  @override
+  String get chartOfNote => 'Liczby z notatki';
+
+  @override
+  String get chartExampleNote => 'Czynsz: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Napisz w tej notatce „$example”, a pojawi się pierwsza część';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'Kalendarz potrzebuje dat: zacznij wiersz od „01.12.2026”';
+
+  @override
+  String get chartChangesRows => 'Zmiana względem poprzedniego wiersza';
+
+  @override
+  String get chartFromNote => 'Wykres z liczb';
 }

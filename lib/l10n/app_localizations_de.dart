@@ -6522,12 +6522,33 @@ class LDe extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Tage',
-      one: 'Tag',
+      other: '$count Tage',
+      one: '$count Tag',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Früher';
+
+  @override
+  String get chartOfNote => 'Zahlen dieser Notiz';
+
+  @override
+  String get chartExampleNote => 'Miete: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Schreib „$example“ in diese Notiz, dann erscheint der erste Teil';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'Der Kalender braucht Daten: Beginne die Zeile mit „01.12.2026“';
+
+  @override
+  String get chartChangesRows => 'Änderung zur vorigen Zeile';
+
+  @override
+  String get chartFromNote => 'Diagramm aus Zahlen';
 }

@@ -10959,10 +10959,10 @@ abstract class L {
   /// **'Change each month'**
   String get chartChanges;
 
-  /// Word under the number of days in the middle of a ring chart
+  /// How many days fall into a part of a ring chart
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{day} other{days}}'**
+  /// **'{count, plural, one{{count} day} other{{count} days}}'**
   String chartDaysTotal(num count);
 
   /// Ring chart part: all months before the ones shown separately
@@ -10970,6 +10970,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Earlier'**
   String get chartPartEarlier;
+
+  /// Name of a chart built from the numbers written in the same note
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers in this note'**
+  String get chartOfNote;
+
+  /// Example of a line in a note that a chart can read
+  ///
+  /// In en, this message translates to:
+  /// **'Rent: 300'**
+  String get chartExampleNote;
+
+  /// Hint on an empty chart that reads the note's own numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Write “{example}” in this note and the first part appears'**
+  String chartEmptyNote(Object example);
+
+  /// Hint on a calendar chart when the note's numbers have no dates
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar needs dates: start a line with “2026-12-01”'**
+  String get chartNeedDates;
+
+  /// Caption above bars comparing each line of a note with the line before it; a unit may follow after a comma
+  ///
+  /// In en, this message translates to:
+  /// **'Change from the previous line'**
+  String get chartChangesRows;
+
+  /// Note menu item: build a chart from the numbers written in this note
+  ///
+  /// In en, this message translates to:
+  /// **'Chart from numbers'**
+  String get chartFromNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

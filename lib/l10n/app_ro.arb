@@ -1528,6 +1528,12 @@
   "chartKindPath": "Drumul spre obiectiv",
   "chartKindLevels": "Trei niveluri",
   "chartChanges": "Cât a crescut sau a scăzut pe lună",
-  "chartDaysTotal": "{count, plural, one{zi} few{zile} other{de zile}}",
-  "chartPartEarlier": "Mai devreme"
+  "chartDaysTotal": "{count, plural, one{{count} zi} few{{count} zile} other{{count} de zile}}",
+  "chartPartEarlier": "Mai devreme",
+  "chartOfNote": "Numerele notiței",
+  "chartExampleNote": "Chirie: 300",
+  "chartEmptyNote": "Scrie „{example}” în această notiță și apare prima parte",
+  "chartNeedDates": "Calendarul are nevoie de date: începe rândul cu „01.12.2026”",
+  "chartChangesRows": "Diferența față de rândul anterior",
+  "chartFromNote": "Grafic din numere"
 }

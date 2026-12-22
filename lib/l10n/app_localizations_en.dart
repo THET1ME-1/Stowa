@@ -6470,12 +6470,33 @@ class LEn extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'days',
-      one: 'day',
+      other: '$count days',
+      one: '$count day',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Earlier';
+
+  @override
+  String get chartOfNote => 'Numbers in this note';
+
+  @override
+  String get chartExampleNote => 'Rent: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Write “$example” in this note and the first part appears';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'The calendar needs dates: start a line with “2026-12-01”';
+
+  @override
+  String get chartChangesRows => 'Change from the previous line';
+
+  @override
+  String get chartFromNote => 'Chart from numbers';
 }

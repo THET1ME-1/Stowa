@@ -12,9 +12,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:stowa/core/theme/folder_palette.dart';
 import 'package:stowa/core/theme/tokens.dart';
 import 'package:stowa/domain/chart.dart';
+import 'package:stowa/domain/note_numbers.dart' show noteKey;
 import 'package:stowa/features/charts/chart_view.dart';
 
 import '../../test/features/charts/chart_kinds_view_test.dart' show chartStage, sampleMeasures;
+
+// заметка со своими числами: график [noteKey] читает её строки
+final _budget = '${chartBlock(const ChartSpec(kind: ChartKind.ring, of: noteKey))}\n- Аренда: 6 300 лей\n- Еда: 4 200 лей\n- Транспорт: 900 лей\n- Связь: 240 лей\n- Спорт: 650 лей';
 
 void main() {
   setUpAll(() async {
@@ -27,7 +31,7 @@ void main() {
   final now = DateTime(2026, 12, 22, 12);
 
   for (final width in [280.0, 372.0]) {
-    for (final (of, color, goal) in [('weight', 'mint', 80.0), ('money', 'amber', null), ('sleep', 'blue', 8.0), ('calories', 'tangerine', null), ('mileage', 'lime', null)]) {
+    for (final (of, color, goal) in [('weight', 'mint', 80.0), ('money', 'amber', null), ('sleep', 'blue', 8.0), ('calories', 'tangerine', null), ('mileage', 'lime', null), (noteKey, 'teal', null)]) {
       testWidgets('$of $width', (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size((width + 16) * 6 + 40, 900);
@@ -52,14 +56,14 @@ void main() {
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(color: Tokens.container, borderRadius: BorderRadius.circular(28)),
-                              child: ChartView(spec: ChartSpec(kind: kind, of: of, goal: goal), color: FolderPalette.colors[color], onChange: (_) {}),
+                              child: ChartView(spec: ChartSpec(kind: kind, of: of, goal: goal), note: _budget, color: FolderPalette.colors[color], onChange: (_) {}),
                             ),
                             const SizedBox(height: 16),
                             Container(
                               width: width / 2,
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(color: Tokens.container, borderRadius: BorderRadius.circular(22)),
-                              child: ChartMini(spec: ChartSpec(kind: kind, of: of, goal: goal), color: FolderPalette.colors[color], surface: Tokens.container),
+                              child: ChartMini(spec: ChartSpec(kind: kind, of: of, goal: goal), note: _budget, color: FolderPalette.colors[color], surface: Tokens.container),
                             ),
                           ],
                         ),

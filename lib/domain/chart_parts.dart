@@ -26,17 +26,28 @@ enum RingBy { groups, nutrients, months, ranges }
 
 RingBy ringBy(ChartSpec spec, {String? unit}) {
   final of = currentKey(spec.of);
-  if (of == 'money' || of == 'workout') return RingBy.groups;
+  if (of == 'money' || of == 'workout' || of == noteKey) return RingBy.groups;
   if (nutrients.contains(of)) return RingBy.nutrients;
   if (of == 'income' || of == 'fuel' || countsUp(of, unit: unit)) return RingBy.months;
   return RingBy.ranges;
 }
 
 /// За какое время показать кольцо сразу: траты и еду смотрят за месяц, остальное — целиком.
-ChartPeriod ringPeriod(ChartSpec spec, Iterable<Measure> all) => switch (ringBy(spec, unit: rowsOf(spec, all).unit)) {
+ChartPeriod ringPeriod(ChartSpec spec, Iterable<Measure> all) => spec.of == noteKey ? ChartPeriod.all : switch (ringBy(spec, unit: rowsOf(spec, all).unit)) {
   RingBy.groups || RingBy.nutrients => ChartPeriod.month,
   RingBy.months || RingBy.ranges => ChartPeriod.all,
 };
+
+// столбцов по строкам заметки больше на телефоне не подписать
+const _mostListed = 12;
+
+/// Мелкие части сверх семи — в «прочее»: больше цветов глаз не различает.
+List<ChartPart> _fewParts(List<ChartPart> parts) {
+  final own = [for (final one in parts) if (one.key != 'other') one];
+  if (own.length <= _mostMonths) return parts;
+  final shown = own.take(_mostMonths).toList(), names = {for (final one in shown) one.key};
+  return [...shown, ChartPart('other', parts.where((one) => !names.contains(one.key)).fold<double>(0, (sum, one) => sum + one.value))];
+}
 
 /// Единица, в которой график показан: у кольца калорий это граммы белков, жиров и углеводов.
 String? shownUnit(ChartSpec spec, Iterable<Measure> all) {
@@ -131,7 +142,8 @@ class PathData {
   final bool byMonths;
 
   /// Насколько прибавилось или ушло за месяц.
-  final List<({DateTime month, double value})> changes;
+  /// У чисел заметки без дат — от строки к строке, [label] — её название.
+  final List<({DateTime month, double value, String? label})> changes;
   final String? unit;
 }
 
@@ -141,17 +153,21 @@ PathData? pathOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, 
   final (:rows, :unit) = rowsOf(spec, list);
   if (rows.isEmpty) return null;
   final of = currentKey(spec.of);
-  final byMonths = sumsUp(of, unit: unit) || sumsInDay(of, unit: unit) || countsUp(of, unit: unit);
+  final listed = rows.any(isListed);
+  final byMonths = !listed && (sumsUp(of, unit: unit) || sumsInDay(of, unit: unit) || countsUp(of, unit: unit));
   final shown = _monthsFrom(rows.first.at, now);
   // чем закончился каждый месяц: сумма месяца или последняя запись
-  final closed = <({DateTime month, double value})>[];
-  if (byMonths) {
-    closed.addAll([for (final bar in barsOf(spec, list, now: now, months: shown).bars) if (bar.value > 0) (month: bar.month, value: bar.value)]);
+  final closed = <({DateTime month, double value, String? label})>[];
+  if (listed) {
+    // последние: нынешнее число — из последней строки
+    closed.addAll([for (final one in rows.skip(math.max(0, rows.length - _mostListed))) (month: one.at, value: one.value, label: one.label)]);
+  } else if (byMonths) {
+    closed.addAll([for (final bar in barsOf(spec, list, now: now, months: shown).bars) if (bar.value > 0) (month: bar.month, value: bar.value, label: null)]);
   } else {
     for (final one in rows) {
       final month = DateTime(one.at.year, one.at.month);
       if (closed.lastOrNull?.month == month) closed.removeLast();
-      closed.add((month: month, value: one.value));
+      closed.add((month: month, value: one.value, label: null));
     }
   }
   final values = byMonths ? [for (final one in closed) one.value] : [for (final one in rows) one.value];
@@ -176,7 +192,8 @@ PathData? pathOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, 
     unit: unit,
     changes: [
       for (var at = 1; at < closed.length; at++)
-        if (!closed[at].month.isBefore(recent) && closed[at].month != unfinished) (month: closed[at].month, value: closed[at].value - closed[at - 1].value),
+        if (listed || (!closed[at].month.isBefore(recent) && closed[at].month != unfinished))
+          (month: closed[at].month, value: closed[at].value - closed[at - 1].value, label: closed[at].label),
     ],
   );
 }

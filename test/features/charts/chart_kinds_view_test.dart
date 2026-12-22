@@ -8,6 +8,7 @@ import 'package:stowa/core/theme/app_theme.dart';
 import 'package:stowa/data/providers.dart';
 import 'package:stowa/domain/chart.dart';
 import 'package:stowa/domain/measures.dart';
+import 'package:stowa/domain/note_numbers.dart';
 import 'package:stowa/features/charts/chart_view.dart';
 import 'package:stowa/l10n/app_localizations.dart';
 
@@ -94,6 +95,25 @@ void main() {
       }
     });
   }
+
+  testWidgets('шесть видов по числам заметки: длинные названия на узком экране не роняют вёрстку', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 900);
+    addTearDown(tester.view.reset);
+    for (final lines in ['- Аренда квартиры в центре города: 12 300 лей\n- Еда: 4 200 лей\n- Связь: 120 лей\n- Спорт: 45,5 лей', '- одна: 5', '']) {
+      for (final kind in ChartKind.values) {
+        final spec = ChartSpec(kind: kind, of: noteKey), body = '${chartBlock(spec)}\n$lines';
+        await tester.pumpWidget(KeyedSubtree(
+          key: UniqueKey(),
+          child: chartStage(const [], now, Column(children: [ChartView(spec: spec, note: body, onChange: (_) {}), SizedBox(width: 118, child: ChartMini(spec: spec, note: body, surface: Colors.black))])),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '${kind.name}: $lines');
+        if (lines.isEmpty) expect(find.textContaining('Напиши в этой заметке'), findsWidgets);
+        if (lines.isNotEmpty && kind == ChartKind.days) expect(find.textContaining('Календарю нужны даты'), findsOneWidget);
+      }
+    }
+  });
 
   testWidgets('меню предлагает все шесть видов весу и тратам', (tester) async {
     for (final of in ['weight', 'money', 'sleep']) {

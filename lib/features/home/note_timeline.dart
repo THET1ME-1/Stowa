@@ -1139,7 +1139,7 @@ class _Text extends StatelessWidget {
         children: [
           Text(shownTitle(item.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: _titleStyle(text)),
           const SizedBox(height: 8),
-          ChartMini(spec: chart, color: item.folderColor, surface: fill),
+          ChartMini(spec: chart, note: item.body, color: item.folderColor, surface: fill),
         ],
       );
     }

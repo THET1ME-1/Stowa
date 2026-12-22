@@ -7,6 +7,7 @@ import '../../domain/chart_svg.dart';
 import '../../domain/insight.dart';
 import '../../domain/measures.dart';
 import '../../domain/money.dart' show currencyOf;
+import '../../domain/note_numbers.dart' show noteKey, ownPart;
 import '../../l10n/app_localizations.dart';
 
 /// Название показателя: «Вес», «Траты»; своё — словом человека из записей.
@@ -28,6 +29,7 @@ String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch 
   'workout' => l.chartOfWorkout,
   'money' => l.chartOfMoney,
   'income' => l.chartOfIncome,
+  noteKey => l.chartOfNote,
   _ => _capital(rows.where((one) => one.key == of && one.label.isNotEmpty).lastOrNull?.label ?? of.replaceFirst('x:', '')),
 };
 
@@ -63,6 +65,7 @@ String chartUnit(L l, String? unit) => switch (unit) {
 /// Часть кольца: группа, «Белки», «Ноябрь 2026» или пределы «80–82 кг» ([unit] — их единица).
 String chartPart(L l, String key, {String? unit}) => switch (key) {
   _ when nutrients.contains(key) => chartName(l, key),
+  _ when ownPart(key) != null => ownPart(key)!,
   _ when monthOfPart(key) != null => _capital('${chartMonth(l, monthOfPart(key)!)} ${monthOfPart(key)!.year}'),
   _ when rangeOf(key) != null => _rangeText(l, rangeOf(key)!, unit),
   'food' => l.chartPartFood,
@@ -121,6 +124,7 @@ String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) =>
   'steps' => l.chartExampleSteps,
   'water' => l.chartExampleWater,
   'pressure' || 'pressure_low' => '${l.chartOfPressure}: 120/80',
+  noteKey => l.chartExampleNote,
   'mileage' => '${l.chartOfMileage}: 120500 ${l.unitKm}',
   // расход считается сам: ему нужны и литры, и пробег
   'fuel' || 'consumption' => '${l.chartOfFuel} 40 ${l.unitL}, ${l.chartOfMileage} 120500',

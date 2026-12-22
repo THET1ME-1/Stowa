@@ -72,7 +72,7 @@ class ChangesPainter extends _ChartPainter {
         figure = words([(figures[index], _label(strong: true, size: size0 -= .5))]);
       }
       put(canvas, figure, middle, value > 0 ? box.top - figure.height - 3 : box.bottom + 3, align: .5);
-      final label = words([(labels[index], _label())]);
+      final label = words([(labels[index], _label())], fit: step - 1);
       put(canvas, label, middle, size.height - label.height, align: .5);
     }
   }
@@ -183,7 +183,7 @@ class LevelsPainter extends _ChartPainter {
       );
     }
     if (mini) return;
-    final start = words([(from, _label())]), end = words([(to, _label())]);
+    final start = words([(from, _label())], fit: edge / 2 - 6), end = words([(to, _label())], fit: edge / 2 - 6);
     put(canvas, start, 0, size.height - start.height);
     if (start.width + end.width + 12 < edge) put(canvas, end, edge, size.height - end.height, align: 1);
   }

@@ -11,6 +11,7 @@ import '../../core/theme/palette.dart' show inkOn;
 import '../../core/theme/tokens.dart';
 import '../../domain/chart.dart' show monthOfPart, rangeOf;
 import '../../domain/measures.dart' show currentKey, nutrients;
+import '../../domain/note_numbers.dart' show ownPart;
 
 part 'chart_paint_goal.dart';
 
@@ -35,7 +36,7 @@ Color chartColorOf(String of) => FolderPalette.colors[switch (currentKey(of)) {
 /// У пределов и месяцев своего цвета нет — берут по порядку [index].
 Color chartPartColor(String key, [int index = 0]) => FolderPalette.ink(switch (key) {
   _ when nutrients.contains(key) => chartColorOf(key),
-  _ when rangeOf(key) != null || monthOfPart(key) != null => FolderPalette.colors[_inTurn[index % _inTurn.length]]!,
+  _ when rangeOf(key) != null || monthOfPart(key) != null || ownPart(key) != null => FolderPalette.colors[_inTurn[index % _inTurn.length]]!,
   'food' || 'run' => FolderPalette.colors['sky']!,
   'cafe' || 'gym' => FolderPalette.colors['tangerine']!,
   'home' || 'yoga' => FolderPalette.colors['violet']!,
@@ -62,12 +63,14 @@ abstract class _ChartPainter extends CustomPainter {
   /// Тема, в которой нарисовано: сменилась — рисуем заново.
   final Object palette;
 
-  TextPainter words(List<(String, TextStyle)> parts) => TextPainter(
+  /// Строка подписи; шире [fit] — с многоточием.
+  TextPainter words(List<(String, TextStyle)> parts, {double fit = double.infinity}) => TextPainter(
     text: TextSpan(children: [for (final (text, style) in parts) TextSpan(text: text, style: style)]),
     textDirection: TextDirection.ltr,
     textScaler: scaler,
     maxLines: 1,
-  )..layout();
+    ellipsis: fit.isFinite ? '…' : null,
+  )..layout(maxWidth: math.max(1, fit));
 
   void put(Canvas canvas, TextPainter text, double x, double y, {double align = 0}) => text.paint(canvas, Offset(x - text.width * align, y));
 
@@ -204,7 +207,7 @@ class LineChartPainter extends _ChartPainter {
       }
     }
     if (reveal > .9) _dot(canvas, last, 7 * ((reveal - .9) * 10).clamp(0.0, 1.0), color);
-    final start = words([(from, _label())]), end = words([(to, _label())]);
+    final start = words([(from, _label())], fit: size.width / 2 - 6), end = words([(to, _label())], fit: size.width / 2 - 6);
     put(canvas, start, 0, size.height - start.height);
     put(canvas, end, size.width, size.height - end.height, align: 1);
     if (picked case final picked? when picked < spots.length) {
@@ -375,7 +378,7 @@ class BarsPainter extends _ChartPainter {
         canvas.drawRRect(RRect.fromLTRBAndCorners(middle - width / 2, top, middle + width / 2, base, topLeft: bend, topRight: bend), Paint()..color = on ? color : quiet);
       }
       if (mini) continue;
-      final label = words([(labels[index], _label(strong: on))]);
+      final label = words([(labels[index], _label(strong: on))], fit: step - 1);
       put(canvas, label, middle, size.height - label.height - 2, align: .5);
       if (on && pickedText.isNotEmpty) {
         final text = words([(pickedText, _label(strong: true))]);

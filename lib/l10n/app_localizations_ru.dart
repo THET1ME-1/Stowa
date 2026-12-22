@@ -6572,14 +6572,35 @@ class LRu extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'дня',
-      many: 'дней',
-      few: 'дня',
-      one: 'день',
+      other: '$count дня',
+      many: '$count дней',
+      few: '$count дня',
+      one: '$count день',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Раньше';
+
+  @override
+  String get chartOfNote => 'Числа заметки';
+
+  @override
+  String get chartExampleNote => 'Аренда: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Напиши в этой заметке «$example», и появится первая часть';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'Календарю нужны даты: начни строку с «01.12.2026»';
+
+  @override
+  String get chartChangesRows => 'Насколько отличается от предыдущей строки';
+
+  @override
+  String get chartFromNote => 'График из чисел';
 }

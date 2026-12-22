@@ -1528,6 +1528,12 @@
   "chartKindPath": "Weg zum Ziel",
   "chartKindLevels": "Drei Höhen",
   "chartChanges": "Veränderung pro Monat",
-  "chartDaysTotal": "{count, plural, one{Tag} other{Tage}}",
-  "chartPartEarlier": "Früher"
+  "chartDaysTotal": "{count, plural, one{{count} Tag} other{{count} Tage}}",
+  "chartPartEarlier": "Früher",
+  "chartOfNote": "Zahlen dieser Notiz",
+  "chartExampleNote": "Miete: 300",
+  "chartEmptyNote": "Schreib „{example}“ in diese Notiz, dann erscheint der erste Teil",
+  "chartNeedDates": "Der Kalender braucht Daten: Beginne die Zeile mit „01.12.2026“",
+  "chartChangesRows": "Änderung zur vorigen Zeile",
+  "chartFromNote": "Diagramm aus Zahlen"
 }

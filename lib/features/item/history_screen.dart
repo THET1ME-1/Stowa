@@ -688,7 +688,7 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
                 child: switch (_view) {
                   _VersionView.changes => DiffView(rows: diffRows(widget.previous!.body, entry.body)),
                   _VersionView.now when current != null => DiffView(rows: diffRows(entry.body, current.body)),
-                  _ => NoteBody(blocks: parseNoteBlocks(entry.body), onToggle: (_) {}, onEdit: () {}, onLink: (_) {}, image: image, chart: (chart) => ChartView(spec: chart.spec)),
+                  _ => NoteBody(blocks: parseNoteBlocks(entry.body), onToggle: (_) {}, onEdit: () {}, onLink: (_) {}, image: image, chart: (chart) => ChartView(spec: chart.spec, note: entry.body)),
                 },
               ),
               if (_view != _VersionView.text) ...[

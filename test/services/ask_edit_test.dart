@@ -10,6 +10,7 @@ import 'package:stowa/data/db/database.dart';
 import 'package:stowa/data/repositories/items_repository.dart';
 import 'package:stowa/data/repositories/tags_repository.dart';
 import 'package:stowa/data/settings_repository.dart';
+import 'package:stowa/domain/chart.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/services/ask_service.dart';
 import 'package:stowa/services/capture_service.dart';
@@ -83,6 +84,20 @@ void main() {
   Future<List<NoteVersion>> versions(String id) => (db.select(db.noteVersions)..where((t) => t.itemId.equals(id))).get();
   String userText(int index) => ((sent[index]['messages'] as List).last as Map)['content'] as String;
   Future<AskResult> ask(String text, {bool Function()? cancelled}) => service().run(AskRequest(text: text, sourceReason: 'Источник'), cancelled: cancelled);
+
+  test('«добавь круговую диаграмму в заметку»: график встаёт под заголовок, слова целы, «Отменить» убирает', () async {
+    const text = 'Бюджет на месяц\nАренда: 300\nЕда: 200';
+    await add('budget', text);
+    reply({'search': ['бюджет']});
+    reply({'edits': [edit('budget', {'charts': [{'kind': 'ring', 'of': 'note', 'goal': null}]})]});
+    final done = await ask('Добавь круговую диаграмму в бюджет') as AskDone;
+    final body = (await item('budget')).body;
+    expect((chartsIn(body).single.kind, chartsIn(body).single.of), (ChartKind.ring, 'note'));
+    expect(body, allOf(startsWith('Бюджет на месяц\n\n```mermaid'), endsWith('Аренда: 300\nЕда: 200')));
+    expect((await item('budget')).title, 'Бюджет на месяц');
+    await service().undo(done);
+    expect((await item('budget')).body, text);
+  });
 
   test('отметить пункт: меняется одна строка, прежний текст — в истории, «Отменить» возвращает', () async {
     await add('list', '- [ ] молоко\n- [ ] хлеб', title: 'Покупки', folder: 'food');

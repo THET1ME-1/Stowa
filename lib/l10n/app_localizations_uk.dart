@@ -6560,14 +6560,36 @@ class LUk extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'дня',
-      many: 'днів',
-      few: 'дні',
-      one: 'день',
+      other: '$count дня',
+      many: '$count днів',
+      few: '$count дні',
+      one: '$count день',
     );
     return '$_temp0';
   }
 
   @override
   String get chartPartEarlier => 'Раніше';
+
+  @override
+  String get chartOfNote => 'Числа нотатки';
+
+  @override
+  String get chartExampleNote => 'Оренда: 300';
+
+  @override
+  String chartEmptyNote(Object example) {
+    return 'Напиши в цій нотатці «$example», і з’явиться перша частина';
+  }
+
+  @override
+  String get chartNeedDates =>
+      'Календарю потрібні дати: почни рядок з «01.12.2026»';
+
+  @override
+  String get chartChangesRows =>
+      'Наскільки відрізняється від попереднього рядка';
+
+  @override
+  String get chartFromNote => 'Графік із чисел';
 }

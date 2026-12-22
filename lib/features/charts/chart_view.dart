@@ -15,6 +15,7 @@ import '../../core/widgets/sheet_options.dart';
 import '../../data/providers.dart';
 import '../../domain/chart.dart';
 import '../../domain/measures.dart';
+import '../../domain/note_numbers.dart';
 import '../../l10n/app_localizations.dart';
 import 'chart_paint.dart';
 
@@ -25,6 +26,9 @@ String _dayOf(L l, DateTime at, DateTime now) {
   if (DateUtils.isSameDay(at, now)) return _capital(l.dateToday);
   return at.year == now.year ? DateFormat.MMMd(l.localeName).format(at) : DateFormat.yMMMd(l.localeName).format(at);
 }
+
+/// Когда запись сделана, а у строки заметки без даты — её название.
+String _whenOf(L l, Measure one, DateTime now) => isListed(one) ? one.label : _dayOf(l, one.at, now);
 
 /// Больше точек на экране телефона не различить: длинный ряд сводится к ним, а первая,
 /// последняя и наибольшая остаются.
@@ -46,9 +50,12 @@ List<Measure> _thinned(List<Measure> rows, Measure? top) {
 
 /// Живой график на странице заметки: сам следит за записями во всех заметках.
 class ChartView extends ConsumerStatefulWidget {
-  const ChartView({super.key, required this.spec, this.color, this.surface, this.titled = true, this.onChange, this.onOpen});
+  const ChartView({super.key, required this.spec, this.note = '', this.color, this.surface, this.titled = true, this.onChange, this.onOpen});
 
   final ChartSpec spec;
+
+  /// Текст заметки, в которой стоит график: он бывает и по её собственным числам.
+  final String note;
 
   /// Цвет папки заметки; нет — свой у показателя.
   final Color? color;
@@ -109,9 +116,10 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final all = ref.watch(measuresProvider).value;
+    final known = ref.watch(measuresProvider).value;
     // записи ещё читаются: место занято сразу, страница потом не прыгает
-    if (all == null) return const SizedBox(height: 300);
+    if (known == null) return const SizedBox(height: 300);
+    final all = _spec.of == noteKey ? withNumbers(known, widget.note) : known;
     final now = ref.watch(clockProvider)();
     return ConstrainedBox(
       key: ValueKey('chart-${_spec.kind.name}-${_spec.of}'),
@@ -177,7 +185,13 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
       children: [
         Icon(symbolIcon(chartIcon(_spec.kind)), size: 40, color: _color),
         const SizedBox(height: 12),
-        Text(other ? l.chartEmptyMonth : l.chartEmpty(chartExample(l, _spec, rows: all)), textAlign: TextAlign.center, style: _quiet),
+        Text(
+          _spec.of == noteKey
+              ? (rowsOf(_spec, all).rows.any(isListed) ? l.chartNeedDates : l.chartEmptyNote(l.chartExampleNote))
+              : (other ? l.chartEmptyMonth : l.chartEmpty(chartExample(l, _spec, rows: all))),
+          textAlign: TextAlign.center,
+          style: _quiet,
+        ),
       ],
     ),
   );
@@ -261,7 +275,8 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
   }
 
   Widget _latest(L l, Iterable<Measure> rows, DateTime now, {String? title, int count = 3}) {
-    final shown = rows.toList().reversed.take(count).toList();
+    // числа самой заметки стоят под графиком и так
+    final shown = rows.where((one) => !isListed(one)).toList().reversed.take(count).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,14 +340,16 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
     final current = data.current;
     if (current == null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_head(l, all: all), _empty(l, all)]);
     final goal = data.goal;
-    final under = goal == null ? null : _leftText(l, data.left, data.unit);
+    // у строки заметки без даты «нынешнее» — последняя строка: чьё это число, сказано под ним
+    final under = goal != null ? _leftText(l, data.left, data.unit) : (isListed(current) ? current.label : null);
     final rows = _thinned(data.points, data.top);
     final top = data.top!;
     Widget plot;
     if (rows.isEmpty) {
       plot = _empty(l, all, other: true);
     } else {
-      final first = rows.first.at, span = math.max(1, now.difference(first).inMinutes);
+      final listed = isListed(rows.first);
+      final first = rows.first.at, span = math.max(1, (listed ? rows.last.at : now).difference(first).inMinutes);
       final points = [for (final one in rows) LinePoint(rows.length == 1 ? 1 : (one.at.difference(first).inMinutes / span).clamp(0.0, 1.0), one.value)];
       final (low, high) = _range([for (final one in points) one.value, top.value, ?goal]);
       final at = rows.indexOf(top);
@@ -350,11 +367,11 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
         top: rows.length > 1 ? top.value : null,
         topAt: at < 0 ? null : at,
         topText: (l.chartTopWord, chartNumber(l, top.value)),
-        from: rows.length > 1 ? _dayOf(l, first, now) : '',
-        to: _capital(l.dateToday),
+        from: rows.length > 1 ? _whenOf(l, rows.first, now) : '',
+        to: listed ? rows.last.label : _capital(l.dateToday),
         reveal: reveal,
         picked: picked,
-        pickedText: picked == null ? null : (chartValue(l, rows[picked].value, data.unit), _dayOf(l, rows[picked].at, now)),
+        pickedText: picked == null ? null : (chartValue(l, rows[picked].value, data.unit), _whenOf(l, rows[picked], now)),
       );
       void pick(Offset spot, Size size) {
         final draft = painter(1);
@@ -387,7 +404,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
       children: [
         _head(l, all: all, figure: chartNumber(l, current.value), unit: chartUnit(l, data.unit), under: under),
         plot,
-        _periods(l, ChartPeriod.values, period),
+        if (!isListed(current)) _periods(l, ChartPeriod.values, period),
         _latest(l, rowsOf(_spec, all).rows, now),
       ],
     );
@@ -408,7 +425,8 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
     final unit = chartUnit(l, data.unit);
     final figure = chartNumber(l, data.current);
     final from = data.fromTop ? l.chartTopWord : l.chartLowWord, to = data.toGoal ? l.chartGoalWord : l.chartTopWord;
-    final month = data.byMonths ? _capital(chartMonth(l, now)) : null;
+    final last = rowsOf(_spec, all).rows.last;
+    final month = data.byMonths ? _capital(chartMonth(l, now)) : (isListed(last) ? last.label : null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -438,7 +456,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
           ),
         if (data.changes.isNotEmpty) ...[
           const SizedBox(height: 22),
-          Text([l.chartChanges, if (unit.isNotEmpty) unit].join(', '), style: _quiet.copyWith(fontSize: 14)),
+          Text([data.changes.first.label == null ? l.chartChanges : l.chartChangesRows, if (unit.isNotEmpty) unit].join(', '), style: _quiet.copyWith(fontSize: 14)),
           const SizedBox(height: 8),
           _paint(
             180,
@@ -447,12 +465,12 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
               palette: Tokens.palette,
               values: [for (final one in data.changes) one.value],
               figures: [for (final one in data.changes) chartChange(l, one.value)],
-              labels: [for (final one in data.changes) chartMonth(l, one.month, short: true)],
+              labels: [for (final one in data.changes) one.label ?? chartMonth(l, one.month, short: true)],
               color: _color,
               good: (value) => !data.toGoal || (data.fromTop ? value <= 0 : value >= 0),
               reveal: reveal,
             ),
-            label: [for (final one in data.changes) '${chartMonth(l, one.month)} ${chartChange(l, one.value)}'].join(', '),
+            label: [for (final one in data.changes) '${one.label ?? chartMonth(l, one.month)} ${chartChange(l, one.value)}'].join(', '),
           ),
         ],
         _latest(l, rowsOf(_spec, all).rows, now),
@@ -486,13 +504,13 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
               marks: marks,
               color: _color,
               surface: _surface,
-              from: data.points.length > 1 ? _dayOf(l, data.points.first.at, now) : '',
-              to: _dayOf(l, data.points.last.at, now),
+              from: data.points.length > 1 ? _whenOf(l, data.points.first, now) : '',
+              to: _whenOf(l, data.points.last, now),
               reveal: reveal,
             ),
             label: '${chartTitle(l, _spec, rows: all)}: ${[for (final one in marks) '${one.name} ${one.figure}'].join(', ')}',
           ),
-        _periods(l, ChartPeriod.values, period),
+        if (!isListed(current)) _periods(l, ChartPeriod.values, period),
         _latest(l, rowsOf(_spec, all).rows, now),
       ],
     );
@@ -506,7 +524,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
     final picked = parts.any((one) => one.$1 == _part) ? _part : null;
     final value = picked == null ? data.total : parts.firstWhere((one) => one.$1 == picked).$2;
     // дни по значениям: в кольце число дней, а единица — у пределов
-    final unit = data.byDays ? l.chartDaysTotal(value.round()) : chartUnit(l, data.unit);
+    final unit = data.byDays ? _daysWord(l, value) : chartUnit(l, data.unit);
     String named(String key) => chartPart(l, key, unit: data.unit);
     void pick(String? key) {
       HapticFeedback.selectionClick();
@@ -532,7 +550,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
           _paint(
             200,
             painter,
-            label: '${chartTitle(l, _spec, rows: all)}: ${[for (final (key, amount) in parts) '${named(key)} ${data.byDays ? '${amount.round()} ${l.chartDaysTotal(amount.round())}' : chartValue(l, amount, data.unit)}'].join(', ')}',
+            label: '${chartTitle(l, _spec, rows: all)}: ${[for (final (key, amount) in parts) '${named(key)} ${data.byDays ? l.chartDaysTotal(amount.round()) : chartValue(l, amount, data.unit)}'].join(', ')}',
             onTap: (spot, size) {
               if (painter(1).hit(size, spot) case final key?) pick(key);
             },
@@ -544,12 +562,12 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
               key: ValueKey('chart-part-$key'),
               color: chartPartColor(key, index),
               name: named(key),
-              value: data.byDays ? '${amount.round()} ${l.chartDaysTotal(amount.round())}' : chartNumber(l, amount),
+              value: data.byDays ? l.chartDaysTotal(amount.round()) : chartNumber(l, amount),
               share: '${(amount / data.total * 100).round()}%',
               selected: key == picked,
               onTap: () => pick(key),
             ),
-          _periods(l, ChartPeriod.values, period),
+          if (!rowsOf(_spec, all).rows.any(isListed)) _periods(l, ChartPeriod.values, period),
           // из чего сложилась выбранная часть
           if (picked != null) _latest(l, rowsOfPart(_spec, all, picked), now, title: named(picked), count: 5),
         ],
@@ -562,10 +580,11 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
     final rows = rowsOf(_spec, all).rows;
     if (rows.isEmpty) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_head(l, all: all), _empty(l, all)]);
     final last = data.bars.length - 1;
-    final index = _bar ?? last;
+    // строку из заметки могли стереть, пока столбец выбран
+    final index = math.min(_bar ?? last, last);
     final bar = data.bars[index];
     final average = data.average;
-    final month = chartMonth(l, bar.month), titled = _capital(month);
+    final month = bar.label ?? chartMonth(l, bar.month), titled = _capital(month);
     final off = average == null ? 0.0 : bar.value - average;
     final amount = chartNumber(l, off.abs());
     final under = average == null
@@ -579,7 +598,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
       scaler: MediaQuery.textScalerOf(context),
       palette: Tokens.palette,
       values: [for (final one in data.bars) one.value],
-      labels: [for (final one in data.bars) chartMonth(l, one.month, short: true)],
+      labels: [for (final one in data.bars) one.label ?? chartMonth(l, one.month, short: true)],
       color: _color,
       surface: _surface,
       picked: index,
@@ -597,7 +616,7 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
         _paint(
           286,
           painter,
-          label: '${chartTitle(l, _spec, rows: all)}: ${[for (final one in data.bars) '${chartMonth(l, one.month)} ${chartNumber(l, one.value)}'].join(', ')}',
+          label: '${chartTitle(l, _spec, rows: all)}: ${[for (final one in data.bars) '${one.label ?? chartMonth(l, one.month)} ${chartNumber(l, one.value)}'].join(', ')}',
           onTap: (spot, size) {
             HapticFeedback.selectionClick();
             setState(() => _bar = painter(1).at(size, spot));
@@ -712,6 +731,9 @@ class _ChartViewState extends ConsumerState<ChartView> with SingleTickerProvider
   }
 }
 
+/// «дней» под числом в середине кольца: само число уже стоит крупно.
+String _daysWord(L l, double days) => l.chartDaysTotal(days.round()).replaceFirst(RegExp(r'^\d+\s*'), '');
+
 String _leftText(L l, double left, String? unit) => left <= .04 ? l.chartGoalReached : l.chartToGoal(chartValue(l, left, unit));
 
 /// Максимум, нынешнее и цель; цели нет — минимум. Совпавшее с нынешним не повторяется.
@@ -721,7 +743,7 @@ List<LevelMark> _marksOf(L l, LineData data) {
   LevelMark mark(double value, String name, {bool now = false, bool goal = false}) => LevelMark(value: value, figure: chartNumber(l, value), name: name, now: now, goal: goal);
   return [
     if (top != current) mark(top, l.chartTopWord),
-    mark(current, l.chartNowWord, now: true),
+    mark(current, isListed(data.current!) ? data.current!.label : l.chartNowWord, now: true),
     if (data.goal case final goal?) mark(goal, l.chartGoalWord, goal: true) else if (low != current && low != top) mark(low, l.chartLowWord),
   ];
 }
@@ -785,23 +807,25 @@ class _PartRow extends StatelessWidget {
 
 /// График на карточке ленты: то же число и тот же рисунок, без касаний.
 class ChartMini extends ConsumerWidget {
-  const ChartMini({super.key, required this.spec, this.color, required this.surface});
+  const ChartMini({super.key, required this.spec, this.note = '', this.color, required this.surface});
 
   final ChartSpec spec;
+  final String note;
   final Color? color;
   final Color surface;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
-    final all = ref.watch(measuresProvider).value;
-    if (all == null) return const SizedBox(height: 84);
+    final known = ref.watch(measuresProvider).value;
+    if (known == null) return const SizedBox(height: 84);
+    final all = spec.of == noteKey ? withNumbers(known, note) : known;
     final now = ref.watch(clockProvider)();
     final scaler = MediaQuery.textScalerOf(context);
     final ink = FolderPalette.ink(color ?? chartColorOf(spec.of));
     final quiet = Theme.of(context).textTheme.bodySmall!.copyWith(fontSize: 13, color: Tokens.onSurfaceVariant);
     final rows = rowsOf(spec, all).rows;
-    if (rows.isEmpty) return Text(l.chartEmpty(chartExample(l, spec, rows: all)), maxLines: 3, overflow: TextOverflow.ellipsis, style: quiet);
+    if (rows.isEmpty) return Text(spec.of == noteKey ? l.chartEmptyNote(l.chartExampleNote) : l.chartEmpty(chartExample(l, spec, rows: all)), maxLines: 3, overflow: TextOverflow.ellipsis, style: quiet);
     Widget sheet(double height, CustomPainter painter) => CustomPaint(size: Size(double.infinity, height), painter: painter);
     switch (spec.kind) {
       case ChartKind.line:
@@ -856,7 +880,7 @@ class ChartMini extends ConsumerWidget {
         );
       case ChartKind.ring:
         final data = ringOf(spec, all, now: now);
-        final caption = data.byDays ? l.chartDaysTotal(data.total.round()) : chartUnit(l, data.unit);
+        final caption = data.byDays ? _daysWord(l, data.total) : chartUnit(l, data.unit);
         return sheet(80, RingPainter(scaler: scaler, palette: Tokens.palette, parts: [for (final one in data.parts) (one.key, one.value)], figure: chartNumber(l, data.total), caption: caption, mini: true));
       case ChartKind.bars:
         final data = barsOf(spec, all, now: now);
