@@ -6384,4 +6384,22 @@ class LRu extends L {
 
   @override
   String get askFailTooLong => 'Слишком много за раз, попроси по частям';
+
+  @override
+  String get chartOfCalories => 'Калории';
+
+  @override
+  String get chartOfProtein => 'Белки';
+
+  @override
+  String get chartOfFat => 'Жиры';
+
+  @override
+  String get chartOfCarbs => 'Углеводы';
+
+  @override
+  String get unitG => 'г';
+
+  @override
+  String get chartExampleCalories => 'завтрак 450 ккал';
 }

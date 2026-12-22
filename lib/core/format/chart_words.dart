@@ -9,7 +9,11 @@ import '../../domain/money.dart' show currencyOf;
 import '../../l10n/app_localizations.dart';
 
 /// Название показателя: «Вес», «Траты»; своё — словом человека из записей.
-String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch (of) {
+String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch (currentKey(of)) {
+  'calories' => l.chartOfCalories,
+  'protein' => l.chartOfProtein,
+  'fat' => l.chartOfFat,
+  'carbs' => l.chartOfCarbs,
   'weight' => l.chartOfWeight,
   'sleep' => l.chartOfSleep,
   'steps' => l.chartOfSteps,
@@ -36,6 +40,7 @@ String chartUnit(L l, String? unit) => switch (unit) {
   'l' => l.unitL,
   'p' => l.unitP,
   'kcal' => l.unitKcal,
+  'g' => l.unitG,
   'x' => l.unitX,
   // лей по-русски и по-украински — «лей», знаки остальных валют общие
   'MDL' => l.localeName.startsWith('ru') || l.localeName.startsWith('uk') ? 'лей' : 'lei',
@@ -66,7 +71,9 @@ String chartPart(L l, String key) => switch (key) {
   _ => l.chartPartOther,
 };
 
-String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) => switch (spec.of) {
+String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) => switch (currentKey(spec.of)) {
+  'calories' => l.chartExampleCalories,
+  'protein' || 'fat' || 'carbs' => '${chartTitle(l, spec, rows: rows)}: 30 ${l.unitG}',
   'weight' => l.chartExampleWeight,
   'money' => l.chartExampleMoney,
   'income' => l.chartExampleIncome,

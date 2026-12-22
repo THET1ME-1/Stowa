@@ -112,7 +112,6 @@ class AskFileReader {
           },
           whole: whole[index] && (texts[index]?.trim().length ?? 0) <= cut[index],
           images: images[index],
-          onlyCopy: file.onlyCopy,
         ),
     ];
   }

@@ -1758,5 +1758,11 @@
   "aiPauseAdviceLost": "Вставь его ещё раз, поставщик и модель на месте.",
   "aiPauseInsertKey": "Вставить ключ",
   "aiKeyNotSaved": "Телефон не сохранил ключ, попробуй ещё раз",
-  "askFailTooLong": "Слишком много за раз, попроси по частям"
+  "askFailTooLong": "Слишком много за раз, попроси по частям",
+  "chartOfCalories": "Калории",
+  "chartOfProtein": "Белки",
+  "chartOfFat": "Жиры",
+  "chartOfCarbs": "Углеводы",
+  "unitG": "г",
+  "chartExampleCalories": "завтрак 450 ккал"
 }

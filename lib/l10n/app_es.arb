@@ -1479,5 +1479,11 @@
   "aiPauseAdviceLost": "Pégala otra vez, el proveedor y el modelo siguen ahí.",
   "aiPauseInsertKey": "Pegar la clave",
   "aiKeyNotSaved": "El dispositivo no guardó la clave, inténtalo de nuevo",
-  "askFailTooLong": "Es demasiado de una vez, pídelo por partes"
+  "askFailTooLong": "Es demasiado de una vez, pídelo por partes",
+  "chartOfCalories": "Calorías",
+  "chartOfProtein": "Proteínas",
+  "chartOfFat": "Grasas",
+  "chartOfCarbs": "Carbohidratos",
+  "unitG": "g",
+  "chartExampleCalories": "desayuno 450 kcal"
 }

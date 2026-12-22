@@ -84,11 +84,11 @@ void main() {
   );
 
   /// Файл во временной папке приложения: оттуда хранитель его ПЕРЕНОСИТ.
-  Future<PickedFile> picked(String name, List<int> bytes, String mime, {bool onlyCopy = false}) async {
+  Future<PickedFile> picked(String name, List<int> bytes, String mime) async {
     final file = File(p.join(home.path, 'tmp', name));
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes);
-    return PickedFile(path: file.path, mime: mime, size: bytes.length, onlyCopy: onlyCopy);
+    return PickedFile(path: file.path, mime: mime, size: bytes.length);
   }
 
   Future<void> add(String id, String title, String body) => db.into(db.items).insert(ItemsCompanion.insert(id: id, kind: ItemKind.note, title: title, body: Value(body), createdAt: now, updatedAt: now));
@@ -118,10 +118,11 @@ void main() {
     }
     final points = [for (final one in await MeasuresRepository(db).all()) if (one.key == 'weight' && !one.goal) (one.at, one.value)];
     expect(points, unorderedEquals([(DateTime(2026, 12), 70.4), (DateTime(2026, 12, 8), 69.8)]));
-    // файл — только источник чисел: заметку он не засоряет
-    expect(await attachments('chart'), isEmpty);
+    // сам файл — там же, где его числа
+    expect(await attachments('chart'), hasLength(1));
     await service().undo(done);
     expect((await item('chart')).body, chart);
+    expect(await attachments('chart'), isEmpty);
   });
 
   test('страницы скана рисует PDFium: JPEG на страницу, не больше запрошенного', () async {
@@ -267,12 +268,12 @@ void main() {
     expect(await attachments('flat'), isEmpty);
   });
 
-  test('снимок с камеры без указаний модели прикладывается к заметке', () async {
-    await add('chart', 'График веса', chart);
-    final photo = await picked('весы.jpg', [1, 2, 3], 'image/jpeg', onlyCopy: true);
-    reply({'search': ['вес']});
-    reply({'edits': [{'id': 'chart', 'append': '- 22.12.2026 Вес: 70 кг'}]});
-    await ask('Запиши вес с фото', [photo]);
-    expect(await attachments('chart'), hasLength(1));
+  test('модель про вложения промолчала — все они в заметке', () async {
+    final photo = await picked('весы.jpg', [1, 2, 3], 'image/jpeg');
+    final table = await picked('вес.txt', utf8.encode('01.12.2026 70,4'), 'text/plain');
+    reply({'notes': [{'title': 'Вес', 'body': '- 22.12.2026 Вес: 70 кг'}]});
+    final done = await ask('Запиши вес с фото и из файла', [photo, table]) as AskDone;
+    await capture.settled();
+    expect((await attachments(done.ids.single)).map((one) => p.extension(one.path)), unorderedEquals(['.jpg', '.txt']));
   });
 }

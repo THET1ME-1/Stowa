@@ -83,7 +83,10 @@ class OpenLine {
 
 /// Всё, что нашлось в заметке.
 class NoteMeasures {
-  const NoteMeasures({this.found = const [], this.open = const [], this.groups = const {}, this.used = const {}});
+  const NoteMeasures({this.found = const [], this.open = const [], this.groups = const {}, this.used = const {}, this.bare});
+
+  /// Вся заметка — «80 кг»: вес, если похоже на соседние записи ([settleBare]).
+  final Measure? bare;
 
   /// Отпечатки прочитанных строк, которые в заметке ещё есть.
   final Set<String> used;
@@ -119,6 +122,19 @@ Map<String, LineReading> unpackReading(String? text) {
   } on Object {
     return const {};
   }
+}
+
+/// Голые «80 кг» — вес, когда ближайшая по времени настоящая запись отличается не больше чем
+/// на восьмую часть: при весе 75 «80 кг» — он, а «25 кг» — мешок.
+List<Measure> settleBare(List<Measure> all, Iterable<Measure> bare) {
+  final said = [for (final one in all) if (one.key == 'weight' && !one.goal) one];
+  if (said.isEmpty) return const [];
+  return [
+    for (final one in bare)
+      if ([...said.where((known) => known.unit == one.unit)]..sort((a, b) => a.at.difference(one.at).abs().compareTo(b.at.difference(one.at).abs())) case [final near, ...]
+          when (near.value - one.value).abs() <= near.value / 8)
+        one,
+  ];
 }
 
 /// Траты без группы получают её из уже названных моделью.

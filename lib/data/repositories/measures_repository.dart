@@ -40,7 +40,11 @@ class MeasuresRepository {
 
   Future<List<Measure>> all() async {
     final notes = await _notes();
-    return withGroups([for (final one in notes) ...one.found], _groups(notes));
+    final found = [for (final one in notes) ...one.found];
+    final bare = [for (final one in notes) ?one.bare];
+    // «80 кг» без слов — вес только у того, кто за весом следит: у него есть такой график
+    if (bare.isNotEmpty && (await _wanted()).contains('weight')) found.addAll(settleBare(found, bare));
+    return withGroups(found, _groups(notes));
   }
 
   /// Что показать модели: непонятые фразы о том, по чему есть графики, и траты без группы.
@@ -92,7 +96,7 @@ class MeasuresRepository {
   // о чём есть графики: ради остального модель не зовётся
   Future<Set<String>> _wanted() async {
     final rows = await _db.customSelect("SELECT items.body AS body $_alive AND instr(items.body, '%% stowa: ') > 0", readsFrom: {_db.items, _db.folders}).get();
-    return {for (final row in rows) for (final chart in chartsIn(row.read<String>('body'))) chart.of};
+    return {for (final row in rows) for (final chart in chartsIn(row.read<String>('body'))) currentKey(chart.of)};
   }
 
   // два устройства с одинаковыми заметками должны прийти к одному: порядок — по id заметки,
@@ -164,7 +168,7 @@ class MeasuresRepository {
         .get();
     for (final row in rows) {
       final charts = chartsIn(row.read<String>('body'));
-      if (charts.length == 1 && charts.single.of == spec.of && charts.single.kind == spec.kind) return row.read<String>('id');
+      if (charts.length == 1 && currentKey(charts.single.of) == spec.of && charts.single.kind == spec.kind) return row.read<String>('id');
     }
     return null;
   }

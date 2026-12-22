@@ -110,6 +110,61 @@ void main() {
     expect(found.first.at, DateTime(2026, 12, 1));
   });
 
+  // хозяин 22.12.2026: «А если 80кг, или я вешу 80, я взвесился на 80кг?»
+  test('вес другими словами: взвесился, весы показали, похудел до', () {
+    for (final text in ['Я вешу 80', 'Я взвесился на 80кг', 'взвесилась, 80 кг', 'взвесился 80', 'весы показали 80', 'похудел до 80 кг', 'поправился до 80', 'weighed in at 80 kg', 'schudłem do 80 kg']) {
+      expect(short(text), ['weight 80 kg'], reason: text);
+    }
+    // на сколько похудел — не вес; весы за деньги и чужое — тоже
+    for (final text in ['похудел на 30 кг', 'купил весы 80 лей', 'взвесился кот, 80', 'Купил 80 кг цемента', 'скинул 30 кг']) {
+      expect(read(text).where((one) => one.key == 'weight'), isEmpty, reason: text);
+    }
+  });
+
+  test('одно «80 кг» на всю заметку — может быть вес: решают соседние записи', () {
+    Measure? bare(String text) => measuresIn(itemId: 'n', title: text, body: text, written: written).bare;
+    for (final text in ['80кг', '80 кг', 'Сегодня 80 кг', '80,4 kg']) {
+      expect(bare(text)?.value, text.contains('4') ? 80.4 : 80, reason: text);
+      expect(read(text), isEmpty, reason: 'само по себе — не запись');
+    }
+    for (final text in ['80', '80 лей', '5 кг', 'картошка 80 кг', '80 кг\nкупить цемент']) {
+      expect(bare(text), isNull, reason: text);
+    }
+  });
+
+  test('калории, белки, жиры, углеводы — одинаково строкой и в таблице', () {
+    expect(short('Калории: 450 ккал'), ['calories 450 kcal']);
+    expect(short('калорий 450'), ['calories 450 kcal']);
+    expect(short('Белки: 14 г, жиры 11, углеводы 60 г'), ['protein 14 g', 'fat 11 g', 'carbs 60 g']);
+    expect(short('Завтрак: 450 ккал'), ['calories 450 kcal']);
+    expect(short('съел 450 ккал'), ['calories 450 kcal']);
+    for (final text in ['calories 450', 'calorii: 450', 'kalorie 450 kcal', 'Kalorien: 450', 'calorías 450']) {
+      expect(short(text), ['calories 450 kcal'], reason: text);
+    }
+    const table = '| Дата | Калории, ккал | Белки (г) | Жиры, г | Вес, кг |\n| --- | --- | --- | --- | --- |\n| 21.12 | 1 850 | 90 | 60 | 80,2 |\n| 22.12 |  |  |  |  |';
+    expect(short(table), ['calories 1850 kcal', 'protein 90 g', 'fat 60 g', 'weight 80.2 kg']);
+  });
+
+  test('сожжённое, продукты в граммах и калорийность — не съеденное', () {
+    for (final text in ['сжёг 450 ккал', 'потрачено 2100 ккал', 'макароны 150 г', 'Сникерс 500 ккал', 'на 100 г 350 ккал', '- курица 200 г (330 ккал; 62/7/0)']) {
+      expect(read(text).where((one) => one.key == 'calories'), isEmpty, reason: text);
+    }
+    expect(read('макароны 150 г'), isEmpty);
+  });
+
+  test('итог дня главнее приёмов пищи той же заметки: вдвойне не считается', () {
+    List<(int, double)> calories(String text) => [for (final one in read(text)) if (one.key == 'calories') (one.at.day, one.value)];
+    expect(calories('Завтрак: 450 ккал\nОбед: 700 ккал'), [(22, 450.0), (22, 700.0)]);
+    expect(calories('Завтрак: 450 ккал\nОбед: 700 ккал\nИтого: 1150 ккал'), [(22, 1150.0)]);
+    expect(calories('| Дата | Калории |\n|---|---|\n| 22.12 | 1150 |\n\n- Завтрак: 450 ккал\n- Обед: 700 ккал'), [(22, 1150.0)]);
+  });
+
+  test('раздел «Моя норма» — цели, а не съеденное', () {
+    final found = read('## Моя норма\n\nКалории 1900, белки 120\n\n## Сегодня\n\nКалории: 450 ккал');
+    expect([for (final one in found) (one.key, one.value, one.goal)], [('calories', 1900.0, true), ('protein', 120.0, true), ('calories', 450.0, false)]);
+    expect(read('норма калорий 1900').single.goal, isTrue);
+  });
+
   test('длинный текст читается быстро', () {
     final long = List.filled(4000, 'Обычная строка дневника про дорогу, погоду и 3 разных дела').join('\n');
     final watch = Stopwatch()..start();

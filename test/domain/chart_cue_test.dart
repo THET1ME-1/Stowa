@@ -23,6 +23,10 @@ void main() {
     expect(cue('grafic greutate'), (ChartKind.line, 'weight'));
     expect(cue('gráfico de peso'), (ChartKind.line, 'weight'));
     expect(cue('графік ваги'), (ChartKind.line, 'weight'));
+    expect(cue('график калорий'), (ChartKind.line, 'calories'));
+    expect(cue('покажи калории по месяцам столбцы'), (ChartKind.bars, 'calories'));
+    expect(cue('calorie chart'), (ChartKind.line, 'calories'));
+    expect(cue('график белков'), (ChartKind.line, 'protein'));
   });
 
   test('цель из той же просьбы', () {

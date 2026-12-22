@@ -95,6 +95,21 @@ void main() {
     expect(findRelated('borsch', docs, rejected: {'beet'}), isEmpty);
   });
 
+  // хозяин 22.12.2026, снимок: «Калории по фото» связалась с «Кринжовые истории про бывших» —
+  // «общее: есть, если»
+  test('слова-связки не связывают заметки, даже редкие в маленьком хранилище', () {
+    final notes = [
+      const RelatedDoc(id: 'photo', text: 'Сделать показ калорий на фото, если на загруженном фото есть продукты'),
+      const RelatedDoc(id: 'ex', text: 'Кринжовые истории про бывших: если есть что рассказать, можно просто написать'),
+      const RelatedDoc(id: 'food', text: 'Фото холодильника, калорий не видно'),
+      for (var index = 0; index < 30; index++) RelatedDoc(id: 'n$index', text: 'заметка номер$index'),
+    ];
+    expect([for (final one in findRelated('photo', notes)) one.id], ['food']);
+    expect(findRelated('photo', notes).single.words, unorderedEquals(['фото', 'калорий']));
+    const english = [RelatedDoc(id: 'a', text: 'really just want something maybe'), RelatedDoc(id: 'b', text: 'something really maybe want just')];
+    expect(findRelated('a', [...english, ...notes]), isEmpty);
+  });
+
   test('служебные слова других языков и куски адресов связью не считаются', () {
     final english = [
       const RelatedDoc(id: 'recipe', text: 'How to make this carbonara https://www.bbcgoodfood.com/recipes/carbonara'),

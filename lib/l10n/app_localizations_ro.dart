@@ -6350,4 +6350,22 @@ class LRo extends L {
 
   @override
   String get askFailTooLong => 'E prea mult deodată, cere pe părți';
+
+  @override
+  String get chartOfCalories => 'Calorii';
+
+  @override
+  String get chartOfProtein => 'Proteine';
+
+  @override
+  String get chartOfFat => 'Grăsimi';
+
+  @override
+  String get chartOfCarbs => 'Carbohidrați';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get chartExampleCalories => 'prânz 450 kcal';
 }

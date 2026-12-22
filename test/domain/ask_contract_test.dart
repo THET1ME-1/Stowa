@@ -307,11 +307,11 @@ void main() {
       expect(answer.edits.single.attach, [0, 1]);
     });
 
-    // снимок камеры, сделанный из строки, больше нигде не лежит
-    test('единственный снимок, который модель никуда не положила, идёт к первой заметке', () {
-      const files = [AskFile(name: 'весы.jpg', images: ['QUJD'], onlyCopy: true), AskFile(name: 'b.pdf', text: 'y')];
-      expect(parse({'edits': [{'id': 'list', 'append': '- 22.12.2026 Вес: 70'}]}, withFiles(files, found: [list])).edits.single.attach, [0]);
-      expect(parse({'notes': [note({}), note({})]}, withFiles(files)).notes.map((one) => one.attach), [[0], isEmpty]);
+    // хозяин 22.12.2026: «пусть любое прикреплённое будет всегда»
+    test('что модель никуда не положила, идёт к первой заметке: файлы не теряются', () {
+      const files = [AskFile(name: 'весы.jpg', images: ['QUJD']), AskFile(name: 'b.pdf', text: 'y')];
+      expect(parse({'edits': [{'id': 'list', 'append': '- 22.12.2026 Вес: 70'}]}, withFiles(files, found: [list])).edits.single.attach, [0, 1]);
+      expect(parse({'notes': [note({}), note({'attach': [2]})]}, withFiles(files)).notes.map((one) => one.attach), [[0], [1]]);
     });
 
     test('схема спрашивает номера файлов и у новых заметок, и у правок', () {

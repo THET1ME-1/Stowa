@@ -6334,4 +6334,22 @@ class LDe extends L {
 
   @override
   String get askFailTooLong => 'Zu viel auf einmal, frag in Teilen';
+
+  @override
+  String get chartOfCalories => 'Kalorien';
+
+  @override
+  String get chartOfProtein => 'Eiweiß';
+
+  @override
+  String get chartOfFat => 'Fett';
+
+  @override
+  String get chartOfCarbs => 'Kohlenhydrate';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get chartExampleCalories => 'Frühstück 450 kcal';
 }

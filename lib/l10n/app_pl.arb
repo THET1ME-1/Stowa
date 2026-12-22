@@ -1479,5 +1479,11 @@
   "aiPauseAdviceLost": "Wklej go jeszcze raz, dostawca i model zostały.",
   "aiPauseInsertKey": "Wklej klucz",
   "aiKeyNotSaved": "Urządzenie nie zapisało klucza, spróbuj ponownie",
-  "askFailTooLong": "Za dużo naraz, poproś o to w częściach"
+  "askFailTooLong": "Za dużo naraz, poproś o to w częściach",
+  "chartOfCalories": "Kalorie",
+  "chartOfProtein": "Białko",
+  "chartOfFat": "Tłuszcze",
+  "chartOfCarbs": "Węglowodany",
+  "unitG": "g",
+  "chartExampleCalories": "śniadanie 450 kcal"
 }

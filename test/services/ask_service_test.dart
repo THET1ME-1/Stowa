@@ -124,6 +124,58 @@ void main() {
     expect(links.first.reason, 'Источник');
   });
 
+  // хозяин 22.12.2026: «я поел на завтрак макароны 150 г… он сам поймёт, куда писать?»
+  group('человек сообщил, а не попросил: черновик и поиск дневника разом', () {
+    Map<String, Object?> draft() => note({'title': 'Завтрак 21 декабря', 'body': '- макароны 150 г'});
+    const said = AskRequest(text: 'Поел на завтрак макароны 150 г', sourceReason: 'Источник');
+    http.Response edit() => http.Response(
+      jsonEncode({
+        'choices': [
+          {
+            'message': {
+              'content': jsonEncode({
+                'notes': <Object?>[],
+                'search': <Object?>[],
+                'sources': <Object?>[],
+                'edits': [
+                  {'id': 'diary', 'replace': [{'find': '- Завтрак:', 'with': '- Завтрак: макароны 150 г', 'everywhere': false}]},
+                ],
+              }),
+            },
+          },
+        ],
+      }),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+
+    test('дневник есть — запись ложится в него, новой заметки нет', () async {
+      await add('diary', 'Дневник питания\n- Завтрак:\n- Обед:');
+      replies.add(() => answer(notes: [draft()], search: ['дневник питания']));
+      replies.add(edit);
+      final done = await service().run(said) as AskDone;
+      expect(done.ids, isEmpty);
+      expect(done.changes.single.id, 'diary');
+      expect(await db.select(db.items).get(), hasLength(1));
+      expect(done.changes.single.after, contains('- Завтрак: макароны 150 г'));
+    });
+
+    test('дневника нет — новая заметка без второго запроса', () async {
+      replies.add(() => answer(notes: [draft()], search: ['дневник питания']));
+      final done = await service().run(said) as AskDone;
+      expect(done.titles, ['Завтрак 21 декабря']);
+      expect(sent, hasLength(1));
+    });
+
+    test('нашлось не то, и модель промолчала — сказанное не теряется', () async {
+      await add('other', 'Дневник питания кота: корм утром');
+      replies.add(() => answer(notes: [draft()], search: ['дневник питания']));
+      replies.add(() => answer());
+      final done = await service().run(said) as AskDone;
+      expect(done.titles, ['Завтрак 21 декабря']);
+    });
+  });
+
   test('поиск ничего не нашёл — честный отказ, второго запроса нет', () async {
     replies.add(() => answer(search: ['выручка квартал']));
     final result = await service().run(const AskRequest(text: 'Отчёт о выручке из заметок', sourceReason: 'Источник'));

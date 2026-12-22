@@ -84,9 +84,10 @@ num _tidy(double value) {
 }
 
 /// Как показатель складывается за месяц: траты, шаги и минуты — суммой, вес и сон — средним.
-bool sumsUp(String key, {String? unit}) => switch (key) {
+bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
   'money' || 'income' || 'workout' || 'steps' || 'water' => true,
-  'weight' || 'sleep' || 'pulse' => false,
+  // съеденное за месяц никто не считает: столбец — средний день
+  'weight' || 'sleep' || 'pulse' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
   _ => unit != null && unit != '%',
 };
 
@@ -103,7 +104,8 @@ DateTime _day(DateTime at) => DateTime(at.year, at.month, at.day);
 /// Записи графика по порядку и единица, в которой они сложены. Другая единица (фунты среди
 /// килограммов, евро среди леев) не складывается; без единицы — считается главной.
 ({List<Measure> rows, String? unit}) rowsOf(ChartSpec spec, Iterable<Measure> all) {
-  final own = [for (final one in all) if (one.key == spec.of && !one.goal) one]..sort((a, b) => a.at.compareTo(b.at));
+  final of = currentKey(spec.of);
+  final own = [for (final one in all) if (one.key == of && !one.goal) one]..sort((a, b) => a.at.compareTo(b.at));
   var unit = spec.unit;
   if (unit == null) {
     final counts = <String, int>{};
@@ -117,6 +119,30 @@ DateTime _day(DateTime at) => DateTime(at.year, at.month, at.day);
   // дни тренировок считаются в любой единице: километры и минуты — всё равно тренировка
   if (spec.of == 'workout' && spec.kind == ChartKind.days) return (rows: own, unit: unit);
   return (rows: [for (final one in own) if (one.unit == null || one.unit == unit) one], unit: unit);
+}
+
+/// Пишется частями, а смотрят на день: завтрак и обед, два такси, вода по стакану. Вес и
+/// настроение, названные дважды, — две точки. Шагомер показывает накопленное, его не складывать.
+bool sumsInDay(String key, {String? unit}) => switch (key) {
+  'money' || 'income' || 'workout' || 'water' => true,
+  _ => nutrients.contains(key) || (key.startsWith('x:') && const {'p', 'min', 'km', 'mi', 'l', 'kcal'}.contains(unit)),
+};
+
+/// Точки линии: записи по порядку, а складываемое — суммой за день.
+({List<Measure> points, String? unit}) pointsOf(ChartSpec spec, Iterable<Measure> all) {
+  final (:rows, :unit) = rowsOf(spec, all);
+  if (!sumsInDay(currentKey(spec.of), unit: unit)) return (points: rows, unit: unit);
+  final points = <Measure>[];
+  for (final one in rows) {
+    final last = points.lastOrNull;
+    if (last == null || _day(last.at) != _day(one.at)) {
+      points.add(one);
+      continue;
+    }
+    // касание точки открывает последнюю заметку дня
+    points.last = Measure(itemId: one.itemId, key: one.key, value: last.value + one.value, at: one.at, unit: unit, label: one.label);
+  }
+  return (points: points, unit: unit);
 }
 
 DateTime? _from(ChartPeriod period, DateTime now) => switch (period) {
@@ -139,7 +165,7 @@ class LineData {
 
 LineData lineOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, ChartPeriod period = ChartPeriod.all}) {
   final list = all.toList();
-  final (:rows, :unit) = rowsOf(spec, list);
+  final (points: rows, :unit) = pointsOf(spec, list);
   Measure? top;
   for (final one in rows) {
     if (top == null || one.value > top.value) top = one;
@@ -153,8 +179,9 @@ LineData lineOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, C
 /// только если похожа на нынешнее значение: «цель 10000» — про шаги, а не про вес.
 double? goalOf(ChartSpec spec, Iterable<Measure> all, {double? current}) {
   Measure? said;
+  final of = currentKey(spec.of);
   for (final one in all) {
-    if (!one.goal || (one.key.isNotEmpty && one.key != spec.of)) continue;
+    if (!one.goal || (one.key.isNotEmpty && one.key != of)) continue;
     if (one.unit != null && spec.unit != null && one.unit != spec.unit) continue;
     if (one.key.isEmpty && (current == null || spec.kind != ChartKind.line || one.value < current * .5 || one.value > current * 1.5)) continue;
     if (said == null || !one.at.isBefore(said.at)) said = one;
@@ -218,7 +245,8 @@ class BarsData {
 }
 
 BarsData barsOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, int months = 8}) {
-  final (:rows, :unit) = rowsOf(spec, all);
+  final daily = nutrients.contains(currentKey(spec.of));
+  final (:rows, :unit) = daily ? (rows: pointsOf(spec, all).points, unit: rowsOf(spec, all).unit) : rowsOf(spec, all);
   final sums = sumsUp(spec.of, unit: unit);
   final bars = <ChartBar>[];
   for (var back = months - 1; back >= 0; back--) {
@@ -361,8 +389,9 @@ List<String> _mermaid(ChartSpec spec, Iterable<Measure> all, ChartWords words) {
   String day(DateTime at) => '${at.day} ${words.months[at.month - 1]}';
   switch (spec.kind) {
     case ChartKind.line:
-      final picked = _thin(rows);
-      return plot([for (final one in picked) day(one.at)], [for (final one in picked) one.value], goal: goalOf(spec, list, current: rows.last.value));
+      final points = pointsOf(spec, list).points;
+      final picked = _thin(points);
+      return plot([for (final one in picked) day(one.at)], [for (final one in picked) one.value], goal: goalOf(spec, list, current: points.last.value));
     case ChartKind.bars:
       final data = barsOf(spec, list, now: now);
       return plot([for (final bar in data.bars) words.monthOf(bar.month)], [for (final bar in data.bars) bar.value], bars: true);

@@ -40,6 +40,28 @@ void main() {
       expect(data.current?.value, 84.6);
     });
 
+    // хозяин 22.12.2026: завтрак и обед в разных заметках — «график должен откуда брать данные?»
+    test('калории за день складываются, откуда бы ни пришли; вес и настроение — нет', () {
+      final eaten = [
+        at(DateTime(2026, 12, 22, 9), 450, key: 'calories', unit: 'kcal', id: 'a'),
+        at(DateTime(2026, 12, 22, 14), 700, key: 'calories', unit: 'kcal', id: 'b'),
+        at(DateTime(2026, 12, 21, 9), 1850, key: 'calories', unit: 'kcal', id: 'a'),
+      ];
+      final data = lineOf(const ChartSpec(kind: ChartKind.line, of: 'calories'), eaten, now: DateTime(2026, 12, 22));
+      expect([for (final one in data.points) (one.at.day, one.value)], [(21, 1850.0), (22, 1150.0)]);
+      expect((data.current!.value, data.top!.value), (1150, 1850));
+      final file = expandCharts(chartBlock(const ChartSpec(kind: ChartKind.line, of: 'calories')), eaten, (_) => const ChartWords(title: 'Калории', unit: 'ккал', goal: 'цель', months: _months, groups: {}));
+      expect(file, contains('line [1850, 1150]'));
+      final twice = lineOf(weight, [at(DateTime(2026, 12, 1, 9), 84), at(DateTime(2026, 12, 1, 20), 85)], now: DateTime(2026, 12, 22));
+      expect(twice.points, hasLength(2));
+    });
+
+    test('график, заведённый по слову «калории» до того, как они стали показателем, жив', () {
+      final list = [at(DateTime(2026, 12, 22), 450, key: 'calories', unit: 'kcal'), at(DateTime(2026, 12, 21), 1900, key: 'calories', unit: 'kcal', goal: true)];
+      final data = lineOf(ChartSpec(kind: ChartKind.line, of: ownKey('Калории')), list, now: DateTime(2026, 12, 22));
+      expect((data.current?.value, data.goal), (450, 1900));
+    });
+
     test('пусто — без падения', () {
       final data = lineOf(weight, const [], now: DateTime(2026, 12, 22));
       expect(data.points, isEmpty);
@@ -79,6 +101,12 @@ void main() {
   test('столбцы веса — среднее за месяц, а не сумма', () {
     final data = barsOf(weight.copyWith(kind: ChartKind.bars), [at(DateTime(2026, 12, 1), 84), at(DateTime(2026, 12, 3), 86)], now: DateTime(2026, 12, 22));
     expect(data.bars.last.value, 85);
+  });
+
+  test('столбцы калорий — средний день месяца, а не сумма и не средний приём пищи', () {
+    const spec = ChartSpec(kind: ChartKind.bars, of: 'calories');
+    final eaten = [for (final (day, value) in [(1, 500.0), (1, 1500.0), (2, 1000.0)]) at(DateTime(2026, 12, day), value, key: 'calories', unit: 'kcal')];
+    expect(barsOf(spec, eaten, now: DateTime(2026, 12, 22)).bars.last.value, 1500);
   });
 
   test('календарь: 16 недель с понедельника, два раза в день — один день', () {

@@ -6284,4 +6284,22 @@ class LEn extends L {
 
   @override
   String get askFailTooLong => 'That’s too much at once, ask for it in parts';
+
+  @override
+  String get chartOfCalories => 'Calories';
+
+  @override
+  String get chartOfProtein => 'Protein';
+
+  @override
+  String get chartOfFat => 'Fat';
+
+  @override
+  String get chartOfCarbs => 'Carbs';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get chartExampleCalories => 'breakfast 450 kcal';
 }

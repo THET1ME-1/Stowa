@@ -1479,5 +1479,11 @@
   "aiPauseAdviceLost": "Встав його ще раз, постачальник і модель на місці.",
   "aiPauseInsertKey": "Вставити ключ",
   "aiKeyNotSaved": "Пристрій не зберіг ключ, спробуй ще раз",
-  "askFailTooLong": "Забагато за раз, попроси частинами"
+  "askFailTooLong": "Забагато за раз, попроси частинами",
+  "chartOfCalories": "Калорії",
+  "chartOfProtein": "Білки",
+  "chartOfFat": "Жири",
+  "chartOfCarbs": "Вуглеводи",
+  "unitG": "г",
+  "chartExampleCalories": "сніданок 450 ккал"
 }

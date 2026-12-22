@@ -38,6 +38,8 @@ class Measure {
   /// Это цель, а не запись. Пустой [key] — «цель 78» без названия.
   final bool goal;
 
+  Measure asGoal() => Measure(itemId: itemId, key: key, value: value, at: at, unit: unit, group: group, label: label, goal: true);
+
   Measure regrouped(String group, {String? label, DateTime? at}) =>
       Measure(itemId: itemId, key: key, value: value, at: at ?? this.at, unit: unit, group: group, label: label ?? this.label, goal: goal);
 }
@@ -54,7 +56,37 @@ final _metrics = <String, Set<String>>{
   'steps': _set('шаги шагов шага кроки кроків steps step pași pasi kroki kroków schritte pasos'),
   'water': _set('вода воды воду води water apă apa woda wody wasser agua'),
   'pulse': _set('пульс pulse puls tętno pulso'),
+  'calories': _set('калории калорий калория калорії калорій ккал calories calorie kcal calorii kalorie kalorii kalorien calorías'),
+  'protein': _set('белки белков белок білки білків білок protein proteins proteine białko białka eiweiß proteínas proteina'),
+  'fat': _set('жиры жиров жири жирів fat fats grăsimi tłuszcze tłuszcz fett fette grasas'),
+  'carbs': _set('углеводы углеводов вуглеводи вуглеводів carbs carbohydrates carbohidrați glucide węglowodany kohlenhydrate carbohidratos hidratos'),
 };
+
+/// Съеденное: пишется по приёмам пищи, а смотрят на день целиком.
+const nutrients = {'calories', 'protein', 'fat', 'carbs'};
+
+/// Показатель, который раньше был «своим» по слову: графики, заведённые до 22.12.2026 как
+/// `x:калор`, показывают те же калории.
+String currentKey(String key) {
+  if (!key.startsWith('x:')) return key;
+  final metric = metricOf(key.substring(2).split(' ').first);
+  return metric != null && nutrients.contains(metric) ? metric : key;
+}
+
+// «завтрак 450 ккал», «съел 450 ккал»: калории съеденные. «Сжёг 450 ккал» и «Сникерс 500 ккал» — нет
+final _meals = _set(
+  'завтрак обед ужин перекус полдник съел съела поел поела съедено сніданок обід вечеря перекус з’їв з’їла з’їдено breakfast lunch dinner supper snack ate eaten '
+  'micul dejun prânz cină gustare mâncat śniadanie obiad kolacja przekąska zjadłem zjadłam zjedzone frühstück mittagessen abendessen snack gegessen desayuno almuerzo cena merienda comido comí',
+);
+// итог дня главнее строк той же заметки, из которых он сложен
+final _totalWords = _set('итого итог всего загалом разом усього total sum razem suma łącznie gesamt insgesamt');
+// взвешивание: число рядом — вес, и называть его не надо
+final _weighIn = _set('взвесился взвесилась взвешивание весы весах зважився зважилась ваги scale scales weighed cântărit cântar ważyłem ważyłam waga gewogen waage pesado báscula balanza');
+final _weighLight = _set('показали показал показывают показали show shows showed arată pokazała zeigt marca');
+// «похудел до 80»: вес, только когда названо, до скольких, а не на сколько
+final _slimmed = _set('похудел похудела поправился поправилась схуд схудла погладшав slăbit schudłem schudłam abgenommen zugenommen adelgacé');
+final _slimmedKg = _set('сбросил сбросила скинул скинула набрал набрала скинув скинула набрав lost dropped');
+final _until = _set('до do bis auf până to hasta a');
 final _workouts = <String, Set<String>>{
   'run': _set('бег бегал бегала пробежка пробежек пробежал пробежала пробежку біг пробіг пробіжка run ran running alergat alergare bieg biegałem biegałam bieganie laufen gelaufen joggen correr corrí carrera'),
   'gym': _set('тренировка тренировку тренировки тренировок тренувань тренировался тренировалась зал тренажёрка силовая тренування workout gym training antrenament sală trening siłownia fitness krafttraining entrenamiento gimnasio entreno'),
@@ -82,10 +114,10 @@ final _spendingMore = <String, Set<String>>{
 };
 final _income = _set('продал продала продажа продажи зарплата зп аванс доход гонорар премия получил получила продав зарплатня sold sale salary income wage paycheck vândut salariu venit sprzedałem wypłata pensja przychód verkauft gehalt lohn einnahme vendí venta sueldo ingreso');
 final _bought = _set('купил купила потратил потратила заплатил заплатила отдал отдала оплатил оплатила за на купив витратив bought spent paid for cumpărat plătit cheltuit kupiłem kupiłam wydałem zapłaciłem gekauft bezahlt ausgegeben für compré pagué gasté por');
-final _goalWords = _set('цель цели ціль мета goal target obiectiv țintă cel ziel meta objetivo');
+final _goalWords = _set('цель цели ціль мета goal target obiectiv țintă cel ziel meta objetivo норма нормы норму norm norma normă');
 final _wantWords = _set('хочу хотим хочется want хотів vreau chcę will quiero');
 // рядом с показателем можно: они не меняют, о чём запись
-final _light = _set('сегодня вчера утром вечером днём ночью сейчас мой моя моё мои уже всего итого за около почти примерно было стал стало today morning evening now my about azi dimineața dziś rano heute morgens hoy mañana выпил выпила прошёл прошла сделал сделала drank did натощак после до часов');
+final _light = _set('сегодня вчера утром вечером днём ночью сейчас мой моя моё мои уже всего итого за около почти примерно было стал стало today morning evening now my about azi dimineața dziś rano heute morgens hoy mañana выпил выпила прошёл прошла сделал сделала drank did натощак после до часов съел съела съедено вышло получилось');
 
 const _units = <String, (String unit, double factor)>{
   'кг': ('kg', 1), 'kg': ('kg', 1), 'кило': ('kg', 1), 'kilo': ('kg', 1), 'lb': ('lb', 1), 'lbs': ('lb', 1), 'фунтов': ('lb', 1), //
@@ -95,6 +127,7 @@ const _units = <String, (String unit, double factor)>{
   'км': ('km', 1), 'km': ('km', 1), 'километров': ('km', 1), 'километра': ('km', 1), 'mi': ('mi', 1), 'miles': ('mi', 1), //
   'л': ('l', 1), 'литр': ('l', 1), 'литра': ('l', 1), 'литров': ('l', 1), 'l': ('l', 1), 'мл': ('l', .001), 'ml': ('l', .001), //
   'стр': ('p', 1), 'страниц': ('p', 1), 'страницы': ('p', 1), 'стор': ('p', 1), 'сторінок': ('p', 1), 'pages': ('p', 1), 'page': ('p', 1), 'pagini': ('p', 1), 'stron': ('p', 1), 'seiten': ('p', 1), 'páginas': ('p', 1), 'paginas': ('p', 1), //
+  'г': ('g', 1), 'гр': ('g', 1), 'грамм': ('g', 1), 'грамма': ('g', 1), 'граммов': ('g', 1), 'грам': ('g', 1), 'грамів': ('g', 1), 'g': ('g', 1), 'gr': ('g', 1), 'gram': ('g', 1), 'grams': ('g', 1), 'gramm': ('g', 1), 'grame': ('g', 1), 'gramów': ('g', 1), 'gramos': ('g', 1), //
   'ккал': ('kcal', 1), 'kcal': ('kcal', 1), 'раз': ('x', 1), 'раза': ('x', 1), 'times': ('x', 1), '%': ('%', 1),
 };
 
@@ -185,6 +218,27 @@ class _Notebook {
   final groups = <String, String>{};
   final used = <String>{};
 
+  /// Строки раздела «Моя норма» — цели, а не записи.
+  bool goals = false;
+
+  /// Чем запись о съеденном сложена: 1 — строка «Итого», 2 — таблица по дням.
+  final totals = Map<Measure, int>.identity();
+
+  /// Съеденное за день, у которого в заметке есть итог, — одним этим итогом: строки приёмов
+  /// пищи под таблицей посчитались бы второй раз.
+  void settle() {
+    final best = <(String, int, int, int), Measure>{};
+    (String, int, int, int) dayOf(Measure one) => (one.key, one.at.year, one.at.month, one.at.day);
+    for (final one in found) {
+      final rank = totals[one];
+      if (rank == null || one.goal) continue;
+      final before = best[dayOf(one)];
+      if (before == null || rank >= totals[before]!) best[dayOf(one)] = one;
+    }
+    if (best.isEmpty) return;
+    found.removeWhere((one) => !one.goal && best[dayOf(one)] != null && !identical(best[dayOf(one)], one));
+  }
+
   void line(String text, DateTime at) {
     for (final piece in _pieces(text)) {
       if (_hasDigit.hasMatch(piece)) _piece(piece, at, short: text.length <= _longLine);
@@ -195,9 +249,16 @@ class _Notebook {
     final own = <Measure>[];
     var missed = !short;
     if (short) {
+      // «взвесилась, 80 кг»: по частям запятой смысл теряется
+      if (_weighing(text, itemId, at) case final weight?) return found.add(goals ? weight.asGoal() : weight);
       for (final clause in text.split(_clauses)) {
         if (!_hasDigit.hasMatch(clause)) continue;
-        final said = _clause(clause, itemId, at);
+        var said = _clause(clause, itemId, at);
+        if (goals) {
+          said = [for (final one in said) one.asGoal()];
+        } else if (said.length == 1 && nutrients.contains(said.single.key) && _token.allMatches(clause).any((word) => _in(_totalWords, foldText(word.group(0)!)))) {
+          totals[said.single] = 1;
+        }
         if (said.isEmpty && _hasDigit.hasMatch(clause.replaceAll(_notAmount, ' '))) missed = true;
         own.addAll(said);
       }
@@ -357,6 +418,7 @@ NoteMeasures measuresIn({
   if (!_hasDigit.hasMatch(title) && !_hasDigit.hasMatch(body)) return NoteMeasures(found: found);
 
   _lines(body, day, written, book);
+  book.settle();
   // заголовок обычно повторяет первую строку, а после правки текста хранит прежнее число:
   // берётся только то, чего в тексте нет
   if (daily == null && _hasDigit.hasMatch(title)) {
@@ -370,7 +432,64 @@ NoteMeasures measuresIn({
       book.used.addAll(heading.used);
     }
   }
-  return NoteMeasures(found: found, open: book.open.values.toList(), groups: book.groups, used: book.used);
+  return NoteMeasures(found: found, open: book.open.values.toList(), groups: book.groups, used: book.used, bare: found.isEmpty ? _bare(title, body, itemId, day) : null);
+}
+
+/// Вся заметка — «80 кг» или «сегодня 80 кг». Вес это или мешок цемента, видно только по
+/// соседним записям: решает тот, кто видит их все.
+Measure? _bare(String title, String body, String itemId, DateTime at) {
+  final text = body.trim().isEmpty ? title.trim() : body.trim();
+  if (text.contains('\n') || text.length > 40 || (title.trim().isNotEmpty && title.trim() != text)) return null;
+  final said = _single(text);
+  if (said == null || (said.unit != 'kg' && said.unit != 'lb') || !_human(said.value, said.unit)) return null;
+  if (said.words.any((word) => !_light.contains(word) && !isServiceWord(word))) return null;
+  return Measure(itemId: itemId, key: 'weight', value: said.value, unit: said.unit, at: at);
+}
+
+bool _human(double value, String? unit) => value >= 25 && value <= (unit == 'lb' ? 700 : 350);
+
+/// Строка с одним числом: оно, его единица, слова и слово прямо перед числом.
+({double value, String? unit, List<String> words, String? before})? _single(String text) {
+  final tokens = [for (final match in _token.allMatches(text)) match.group(0)!];
+  if (tokens.length > _longClause) return null;
+  double? value;
+  String? unit, before;
+  final words = <String>[];
+  for (var index = 0; index < tokens.length; index++) {
+    final token = tokens[index];
+    if (_hasDigit.hasMatch(token)) {
+      if (value != null) return null;
+      value = parseAmount(token);
+      if (value == null) return null;
+      before = index == 0 ? null : foldText(tokens[index - 1]);
+      final next = index + 1 < tokens.length ? tokens[index + 1] : null;
+      if (next != null && _units[foldText(next)] != null) {
+        final (name, factor) = _units[foldText(next)]!;
+        unit = name;
+        value *= factor;
+        index++;
+      }
+    } else if (token != ':') {
+      words.add(foldText(token));
+    }
+  }
+  return value == null ? null : (value: value, unit: unit, words: words, before: before);
+}
+
+/// «Взвесился на 80», «весы показали 80», «похудел до 80 кг». «Похудел на 5 кг» — не вес.
+Measure? _weighing(String text, String itemId, DateTime at) {
+  final said = _single(text);
+  if (said == null || (said.unit != null && said.unit != 'kg' && said.unit != 'lb') || !_human(said.value, said.unit)) return null;
+  final until = said.before != null && _until.contains(said.before);
+  var about = false;
+  for (final word in said.words) {
+    if (_in(_weighIn, word) || (until && (_in(_slimmed, word) || (said.unit != null && _in(_slimmedKg, word))))) {
+      about = true;
+    } else if (!_light.contains(word) && !_weighLight.contains(word) && !isServiceWord(word)) {
+      return null;
+    }
+  }
+  return about ? Measure(itemId: itemId, key: 'weight', value: said.value, unit: said.unit ?? 'kg', at: at) : null;
 }
 
 final _address = RegExp(r'(?:https?://|www\.)\S+');
@@ -381,8 +500,11 @@ void _lines(String text, DateTime day, DateTime written, _Notebook book) {
   for (var index = 0; index < lines.length; index++) {
     final raw = lines[index];
     if (raw.contains('|') && index + 1 < lines.length && tableDivider.hasMatch(lines[index + 1])) {
-      index = _table(lines, index, book.itemId, day, written, book.found);
+      index = _table(lines, index, day, written, book);
       continue;
+    }
+    if (_heading.firstMatch(raw) case final heading?) {
+      book.goals = _token.allMatches(heading.group(1)!).any((word) => _goalWords.contains(foldText(word.group(0)!)));
     }
     if (!_hasDigit.hasMatch(raw)) continue;
     var line = raw.replaceFirst(RegExp(r'^\s*#{1,6}\s+'), '').replaceFirst(_marker, '').trim();
@@ -406,8 +528,15 @@ void _lines(String text, DateTime day, DateTime written, _Notebook book) {
   }
 }
 
-int _table(List<String> lines, int index, String itemId, DateTime day, DateTime written, List<Measure> found) {
-  final header = tableCells(lines[index]);
+final _heading = RegExp(r'^\s*#{1,6}\s+(.*)$');
+// «Калории, ккал», «Белки (г)»: единица в шапке относится ко всем числам столбца
+final _headUnit = RegExp(r'^(.*?)\s*[,(]\s*([\p{L}%]+)\.?\s*\)?$', unicode: true);
+
+int _table(List<String> lines, int index, DateTime day, DateTime written, _Notebook book) {
+  final header = [
+    for (final cell in tableCells(lines[index]))
+      if (_headUnit.firstMatch(cell) case final named? when unitOf(named.group(2)!) != null) (name: named.group(1)!, unit: named.group(2)!) else (name: cell, unit: ''),
+  ];
   var row = index + 2;
   for (; row < lines.length && lines[row].contains('|'); row++) {
     final cells = tableCells(lines[row]);
@@ -424,7 +553,19 @@ int _table(List<String> lines, int index, String itemId, DateTime day, DateTime 
     }
     for (final (column, cell) in cells.indexed) {
       if (column == dated || column >= header.length || !RegExp(r'^\D{0,3}\d[\d\s.,]*\s*[\p{L}%$€£₽₴.]*$', unicode: true).hasMatch(cell)) continue;
-      found.addAll(_clause('${header[column]}: $cell', itemId, at));
+      final (:name, :unit) = header[column];
+      final said = _clause('$name: $cell${RegExp(r'\p{L}|%', unicode: true).hasMatch(cell) ? '' : ' $unit'}', book.itemId, at);
+      if (book.goals) {
+        book.found.addAll([for (final one in said) one.asGoal()]);
+        continue;
+      }
+      book.found.addAll(said);
+      // строка таблицы с датой — итог дня; без даты это могут быть приёмы пищи
+      if (dated != null) {
+        for (final one in said) {
+          if (nutrients.contains(one.key)) book.totals[one] = 2;
+        }
+      }
     }
   }
   return row - 1;
@@ -489,6 +630,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
     for (final (index, word) in folded.indexed) {
       final key = _groupOf(_metrics, word);
       if (key == null) continue;
+      // «жир 18 %» — доля в теле, а не съеденное
+      if (nutrients.contains(key) && unit == '%') break;
       // «вес посылки 2 кг»: рядом слово о другом — запись не наша
       final others = [for (final (at, one) in folded.indexed) if (at != index && !_light.contains(one) && !isServiceWord(one)) one];
       if (others.isNotEmpty) return const [];
@@ -498,6 +641,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
         'steps' => unit == null && value >= 100,
         'water' => unit == 'l' || (unit == null && colon),
         'pulse' => unit == null && value >= 25 && value <= 240,
+        'calories' => (unit == null || unit == 'kcal') && value <= 20000,
+        'protein' || 'fat' || 'carbs' => (unit == null || unit == 'g') && value <= 2000,
         _ => true,
       };
       if (!fits) return const [];
@@ -506,9 +651,15 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
           'weight' => make(key, value, unit: unit ?? 'kg', label: words[index]),
           'sleep' => make(key, unit == 'min' ? value / 60 : value, unit: 'h', label: words[index]),
           'water' => make(key, value, unit: 'l', label: words[index]),
+          'calories' => make(key, value, unit: 'kcal', label: words[index]),
+          'protein' || 'fat' || 'carbs' => make(key, value, unit: 'g', label: words[index]),
           _ => make(key, value, label: words[index]),
         },
       ];
+    }
+    if (unit == 'kcal') {
+      final eaten = folded.indexWhere((word) => _in(_meals, word) || _in(_totalWords, word));
+      if (eaten >= 0 && folded.where((word) => !isServiceWord(word)).length <= 3) return [make('calories', value, unit: 'kcal', label: words[eaten])];
     }
     for (final (index, word) in folded.indexed) {
       final group = _groupOf(_workouts, word);
@@ -542,6 +693,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
   // своё: «настроение: 7», «чтение 30 стр» — только название, число и единица
   final names = [for (final (index, word) in folded.indexed) if (!_light.contains(word)) words[index]];
   if (names.isEmpty || names.length > 2 || (!colon && (unit == null || unit == 'kg'))) return const [];
+  // «макароны 150 г», «Обед: рис 150 г» — порция, а не показатель
+  if (unit == 'g' && (!colon || names.length > 1)) return const [];
   // «проспал аж 9 часов» — сон другими словами, а не свой показатель «проспал аж»
   if (!colon && folded.any((word) => _groupOf(_hints, word) != null)) return const [];
   final label = names.join(' ');

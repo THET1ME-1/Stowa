@@ -94,6 +94,21 @@ void main() {
     expect(asked, hasLength(1));
   });
 
+  // хозяин 22.12.2026: «а если просто 80кг?»
+  test('голое «80кг» — точка веса, только если за весом следят и число похоже', () async {
+    Future<List<double>> weights() async => [for (final one in await MeasuresRepository(db).all()) if (one.key == 'weight') one.value]..sort();
+    await note('known', 'вес 75');
+    await note('bare', '80кг');
+    await note('sack', '40 кг');
+    expect(await weights(), [75]);
+    await chart('weight', ChartKind.line);
+    expect(await weights(), [75, 80]);
+    await (db.delete(db.items)..where((t) => t.id.equals('known'))).go();
+    expect(await weights(), isEmpty);
+    // без ИИ: модель о таких строках не спрашивают
+    expect(asked, isEmpty);
+  });
+
   test('поток записей видит прочитанное, хотя заметку никто не правил', () async {
     reply = money;
     await chart();

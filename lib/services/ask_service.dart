@@ -228,15 +228,20 @@ class AskService {
       var asked = context();
       var answer = await _ask(client, model, asked);
       if (answer == null) return const AskFailed(AskFailure.empty);
-      if (answer.isEmpty && answer.search.isNotEmpty) {
+      if (answer.search.isNotEmpty) {
+        // вместе с поиском модель прислала и заметку: человек сообщил, что съел или потратил, —
+        // место этому в дневнике, а не найдётся он, сгодится и новая
+        final draft = answer.isEmpty ? null : answer;
         final (:notes, :edited) = await _find(answer.search, folders: {for (final folder in folders) folder.id: folder.name});
-        final found = notes;
-        seen = edited;
-        if (found.isEmpty) return AskFailed(AskFailure.nothingFound, detail: answer.search.first);
+        if (notes.isEmpty && draft == null) return AskFailed(AskFailure.nothingFound, detail: answer.search.first);
         if (cancelled()) return const AskCancelled();
-        asked = context(found: found);
-        answer = await _ask(client, model, asked);
-        if (answer == null) return const AskFailed(AskFailure.empty);
+        if (notes.isNotEmpty) {
+          seen = edited;
+          asked = context(found: notes);
+          answer = await _ask(client, model, asked);
+          if (draft != null && (answer == null || answer.isEmpty)) answer = draft;
+          if (answer == null) return const AskFailed(AskFailure.empty);
+        }
       }
       if (answer.isEmpty) return nothing;
       if (cancelled()) return const AskCancelled();

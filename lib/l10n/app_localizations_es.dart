@@ -6311,4 +6311,22 @@ class LEs extends L {
 
   @override
   String get askFailTooLong => 'Es demasiado de una vez, pídelo por partes';
+
+  @override
+  String get chartOfCalories => 'Calorías';
+
+  @override
+  String get chartOfProtein => 'Proteínas';
+
+  @override
+  String get chartOfFat => 'Grasas';
+
+  @override
+  String get chartOfCarbs => 'Carbohidratos';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get chartExampleCalories => 'desayuno 450 kcal';
 }

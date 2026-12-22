@@ -2,6 +2,7 @@
 // Запуск: AI_KEY=… AI_MODEL=… TMPDIR=~/.cache/flutter-tmp flutter test tool/ask_live_check_test.dart
 // AI_URL=https://api.anthropic.com/v1 — другой поставщик, без него OpenRouter.
 // AI_FILE=/путь/к/файлу — приложить его к поручению (файл — только придуманный).
+// AI_NOTE=/путь/к/заметке.md — ещё одна заметка в базе (тоже придуманная).
 // Без ключа ничего не делает. Настоящих заметок не трогает: база в памяти.
 import 'dart:convert';
 import 'dart:io';
@@ -54,6 +55,7 @@ void main() {
   final url = Platform.environment['AI_URL'];
   final model = Platform.environment['AI_MODEL'];
   final attached = Platform.environment['AI_FILE'];
+  final extra = Platform.environment['AI_NOTE'];
 
   test('модель правит, раскладывает и удаляет заметки', () async {
     HttpOverrides.global = null;
@@ -85,6 +87,11 @@ void main() {
       await add('borsch', 'Рецепт борща', 'Рецепт борща\nСвёкла, капуста, картошка. Варить час.');
       await add('trip', 'Отпуск в мае', 'Отпуск в мае\nЕдем в Барселону на неделю. В Барселоне посмотреть парк.');
       await add('fix', 'Ремонт', 'Нужно купить плитку в ванную, затирку и клей. Потом позвонить мастеру и договориться на март. Ещё выбрать краску для коридора, лучше светлую.');
+      // первая строка файла — заголовок заметки
+      if (extra != null) {
+        final text = await File(extra).readAsString();
+        await add('extra', text.split('\n').first, text.split('\n').skip(1).join('\n').trim());
+      }
       if (attached != null) await add('chart', 'График веса', chartBlock(const ChartSpec(kind: ChartKind.line, of: 'weight', unit: 'kg')));
       final service = AskService(
         db,

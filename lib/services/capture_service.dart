@@ -70,10 +70,7 @@ List<Directory> ownTemporaryFolders(Directory filesRoot, [Directory? cache]) => 
 ];
 
 class PickedFile {
-  const PickedFile({required this.path, required this.mime, required this.size, this.seconds, this.name, this.onlyCopy = false});
-
-  /// Снято камерой из строки: в галерее такого снимка нет, потерять его нельзя.
-  final bool onlyCopy;
+  const PickedFile({required this.path, required this.mime, required this.size, this.seconds, this.name});
 
   final String path;
   final String mime;

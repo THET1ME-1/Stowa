@@ -8,9 +8,14 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../domain/measures.dart' show currentKey;
 
 /// Цвет показателя, когда у заметки нет папки.
-Color chartColorOf(String of) => FolderPalette.colors[switch (of) {
+Color chartColorOf(String of) => FolderPalette.colors[switch (currentKey(of)) {
+  'calories' => 'tangerine',
+  'protein' => 'rose',
+  'fat' => 'lemon',
+  'carbs' => 'violet',
   'weight' => 'mint',
   'money' || 'income' => 'amber',
   'workout' => 'orchid',

@@ -6388,4 +6388,22 @@ class LPl extends L {
 
   @override
   String get askFailTooLong => 'Za dużo naraz, poproś o to w częściach';
+
+  @override
+  String get chartOfCalories => 'Kalorie';
+
+  @override
+  String get chartOfProtein => 'Białko';
+
+  @override
+  String get chartOfFat => 'Tłuszcze';
+
+  @override
+  String get chartOfCarbs => 'Węglowodany';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get chartExampleCalories => 'śniadanie 450 kcal';
 }

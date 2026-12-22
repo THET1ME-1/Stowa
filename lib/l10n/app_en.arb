@@ -7763,5 +7763,29 @@
   "askFailTooLong": "That’s too much at once, ask for it in parts",
   "@askFailTooLong": {
     "description": "Ask AI failed: the model's answer hit its length limit"
+  },
+  "chartOfCalories": "Calories",
+  "@chartOfCalories": {
+    "description": "Chart title: calories eaten"
+  },
+  "chartOfProtein": "Protein",
+  "@chartOfProtein": {
+    "description": "Chart title: protein eaten"
+  },
+  "chartOfFat": "Fat",
+  "@chartOfFat": {
+    "description": "Chart title: fat eaten"
+  },
+  "chartOfCarbs": "Carbs",
+  "@chartOfCarbs": {
+    "description": "Chart title: carbohydrates eaten"
+  },
+  "unitG": "g",
+  "@unitG": {
+    "description": "Gram, short"
+  },
+  "chartExampleCalories": "breakfast 450 kcal",
+  "@chartExampleCalories": {
+    "description": "Example of a note line that adds a point to the calories chart"
   }
 }

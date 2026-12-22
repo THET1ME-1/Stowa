@@ -6372,4 +6372,22 @@ class LUk extends L {
 
   @override
   String get askFailTooLong => 'Забагато за раз, попроси частинами';
+
+  @override
+  String get chartOfCalories => 'Калорії';
+
+  @override
+  String get chartOfProtein => 'Білки';
+
+  @override
+  String get chartOfFat => 'Жири';
+
+  @override
+  String get chartOfCarbs => 'Вуглеводи';
+
+  @override
+  String get unitG => 'г';
+
+  @override
+  String get chartExampleCalories => 'сніданок 450 ккал';
 }

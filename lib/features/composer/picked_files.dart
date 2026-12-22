@@ -58,16 +58,9 @@ Future<List<PickedFile>> _fromXFiles(Iterable<XFile> files) {
 /// Фото и видео из галереи, сразу несколько.
 Future<List<PickedFile>> pickGalleryMedia() async => _fromXFiles(await _images.pickMultipleMedia());
 
-Future<List<PickedFile>> pickCameraPhoto() async => _shot(await _images.pickImage(source: ImageSource.camera));
+Future<List<PickedFile>> pickCameraPhoto() async => _fromXFiles([?await _images.pickImage(source: ImageSource.camera)]);
 
-Future<List<PickedFile>> pickCameraVideo() async => _shot(await _images.pickVideo(source: ImageSource.camera));
-
-// снятое из строки в галерею не попадает: копия единственная
-Future<List<PickedFile>> _shot(XFile? taken) async {
-  if (taken == null) return const [];
-  final file = await pickedFromXFile(taken);
-  return [PickedFile(path: file.path, mime: file.mime, size: file.size, onlyCopy: true)];
-}
+Future<List<PickedFile>> pickCameraVideo() async => _fromXFiles([?await _images.pickVideo(source: ImageSource.camera)]);
 
 /// Любые файлы: документы, текст, архивы, всё, что даст система.
 Future<List<PickedFile>> pickAnyFiles() async {

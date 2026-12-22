@@ -234,12 +234,19 @@ void main() {
     await settle(tester);
     expect(asked, hasLength(3));
     expect(asked.last, contains('01.12.2026 70,4'));
+    // приложенное ложится в заметку на настоящий диск: ждём, пока плашка сменится
+    for (var round = 0; round < 10 && find.text('Изменено: «График веса»').evaluate().isEmpty; round++) {
+      await settle(tester);
+    }
     expect(find.text('Изменено: «График веса»'), findsOneWidget);
+    expect(await world.db.select(world.db.attachments).get(), hasLength(1));
     expect(tile, findsNothing);
     Future<String> body() async => (await world.db.select(world.db.items).getSingle()).body;
     expect(await body(), contains('70,4'));
     await tester.tap(find.text('Отменить'));
-    await settle(tester);
+    for (var round = 0; round < 10 && tile.evaluate().isEmpty; round++) {
+      await settle(tester);
+    }
     expect(await body(), 'Вес по дням');
     expect(tile, findsOneWidget);
   });

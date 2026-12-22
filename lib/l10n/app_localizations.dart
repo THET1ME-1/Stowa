@@ -10660,6 +10660,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That’s too much at once, ask for it in parts'**
   String get askFailTooLong;
+
+  /// Chart title: calories eaten
+  ///
+  /// In en, this message translates to:
+  /// **'Calories'**
+  String get chartOfCalories;
+
+  /// Chart title: protein eaten
+  ///
+  /// In en, this message translates to:
+  /// **'Protein'**
+  String get chartOfProtein;
+
+  /// Chart title: fat eaten
+  ///
+  /// In en, this message translates to:
+  /// **'Fat'**
+  String get chartOfFat;
+
+  /// Chart title: carbohydrates eaten
+  ///
+  /// In en, this message translates to:
+  /// **'Carbs'**
+  String get chartOfCarbs;
+
+  /// Gram, short
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get unitG;
+
+  /// Example of a note line that adds a point to the calories chart
+  ///
+  /// In en, this message translates to:
+  /// **'breakfast 450 kcal'**
+  String get chartExampleCalories;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

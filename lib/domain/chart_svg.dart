@@ -8,7 +8,7 @@ import 'measures.dart';
 
 const _ink = '#1B1C1E', _soft = '#46474C', _line = '#C6C6C2', _wide = 640.0;
 // цвета папок светлой темы (`FolderPalette.ink`): показатель и части кольца
-const _colors = {'weight': '#2A8858', 'money': '#A16701', 'income': '#A16701', 'workout': '#B540CF', 'sleep': '#2E6FD8', 'water': '#0A7DA6'};
+const _colors = {'weight': '#2A8858', 'money': '#A16701', 'income': '#A16701', 'workout': '#B540CF', 'sleep': '#2E6FD8', 'water': '#0A7DA6', 'calories': '#C7570B', 'protein': '#C23A77', 'fat': '#82781A', 'carbs': '#6D55FF'};
 const _partColors = {
   'food': '#0A7DA6', 'run': '#0A7DA6', 'cafe': '#C7570B', 'gym': '#C7570B', 'home': '#6D55FF', 'yoga': '#6D55FF', 'transport': '#82781A', 'swim': '#82781A', //
   'health': '#2A8858', 'bike': '#2A8858', 'clothes': '#C23A77', 'walk': '#C23A77', 'fun': '#2E6FD8',
@@ -25,7 +25,7 @@ String? chartSvg(ChartSpec spec, Iterable<Measure> all, ChartWords words, {requi
   final list = all.toList();
   final rows = rowsOf(spec, list).rows;
   if (rows.isEmpty) return null;
-  final color = _colors[spec.of] ?? '#0E7C78';
+  final color = _colors[currentKey(spec.of)] ?? '#0E7C78';
   final unit = words.unit.isEmpty ? '' : ' ${words.unit}';
   String day(DateTime at) => '${at.day} ${words.months[at.month - 1]}${at.year == now.year ? '' : ' ${at.year}'}';
   final body = StringBuffer(_text(0, 22, words.title, size: 19, color: _ink, weight: 600));
