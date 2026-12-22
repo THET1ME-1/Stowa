@@ -69,6 +69,7 @@ void main() {
         for (final (one, key) in [
           (raw('weight', 80.4, unit: 'kg'), 'weight'), (raw('weight', 185, unit: 'lb'), 'weight'), (raw('sleep', 7.5, unit: 'h'), 'sleep'), (raw('steps', 9120), 'steps'), (raw('water', .5, unit: 'l'), 'water'), //
           (raw('pulse', 64), 'pulse'), (raw('pressure', 120, low: 80), 'pressure'), (raw('income', 3000, unit: 'EUR'), 'income'), (raw('calories', 1900, unit: 'kcal'), 'calories'), (raw('protein', 90, unit: 'g'), 'protein'),
+          (raw('mileage', 120500, unit: 'km'), 'mileage'), (raw('fuel', 42.5, unit: 'l'), 'fuel'),
           (raw('fat', 60, unit: 'g'), 'fat'), (raw('carbs', 200, unit: 'g'), 'carbs'),
           for (final group in ['run', 'gym', 'yoga', 'swim', 'bike', 'walk']) ...[(raw('workout', 45, unit: 'min', group: group), 'workout'), (raw('workout', 5.2, unit: 'km', group: group), 'workout')],
         ]) {

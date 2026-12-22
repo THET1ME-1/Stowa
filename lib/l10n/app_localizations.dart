@@ -10876,6 +10876,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{kcal} · to the food diary'**
   String eatenRowHint(String kcal);
+
+  /// Name of a metric: car odometer reading
+  ///
+  /// In en, this message translates to:
+  /// **'Mileage'**
+  String get chartOfMileage;
+
+  /// Name of a metric: litres of fuel bought
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get chartOfFuel;
+
+  /// Name of a metric: fuel consumption per 100 km
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel consumption'**
+  String get chartOfConsumption;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

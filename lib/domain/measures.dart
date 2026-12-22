@@ -14,6 +14,8 @@ import 'word_forms.dart';
 
 export 'measures_reading.dart';
 
+part 'measures_journal.dart';
+
 /// Одна запись: что, сколько, когда и из какой заметки.
 class Measure {
   const Measure({required this.itemId, required this.key, required this.value, required this.at, this.unit, this.group, this.label = '', this.goal = false});
@@ -59,6 +61,7 @@ final _metrics = <String, Set<String>>{
   'pulse': _set('пульс pulse puls tętno pulso'),
   // пара «120/80» читается отдельно ([_pressure]); здесь — слово для «график давления» и цели
   'pressure': _set('давление давления тиск тиску pressure tensiune tensiunea ciśnienie ciśnienia blutdruck presión'),
+  'mileage': _set('пробег пробега одометр одометра одометр пробіг пробігу odometer mileage kilometraj kilometrajul przebieg przebiegu kilometerstand kilometraje'),
   'calories': _set('калории калорий калория калорії калорій ккал calories calorie kcal calorii kalorie kalorii kalorien calorías'),
   'protein': _set('белки белков белок білки білків білок protein proteins proteine białko białka eiweiß proteínas proteina'),
   'fat': _set('жиры жиров жири жирів fat fats grăsimi tłuszcze tłuszcz fett fette grasas'),
@@ -114,7 +117,7 @@ final _spendingMore = <String, Set<String>>{
   'food': _set('хлеб молоко мясо сыр овощи фрукты хліб м’ясо bread milk meat cheese еда еду їжа їжу food mâncare jedzenie essen comida'),
   'cafe': _set('cafés cafenea cafenele kawiarnia kawiarnie'),
   'home': _set('свет газ мебель ремонт лампа світло меблі дом дім home casă dom wohnen hogar'),
-  'transport': _set('транспорт transport transporte verkehr'),
+  'transport': _set('транспорт transport transporte verkehr заправил заправила заправился заправилась заправив'),
   'health': _set('здоровье здоров’я health sănătate zdrowie gesundheit salud'),
   'clothes': _set('кроссовки куртка джинсы штаны футболка кросівки sneakers jacket jeans'),
   'fun': _set('билет билеты книга книги квиток tickets ticket book отдых дозвілля fun distracție rozrywka freizeit ocio'),
@@ -236,6 +239,10 @@ class _Notebook {
   void settle() {
     final best = <(String, int, int, int), Measure>{};
     (String, int, int, int) dayOf(Measure one) => (one.key, one.at.year, one.at.month, one.at.day);
+    for (final day in _liftDays) {
+      if (found.any((one) => one.key == 'workout' && !one.goal && DateTime(one.at.year, one.at.month, one.at.day) == day)) continue;
+      found.add(Measure(itemId: itemId, key: 'workout', value: 1, unit: 'x', group: 'gym', at: day));
+    }
     for (final one in found) {
       final rank = totals[one];
       if (rank == null || one.goal) continue;
@@ -246,6 +253,14 @@ class _Notebook {
     // строка с продуктом дня, у которого есть итог, модели не нужна: ничего нового она не даст
     open.removeWhere((_, line) => line.kinds.every(nutrients.contains) && best[('calories', line.at.year, line.at.month, line.at.day)] != null);
     found.removeWhere((one) => !one.goal && best[dayOf(one)] != null && !identical(best[dayOf(one)], one));
+  }
+
+  final _liftDays = <DateTime>{};
+
+  /// Упражнение — ещё и день тренировки, если о ней не сказано отдельно ([settle]).
+  void _lifted(Measure one) {
+    found.add(goals ? one.asGoal() : one);
+    if (!goals) _liftDays.add(DateTime(one.at.year, one.at.month, one.at.day));
   }
 
   void line(String text, DateTime at) {
@@ -261,12 +276,27 @@ class _Notebook {
       // «взвесилась, 80 кг»: по частям запятой смысл теряется
       if (_weighing(text, itemId, at) case final weight?) return found.add(goals ? weight.asGoal() : weight);
       if (_named(text, itemId, at) case final one?) return found.add(goals ? one.asGoal() : one);
+      if (_strength(text, itemId, at) case final one?) return _lifted(one);
+      // «ибупрофен 400 мг, 5 дней» — назначение, и по частям приёмом тоже не становится
+      final taken = !_dosing.hasMatch(text);
+      if (taken) {
+        if (_dose(text, itemId, at) case final one?) return found.add(goals ? one.asGoal() : one);
+      }
       // «давление 120/80, пульс 72»: пара уходит целиком, остальное — обычным порядком
-      final (pair, rest) = _pressure(text, itemId, at);
-      own.addAll([for (final one in pair) goals ? one.asGoal() : one]);
+      final (pair, unpaired) = _pressure(text, itemId, at);
+      final (fuel, rest) = _fuel(unpaired, itemId, at);
+      own.addAll([for (final one in [...pair, ?fuel]) goals ? one.asGoal() : one]);
       bool? whole;
       for (final clause in rest.split(_clauses)) {
         if (!_hasDigit.hasMatch(clause)) continue;
+        if (_strength(clause.trim(), itemId, at) case final one?) {
+          _lifted(one);
+          continue;
+        }
+        if (taken ? _dose(clause.trim(), itemId, at) : null case final one?) {
+          own.add(goals ? one.asGoal() : one);
+          continue;
+        }
         var said = _clause(clause, itemId, at);
         if (goals) {
           said = [for (final one in said) one.asGoal()];
@@ -571,7 +601,7 @@ const _unitParts = {
   'ед': 'u', 'од': 'u', 'u': 'u', 'ме': 'iu', 'мо': 'iu', 'iu': 'iu', 'ui': 'iu', 'ie': 'iu', 'мме': 'miu', 'ммо': 'miu', 'miu': 'miu', 'мкме': 'mciu', 'мкмо': 'mciu', 'µiu': 'mciu', 'μiu': 'mciu', 'uiu': 'mciu', //
   'квт': 'kw', 'kw': 'kw', 'ч': 'h', 'h': 'h', 'час': 'h', 'год': 'h', 'std': 'h', 'godz': 'h', 'квтч': 'kwh', 'kwh': 'kwh', 'мин': 'min', 'хв': 'min', 'min': 'min', //
   'м': 'm', 'm': 'm', 'м²': 'm2', 'м2': 'm2', 'm²': 'm2', 'm2': 'm2', 'м³': 'm3', 'м3': 'm3', 'm³': 'm3', 'm3': 'm3', 'куб': 'm3', 'см': 'cm', 'cm': 'cm', 'мм': 'mm', 'mm': 'mm', //
-  '10^9': '10^9', '10⁹': '10^9', '10^12': '10^12', '10¹²': '10^12', //
+  '10^9': '10^9', '10⁹': '10^9', '10^12': '10^12', '10¹²': '10^12', 'tab': 'tab', 'drop': 'drop', '100km': '100km', //
   '°c': '°c', '°с': '°c', '°f': '°f', 'мкм': 'mcm', 'µm': 'mcm', 'μm': 'mcm', 'фл': 'fl', 'fl': 'fl', 'бар': 'bar', 'bar': 'bar', 'атм': 'atm', 'atm': 'atm', 'psi': 'psi', //
 };
 final _namedLine = RegExp(r'^\*{0,2}(\p{L}[\p{L}\d()’-]*(?: [\p{L}(][\p{L}\d()’-]*){0,3})\*{0,2}\s*:\*{0,2}\s*(\d[\d \u00a0\u202f]*(?:[.,]\d+)?)\s*(%|10(?:\^\d{1,2}|[⁹¹²]{1,2})\s?/\s?\p{L}{1,3}|[°\p{L}µμ][\p{L}\d°²³µμ/·*.\s]{0,16})$', unicode: true);
@@ -597,9 +627,9 @@ bool isCompoundUnit(String unit) => unit == 'mmhg' || (unitOf(unit) == null && u
 
 const _cyrillicParts = {
   'g': 'г', 'mg': 'мг', 'mcg': 'мкг', 'ng': 'нг', 'pg': 'пг', 'kg': 'кг', 'l': 'л', 'dl': 'дл', 'ml': 'мл', 'mcl': 'мкл', 'mol': 'моль', 'mmol': 'ммоль', 'mcmol': 'мкмоль', 'nmol': 'нмоль', 'pmol': 'пмоль', //
-  'u': 'ед', 'iu': 'МЕ', 'miu': 'мМЕ', 'mciu': 'мкМЕ', 'kw': 'кВт', 'h': 'ч', 'min': 'мин', 'm': 'м', 'm2': 'м²', 'm3': 'м³', 'cm': 'см', 'mm': 'мм', 'mcm': 'мкм', 'fl': 'фл', 'bar': 'бар', 'atm': 'атм', //
+  'u': 'ед', 'iu': 'МЕ', 'miu': 'мМЕ', 'mciu': 'мкМЕ', 'kw': 'кВт', 'h': 'ч', 'min': 'мин', 'm': 'м', 'm2': 'м²', 'm3': 'м³', 'cm': 'см', 'mm': 'мм', 'mcm': 'мкм', 'fl': 'фл', 'bar': 'бар', 'atm': 'атм', 'tab': 'таб.', 'drop': 'кап.', '100km': '100 км', //
 };
-const _latinParts = {'mcg': 'µg', 'mcl': 'µl', 'mcmol': 'µmol', 'u': 'U', 'iu': 'IU', 'miu': 'mIU', 'mciu': 'µIU', 'kw': 'kW', 'm2': 'm²', 'm3': 'm³', 'mcm': 'µm', 'fl': 'fL'};
+const _latinParts = {'mcg': 'µg', 'mcl': 'µl', 'mcmol': 'µmol', 'u': 'U', 'iu': 'IU', 'miu': 'mIU', 'mciu': 'µIU', 'kw': 'kW', 'm2': 'm²', 'm3': 'm³', 'mcm': 'µm', 'fl': 'fL', 'tab': 'tab.', 'drop': 'gtt.', '100km': '100 km'};
 
 /// Единица [compoundUnitOf] для человека: `mmol/l` — «ммоль/л» по-русски и «mmol/l» на прочих.
 String compoundUnitText(String unit, {required bool cyrillic}) {
@@ -803,6 +833,8 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
         'pulse' => unit == null && value >= 25 && value <= 240,
         // одно число — это верхнее, и только подписанное: «давление 100» бывает и в насосе
         'pressure' => unit == null && colon && value >= 60 && value <= 260,
+        // показание, а не «пробіг 10 км»: столько за раз не бегают
+        'mileage' => (unit == null || unit == 'km' || unit == 'mi') && value >= 1000,
         'calories' => (unit == null || unit == 'kcal') && value <= 20000,
         'protein' || 'fat' || 'carbs' => (unit == null || unit == 'g') && value <= 2000,
         _ => true,
@@ -813,6 +845,7 @@ List<Measure> _clause(String text, String itemId, DateTime at) {
           'weight' => make(key, value, unit: unit ?? 'kg', label: words[index]),
           'sleep' => make(key, unit == 'min' ? value / 60 : value, unit: 'h', label: words[index]),
           'water' => make(key, value, unit: 'l', label: words[index]),
+          'mileage' => make(key, value, unit: unit ?? 'km', label: words[index]),
           'calories' => make(key, value, unit: 'kcal', label: words[index]),
           'protein' || 'fat' || 'carbs' => make(key, value, unit: 'g', label: words[index]),
           _ => make(key, value, label: words[index]),

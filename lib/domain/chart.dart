@@ -87,7 +87,8 @@ num _tidy(double value) {
 bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
   'money' || 'income' || 'workout' || 'steps' || 'water' => true,
   // съеденное за месяц никто не считает: столбец — средний день
-  'weight' || 'sleep' || 'pulse' || 'pressure' || 'pressure_low' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
+  'fuel' => true,
+  'weight' || 'sleep' || 'pulse' || 'pressure' || 'pressure_low' || 'mileage' || 'consumption' || 'calories' || 'protein' || 'fat' || 'carbs' => false,
   // «ммоль/л» и «м³» показывает анализ или счётчик: сумма таких показаний ничего не значит
   _ => unit != null && unit != '%' && !isCompoundUnit(unit),
 };
@@ -96,7 +97,7 @@ bool sumsUp(String key, {String? unit}) => switch (currentKey(key)) {
 ChartKind kindFor(String key) => switch (key) {
   'money' => ChartKind.ring,
   'workout' => ChartKind.days,
-  'steps' || 'water' || 'income' => ChartKind.bars,
+  'steps' || 'water' || 'income' || 'fuel' || 'mileage' => ChartKind.bars,
   _ => ChartKind.line,
 };
 
@@ -126,8 +127,11 @@ DateTime _day(DateTime at) => DateTime(at.year, at.month, at.day);
 /// настроение, названные дважды, — две точки. Шагомер показывает накопленное, его не складывать.
 bool sumsInDay(String key, {String? unit}) => switch (key) {
   'money' || 'income' || 'workout' || 'water' => true,
-  _ => nutrients.contains(key) || (key.startsWith('x:') && const {'p', 'min', 'km', 'mi', 'l', 'kcal'}.contains(unit)),
+  _ => nutrients.contains(key) || (key.startsWith('x:') && const {'p', 'min', 'km', 'mi', 'l', 'kcal', 'x', 'mg', 'mcg', 'iu', 'u', 'tab', 'drop'}.contains(unit)),
 };
+
+/// Показание счётчика: само оно только растёт, а смотрят, сколько набежало за месяц.
+bool countsUp(String key, {String? unit}) => key == 'mileage' || (key.startsWith('x:') && (unit == 'm3' || unit == 'kwh'));
 
 /// Точки линии: записи по порядку, а складываемое — суммой за день.
 ({List<Measure> points, String? unit}) pointsOf(ChartSpec spec, Iterable<Measure> all) {
@@ -246,13 +250,22 @@ class BarsData {
 }
 
 BarsData barsOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, int months = 8}) {
-  final daily = nutrients.contains(currentKey(spec.of));
-  final (:rows, :unit) = daily ? (rows: pointsOf(spec, all).points, unit: rowsOf(spec, all).unit) : rowsOf(spec, all);
+  final (rows: said, :unit) = rowsOf(spec, all);
   final sums = sumsUp(spec.of, unit: unit);
+  // калории и дозы — средний день месяца, а пишут их частями
+  final rows = !sums && sumsInDay(currentKey(spec.of), unit: unit) ? pointsOf(spec, all).points : said;
+  final grows = countsUp(currentKey(spec.of), unit: unit);
   final bars = <ChartBar>[];
   for (var back = months - 1; back >= 0; back--) {
     final month = DateTime(now.year, now.month - back);
     final own = [for (final one in rows) if (one.at.year == month.year && one.at.month == month.month) one];
+    if (grows) {
+      // от последнего показания до этого месяца; первого показания сравнить не с чем
+      final before = rows.lastWhere((one) => one.at.isBefore(month), orElse: () => own.isEmpty ? rows.first : own.first);
+      final passed = own.isEmpty ? 0.0 : math.max(0.0, own.last.value - before.value);
+      bars.add(ChartBar(month: month, value: passed, parts: passed > 0 ? [ChartPart('other', passed)] : const []));
+      continue;
+    }
     final sum = own.fold<double>(0, (total, one) => total + one.value);
     final parts = _parts(own)..sort((a, b) => b.value.compareTo(a.value));
     bars.add(ChartBar(month: month, value: own.isEmpty ? 0 : (sums ? sum : sum / own.length), parts: parts));
@@ -286,7 +299,12 @@ DaysData daysOf(ChartSpec spec, Iterable<Measure> all, {required DateTime now, i
   final values = <DateTime, double>{};
   for (final one in shown) {
     // километр бега — примерно шесть минут: яркость клетки сравнима у минут и километров
-    final value = one.key == 'workout' && (one.unit == 'km' || one.unit == 'mi') ? one.value * 6 : one.value;
+    // силовая без минут («жим 60х8х3») — обычная тренировка в три четверти часа
+    final value = one.key != 'workout' ? one.value : switch (one.unit) {
+      'km' || 'mi' => one.value * 6,
+      'x' => 45.0,
+      _ => one.value,
+    };
     values[_day(one.at)] = (values[_day(one.at)] ?? 0) + value;
   }
   return DaysData(start: start, end: today, values: values, rows: shown, thisWeek: values.keys.where((day) => !day.isBefore(monday)).length);

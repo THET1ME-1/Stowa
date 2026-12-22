@@ -1515,5 +1515,8 @@
   "diaryTitle": "Ernährungstagebuch",
   "diaryTotal": "Gesamt",
   "eatenSave": "Eintragen",
-  "eatenRowHint": "{kcal} · ins Ernährungstagebuch"
+  "eatenRowHint": "{kcal} · ins Ernährungstagebuch",
+  "chartOfMileage": "Kilometerstand",
+  "chartOfFuel": "Benzin",
+  "chartOfConsumption": "Benzinverbrauch"
 }

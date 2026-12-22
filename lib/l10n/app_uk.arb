@@ -1515,5 +1515,8 @@
   "diaryTitle": "Щоденник харчування",
   "diaryTotal": "Разом",
   "eatenSave": "Записати",
-  "eatenRowHint": "{kcal} · у щоденник харчування"
+  "eatenRowHint": "{kcal} · у щоденник харчування",
+  "chartOfMileage": "Пробіг",
+  "chartOfFuel": "Пальне",
+  "chartOfConsumption": "Витрата пального"
 }

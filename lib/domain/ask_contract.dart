@@ -492,7 +492,7 @@ List<String> _tagNames(Object? raw) {
   return names;
 }
 
-const _knownData = {'weight', 'sleep', 'steps', 'water', 'pulse', 'pressure', 'pressure_low', 'workout', 'money', 'income', ...nutrients};
+const _knownData = {'weight', 'sleep', 'steps', 'water', 'pulse', 'pressure', 'pressure_low', 'workout', 'mileage', 'fuel', 'consumption', 'money', 'income', ...nutrients};
 
 /// Графики из ответа: ключ данных — из списка (или его название), не больше четырёх.
 List<ChartSpec> _charts(Object? raw, AskContext context) {

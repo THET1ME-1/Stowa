@@ -6410,4 +6410,13 @@ class LEn extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · to the food diary';
   }
+
+  @override
+  String get chartOfMileage => 'Mileage';
+
+  @override
+  String get chartOfFuel => 'Fuel';
+
+  @override
+  String get chartOfConsumption => 'Fuel consumption';
 }

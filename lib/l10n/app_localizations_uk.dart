@@ -6500,4 +6500,13 @@ class LUk extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · у щоденник харчування';
   }
+
+  @override
+  String get chartOfMileage => 'Пробіг';
+
+  @override
+  String get chartOfFuel => 'Пальне';
+
+  @override
+  String get chartOfConsumption => 'Витрата пального';
 }

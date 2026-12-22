@@ -59,7 +59,7 @@ const _recordLimit = 40;
 /// Старше — скорее не так прочитанный год.
 const _oldestDays = 366 * 5;
 
-const _known = {'weight', 'sleep', 'steps', 'water', 'pulse', 'pressure', 'workout', 'money', 'income', ...nutrients};
+const _known = {'weight', 'sleep', 'steps', 'water', 'pulse', 'pressure', 'workout', 'mileage', 'fuel', 'money', 'income', ...nutrients};
 
 /// Что спросить о фото. [lang] — язык приложения: у фото без подписи своего языка нет.
 String photoRule(String lang) =>
@@ -67,7 +67,7 @@ String photoRule(String lang) =>
 ${foodRule(lang)}
 - records — числа о самом человеке и его хозяйстве, которые показывает чек, бланк, прибор или экран на фото: итог покупки, вес, давление, пульс, сон, шаги, тренировка, показание счётчика, анализы, переводы и списания.
   Не записи: цены на витрине, в меню и в рекламе, числа на упаковках, номера, время, нормы рядом с анализом, задачи из учебника. Цифру не разобрать — пропусти, не угадывай. Ничего такого нет — пустой список.
-  of — weight, sleep, steps, water, pulse, pressure, workout, calories (съедено, а не сожжено), protein, fat, carbs, money (потрачено), income (получено). Всё остальное — own.
+  of — weight, sleep, steps, water, pulse, pressure, workout, mileage (показание одометра), fuel (литры на чеке заправки, отдельно от денег), calories (съедено, а не сожжено), protein, fat, carbs, money (потрачено), income (получено). Всё остальное — own.
   name — на языке с кодом «$lang», до четырёх слов: у own название показателя («Гемоглобин», «Счётчик холодной воды»), у money и income — магазин или за что. У остальных пусто.
   value — число с фото. У pressure это верхнее, а нижнее — в low; у остальных low — null. Сон — в часах, тренировка — в минутах или километрах.
   unit — единица, как на фото; у денег — код валюты, если она на фото названа. Не названа — null.

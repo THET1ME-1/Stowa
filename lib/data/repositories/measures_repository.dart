@@ -44,7 +44,7 @@ class MeasuresRepository {
     final bare = [for (final one in notes) ?one.bare];
     // «80 кг» без слов — вес только у того, кто за весом следит: у него есть такой график
     if (bare.isNotEmpty && (await _wanted()).contains('weight')) found.addAll(settleBare(found, bare));
-    return withGroups(found, _groups(notes));
+    return withConsumption(withGroups(found, _groups(notes)));
   }
 
   /// Что показать модели: непонятые фразы о том, по чему есть графики, и траты без группы.

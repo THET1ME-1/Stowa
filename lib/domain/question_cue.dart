@@ -68,7 +68,12 @@ Tally? questionCue(String text, {required DateTime now, Set<String> ownKeys = co
   final hinted = <String>{};
   final groups = <String>{};
   final things = <String>{};
-  for (final raw in rest) {
+  final (own, left) = ownNamed(rest, ownKeys);
+  final consumption = saysConsumption(text);
+  if (own != null) about.add(own);
+  if (consumption) about.add('consumption');
+  for (final raw in left) {
+    if (consumption && isConsumptionWord(raw)) continue;
     final word = foldText(raw).replaceAll(RegExp('[’\']s\$'), '');
     if (RegExp(r'\d').hasMatch(word)) return null;
     if (_howMuch.contains(word)) {
@@ -102,8 +107,8 @@ Tally? questionCue(String text, {required DateTime now, Set<String> ownKeys = co
       if (_sessions.contains(word)) sessions = true;
       // «тренировка» — любая, «бег» — только бег
       if (workoutGroupOf(raw) case final group? when key == 'workout' && group != 'gym') groups.add(group);
-    } else if (ownKeys.contains(ownKey(raw))) {
-      about.add(ownKey(raw));
+    } else if (ownByWord(raw, ownKeys) case final key?) {
+      about.add(key);
     } else if (isIncomeWord(raw)) {
       about.add('income');
     } else if (isMealWord(raw) && spendingGroupOf(raw) == null) {

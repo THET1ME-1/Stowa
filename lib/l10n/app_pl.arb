@@ -1515,5 +1515,8 @@
   "diaryTitle": "Dziennik żywienia",
   "diaryTotal": "Razem",
   "eatenSave": "Zapisz",
-  "eatenRowHint": "{kcal} · do dziennika żywienia"
+  "eatenRowHint": "{kcal} · do dziennika żywienia",
+  "chartOfMileage": "Przebieg",
+  "chartOfFuel": "Paliwo",
+  "chartOfConsumption": "Zużycie paliwa"
 }

@@ -6437,4 +6437,13 @@ class LEs extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · al diario de comidas';
   }
+
+  @override
+  String get chartOfMileage => 'Kilometraje';
+
+  @override
+  String get chartOfFuel => 'Gasolina';
+
+  @override
+  String get chartOfConsumption => 'Consumo de gasolina';
 }

@@ -6479,4 +6479,13 @@ class LRo extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · în jurnalul alimentar';
   }
+
+  @override
+  String get chartOfMileage => 'Kilometraj';
+
+  @override
+  String get chartOfFuel => 'Carburant';
+
+  @override
+  String get chartOfConsumption => 'Consum de carburant';
 }

@@ -6512,4 +6512,13 @@ class LRu extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · в дневник питания';
   }
+
+  @override
+  String get chartOfMileage => 'Пробег';
+
+  @override
+  String get chartOfFuel => 'Топливо';
+
+  @override
+  String get chartOfConsumption => 'Расход топлива';
 }

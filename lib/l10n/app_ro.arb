@@ -1515,5 +1515,8 @@
   "diaryTitle": "Jurnal alimentar",
   "diaryTotal": "Total",
   "eatenSave": "Notează",
-  "eatenRowHint": "{kcal} · în jurnalul alimentar"
+  "eatenRowHint": "{kcal} · în jurnalul alimentar",
+  "chartOfMileage": "Kilometraj",
+  "chartOfFuel": "Carburant",
+  "chartOfConsumption": "Consum de carburant"
 }

@@ -6516,4 +6516,13 @@ class LPl extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · do dziennika żywienia';
   }
+
+  @override
+  String get chartOfMileage => 'Przebieg';
+
+  @override
+  String get chartOfFuel => 'Paliwo';
+
+  @override
+  String get chartOfConsumption => 'Zużycie paliwa';
 }

@@ -1515,5 +1515,8 @@
   "diaryTitle": "Diario de comidas",
   "diaryTotal": "Total",
   "eatenSave": "Anotar",
-  "eatenRowHint": "{kcal} · al diario de comidas"
+  "eatenRowHint": "{kcal} · al diario de comidas",
+  "chartOfMileage": "Kilometraje",
+  "chartOfFuel": "Gasolina",
+  "chartOfConsumption": "Consumo de gasolina"
 }

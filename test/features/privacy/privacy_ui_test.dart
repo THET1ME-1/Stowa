@@ -44,9 +44,11 @@ void main() {
 
   // замок и скрытое пишут файлы: у виджет-теста время поддельное, диску нужно настоящее
   Future<void> settle(WidgetTester tester) async {
-    for (var round = 0; round < 80; round++) {
+    // ключ из кода считается по-настоящему: на медленной машине это дольше восьмидесяти кругов, а
+    // крутилка всё это время просит кадры, и pumpAndSettle её не дождётся
+    for (var round = 0; round < 1200 && (round < 80 || tester.binding.hasScheduledFrame); round++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
-      await tester.pump();
+      await tester.pump(round < 80 ? null : const Duration(milliseconds: 16));
     }
     await tester.pumpAndSettle();
   }

@@ -7943,5 +7943,17 @@
         "type": "String"
       }
     }
+  },
+  "chartOfMileage": "Mileage",
+  "@chartOfMileage": {
+    "description": "Name of a metric: car odometer reading"
+  },
+  "chartOfFuel": "Fuel",
+  "@chartOfFuel": {
+    "description": "Name of a metric: litres of fuel bought"
+  },
+  "chartOfConsumption": "Fuel consumption",
+  "@chartOfConsumption": {
+    "description": "Name of a metric: fuel consumption per 100 km"
   }
 }

@@ -21,6 +21,9 @@ String chartName(L l, String of, {Iterable<Measure> rows = const []}) => switch 
   'pulse' => l.chartOfPulse,
   'pressure' => l.chartOfPressure,
   'pressure_low' => l.chartOfPressureLow,
+  'mileage' => l.chartOfMileage,
+  'fuel' => l.chartOfFuel,
+  'consumption' => l.chartOfConsumption,
   'workout' => l.chartOfWorkout,
   'money' => l.chartOfMoney,
   'income' => l.chartOfIncome,
@@ -84,7 +87,15 @@ String chartExample(L l, ChartSpec spec, {Iterable<Measure> rows = const []}) =>
   'steps' => l.chartExampleSteps,
   'water' => l.chartExampleWater,
   'pressure' || 'pressure_low' => '${l.chartOfPressure}: 120/80',
-  _ => '${chartTitle(l, spec, rows: rows)}: 7',
+  'mileage' => '${l.chartOfMileage}: 120500 ${l.unitKm}',
+  // расход считается сам: ему нужны и литры, и пробег
+  'fuel' || 'consumption' => '${l.chartOfFuel} 40 ${l.unitL}, ${l.chartOfMileage} 120500',
+  _ => switch (rows.where((one) => one.key == spec.of && one.unit != null).lastOrNull) {
+    // «жим лёжа 60x8x3», «ибупрофен 400 мг» — в том виде, в каком это пишут
+    final last? when last.unit == 'kg' || last.unit == 'lb' => '${last.label} ${chartNumber(l, last.value)}x8x3',
+    final last? => '${last.label}: ${chartNumber(l, last.value)} ${chartUnit(l, last.unit)}',
+    null => '${chartTitle(l, spec, rows: rows)}: 7',
+  },
 };
 
 /// Число графика: «84,6», «1 706». До сотни — с десятой, дальше целое.

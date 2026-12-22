@@ -6462,4 +6462,13 @@ class LDe extends L {
   String eatenRowHint(String kcal) {
     return '$kcal · ins Ernährungstagebuch';
   }
+
+  @override
+  String get chartOfMileage => 'Kilometerstand';
+
+  @override
+  String get chartOfFuel => 'Benzin';
+
+  @override
+  String get chartOfConsumption => 'Benzinverbrauch';
 }

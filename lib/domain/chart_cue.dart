@@ -33,7 +33,12 @@ ChartSpec? chartCue(String text, {Set<String> ownKeys = const {}}) {
   ChartKind? kind;
   var asked = false, monthly = false;
   final about = <String>{};
-  for (final word in words) {
+  final (own, rest) = ownNamed(words, ownKeys);
+  final consumption = saysConsumption(text);
+  if (own != null) about.add(own);
+  if (consumption) about.add('consumption');
+  for (final word in rest) {
+    if (consumption && isConsumptionWord(word)) continue;
     final folded = foldText(word);
     if (_chart.contains(folded)) {
       asked = true;
@@ -51,8 +56,8 @@ ChartSpec? chartCue(String text, {Set<String> ownKeys = const {}}) {
       about.add('income');
     } else if (metricOf(word) case final key?) {
       about.add(key);
-    } else if (ownKeys.contains(ownKey(word))) {
-      about.add(ownKey(word));
+    } else if (ownByWord(word, ownKeys) case final key?) {
+      about.add(key);
     } else if (!_asks.contains(folded) && !_light.contains(folded) && !isServiceWord(folded)) {
       // незнакомое слово: «график отпусков», «график работы магазина»
       return null;

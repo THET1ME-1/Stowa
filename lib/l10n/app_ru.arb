@@ -1794,5 +1794,8 @@
   "diaryTitle": "Дневник питания",
   "diaryTotal": "Итого",
   "eatenSave": "Записать",
-  "eatenRowHint": "{kcal} · в дневник питания"
+  "eatenRowHint": "{kcal} · в дневник питания",
+  "chartOfMileage": "Пробег",
+  "chartOfFuel": "Топливо",
+  "chartOfConsumption": "Расход топлива"
 }
