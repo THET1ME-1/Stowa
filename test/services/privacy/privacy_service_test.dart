@@ -9,6 +9,7 @@ import 'package:stowa/domain/models.dart';
 import 'package:stowa/services/privacy/privacy_service.dart';
 import 'package:stowa/services/privacy/seal_crypto.dart';
 import 'package:stowa/services/privacy/sealed_space.dart';
+import 'package:stowa/services/reminder_service.dart' show ReminderButtons;
 import 'package:stowa/services/vault/vault_writer.dart';
 
 void main() {
@@ -102,6 +103,26 @@ void main() {
     expect(attachment.path, startsWith(privacy.openDir.path));
     expect((await (db.select(db.folders)..where((t) => t.id.equals('deep'))).getSingle().then((row) => row.parentId)), 'secret');
     expect(await privacy.sealedReminders(now), isEmpty);
+  });
+
+  test('у скрытой заметки звенят все отметки и при закрытом скрытом', () async {
+    await (db.update(db.items)..where((t) => t.id.equals('b'))).write(const ItemsCompanion(remindBefore: Value('60,0')));
+    final privacy = service();
+    await privacy.settle();
+    await privacy.createCode('123456', kdf: fast);
+    await privacy.hideFolder('secret');
+    await privacy.close();
+    final sealed = await privacy.sealedReminders(now);
+    expect([for (final one in sealed) (one.itemId, one.at, one.slot)], [('b', DateTime(2026, 11, 12, 8), 60), ('b', DateTime(2026, 11, 12, 9), 0)]);
+    expect((sealed.first.buttons, sealed.first.until), (ReminderButtons.soon, DateTime(2026, 11, 12, 9)));
+    // открыли — отметки вернулись вместе с заметкой
+    expect(await privacy.openWithCode('123456'), isTrue);
+    expect((await (db.select(db.items)..where((t) => t.id.equals('b'))).getSingle()).remindBefore, '60,0');
+  });
+
+  test('список звонков прошлой версии читается: одно время без отметки', () {
+    final old = SealedReminder.fromJson({'id': 'b', 'at': DateTime(2026, 11, 12, 9).millisecondsSinceEpoch});
+    expect((old.at, old.slot, old.buttons), (DateTime(2026, 11, 12, 9), 0, ReminderButtons.due));
   });
 
   test('код поставили в одном окне — другое, со своей службой замка, узнаёт об этом из базы', () async {

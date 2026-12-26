@@ -12,6 +12,7 @@ import '../domain/appearance.dart';
 import '../domain/backdrop.dart';
 import '../domain/edge_settings.dart';
 import '../domain/known_vaults.dart' as known;
+import '../domain/reminder_leads.dart' show defaultLeads, sortedLeads, unpackLeads;
 import '../domain/reminder_parser.dart' show defaultWorkEnd;
 import '../domain/return_plan.dart';
 import '../l10n/app_language.dart';
@@ -499,6 +500,19 @@ class SettingsRepository {
   }
 
   Future<void> setWorkEnd(int minutes) => _set(() => _prefs.setInt('work_end', minutes));
+
+  /// За сколько минут напоминать о событии с часом («стрижка в 12»), по умолчанию за час и в срок.
+  List<int> get remindLeads => switch (_prefs.getString('remind_leads')) {
+    final packed? => unpackLeads(packed),
+    null => defaultLeads,
+  };
+
+  Stream<List<int>> watchRemindLeads() async* {
+    yield remindLeads;
+    yield* _changes.stream.map((_) => remindLeads).distinct((a, b) => a.join(',') == b.join(','));
+  }
+
+  Future<void> setRemindLeads(List<int> leads) => _set(() => _prefs.setString('remind_leads', sortedLeads(leads).join(',')));
 
   /// Подпись фото и ролика — по дню съёмки (по умолчанию) или сохранения.
   TitleDate get titleDate => TitleDate.values.asNameMap()[_prefs.getString('title_date')] ?? TitleDate.shot;

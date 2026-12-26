@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format/reminder_format.dart' show leadsLabel;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
 import '../../data/providers.dart';
+import '../../domain/reminder_leads.dart' show defaultLeads;
 import '../../domain/reminder_parser.dart' show defaultWorkEnd;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../places/places_screen.dart';
 import '../places/reminder_permissions.dart';
+import '../reminders/lead_sheet.dart';
 import 'settings_blocks.dart';
 
 Route<void> returnsRoute() => settingsPageRoute(const ReturnsScreen());
@@ -34,6 +37,7 @@ class ReturnsScreen extends ConsumerWidget {
     final l = L.of(context);
     final returns = ref.watch(returnSettingsProvider).value ?? const ReturnSettings();
     final workEnd = ref.watch(workEndChoiceProvider).value ?? defaultWorkEnd;
+    final leads = ref.watch(remindLeadsChoiceProvider).value ?? defaultLeads;
     // настройки — в момент правки, не при отрисовке: экран живёт и в тестах без них
     Future<void> save(ReturnSettings value) async {
       final providers = providersOf(context);
@@ -79,6 +83,22 @@ class ReturnsScreen extends ConsumerWidget {
           children: [
             SettingsHeader(l.settingsReturns),
             const SizedBox(height: 18),
+            SettingsGroup(
+              tint: tint,
+              children: [
+                SettingsRow(
+                  key: const ValueKey('remind-leads'),
+                  icon: 'notifications_active',
+                  title: l.leadSetting,
+                  value: leadsLabel(l, leads),
+                  onTap: () {
+                    final settings = ref.read(settingsRepositoryProvider);
+                    showLeadSheet(context, leads: leads, now: ref.read(clockProvider)(), onChanged: (next) => settings.setRemindLeads(next).ignore());
+                  },
+                ),
+              ],
+            ),
+            SettingsHint(l.leadSettingHint),
             SettingsGroup(
               tint: tint,
               children: [

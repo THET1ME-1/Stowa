@@ -167,7 +167,16 @@ void main() {
     final edits = ((schema['properties'] as Map)['edits'] as Map)['items'] as Map;
     expect(edits['required'], (edits['properties'] as Map).keys.toList());
     final noteSchema = ((schema['properties'] as Map)['notes'] as Map)['items'] as Map;
-    expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder', 'attach']);
+    expect(noteSchema['required'], ['title', 'body', 'charts', 'folder_id', 'new_folder', 'tags', 'reminder', 'remind_before', 'attach']);
+  });
+
+  test('за сколько напомнить: список минут по порядку, пусто и чепуха — не сказано', () {
+    List<int>? leads(Object? raw) => parseAskAnswer(answer(notes: [note({'reminder': '2026-12-22T12:00:00', 'remind_before': raw})]), context)!.notes.single.remindBefore;
+    expect(leads([60, 1440, 60]), [1440, 60]);
+    expect(leads([0]), [0]);
+    expect(leads(<int>[]), isNull);
+    expect(leads(null), isNull);
+    expect(leads([-5, 'час', 99999999]), isNull);
   });
 
   group('ответ на вопрос', () {
@@ -253,6 +262,8 @@ void main() {
       expect(one.reminder, DateTime(2026, 12, 24, 9));
       expect(one.clearReminder, isFalse);
       expect(parse({'edits': [edit('list', {'reminder': 'none'})]}).edits.single.clearReminder, isTrue);
+      // «напоминай ещё и за день»: одно «за сколько» — тоже правка
+      expect(parse({'edits': [edit('list', {'remind_before': [1440, 60]})]}).edits.single.remindBefore, [1440, 60]);
     });
 
     test('чужие и ненайденные заметки, пустые правки отбрасываются', () {

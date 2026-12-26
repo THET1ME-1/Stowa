@@ -78,7 +78,7 @@ void main() {
     await fact('concert', FactKind.pageType, 'событие', detail: 'event');
     await fact('concert', FactKind.eventStart, '2026-11-14T19:00', at: start);
     await rules.apply('concert');
-    expect((await saved('concert')).reminderAt, DateTime(2026, 11, 13, 19));
+    expect(((await saved('concert')).reminderAt, (await saved('concert')).remindBefore), (start, '1440'));
 
     await item('mine', reminder: DateTime(2026, 11, 14, 9));
     await fact('mine', FactKind.pageType, 'событие', detail: 'event');

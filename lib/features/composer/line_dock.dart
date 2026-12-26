@@ -47,6 +47,7 @@ import '../../domain/money.dart' show formatTotal;
 import '../../domain/note_links.dart' show LinkTarget;
 import '../../domain/place_cue.dart' show KnownPlace;
 import '../../domain/question_cue.dart';
+import '../../domain/reminder_leads.dart' show nextRing;
 import '../../domain/search_query.dart';
 import '../../domain/tally.dart';
 import '../../l10n/app_localizations.dart';
@@ -60,6 +61,7 @@ import '../map/map_screen.dart' show mapRoute;
 import '../settings/settings_screen.dart' show aiRoute, settingsRoute;
 import '../home/saved_toast.dart';
 import '../places/reminder_permissions.dart';
+import '../reminders/lead_sheet.dart';
 import 'answer_card.dart';
 import 'ask_changes_sheet.dart';
 import 'ask_fail_text.dart';
@@ -210,7 +212,7 @@ class LineDock extends ConsumerStatefulWidget {
 
 class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderStateMixin {
   // под замком имена своих мест не показываются: строка узнаёт только виды
-  late final LineController _line = LineController(clock: ref.read(clockProvider), workEnd: ref.read(workEndProvider), resolveFolder: _resolveFolder, folderMarks: !widget.writeOnly)
+  late final LineController _line = LineController(clock: ref.read(clockProvider), workEnd: ref.read(workEndProvider), remindLeads: ref.read(remindLeadsProvider), resolveFolder: _resolveFolder, folderMarks: !widget.writeOnly)
     ..places = widget.writeOnly ? null : _knownPlaces;
 
   List<KnownPlace> _knownPlaces() => [for (final place in ref.read(placesProvider).value ?? const <Place>[]) (id: place.id, name: place.name, kind: place.kind, label: place.label)];
@@ -1043,8 +1045,18 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       LineCommand.task => '- [ ] ${rest.trim()}',
       _ => rest,
     };
-    final snapshot = (text: typed.text, tags: typed.tags, folder: typed.folder, dismissed: _line.reminderDismissed, placeDismissed: _line.placeDismissed, files: List.of(_files));
-    final reminderAt = _line.reminder?.at;
+    final snapshot = (
+      text: typed.text,
+      tags: typed.tags,
+      folder: typed.folder,
+      dismissed: _line.reminderDismissed,
+      placeDismissed: _line.placeDismissed,
+      leads: _line.chosenLeads,
+      files: List.of(_files),
+    );
+    final leads = _line.reminder == null ? null : _line.leads;
+    // плашка обещает ближайший звонок: «напомню сегодня в 11:00» о стрижке в 12
+    final reminderAt = leads == null ? null : nextRing(_line.reminder!.at, leads, _now);
     setState(() => _sending = true);
     Haptics.send().ignore();
     try {
@@ -1060,6 +1072,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         forcedFolderId: _line.folder?.id,
         forcedTagNames: _line.tags,
         detectReminder: !_line.reminderDismissed,
+        remindBefore: leads,
         detectPlace: !_line.placeDismissed,
         asIs: command == LineCommand.inbox,
         untitled: some.isEmpty ? null : (at) => untitledFor(l, mime: some.first.mime, fileName: p.basename(some.first.path), at: at),
@@ -1099,7 +1112,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           _files
             ..clear()
             ..addAll(snapshot.files);
-          _line.restore(text: snapshot.text, tags: snapshot.tags, folder: snapshot.folder, reminderDismissed: snapshot.dismissed, placeDismissed: snapshot.placeDismissed);
+          _line.restore(
+            text: snapshot.text,
+            tags: snapshot.tags,
+            folder: snapshot.folder,
+            reminderDismissed: snapshot.dismissed,
+            placeDismissed: snapshot.placeDismissed,
+            leads: snapshot.leads,
+          );
           _activate();
           _focus.requestFocus();
           _hideToast();
@@ -1120,7 +1140,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       ]).ignore();
     } catch (_) {
       // не сохранилось: строка снова такая, как её набрали
-      _line.restore(text: typed.text, tags: typed.tags, folder: typed.folder, reminderDismissed: snapshot.dismissed, placeDismissed: snapshot.placeDismissed);
+      _line.restore(
+        text: typed.text,
+        tags: typed.tags,
+        folder: typed.folder,
+        reminderDismissed: snapshot.dismissed,
+        placeDismissed: snapshot.placeDismissed,
+        leads: snapshot.leads,
+      );
       Haptics.error().ignore();
       if (mounted) showNote(ScaffoldMessenger.of(context), l.saveFailed);
     } finally {
@@ -1695,7 +1722,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             ? [..._found.query.understood, ?_found.spentFolder, if (_found.total.isNotEmpty) formatTotal(_found.total, L.of(context).localeName)]
             : const [],
         filter: _filter,
-        remindAt: _line.reminder?.at,
+        // кнопка обещает ближайший звонок, а не время события
+        remindAt: switch (_line.reminder) {
+          final found? => nextRing(found.at, _line.leads, now),
+          null => null,
+        },
         folderIndex: shows ? ref.watch(folderIndexProvider).value : null,
         // две прошлые заметки подряд в одной папке: подсказка видит серию, как и сохранение
         series: shows ? seriesOf([for (final card in (ref.watch(recentItemsProvider).value ?? const []).take(2)) (folderId: card.folderId, at: card.createdAt)], now) : null,
@@ -2289,9 +2320,15 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             decoration: BoxDecoration(color: Tokens.accent, borderRadius: BorderRadius.circular(9)),
             child: Icon(symbolIcon('alarm', filled: true), size: 17, color: Tokens.onAccent),
           ),
-          label: l.composerRemind(formatReminder(l, reminder.at, now)),
+          // событие: его время и отметки, касание меняет отметки до отправки
+          label: switch (_line.leads) {
+            [0] => l.composerRemind(formatReminder(l, reminder.at, now)),
+            final leads => '${sentence(formatReminder(l, reminder.at, now))} · ${leadsLabel(l, leads)}',
+          },
           removeTooltip: l.composerRemoveReminder,
           onRemove: _line.dismissReminder,
+          onTap: () => _pickLeads(reminder.at),
+          tapTooltip: l.leadTitle,
         ),
       );
     }
@@ -2353,6 +2390,14 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       );
     }
     return chips;
+  }
+
+  /// За сколько напомнить о событии в [at]: выбор до отправки.
+  Future<void> _pickLeads(DateTime at) async {
+    // лист снимает фокус со строки; набирали — набор продолжается
+    final typing = _focus.hasFocus;
+    await showLeadSheet(context, at: at, leads: _line.leads, now: _now, onChanged: _line.chooseLeads);
+    if (typing && mounted) _focus.requestFocus();
   }
 
   Future<void> _pickFolder() async {
@@ -2563,15 +2608,24 @@ class _LanguageHint extends StatelessWidget {
 }
 
 class _LineChip extends StatelessWidget {
-  const _LineChip({super.key, required this.leading, required this.label, required this.removeTooltip, required this.onRemove});
+  const _LineChip({super.key, required this.leading, required this.label, required this.removeTooltip, required this.onRemove, this.onTap, this.tapTooltip});
 
   final Widget leading;
   final String label;
   final String removeTooltip;
   final VoidCallback onRemove;
 
+  /// Касание самого чипа: напоминание меняет, за сколько звенеть.
+  final VoidCallback? onTap;
+  final String? tapTooltip;
+
   @override
   Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.onSurface),
+    );
+    final face = Row(mainAxisSize: MainAxisSize.min, children: [leading, const SizedBox(width: 7), text]);
     return _Pop(
       child: Container(
         constraints: const BoxConstraints(minHeight: 34),
@@ -2580,12 +2634,13 @@ class _LineChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            leading,
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge!.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.onSurface),
-            ),
+            if (onTap == null)
+              face
+            else
+              Tooltip(
+                message: tapTooltip ?? '',
+                child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: SizedBox(height: 34, child: face)),
+              ),
             IconButton(
               tooltip: removeTooltip,
               onPressed: onRemove,

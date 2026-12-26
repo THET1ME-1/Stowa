@@ -878,9 +878,9 @@ class _Feed extends ConsumerWidget {
     Future<void> doneReminder(ItemCard next) async {
       final messenger = ScaffoldMessenger.of(context);
       Haptics.send().ignore();
-      await items.clearReminder(next.id);
+      final before = await items.clearReminder(next.id);
       // случайный тап не стирает напоминание насовсем
-      showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.snoozeReminder(next.id, next.reminderAt!), overDock: true);
+      showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.restoreReminder(next.id, before), overDock: true);
     }
 
     final tagsRow = pinned.isEmpty

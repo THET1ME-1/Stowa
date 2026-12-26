@@ -21,6 +21,7 @@ import '../domain/ask_contract.dart';
 import '../domain/line_query.dart' show searchWords;
 import '../domain/models.dart';
 import '../domain/note_edit.dart' show excerptFor;
+import '../domain/reminder_leads.dart' show unpackLeads;
 import '../domain/search_query.dart';
 import '../domain/tally.dart';
 import '../domain/word_forms.dart' show stemOf;
@@ -444,6 +445,7 @@ class AskService {
           transcript: said == null ? null : excerptFor(said, stems, limit).text,
           tags: tags[id] ?? const [],
           reminder: item.reminderAt,
+          remindBefore: unpackLeads(item.remindBefore),
           folderName: item.folderId == null ? null : folders[item.folderId],
           createdAt: item.createdAt,
         ),
@@ -548,6 +550,7 @@ class AskService {
           forcedTagNames: request.chosenTags,
           aiTagNames: note.tagNames,
           forcedReminder: note.reminder,
+          remindBefore: note.remindBefore,
           detectReminder: false,
           detectPlace: false,
           byAi: true,

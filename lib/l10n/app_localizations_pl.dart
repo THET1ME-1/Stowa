@@ -6607,4 +6607,87 @@ class LPl extends L {
 
   @override
   String get chartFromNote => 'Wykres z liczb';
+
+  @override
+  String get reminderSeenAction => 'Rozumiem';
+
+  @override
+  String get leadOnTime => 'o czasie';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minuty przed',
+      many: '$count minut przed',
+      few: '$count minuty przed',
+      one: '$count minutę przed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count godziny przed',
+      many: '$count godzin przed',
+      few: '$count godziny przed',
+      one: '$count godzinę przed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dnia przed',
+      many: '$count dni przed',
+      few: '$count dni przed',
+      one: '$count dzień przed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tygodnia przed',
+      many: '$count tygodni przed',
+      few: '$count tygodnie przed',
+      one: '$count tydzień przed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'Kiedy przypomnieć';
+
+  @override
+  String get leadCustom => 'Własny czas';
+
+  @override
+  String get leadUnitMinutes => 'Minuty';
+
+  @override
+  String get leadUnitHours => 'Godziny';
+
+  @override
+  String get leadUnitDays => 'Dni';
+
+  @override
+  String get leadUnitWeeks => 'Tygodnie';
+
+  @override
+  String get leadSetting => 'O wydarzeniach';
+
+  @override
+  String get leadSettingHint =>
+      'Kiedy przypomnieć, gdy w notatce jest godzina: „fryzjer o 12”.';
 }

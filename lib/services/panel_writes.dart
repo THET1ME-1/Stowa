@@ -32,6 +32,7 @@ Future<Map<String, Object?>> captureInputJson(CaptureInput input, DateTime now) 
   'folder': input.forcedFolderId,
   'tags': input.forcedTagNames,
   'reminder': input.forcedReminder?.toIso8601String(),
+  'remindBefore': input.remindBefore,
   'detectReminder': input.detectReminder,
   'asIs': input.asIs,
   'title': input.title,
@@ -74,6 +75,10 @@ Future<CaptureInput> captureInputFrom(Map<Object?, Object?> json, Future<String>
     forcedFolderId: json['folder'] as String?,
     forcedTagNames: [for (final tag in (json['tags'] as List?) ?? const []) '$tag'],
     forcedReminder: time(json['reminder']),
+    remindBefore: switch (json['remindBefore']) {
+      final List<Object?> leads => [for (final lead in leads) (lead! as num).toInt()],
+      _ => null,
+    },
     detectReminder: json['detectReminder'] != false,
     asIs: json['asIs'] == true,
     title: json['title'] as String?,

@@ -235,6 +235,27 @@ void main() {
     expect((await (db.select(db.folders)..where((t) => t.id.equals(soups.id))).getSingle()).deletedAt, isNotNull);
   });
 
+  test('перенести время — отметки прежние, сменить отметки — время прежнее, «Отменить» возвращает оба', () async {
+    await add('cut', 'Стрижка');
+    final noon = DateTime(2026, 12, 25, 12);
+    await db.update(db.items).write(ItemsCompanion(reminderAt: Value(noon), remindBefore: const Value('1440,60')));
+    reply({'search': ['стрижка']});
+    reply({'edits': [edit('cut', {'reminder': '2026-12-25T15:00:00'})]});
+    final moved = await ask('Перенеси стрижку на 15:00') as AskDone;
+    expect(((await item('cut')).reminderAt, (await item('cut')).remindBefore), (DateTime(2026, 12, 25, 15), '1440,60'));
+    // модель видит, за сколько напомнят
+    expect(userText(1), contains('за минут: 1440, 60'));
+
+    reply({'search': ['стрижка']});
+    reply({'edits': [edit('cut', {'remind_before': [30]})]});
+    final leads = await ask('Напомни о стрижке за полчаса') as AskDone;
+    expect(((await item('cut')).reminderAt, (await item('cut')).remindBefore), (DateTime(2026, 12, 25, 15), '30'));
+    await service().undo(leads);
+    expect((await item('cut')).remindBefore, '1440,60');
+    await service().undo(moved);
+    expect(((await item('cut')).reminderAt, (await item('cut')).remindBefore), (noon, '1440,60'));
+  });
+
   test('объединить: новая заметка и удалённые старые одним поручением', () async {
     await add('a', 'Ремонт: плитка');
     await add('b', 'Ремонт: краска');

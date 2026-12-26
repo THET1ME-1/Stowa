@@ -29,5 +29,5 @@ Reminder? copyWarning(Subscription subscription, L l, DateTime now) {
   final at = copyWarningAt(until.toLocal(), now);
   if (at == null) return null;
   final date = DateFormat.MMMMd(l.localeName).format(until.toLocal());
-  return (id: syncCopyPayload, title: l.syncCopyWarnTitle, body: l.syncCopyWarnBody(date), at: at);
+  return Reminder(id: syncCopyPayload, title: l.syncCopyWarnTitle, body: l.syncCopyWarnBody(date), at: at);
 }

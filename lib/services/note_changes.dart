@@ -8,6 +8,7 @@ import '../domain/ask_contract.dart';
 import '../domain/models.dart';
 import '../domain/note_blocks.dart' show embedLine, embedPath;
 import '../domain/note_edit.dart';
+import '../domain/reminder_leads.dart' show packLeads, unpackLeads;
 import 'ai_worker.dart' show createAiFolder;
 import 'capture_service.dart';
 
@@ -31,6 +32,7 @@ class NoteChange {
     this.reminded = false,
     this.reminderFrom,
     this.reminderTo,
+    this.leadsTo = const [0],
     this.attached = const [],
   });
 
@@ -50,6 +52,7 @@ class NoteChange {
     reminded: reminded,
     reminderFrom: reminderFrom,
     reminderTo: reminderTo,
+    leadsTo: leadsTo,
     attached: attached,
   );
 
@@ -75,8 +78,11 @@ class NoteChange {
   final List<String> addedTags;
   final List<String> removedTags;
   final bool reminded;
-  final DateTime? reminderFrom;
+
+  /// Каким напоминание было целиком: «Отменить» возвращает и отметки «за сколько».
+  final RemindState? reminderFrom;
   final DateTime? reminderTo;
+  final List<int> leadsTo;
 
   bool get rewritten => !deleted && before != after;
   bool get renamed => !deleted && title != titleBefore;
@@ -213,8 +219,10 @@ class NoteChanges {
     }
 
     final reminder = edit.clearReminder ? null : edit.reminder ?? item.reminderAt;
-    final reminded = reminder != item.reminderAt;
-    if (reminded) await _items.setReminder(item.id, reminder);
+    // время перенесли, а «за сколько» не назвали — отметки остаются прежние
+    final leads = edit.remindBefore ?? (item.reminderAt == null && reminder != null ? _capture.remindLeads : unpackLeads(item.remindBefore));
+    final reminded = reminder != item.reminderAt || (reminder != null && packLeads(leads) != item.remindBefore);
+    if (reminded) await _items.setReminder(item.id, reminder, before: leads);
 
     final change = NoteChange(
       id: item.id,
@@ -230,8 +238,9 @@ class NoteChanges {
       addedTags: added,
       removedTags: removed,
       reminded: reminded,
-      reminderFrom: item.reminderAt,
+      reminderFrom: (at: item.reminderAt, before: item.remindBefore, again: item.remindAgain),
       reminderTo: reminder,
+      leadsTo: leads,
     );
     return (change: change, missed: missed);
   }
@@ -275,7 +284,7 @@ class NoteChanges {
         for (final name in change.removedTags) {
           await _tags.link(item.id, name);
         }
-        if (change.reminded && item.reminderAt == change.reminderTo) await _items.setReminder(item.id, change.reminderFrom);
+        if (change.reminded && item.reminderAt == change.reminderTo) await _items.restoreReminder(item.id, change.reminderFrom);
       });
     }
   }

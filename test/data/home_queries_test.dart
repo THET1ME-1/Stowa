@@ -196,11 +196,69 @@ void main() {
     final items = ItemsRepository(db);
 
     final again = await handleReminderAction(items, actionId: reminderSnooze, itemId: '1', now: _day);
-    expect(again, (id: '1', title: 'Вещь 1', body: 'взять паспорт', at: _day.add(const Duration(hours: 1))));
+    expect((again!.id, again.title, again.body, again.at), ('1', 'Вещь 1', 'взять паспорт', _day.add(const Duration(hours: 1))));
     expect((await items.watchReminders().first).single.at, _day.add(const Duration(hours: 1)));
 
     expect(await handleReminderAction(items, actionId: reminderDone, itemId: '1', now: _day), isNull);
     expect(await items.watchReminders().first, isEmpty);
+  });
+
+  group('напоминание заранее', () {
+    final event = _day.add(const Duration(days: 1));
+    late ItemsRepository items;
+    setUp(() async {
+      await _item(db, '1');
+      items = ItemsRepository(db, clock: () => _day);
+      await items.setReminder('1', event, before: [1440 ~/ 2, 60, 0]);
+    });
+    Future<Item> saved() => db.select(db.items).getSingle();
+    Future<List<DateTime>> rings() async => [for (final one in await items.watchReminders().first) one.at];
+
+    test('у заметки столько звонков, сколько отметок, а время события одно', () async {
+      expect(await rings(), [event.subtract(const Duration(hours: 12)), event.subtract(const Duration(hours: 1)), event]);
+      expect((await items.watchUpcoming(_day).first).single.reminderAt, event);
+    });
+
+    test('«Через час» на раннем не двигает событие и не стирает остальные отметки', () async {
+      final early = event.subtract(const Duration(hours: 12));
+      final again = await handleReminderAction(items, actionId: reminderSnooze, itemId: '1', now: early);
+      expect(again!.at, early.add(const Duration(hours: 1)));
+      expect((await saved()).reminderAt, event);
+      expect(await rings(), [early, early.add(const Duration(hours: 1)), event.subtract(const Duration(hours: 1)), event]);
+    });
+
+    test('«Через час» позже начала не звенит', () async {
+      final again = await handleReminderAction(items, actionId: reminderSnooze, itemId: '1', now: event.subtract(const Duration(minutes: 40)));
+      expect(again!.at, event);
+      expect(await rings(), hasLength(3));
+    });
+
+    test('«Через час» в срок переносит напоминание, прошедшие отметки уходят', () async {
+      final again = await handleReminderAction(items, actionId: reminderSnooze, itemId: '1', now: event);
+      expect(again!.at, event.add(const Duration(hours: 1)));
+      expect(((await saved()).reminderAt, (await saved()).remindBefore), (event.add(const Duration(hours: 1)), null));
+    });
+
+    test('«Понятно» ничего не меняет', () async {
+      expect(await handleReminderAction(items, actionId: reminderSeen, itemId: '1', now: _day), isNull);
+      expect(await rings(), hasLength(3));
+    });
+
+    test('сняли и вернули — отметки на месте', () async {
+      final before = await items.clearReminder('1');
+      expect(await rings(), isEmpty);
+      expect((await saved()).remindBefore, isNull);
+      await items.restoreReminder('1', before);
+      expect((await saved()).remindBefore, '720,60,0');
+    });
+
+    test('скрытая звенит столько же раз и без времени события', () async {
+      await db.into(db.folders).insert(FoldersCompanion.insert(id: 'h', name: 'Тайное', icon: 'lock', shape: 'pill', hidden: const Value(true)));
+      await db.update(db.items).write(const ItemsCompanion(folderId: Value('h')));
+      final hidden = await items.watchReminders(hiddenTitle: 'Скрыто', when: (event, from) => 'В ${event.hour}').first;
+      expect(hidden, hasLength(3));
+      expect(hidden.map((one) => (one.id, one.title, one.body)).toSet(), {('hidden:1', 'Скрыто', '')});
+    });
   });
 
   test('заметка для запуска: последняя открытая живая, случайная только из живых', () async {

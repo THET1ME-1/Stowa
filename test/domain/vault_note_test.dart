@@ -143,6 +143,37 @@ void main() {
     expect(writeVaultNote(back, fileName: 'Человек-бензопила.md'), text);
   });
 
+  test('напоминание заранее: отметки в файле списком, ровно в срок — без лишнего свойства', () {
+    VaultNote haircut(List<int> before, {DateTime? again}) => VaultNote(
+      id: 'a',
+      kind: ItemKind.note,
+      title: 'Стрижка',
+      body: 'стрижка в 12',
+      created: created,
+      updated: updated,
+      reminder: DateTime(2026, 12, 23, 12),
+      remindBefore: before,
+      remindAgain: again,
+    );
+    final text = writeVaultNote(haircut([60, 0], again: DateTime(2026, 12, 23, 11, 30)), fileName: 'Стрижка.md');
+    expect(text, contains('remind_before:\n  - 60\n  - 0\n'));
+    final back = readVaultNote(text, fileName: 'Стрижка.md', fileModified: updated);
+    expect((back.reminder, back.remindAgain), (DateTime(2026, 12, 23, 12), DateTime(2026, 12, 23, 11, 30)));
+    expect(back.remindBefore, [60, 0]);
+    expect(back.extra, isEmpty);
+    expect(writeVaultNote(back, fileName: 'Стрижка.md'), text);
+    expect(writeVaultNote(haircut([0]), fileName: 'Стрижка.md'), isNot(contains('remind_')));
+  });
+
+  test('отметка, написанная в Obsidian одним числом, читается; чужое слово остаётся свойством человека', () {
+    VaultNote read(String value) => readVaultNote('---\nreminder: 2026-12-23T12:00:00\nremind_before: $value\n---\nСтрижка\n', fileName: 'Стрижка.md', fileModified: updated);
+    expect(read('90').remindBefore, [90]);
+    final word = read('за час');
+    expect(word.remindBefore, [0]);
+    expect(word.extra['remind_before'], 'за час');
+    expect(writeVaultNote(word, fileName: 'Стрижка.md'), contains('remind_before: за час'));
+  });
+
   test('напоминание по месту проходит круг файл → заметка: дом, магазин и точка с названием', () {
     for (final place in [
       const PlaceReminder(PlaceReminderKind.home),

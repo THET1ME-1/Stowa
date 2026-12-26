@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../data/db/database.dart';
 import '../data/repositories/tags_repository.dart';
 import '../domain/models.dart';
+import '../domain/reminder_leads.dart' show packLeads, ringsOf;
 
 /// Правила, которые видят факты: «рецепт → в „Рецепты“», «цена > 1000 → #дорого»,
 /// «событие → напомнить за день». Факты появляются после разбора, поэтому такие
@@ -67,9 +68,9 @@ class FactRules {
         final start = facts.where((fact) => fact.kind == FactKind.eventStart).map((fact) => fact.at).nonNulls.firstOrNull;
         final minutes = int.tryParse(rule.actionValue);
         if (start == null || minutes == null) return false;
-        final at = start.subtract(Duration(minutes: minutes));
-        if (!at.isAfter(_clock())) return false;
-        await (_db.update(_db.items)..where((t) => t.id.equals(item.id))).write(ItemsCompanion(reminderAt: Value(at)));
+        // напоминание о самом событии, отметка — из правила: заметка показывает время начала
+        if (!ringsOf(start, [minutes]).first.at.isAfter(_clock())) return false;
+        await (_db.update(_db.items)..where((t) => t.id.equals(item.id))).write(ItemsCompanion(reminderAt: Value(start), remindBefore: Value(packLeads([minutes]))));
         return true;
     }
   }

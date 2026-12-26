@@ -382,14 +382,17 @@ void main() {
     await open(tester);
     await type(tester, '23 декабря 13:00 зубной');
     expect(find.text('Закинуть, папку подберу'), findsOneWidget);
-    expect(find.text('напомню 23 декабря в 13:00'), findsOneWidget);
+    // событие в 13:00 напомнит за час: обещается ближайший звонок
+    expect(find.text('напомню 23 декабря в 12:00'), findsOneWidget);
+    expect(find.text('23 декабря в 13:00 · за час, в срок'), findsOneWidget);
     expect(find.text('без папки, разложу позже'), findsOneWidget);
 
     await tester.tap(find.text('Закинуть').last);
     await tester.pumpAndSettle();
     final item = await world.db.select(world.db.items).getSingle();
     expect(item.title, 'Зубной');
-    expect(find.text('Закинул, напомню 23 декабря в 13:00'), findsOneWidget);
+    expect((item.reminderAt, item.remindBefore), (DateTime(world.now.year, 12, 23, 13), '60,0'));
+    expect(find.text('Закинул, напомню 23 декабря в 12:00'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
   });
 

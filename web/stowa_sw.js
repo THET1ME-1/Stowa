@@ -9,6 +9,8 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('notificationclick', (event) => {
   const notification = event.notification;
   notification.close();
+  // «Понятно» на раннем напоминании: закрыть и всё, открывать Stowa ради этого незачем
+  if (event.action === 'seen') return;
   const data = notification.data || {};
   const message = { type: 'stowa-notification', action: event.action || 'open', payload: data.payload || '' };
   event.waitUntil(deliver(message));
@@ -60,6 +62,12 @@ async function showPushed(notice) {
   const visible = tabs.some((tab) => tab.visibilityState === 'visible' && new URL(tab.url).origin === self.location.origin);
   // браузер требует показать уведомление на каждый push; открытая вкладка уже показала своё
   // с тем же тегом — новое просто заменит его
+  // следующее напоминание той же заметки («в срок» после «за час») сменяет прежнее
+  if ((notice.tag || '').startsWith('reminder-') && notice.payload) {
+    for (const shown of await self.registration.getNotifications()) {
+      if ((shown.tag || '').startsWith('reminder-') && shown.tag !== notice.tag && (shown.data || {}).payload === notice.payload) shown.close();
+    }
+  }
   const actions = (notice.actions || []).map((one) => ({ action: one[0], title: one[1] }));
   await self.registration.showNotification(notice.title || 'Stowa', {
     body: notice.body || '',

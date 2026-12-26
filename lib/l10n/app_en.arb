@@ -8073,5 +8073,81 @@
   "chartFromNote": "Chart from numbers",
   "@chartFromNote": {
     "description": "Note menu item: build a chart from the numbers written in this note"
+  },
+  "reminderSeenAction": "Got it",
+  "@reminderSeenAction": {
+    "description": "Кнопка раннего напоминания: закрыть уведомление, следующие отметки остаются"
+  },
+  "leadOnTime": "on time",
+  "@leadOnTime": {
+    "description": "Отметка напоминания: ровно во время события, со строчной буквы"
+  },
+  "leadMinutes": "{count, plural, one{{count} minute before} other{{count} minutes before}}",
+  "@leadMinutes": {
+    "description": "Отметка напоминания: за сколько минут до события",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leadHours": "{count, plural, one{{count} hour before} other{{count} hours before}}",
+  "@leadHours": {
+    "description": "Отметка напоминания: за сколько часов до события",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leadDays": "{count, plural, one{{count} day before} other{{count} days before}}",
+  "@leadDays": {
+    "description": "Отметка напоминания: за сколько дней до события",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leadWeeks": "{count, plural, one{{count} week before} other{{count} weeks before}}",
+  "@leadWeeks": {
+    "description": "Отметка напоминания: за сколько недель до события",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leadTitle": "When to remind",
+  "@leadTitle": {
+    "description": "Лист отметок напоминания: сколько угодно сразу"
+  },
+  "leadCustom": "Custom time",
+  "@leadCustom": {
+    "description": "Пункт листа отметок: ввести своё число минут, часов, дней или недель"
+  },
+  "leadUnitMinutes": "Minutes",
+  "@leadUnitMinutes": {
+    "description": "Единица своей отметки напоминания"
+  },
+  "leadUnitHours": "Hours",
+  "@leadUnitHours": {
+    "description": "Единица своей отметки напоминания"
+  },
+  "leadUnitDays": "Days",
+  "@leadUnitDays": {
+    "description": "Единица своей отметки напоминания"
+  },
+  "leadUnitWeeks": "Weeks",
+  "@leadUnitWeeks": {
+    "description": "Единица своей отметки напоминания"
+  },
+  "leadSetting": "For events",
+  "@leadSetting": {
+    "description": "Строка настройки: когда напоминать о событии с часом"
+  },
+  "leadSettingHint": "When to remind you if a note has a time, like “haircut at 12”.",
+  "@leadSettingHint": {
+    "description": "Пояснение под строкой настройки"
   }
 }

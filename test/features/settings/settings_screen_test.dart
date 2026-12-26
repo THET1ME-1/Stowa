@@ -409,6 +409,25 @@ void main() {
     expect(settings.placeEnabled, isTrue);
   });
 
+  testWidgets('«О событиях»: сразу несколько отметок, последнюю снять нельзя', (tester) async {
+    await openSection(tester, 'Уведомления');
+    expect(find.text('за час, в срок'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('remind-leads')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lead-1440')));
+    await tester.pumpAndSettle();
+    expect(settings.remindLeads, [1440, 60, 0]);
+    // лист не закрывается: отметок может быть сколько угодно
+    for (final lead in [1440, 60]) {
+      await tester.tap(find.byKey(ValueKey('lead-$lead')));
+      await tester.pumpAndSettle();
+    }
+    expect(settings.remindLeads, [0]);
+    await tester.tap(find.byKey(const ValueKey('lead-0')));
+    await tester.pumpAndSettle();
+    expect(settings.remindLeads, [0]);
+  });
+
   testWidgets('экран «Уведомления»: виды включаются по одному, час вечера и день сводки видны', (tester) async {
     await openSection(tester, 'Уведомления');
     for (final label in ['Посмотреть потом', 'В этот день', 'Сводка недели', 'Покупки у магазина', '20:00', '22:00–08:00', 'Воскресенье', 'Работа до', '18:00', 'Места']) {
@@ -416,7 +435,8 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.ensureVisible(find.text('Сводка недели'));
+    // экран длиннее окна: уехавшие вверх строки список не строит, к ним листают обратно
+    await tester.scrollUntilVisible(find.text('Сводка недели'), -100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Сводка недели'));
     await tester.pumpAndSettle();
@@ -440,12 +460,12 @@ void main() {
     expect(find.text('Суббота'), findsOneWidget);
 
     // выключенный вид уходит из итога на главном экране настроек
-    await tester.ensureVisible(find.text('В этот день'));
+    await tester.scrollUntilVisible(find.text('В этот день'), -100);
     await tester.pumpAndSettle();
     await tester.tap(find.text('В этот день'));
     await tester.pumpAndSettle();
     // шапка уезжает вместе со списком
-    await tester.ensureVisible(find.byTooltip('Назад'));
+    await tester.scrollUntilVisible(find.byTooltip('Назад'), -100);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();

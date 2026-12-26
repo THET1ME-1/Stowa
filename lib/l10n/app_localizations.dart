@@ -11006,6 +11006,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Chart from numbers'**
   String get chartFromNote;
+
+  /// Кнопка раннего напоминания: закрыть уведомление, следующие отметки остаются
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get reminderSeenAction;
+
+  /// Отметка напоминания: ровно во время события, со строчной буквы
+  ///
+  /// In en, this message translates to:
+  /// **'on time'**
+  String get leadOnTime;
+
+  /// Отметка напоминания: за сколько минут до события
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} minute before} other{{count} minutes before}}'**
+  String leadMinutes(int count);
+
+  /// Отметка напоминания: за сколько часов до события
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} hour before} other{{count} hours before}}'**
+  String leadHours(int count);
+
+  /// Отметка напоминания: за сколько дней до события
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day before} other{{count} days before}}'**
+  String leadDays(int count);
+
+  /// Отметка напоминания: за сколько недель до события
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} week before} other{{count} weeks before}}'**
+  String leadWeeks(int count);
+
+  /// Лист отметок напоминания: сколько угодно сразу
+  ///
+  /// In en, this message translates to:
+  /// **'When to remind'**
+  String get leadTitle;
+
+  /// Пункт листа отметок: ввести своё число минут, часов, дней или недель
+  ///
+  /// In en, this message translates to:
+  /// **'Custom time'**
+  String get leadCustom;
+
+  /// Единица своей отметки напоминания
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get leadUnitMinutes;
+
+  /// Единица своей отметки напоминания
+  ///
+  /// In en, this message translates to:
+  /// **'Hours'**
+  String get leadUnitHours;
+
+  /// Единица своей отметки напоминания
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get leadUnitDays;
+
+  /// Единица своей отметки напоминания
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks'**
+  String get leadUnitWeeks;
+
+  /// Строка настройки: когда напоминать о событии с часом
+  ///
+  /// In en, this message translates to:
+  /// **'For events'**
+  String get leadSetting;
+
+  /// Пояснение под строкой настройки
+  ///
+  /// In en, this message translates to:
+  /// **'When to remind you if a note has a time, like “haircut at 12”.'**
+  String get leadSettingHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

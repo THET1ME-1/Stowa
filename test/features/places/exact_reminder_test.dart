@@ -87,7 +87,7 @@ void main() {
     final port = _Port();
     final service = ReminderService(port);
     final now = DateTime(2026, 12, 1, 10);
-    final List<Reminder> list = [(id: 'a', title: 'Позвонить', body: '', at: now.add(const Duration(hours: 1)))];
+    final list = [Reminder(id: 'a', title: 'Позвонить', body: '', at: now.add(const Duration(hours: 1)))];
     await service.sync(list, now);
     await service.sync(list, now);
     expect(port.scheduled, 1);
@@ -101,6 +101,5 @@ class _Port extends SilentNotificationPort {
   int scheduled = 0;
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async =>
-      scheduled++;
+  Future<void> schedule(Reminder one) async => scheduled++;
 }

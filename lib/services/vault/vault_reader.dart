@@ -17,6 +17,7 @@ import '../../domain/inline_tags.dart';
 import '../../domain/item_kind.dart' show detectKind;
 import '../../domain/note_blocks.dart' show embedNames;
 import '../../domain/models.dart';
+import '../../domain/reminder_leads.dart' show packLeads;
 import '../../domain/tag_name.dart';
 import '../../domain/vault_note.dart';
 import '../crash_report.dart' show QuietReport;
@@ -778,6 +779,8 @@ class VaultReader {
         longitude: Value(note.longitude),
         placeName: Value(note.placeName),
         reminderAt: Value(note.reminder),
+        remindBefore: Value(note.reminder == null ? null : packLeads(note.remindBefore)),
+        remindAgain: Value(note.reminder == null ? null : note.remindAgain),
         remindPlace: Value(note.remindPlace?.kind),
         remindLatitude: Value(note.remindPlace?.latitude),
         remindLongitude: Value(note.remindPlace?.longitude),

@@ -6603,4 +6603,87 @@ class LRu extends L {
 
   @override
   String get chartFromNote => 'График из чисел';
+
+  @override
+  String get reminderSeenAction => 'Понятно';
+
+  @override
+  String get leadOnTime => 'в срок';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count минуты',
+      many: 'за $count минут',
+      few: 'за $count минуты',
+      one: 'за $count минуту',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count часа',
+      many: 'за $count часов',
+      few: 'за $count часа',
+      one: 'за $count час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count дня',
+      many: 'за $count дней',
+      few: 'за $count дня',
+      one: 'за $count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count недели',
+      many: 'за $count недель',
+      few: 'за $count недели',
+      one: 'за $count неделю',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'Когда напомнить';
+
+  @override
+  String get leadCustom => 'Своё время';
+
+  @override
+  String get leadUnitMinutes => 'Минуты';
+
+  @override
+  String get leadUnitHours => 'Часы';
+
+  @override
+  String get leadUnitDays => 'Дни';
+
+  @override
+  String get leadUnitWeeks => 'Недели';
+
+  @override
+  String get leadSetting => 'О событиях';
+
+  @override
+  String get leadSettingHint =>
+      'Когда напомнить, если в заметке есть время: «стрижка в 12».';
 }

@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/features/item/item_screen.dart';
+import 'package:stowa/features/settings/returns_screen.dart';
 
 import '../../test/helpers/test_app.dart';
 
@@ -66,6 +68,65 @@ void main() {
       await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
       await tester.pumpAndSettle();
       await _shot(tester, name);
+    });
+  }
+
+  // напоминание заранее: плашка заметки, лист отметок, чип строки, настройка — на обычном и узком экране
+  for (final width in [392.0, 320.0]) {
+    final size = width.toInt();
+    TestWorld prepare(WidgetTester tester) {
+      final world = TestWorld();
+      addTearDown(world.dispose);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 850);
+      addTearDown(tester.view.reset);
+      return world;
+    }
+
+    testWidgets('leads-$size-заметка', (tester) async {
+      final world = prepare(tester);
+      final noon = DateTime(world.now.year, world.now.month, world.now.day + 9, 12);
+      await world.db.into(world.db.items).insert(ItemsCompanion.insert(
+            id: 'cut',
+            kind: ItemKind.note,
+            title: 'Стрижка',
+            body: const Value('Стрижка у Андрея\nвзять карту'),
+            sortState: const Value(SortState.sorted),
+            reminderAt: Value(noon),
+            remindBefore: const Value('1440,60,0'),
+            createdAt: world.now,
+            updatedAt: world.now,
+          ));
+      await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.wrap(const ItemScreen(id: 'cut'))));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'leads-$size-1-заметка');
+      await tester.tap(find.byKey(const ValueKey('item-leads')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'leads-$size-2-лист');
+      await tester.tapAt(const Offset(150, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('item-reminder')));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'leads-$size-3-меню');
+    });
+
+    testWidgets('leads-$size-строка', (tester) async {
+      final world = prepare(tester);
+      await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
+      await tester.pumpAndSettle();
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), 'стрижка завтра в 12, напомни за 2 часа и за день');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'leads-$size-4-строка');
+    });
+
+    testWidgets('leads-$size-настройка', (tester) async {
+      final world = prepare(tester);
+      await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.wrap(const ReturnsScreen())));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'leads-$size-5-настройка');
     });
   }
 

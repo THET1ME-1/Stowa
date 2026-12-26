@@ -1,27 +1,36 @@
 import 'dart:ui';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/format/reminder_format.dart';
 import '../data/db/database.dart';
 import '../data/repositories/items_repository.dart';
 import '../data/settings_repository.dart';
 import '../l10n/app_language.dart';
 import '../l10n/app_localizations.dart';
-import 'reminder_service.dart';
 import 'network/server_route.dart';
+import 'reminder_service.dart';
 
-export 'reminder_service.dart' show noticeRemoveAction, reminderDone, reminderSnooze;
+export 'reminder_service.dart' show noticeRemoveAction, reminderDone, reminderSeen, reminderSnooze;
 
-/// Кнопка на уведомлении. «Готово» снимает напоминание, «Через час» переносит
-/// и возвращает новое, чтобы поставить будильник сразу, даже если приложение закрыто.
-Future<Reminder?> handleReminderAction(ItemsRepository items, {required String actionId, required String itemId, required DateTime now}) async {
+/// Кнопка на уведомлении. «Готово» снимает напоминание, «Через час» откладывает звонок
+/// и возвращает его, чтобы поставить будильник сразу, даже если приложение закрыто.
+/// «Понятно» на раннем звонке только закрывает уведомление — это сделала система.
+Future<Reminder?> handleReminderAction(
+  ItemsRepository items, {
+  required String actionId,
+  required String itemId,
+  required DateTime now,
+  String Function(DateTime event, DateTime from)? when,
+}) async {
   switch (actionId) {
     case reminderDone:
       await items.clearReminder(itemId);
       return null;
     case reminderSnooze:
-      return items.snoozeReminder(itemId, now.add(const Duration(hours: 1)));
+      return items.snoozeReminder(itemId, now, when: when);
     // «Убрать» на закреплённой: уведомление уже снято системой, признак — здесь
     case noticeRemoveAction:
       await items.setNoticed(itemId, false);
@@ -37,6 +46,7 @@ LocalNotificationPort reminderPort({void Function(String id)? onOpen}) {
     channelName: l.reminderChannel,
     doneLabel: l.reminderDoneAction,
     snoozeLabel: l.reminderSnoozeAction,
+    seenLabel: l.reminderSeenAction,
     returnChannelName: l.returnChannel,
     pinnedChannelName: l.noticeChannel,
     removeLabel: l.noticeRemove,
@@ -51,7 +61,8 @@ LocalNotificationPort reminderPort({void Function(String id)? onOpen}) {
 Future<void> reminderActionInBackground(NotificationResponse response) async {
   final itemId = response.payload;
   final actionId = response.actionId;
-  if (itemId == null || actionId == null) return;
+  // «Понятно» уже закрыло уведомление, базу ради него не открываем
+  if (itemId == null || actionId == null || actionId == reminderSeen) return;
   DartPluginRegistrant.ensureInitialized();
   // запасной путь к серверу: у фонового движка свои глобалы
   await ServerRoute.install();
@@ -59,17 +70,20 @@ Future<void> reminderActionInBackground(NotificationResponse response) async {
   final settings = SettingsRepository(await SharedPreferences.getInstance(), const SecureKeyStore());
   final db = AppDatabase.named(settings.vaultDb);
   try {
+    final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
+    await initializeDateFormatting(l.localeName);
     // скрытая заметка в базе, только пока скрытое открыто; закрытое кнопки не трогают
     final hidden = itemId.startsWith('hidden:');
-    final again = await handleReminderAction(ItemsRepository(db), actionId: actionId, itemId: reminderItemId(itemId), now: DateTime.now());
+    final again = await handleReminderAction(
+      ItemsRepository(db),
+      actionId: actionId,
+      itemId: reminderItemId(itemId),
+      now: DateTime.now(),
+      when: hidden ? null : (event, from) => eventWhen(l, event, from),
+    );
     if (again != null) {
-      final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
       await reminderPort().schedule(
-        id: notificationId(hidden ? itemId : again.id),
-        title: hidden ? l.hiddenReminder : again.title,
-        body: hidden ? '' : again.body,
-        at: again.at,
-        payload: hidden ? itemId : again.id,
+        hidden ? Reminder(id: itemId, title: l.hiddenReminder, body: '', at: again.at, slot: again.slot, buttons: again.buttons, until: again.until) : again,
       );
     }
   } finally {

@@ -33,7 +33,16 @@ class Items extends Table {
   RealColumn get latitude => real().nullable()();
   RealColumn get longitude => real().nullable()();
   TextColumn get placeName => text().nullable()();
+  /// Время события или минута, в которую просили напомнить. За сколько до него звенеть —
+  /// [remindBefore].
   DateTimeColumn get reminderAt => dateTime().nullable()();
+
+  /// За сколько минут до [reminderAt] напомнить (v28): «60,0» — за час и в срок, см.
+  /// `domain/reminder_leads.dart`. Пусто — ровно в срок.
+  TextColumn get remindBefore => text().nullable()();
+
+  /// «Через час» на раннем уведомлении (v28): ещё один звонок, время события прежнее.
+  DateTimeColumn get remindAgain => dateTime().nullable()();
 
   /// Напоминание по месту (схема v8): вид и, у точки, координаты с названием.
   /// Срабатывает один раз при входе в круг и снимается, как «Готово».

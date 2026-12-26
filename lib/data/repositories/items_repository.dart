@@ -18,15 +18,19 @@ import '../../domain/note_links.dart';
 import '../../domain/place_groups.dart';
 import '../../domain/qr.dart' show QrKind, parseQr;
 import '../../domain/related.dart';
+import '../../domain/reminder_leads.dart';
 import '../../domain/search_query.dart';
 import '../../domain/search_rank.dart';
 import '../../domain/url_key.dart';
 import '../../domain/vault_note.dart' show packVaultProperties;
 import '../../domain/word_forms.dart';
 import '../../services/notice_service.dart' show Notice, noticeText;
-import '../../services/reminder_service.dart' show Reminder, hiddenReminderPayload, reminderText;
+import '../../services/reminder_service.dart' show Reminder, hiddenReminderPayload, reminderText, remindersOf;
 import '../db/database.dart';
 import '../recompute.dart';
+
+/// Напоминание заметки, как оно лежит в базе: время, отметки, отложенный звонок.
+typedef RemindState = ({DateTime? at, String? before, DateTime? again});
 
 /// Вещь целиком: запись, теги с источником и вложения по порядку.
 class ItemFull {
@@ -847,7 +851,9 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
   /// Все живые напоминания: по ним ставятся будильники системы.
   /// Напоминания живых заметок. У скрытой — [hiddenTitle] без текста: уведомление видно
   /// на экране блокировки, а скрытое должно оставаться скрытым.
-  Stream<List<Reminder>> watchReminders({String hiddenTitle = ''}) {
+  /// У каждой заметки столько звонков, сколько отметок «за сколько»; [when] называет в ранних
+  /// время события ([remindersOf]).
+  Stream<List<Reminder>> watchReminders({String hiddenTitle = '', String Function(DateTime event, DateTime from)? when}) {
     return _db
         .customSelect(
           'SELECT items.*, coalesce(folders.hidden, 0) AS in_hidden FROM items LEFT JOIN folders ON folders.id = items.folder_id '
@@ -857,21 +863,39 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
         .watch()
         .map(
           (rows) => [
-            for (final row in rows)
-              row.read<bool>('in_hidden')
-                  ? (id: hiddenReminderPayload(row.read<String>('id')), title: hiddenTitle, body: '', at: row.read<DateTime>('reminder_at'))
-                  : _reminder(_db.items.map(row.data)),
+            for (final row in rows) ..._rings(_db.items.map(row.data), hiddenTitle: row.read<bool>('in_hidden') ? hiddenTitle : null, when: when),
           ],
         );
   }
 
-  Reminder _reminder(Item row) => (id: row.id, title: row.title, body: reminderText(row.title, row.body), at: row.reminderAt!);
+  // у скрытой ([hiddenTitle] задан) — ни текста, ни времени события
+  List<Reminder> _rings(Item row, {String? hiddenTitle, String Function(DateTime event, DateTime from)? when}) => remindersOf(
+    id: hiddenTitle == null ? row.id : hiddenReminderPayload(row.id),
+    title: hiddenTitle ?? row.title,
+    body: hiddenTitle == null ? reminderText(row.title, row.body) : '',
+    at: row.reminderAt!,
+    leads: unpackLeads(row.remindBefore),
+    again: row.remindAgain,
+    when: hiddenTitle == null ? when : null,
+  );
 
-  /// «Через час» на уведомлении: то же напоминание позже. Вернёт его, чтобы сразу поставить будильник.
-  Future<Reminder?> snoozeReminder(String id, DateTime at) async {
-    await (_db.update(_db.items)..where((t) => t.id.equals(id) & t.deletedAt.isNull())).write(ItemsCompanion(reminderAt: Value(at)));
-    final row = await (_db.select(_db.items)..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
-    return row == null ? null : _reminder(row);
+  /// «Через час» на уведомлении. В срок и позже переносится само напоминание; на раннем звонке
+  /// время события стоит на месте, а звонок добавляется ещё один — не позже начала. Вернёт его,
+  /// чтобы сразу поставить будильник; остальные звонки заметки в системе уже стоят.
+  Future<Reminder?> snoozeReminder(String id, DateTime now, {String Function(DateTime event, DateTime from)? when}) async {
+    Future<Item?> alive() => (_db.select(_db.items)..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    final row = await alive();
+    if (row == null) return null;
+    // база хранит миллисекунды: лишние микросекунды не дали бы узнать свой звонок ниже
+    final later = DateTime.fromMillisecondsSinceEpoch(now.add(const Duration(hours: 1)).millisecondsSinceEpoch);
+    final event = row.reminderAt;
+    // без отметок раннего звонка не бывает: переносится само напоминание
+    final early = event != null && event.isAfter(now) && row.remindBefore != null;
+    final at = early && !later.isBefore(event) ? event : later;
+    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+      early ? ItemsCompanion(remindAgain: Value(at)) : ItemsCompanion(reminderAt: Value(at), remindBefore: const Value(null), remindAgain: const Value(null)),
+    );
+    return _rings((await alive())!, when: when).where((one) => one.at == at).firstOrNull;
   }
 
   /// Вещи папки, новые первыми; без id — всё, что лежит без папки.
@@ -1015,9 +1039,23 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
   Future<void> setReadPosition(String id, double position) =>
       (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(readPosition: Value(position.clamp(0, 1).toDouble())));
 
-  Future<void> setReminder(String id, DateTime? at) {
-    return (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(reminderAt: Value(at)));
+  /// Напомнить о [at]; [before] — за сколько минут ([leadsFor]: прошедшие отметки отпадают),
+  /// без него — ровно в срок. null снимает напоминание вместе с отметками.
+  Future<void> setReminder(String id, DateTime? at, {List<int> before = const [0]}) {
+    return (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+      ItemsCompanion(reminderAt: Value(at), remindBefore: Value(at == null ? null : packLeads(leadsFor(at, before, _clock()))), remindAgain: const Value(null)),
+    );
   }
+
+  /// Напоминание целиком: снять и по «Отменить» вернуть таким же.
+  Future<RemindState?> remindState(String id) async {
+    final row = await (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : (at: row.reminderAt, before: row.remindBefore, again: row.remindAgain);
+  }
+
+  Future<void> restoreReminder(String id, RemindState? state) => (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+    ItemsCompanion(reminderAt: Value(state?.at), remindBefore: Value(state?.before), remindAgain: Value(state?.again)),
+  );
 
   /// Когда заметка записана: человек переносит её на другой день или на «сейчас».
   Future<void> setCreated(String id, DateTime at) async {
@@ -1078,8 +1116,11 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
     ),
   );
 
-  Future<void> clearReminder(String id) {
-    return (_db.update(_db.items)..where((t) => t.id.equals(id))).write(const ItemsCompanion(reminderAt: Value(null)));
+  /// Снять напоминание. Вернёт, каким оно было, — для «Отменить» ([restoreReminder]).
+  Future<RemindState?> clearReminder(String id) async {
+    final state = await remindState(id);
+    await restoreReminder(id, null);
+    return state;
   }
 
   /// Мягкое удаление: вещь пропадает из лент и поиска, чистка — через 30 дней.

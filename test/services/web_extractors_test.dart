@@ -223,7 +223,8 @@ void main() {
     await savePage(home, 'e', '<script type="application/ld+json">{"@type":"MusicEvent","name":"Концерт","startDate":"2026-11-20T19:00:00","location":{"@type":"Place","name":"Palatul Național","geo":{"latitude":47.02,"longitude":28.83}}}</script>');
     final facts = pipeline();
     await facts.runItem('e', network: true);
-    expect((await item('e')).reminderAt, DateTime(2026, 11, 20, 18));
+    // заметка показывает начало концерта, звонок — за час
+    expect(((await item('e')).reminderAt, (await item('e')).remindBefore), (DateTime(2026, 11, 20, 19), '60'));
     expect((await factsOf('e', FactKind.venue)).single.value, 'Palatul Național');
     expect((await factsOf('e', FactKind.venuePlace)).single.number, closeTo(47.02, 0.001));
 

@@ -370,6 +370,49 @@ void main() {
     expect((item.title, item.titleShort), ('Купить хлеб', false));
   });
 
+  test('v27 → v28: прежнее напоминание звенит ровно в срок, отметка с другого устройства подхвачена', () async {
+    final dir = Directory.systemTemp.createTempSync('stowa_migration');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/stowa.sqlite');
+    final now = DateTime(2026, 12, 26);
+    final at = DateTime(2026, 12, 28, 12);
+
+    final fresh = AppDatabase(NativeDatabase(file));
+    await fresh.into(fresh.items).insert(ItemsCompanion.insert(id: 'old', kind: ItemKind.note, title: 'Позвонить', createdAt: now, updatedAt: now, reminderAt: Value(at)));
+    // телефон поновее уже прислал отметки, а эта версия записала их чужим свойством
+    await fresh.into(fresh.items).insert(
+      ItemsCompanion.insert(
+        id: 'cut',
+        kind: ItemKind.note,
+        title: 'Стрижка',
+        createdAt: now,
+        updatedAt: now,
+        reminderAt: Value(at),
+        properties: const Value('{"Тип":"Дело","remind_before":[60,0]}'),
+      ),
+    );
+    await fresh.customStatement('DELETE FROM vault_queue');
+    await fresh.close();
+    final raw = sqlite3.open(file.path);
+    final trigger = raw.select("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'vault_items_update'").single['sql'] as String;
+    raw.execute('DROP TRIGGER vault_items_update');
+    raw.execute('ALTER TABLE items DROP COLUMN remind_before');
+    raw.execute('ALTER TABLE items DROP COLUMN remind_again');
+    raw.execute(trigger.replaceFirst(' remind_before, remind_again,', ''));
+    raw.execute('PRAGMA user_version = 27');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    Future<Item> item(String id) => (upgraded.select(upgraded.items)..where((t) => t.id.equals(id))).getSingle();
+    expect(((await item('old')).reminderAt, (await item('old')).remindBefore), (at, null));
+    expect(((await item('cut')).remindBefore, (await item('cut')).properties), ('60,0', '{"Тип":"Дело"}'));
+    // обновление само файлы не переписывает, а правка отметок ставит заметку в очередь
+    expect(await upgraded.select(upgraded.vaultQueue).get(), isEmpty);
+    await (upgraded.update(upgraded.items)..where((t) => t.id.equals('old'))).write(const ItemsCompanion(remindBefore: Value('60')));
+    expect((await upgraded.select(upgraded.vaultQueue).getSingle()).target, 'item:old');
+  });
+
   test('v18 → v19: заметки на месте без файла-холста, правка холста ставит заметку в очередь', () async {
     final dir = Directory.systemTemp.createTempSync('stowa_migration');
     addTearDown(() => dir.deleteSync(recursive: true));

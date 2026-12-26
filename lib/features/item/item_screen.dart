@@ -45,6 +45,7 @@ import '../../data/settings_repository.dart' show NoteOpenMode;
 import '../home/duo_layout.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../domain/place_cue.dart' show KnownPlace, parsePlaceCue;
+import '../../domain/reminder_leads.dart' show unpackLeads;
 import '../../domain/reminder_parser.dart' show parseReminder, reminderPhraseOf;
 import '../../domain/text_diff.dart' show editedRange;
 import '../../data/repositories/folders_repository.dart';
@@ -71,6 +72,7 @@ import '../composer/wiki_suggestions.dart';
 import '../places/place_kinds.dart';
 import '../places/places_screen.dart';
 import '../places/reminder_permissions.dart';
+import '../reminders/lead_sheet.dart';
 import '../composer/picked_files.dart';
 import '../folder/folder_sheets.dart';
 import '../tags/tag_picker.dart';
@@ -220,6 +222,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
   late final ItemsRepository _items;
   late final DateTime Function() _clock;
   late final int Function() _workEnd;
+  late final List<int> Function() _remindLeads;
 
   String get _id => widget.id;
 
@@ -229,6 +232,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     _items = ref.read(itemsRepositoryProvider);
     _clock = ref.read(clockProvider);
     _workEnd = ref.read(workEndProvider);
+    _remindLeads = ref.read(remindLeadsProvider);
     // свои места заранее: правка узнаёт «у Саши», даже если поток мест ещё не пришёл
     ref.read(placesRepositoryProvider).all().then((places) {
       if (mounted) _known = _knownOf(places);
@@ -436,7 +440,12 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       if (placeDay != null) await _items.setReminder(_id, null);
     }
     // стёрли время или место — напоминание остаётся, его снимает галочка
-    if (timeTouched && placeDay == null && found != null) await _items.setReminder(_id, found.at);
+    if (timeTouched && placeDay == null && found != null) {
+      // время перенесли — отметки остаются те, что выбраны, если новых в тексте не назвали
+      final before = await _items.remindState(_id);
+      final kept = before?.at == null ? null : unpackLeads(before!.before);
+      await _items.setReminder(_id, found.at, before: found.ahead ?? kept ?? found.leads(_remindLeads()));
+    }
   }
 
   /// Только текст и заголовок, без времени и места.
@@ -603,7 +612,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (day == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
     if (time == null) return;
-    await _items.setReminder(_id, DateTime(day.year, day.month, day.day, time.hour, time.minute));
+    // новое напоминание звенит в выбранную минуту; у перенесённого отметки прежние
+    final before = current == null ? null : await _items.remindState(_id);
+    await _items.setReminder(_id, DateTime(day.year, day.month, day.day, time.hour, time.minute), before: unpackLeads(before?.before));
     if (!mounted) return;
     await askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
@@ -731,21 +742,38 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   Future<void> _reminderMenu(DateTime current) async {
     final l = L.of(context);
-    final remove = await showOptionsSheet<bool>(
+    final state = await _items.remindState(_id);
+    if (!mounted) return;
+    final choice = await showOptionsSheet<String>(
       context,
       options: [
-        SheetChoice(value: false, title: l.itemReminderChange, icon: 'edit_calendar'),
-        SheetChoice(value: true, title: l.itemReminderRemove, icon: 'notifications_off', danger: true),
+        // событие уже началось — звонить заранее поздно
+        if (current.isAfter(_clock()))
+          SheetChoice(value: 'leads', title: l.leadTitle, subtitle: sentence(leadsLabel(l, unpackLeads(state?.before))), icon: 'notifications_active'),
+        SheetChoice(value: 'time', title: l.itemReminderChange, icon: 'edit_calendar'),
+        SheetChoice(value: 'remove', title: l.itemReminderRemove, icon: 'notifications_off', danger: true),
       ],
     );
-    if (remove == null || !mounted) return;
-    if (remove) {
-      Haptics.delete().ignore();
-      await _items.setReminder(_id, null);
-      if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.setReminder(_id, current));
-    } else {
-      await _pickReminder(current);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 'leads':
+        await _pickLeads(current);
+      case 'time':
+        await _pickReminder(current);
+      case 'remove':
+        Haptics.delete().ignore();
+        final before = await _items.clearReminder(_id);
+        if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.restoreReminder(_id, before));
     }
+  }
+
+  /// За сколько напомнить: каждая отметка ложится сразу, лист закрывает человек.
+  Future<void> _pickLeads(DateTime at) async {
+    final leads = unpackLeads((await _items.remindState(_id))?.before);
+    if (!mounted) return;
+    await showLeadSheet(context, at: at, leads: leads, now: _clock(), onChanged: (next) => _items.setReminder(_id, at, before: next).ignore());
+    if (!mounted) return;
+    await askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
 
   Future<void> _addTag() async {
@@ -1547,7 +1575,13 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                   icon: 'notifications',
                                   label: l.itemPropRemind,
                                   onTap: () => _reminderMenu(item.reminderAt!),
-                                  child: _PropChip(icon: 'event', label: _whenLabel(l, item.reminderAt!, now)),
+                                  child: _PropChip(
+                                    icon: 'event',
+                                    label: [
+                                      _whenLabel(l, item.reminderAt!, now),
+                                      if (item.remindBefore != null) leadsLabel(l, unpackLeads(item.remindBefore)),
+                                    ].join(' · '),
+                                  ),
                                 )
                               else if (_placeOf(item) case final place?)
                                 _PropRow(
@@ -1642,8 +1676,10 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                           _ReminderBlock(
                             at: item.reminderAt!,
                             now: now,
+                            leads: unpackLeads(item.remindBefore),
                             onTap: () => _reminderMenu(item.reminderAt!),
                             onChange: () => _pickReminder(item.reminderAt),
+                            onLeads: () => _pickLeads(item.reminderAt!),
                           ),
                         ],
                         if (_placeOf(item) case final place?) ...[
@@ -2628,12 +2664,14 @@ class _PlaceReminderBlock extends StatelessWidget {
 
 /// Напоминание светлой плашкой: заметно сразу и не путается с тегами.
 class _ReminderBlock extends StatelessWidget {
-  const _ReminderBlock({required this.at, required this.now, required this.onTap, required this.onChange});
+  const _ReminderBlock({required this.at, required this.now, required this.leads, required this.onTap, required this.onChange, required this.onLeads});
 
   final DateTime at;
   final DateTime now;
+  final List<int> leads;
   final VoidCallback onTap;
   final VoidCallback onChange;
+  final VoidCallback onLeads;
 
   @override
   Widget build(BuildContext context) {
@@ -2658,6 +2696,42 @@ class _ReminderBlock extends StatelessWidget {
                   children: [
                     Text(_capitalized(formatReminder(l, at, now)), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Tokens.onAccent)),
                     Text(date, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Tokens.onAccentVariant)),
+                    // за сколько напомнить; у прошедшего менять уже нечего
+                    if (at.isAfter(now)) ...[
+                      const SizedBox(height: 8),
+                      Tooltip(
+                        message: l.leadTitle,
+                        child: Material(
+                          key: const ValueKey('item-leads'),
+                          color: Tokens.onAccent.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: onLeads,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 36),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(symbolIcon('notifications_active'), size: 18, color: Tokens.onAccent),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        // на узком экране переносится отметка целиком, а не «в» отдельно от «срок»
+                                        sentence([for (final lead in leads) leadLabel(l, lead).replaceAll(' ', '\u00A0')].join(', ')),
+                                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.onAccent),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

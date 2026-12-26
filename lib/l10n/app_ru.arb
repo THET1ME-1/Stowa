@@ -1814,5 +1814,19 @@
   "chartEmptyNote": "Напиши в этой заметке «{example}», и появится первая часть",
   "chartNeedDates": "Календарю нужны даты: начни строку с «01.12.2026»",
   "chartChangesRows": "Насколько отличается от предыдущей строки",
-  "chartFromNote": "График из чисел"
+  "chartFromNote": "График из чисел",
+  "reminderSeenAction": "Понятно",
+  "leadOnTime": "в срок",
+  "leadMinutes": "{count, plural, one{за {count} минуту} few{за {count} минуты} many{за {count} минут} other{за {count} минуты}}",
+  "leadHours": "{count, plural, one{за {count} час} few{за {count} часа} many{за {count} часов} other{за {count} часа}}",
+  "leadDays": "{count, plural, one{за {count} день} few{за {count} дня} many{за {count} дней} other{за {count} дня}}",
+  "leadWeeks": "{count, plural, one{за {count} неделю} few{за {count} недели} many{за {count} недель} other{за {count} недели}}",
+  "leadTitle": "Когда напомнить",
+  "leadCustom": "Своё время",
+  "leadUnitMinutes": "Минуты",
+  "leadUnitHours": "Часы",
+  "leadUnitDays": "Дни",
+  "leadUnitWeeks": "Недели",
+  "leadSetting": "О событиях",
+  "leadSettingHint": "Когда напомнить, если в заметке есть время: «стрижка в 12»."
 }

@@ -487,6 +487,36 @@ void main() {
     expect((await items.get(id))!.item.reminderAt, picked);
   });
 
+  group('напоминание заранее', () {
+    Future<String?> leads(String text, {List<int>? before, List<int> byDefault = const [60, 0]}) async {
+      final mine = CaptureService(db, tags: TagsRepository(db), filesRoot: home, clock: () => DateTime(2026, 11, 2, 12), remindLeads: () => byDefault);
+      return (await items.get(await mine.capture(CaptureInput(text: text, remindBefore: before))))!.item.remindBefore;
+    }
+
+    test('событие с часом — как в настройках, «напомни в…» и день без часа — ровно в срок', () async {
+      expect(await leads('завтра в 10 сервис'), '60,0');
+      expect(await leads('завтра в 10 сервис', byDefault: const [1440 ~/ 2, 10]), '720,10');
+      expect(await leads('напомни завтра в 10 позвонить'), isNull);
+      expect(await leads('завтра купить хлеб'), isNull);
+    });
+
+    test('сказанное в тексте главнее настройки, выбранное чипом — главнее всего', () async {
+      expect(await leads('завтра в 10 сервис, напомни за 2 часа'), '120');
+      expect(await leads('завтра в 10 сервис, напомни за 2 часа', before: [30]), '30');
+    });
+
+    test('записали за полчаса до начала — звенит хотя бы в срок', () async {
+      final id = await capture.capture(const CaptureInput(text: 'сегодня в 12:30 стрижка'));
+      final item = (await items.get(id))!.item;
+      expect((item.reminderAt, item.remindBefore), (DateTime(2026, 11, 2, 12, 30), null));
+    });
+
+    test('«за сколько» в заголовок не попадает', () async {
+      final id = await capture.capture(const CaptureInput(text: 'стрижка завтра в 12, напомни за 2 часа'));
+      expect((await items.get(id))!.item.title, 'Стрижка');
+    });
+  });
+
   test('ближайшие напоминания приходят потоком по порядку', () async {
     await capture.capture(const CaptureInput(text: '23 декабря 13:00 зубной'));
     await capture.capture(const CaptureInput(text: 'завтра в 10 сервис'));

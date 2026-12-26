@@ -6499,4 +6499,79 @@ class LEn extends L {
 
   @override
   String get chartFromNote => 'Chart from numbers';
+
+  @override
+  String get reminderSeenAction => 'Got it';
+
+  @override
+  String get leadOnTime => 'on time';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes before',
+      one: '$count minute before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours before',
+      one: '$count hour before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days before',
+      one: '$count day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks before',
+      one: '$count week before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'When to remind';
+
+  @override
+  String get leadCustom => 'Custom time';
+
+  @override
+  String get leadUnitMinutes => 'Minutes';
+
+  @override
+  String get leadUnitHours => 'Hours';
+
+  @override
+  String get leadUnitDays => 'Days';
+
+  @override
+  String get leadUnitWeeks => 'Weeks';
+
+  @override
+  String get leadSetting => 'For events';
+
+  @override
+  String get leadSettingHint =>
+      'When to remind you if a note has a time, like “haircut at 12”.';
 }

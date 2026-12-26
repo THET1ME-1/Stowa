@@ -8,13 +8,31 @@ library;
 
 import 'cldr_time_words.dart';
 import 'language_guess.dart' show guessLanguage, ownLanguages;
+import 'reminder_leads.dart' show sortedLeads;
 import 'word_forms.dart' show foldText;
 
+part 'reminder_ahead.dart';
 part 'reminder_world.dart';
 
 /// Напоминание, найденное в тексте: где оно и на какой момент.
 class ReminderMatch {
-  ReminderMatch({required this.start, required this.end, required this.at, required this.hasTime, List<(int, int)>? parts}) : parts = parts ?? [(start, end)];
+  ReminderMatch({required this.start, required this.end, required this.at, required this.hasTime, List<(int, int)>? parts, this.event = false, this.ahead})
+    : parts = parts ?? [(start, end)];
+
+  /// Время события («стрижка в 12»), а не минута, в которую просили напомнить.
+  final bool event;
+
+  /// За сколько напомнить, если это сказано в тексте: «напомни за 2 часа».
+  final List<int>? ahead;
+
+  /// За сколько до [at] звенеть: сказанное в тексте, у события — [byDefault], иначе ровно в срок.
+  List<int> leads(List<int> byDefault) => ahead ?? (event ? byDefault : const [0]);
+
+  /// То же напоминание со сказанным «за сколько»; [part] — где это написано.
+  ReminderMatch _with(List<int> ahead, (int, int)? part) {
+    final all = [...parts, ?part]..sort((a, b) => a.$1.compareTo(b.$1));
+    return ReminderMatch(start: all.first.$1, end: all.last.$2, at: at, hasTime: hasTime, parts: all, event: event, ahead: ahead);
+  }
 
   /// Весь охват напоминания: от первого куска до последнего.
   final int start;
@@ -323,6 +341,14 @@ ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWo
   // знаки над буквами и регистр сняты, цифры других письменностей обычные, длина та же:
   // места кусков совпадают с текстом
   final lower = _plain(foldText(text));
+  final ahead = _findAhead(lower);
+  if (ahead == null) return _parse(text, lower, now, workEnd);
+  // «за 2 часа до» — не «в 2 часа»: время события ищется в тексте без этих слов, места прежние
+  final rest = lower.replaceRange(ahead.start, ahead.end, ' ' * (ahead.end - ahead.start));
+  return _parse(text, rest, now, workEnd)?._with(ahead.leads, ahead.cut ? (ahead.start, ahead.end) : null);
+}
+
+ReminderMatch? _parse(String text, String lower, DateTime now, int workEnd) {
   // текст на своём языке чужие таблицы не смотрят: «mañana será» — не «завтра вечером» по-итальянски
   final world = ownLanguages.contains(guessLanguage(text)) ? null : _Text(lower);
 
@@ -349,13 +375,21 @@ ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWo
         end: date.end > time.end ? date.end : time.end,
         at: date.resolve(time.hour, time.minute),
         hasTime: true,
+        event: _isEvent(lower, time, date),
       );
     }
     // время в другом конце строки: «завтра военная кафедра в 14:00»
     final apart = times.firstOrNull;
     if (apart != null) {
       final parts = [(date.start, date.end), (apart.start, apart.end)]..sort((a, b) => a.$1.compareTo(b.$1));
-      return ReminderMatch(start: parts.first.$1, end: parts.last.$2, parts: parts, at: date.resolve(apart.hour, apart.minute), hasTime: true);
+      return ReminderMatch(
+        start: parts.first.$1,
+        end: parts.last.$2,
+        parts: parts,
+        at: date.resolve(apart.hour, apart.minute),
+        hasTime: true,
+        event: _isEvent(lower, apart, date),
+      );
     }
     return ReminderMatch(start: date.start, end: date.end, at: date.resolve(date.hour, 0), hasTime: false);
   }
@@ -368,7 +402,7 @@ ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWo
     while (!moment().isAfter(now) || (time.workday && moment().weekday > DateTime.friday)) {
       day++;
     }
-    return ReminderMatch(start: time.start, end: time.end, at: moment(), hasTime: true);
+    return ReminderMatch(start: time.start, end: time.end, at: moment(), hasTime: true, event: _isEvent(lower, time, null));
   }
   return null;
 }

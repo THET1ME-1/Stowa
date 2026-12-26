@@ -6569,4 +6569,83 @@ class LRo extends L {
 
   @override
   String get chartFromNote => 'Grafic din numere';
+
+  @override
+  String get reminderSeenAction => 'Am înțeles';
+
+  @override
+  String get leadOnTime => 'la timp';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cu $count de minute înainte',
+      few: 'cu $count minute înainte',
+      one: 'cu $count minut înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cu $count de ore înainte',
+      few: 'cu $count ore înainte',
+      one: 'cu $count oră înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cu $count de zile înainte',
+      few: 'cu $count zile înainte',
+      one: 'cu $count zi înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cu $count de săptămâni înainte',
+      few: 'cu $count săptămâni înainte',
+      one: 'cu $count săptămână înainte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'Când să amintească';
+
+  @override
+  String get leadCustom => 'Alt interval';
+
+  @override
+  String get leadUnitMinutes => 'Minute';
+
+  @override
+  String get leadUnitHours => 'Ore';
+
+  @override
+  String get leadUnitDays => 'Zile';
+
+  @override
+  String get leadUnitWeeks => 'Săptămâni';
+
+  @override
+  String get leadSetting => 'Pentru evenimente';
+
+  @override
+  String get leadSettingHint =>
+      'Când să-ți amintească dacă notița are o oră: „tuns la 12”.';
 }

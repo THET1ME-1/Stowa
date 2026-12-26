@@ -18,6 +18,7 @@ import '../domain/models.dart';
 import '../domain/photo_facts.dart' show photoFactsOf;
 import '../data/repositories/places_repository.dart';
 import '../domain/place_cue.dart';
+import '../domain/reminder_leads.dart';
 import '../domain/reminder_parser.dart';
 import '../domain/shot_date.dart';
 import '../domain/sort_rules.dart';
@@ -92,6 +93,7 @@ class CaptureInput {
     this.forcedFolderId,
     this.forcedTagNames = const [],
     this.forcedReminder,
+    this.remindBefore,
     this.detectReminder = true,
     this.asIs = false,
     this.title,
@@ -144,6 +146,10 @@ class CaptureInput {
   final List<String> forcedTagNames;
   final DateTime? forcedReminder;
 
+  /// За сколько минут напомнить, выбранное чипом строки или названное моделью. null — решает
+  /// текст: событие с часом звенит, как задано в настройках, остальное — ровно в срок.
+  final List<int>? remindBefore;
+
   /// Искать дату в тексте. Человек снял чип напоминания — не ищем.
   final bool detectReminder;
 
@@ -164,9 +170,11 @@ class CaptureService {
     FileKeeper? files,
     bool Function()? titleByShot,
     int Function()? workEnd,
+    List<int> Function()? remindLeads,
     bool Function()? aiFirst,
   }) : _tags = tags, // ignore: prefer_initializing_formals
        _workEnd = workEnd ?? (() => defaultWorkEnd),
+       _remindLeads = remindLeads ?? (() => defaultLeads),
        _aiFirst = aiFirst ?? (() => false),
        _filesRoot = filesRoot, // ignore: prefer_initializing_formals
        _clock = clock ?? DateTime.now,
@@ -182,6 +190,10 @@ class CaptureService {
 
   /// Конец рабочего дня для «после работы», в минутах от полуночи.
   final int Function() _workEnd;
+
+  /// За сколько напоминать о событии с часом, если в тексте не сказано.
+  final List<int> Function() _remindLeads;
+  List<int> get remindLeads => _remindLeads();
 
   /// ИИ в приоритете: заметку, которую разложил угадыватель, всё равно проверит модель.
   final bool Function() _aiFirst;
@@ -264,6 +276,8 @@ class CaptureService {
     // «завтра буду проходить мимо магазина»: день без часа рядом с местом — день места, а не звонок в 9 утра
     final placeDay = cue != null && found != null && !found.hasTime ? DateTime(found.at.year, found.at.month, found.at.day) : null;
     final remindAt = input.forcedReminder ?? (placeDay != null ? null : found?.at);
+    // модель называет время события, выбранное руками — сам момент напоминания
+    final leads = input.remindBefore ?? found?.leads(_remindLeads()) ?? (input.byAi ? _remindLeads() : const [0]);
     final place = input.forcedPlace ?? (cue == null ? null : PlaceReminder(cue.kind, ref: cue.placeId, name: cue.placeName, day: placeDay));
     if (cue != null && cue.restOf(titleSource).isNotEmpty) titleSource = cue.restOf(titleSource);
     final kind = detectKind(text: text, mime: firstFile?.mime);
@@ -314,6 +328,7 @@ class CaptureService {
             // заметку модели второй раз модели не отдаём: без папки она так и лежит разобранной
             sortState: Value(sorted || input.byAi ? SortState.sorted : SortState.pending),
             reminderAt: Value(remindAt),
+            remindBefore: Value(remindAt == null ? null : packLeads(leadsFor(remindAt, leads, now))),
             remindPlace: Value(place?.kind),
             remindLatitude: Value(place?.latitude),
             remindLongitude: Value(place?.longitude),

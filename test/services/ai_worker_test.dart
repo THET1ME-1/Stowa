@@ -87,6 +87,21 @@ void main() {
     expect(await db.select(db.aiJobs).get(), isEmpty);
   });
 
+  test('время, которое нашла модель: событие — с отметками из настроек, «напомни» и день без часа — в срок', () async {
+    await settings.setRemindLeads([1440, 60]);
+    Future<String?> leads(String text, String reminder) async {
+      reply = (_) => answer({'reminder': reminder});
+      final id = await add(text);
+      await worker().runOnce();
+      expect((await item(id)).reminderAt, isNotNull);
+      return (await item(id)).remindBefore;
+    }
+
+    expect(await leads('Стрижка ровно в полдень шестого', '2026-11-06T12:00:00'), '1440,60');
+    expect(await leads('Напомни ровно в полдень шестого про стрижку', '2026-11-06T12:00:00'), isNull);
+    expect(await leads('Сдать отчёт шестого числа', '2026-11-06T00:00:00'), isNull);
+  });
+
   test('разложено до запроса — руками, правилом или по похожести — модель не зовётся, задача снята', () async {
     reply = (_) => answer({'folder_id': 'food', 'tags': ['рецепт']});
     final byHand = await add('Борщ', folder: 'mine', by: SortedBy.user);

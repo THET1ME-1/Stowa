@@ -20,6 +20,8 @@ import '../domain/measures_contract.dart';
 import '../domain/models.dart';
 import '../domain/note_links.dart' show shownTitle;
 import '../domain/related.dart';
+import '../domain/reminder_leads.dart' show leadsFor, packLeads;
+import '../domain/reminder_parser.dart' show asksToRemind;
 import '../domain/tag_name.dart';
 import 'ai_client.dart';
 import 'photo_service.dart';
@@ -498,6 +500,10 @@ class AiWorker {
       // модель не уверена — догадка остаётся на месте
       final keptGuess = folderId == null && guessed;
       final autoTitle = _wantsTitle(item);
+      final reminder = item.reminderAt == null ? decision.reminder : null;
+      // время из текста — время события; «напомни…» и день без часа (модель ставит 9:00) — сам звонок
+      final event = reminder != null && !asksToRemind(item.body) && !(reminder.hour == 9 && reminder.minute == 0);
+      final leads = event ? _settings.remindLeads : const [0];
       await (_db.update(_db.items)..where((t) => t.id.equals(item.id))).write(
         ItemsCompanion(
           folderId: keptGuess ? const Value.absent() : Value(folderId),
@@ -511,7 +517,8 @@ class AiWorker {
           sortState: const Value(SortState.sorted),
           aiDescription: Value(decision.description),
           title: decision.title != null && autoTitle ? Value(decision.title!) : const Value.absent(),
-          reminderAt: item.reminderAt == null && decision.reminder != null ? Value(decision.reminder) : const Value.absent(),
+          reminderAt: reminder != null ? Value(reminder) : const Value.absent(),
+          remindBefore: reminder != null ? Value(packLeads(leadsFor(reminder, leads, _clock()))) : const Value.absent(),
         ),
       );
       final icons = {for (final tag in decision.newTags) tag.name: tag.icon};

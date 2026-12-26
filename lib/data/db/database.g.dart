@@ -217,6 +217,28 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _remindBeforeMeta = const VerificationMeta(
+    'remindBefore',
+  );
+  @override
+  late final GeneratedColumn<String> remindBefore = GeneratedColumn<String>(
+    'remind_before',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _remindAgainMeta = const VerificationMeta(
+    'remindAgain',
+  );
+  @override
+  late final GeneratedColumn<DateTime> remindAgain = GeneratedColumn<DateTime>(
+    'remind_again',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<PlaceReminderKind?, String>
   remindPlace = GeneratedColumn<String>(
@@ -481,6 +503,8 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
     longitude,
     placeName,
     reminderAt,
+    remindBefore,
+    remindAgain,
     remindPlace,
     remindLatitude,
     remindLongitude,
@@ -631,6 +655,24 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
       context.handle(
         _reminderAtMeta,
         reminderAt.isAcceptableOrUnknown(data['reminder_at']!, _reminderAtMeta),
+      );
+    }
+    if (data.containsKey('remind_before')) {
+      context.handle(
+        _remindBeforeMeta,
+        remindBefore.isAcceptableOrUnknown(
+          data['remind_before']!,
+          _remindBeforeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remind_again')) {
+      context.handle(
+        _remindAgainMeta,
+        remindAgain.isAcceptableOrUnknown(
+          data['remind_again']!,
+          _remindAgainMeta,
+        ),
       );
     }
     if (data.containsKey('remind_latitude')) {
@@ -873,6 +915,14 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}reminder_at'],
       ),
+      remindBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remind_before'],
+      ),
+      remindAgain: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}remind_again'],
+      ),
       remindPlace: $ItemsTable.$converterremindPlacen.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -1011,7 +1061,17 @@ class Item extends DataClass implements Insertable<Item> {
   final double? latitude;
   final double? longitude;
   final String? placeName;
+
+  /// Время события или минута, в которую просили напомнить. За сколько до него звенеть —
+  /// [remindBefore].
   final DateTime? reminderAt;
+
+  /// За сколько минут до [reminderAt] напомнить (v28): «60,0» — за час и в срок, см.
+  /// `domain/reminder_leads.dart`. Пусто — ровно в срок.
+  final String? remindBefore;
+
+  /// «Через час» на раннем уведомлении (v28): ещё один звонок, время события прежнее.
+  final DateTime? remindAgain;
 
   /// Напоминание по месту (схема v8): вид и, у точки, координаты с названием.
   /// Срабатывает один раз при входе в круг и снимается, как «Готово».
@@ -1092,6 +1152,8 @@ class Item extends DataClass implements Insertable<Item> {
     this.longitude,
     this.placeName,
     this.reminderAt,
+    this.remindBefore,
+    this.remindAgain,
     this.remindPlace,
     this.remindLatitude,
     this.remindLongitude,
@@ -1174,6 +1236,12 @@ class Item extends DataClass implements Insertable<Item> {
     }
     if (!nullToAbsent || reminderAt != null) {
       map['reminder_at'] = Variable<DateTime>(reminderAt);
+    }
+    if (!nullToAbsent || remindBefore != null) {
+      map['remind_before'] = Variable<String>(remindBefore);
+    }
+    if (!nullToAbsent || remindAgain != null) {
+      map['remind_again'] = Variable<DateTime>(remindAgain);
     }
     if (!nullToAbsent || remindPlace != null) {
       map['remind_place'] = Variable<String>(
@@ -1279,6 +1347,12 @@ class Item extends DataClass implements Insertable<Item> {
       reminderAt: reminderAt == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderAt),
+      remindBefore: remindBefore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindBefore),
+      remindAgain: remindAgain == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remindAgain),
       remindPlace: remindPlace == null && nullToAbsent
           ? const Value.absent()
           : Value(remindPlace),
@@ -1365,6 +1439,8 @@ class Item extends DataClass implements Insertable<Item> {
       longitude: serializer.fromJson<double?>(json['longitude']),
       placeName: serializer.fromJson<String?>(json['placeName']),
       reminderAt: serializer.fromJson<DateTime?>(json['reminderAt']),
+      remindBefore: serializer.fromJson<String?>(json['remindBefore']),
+      remindAgain: serializer.fromJson<DateTime?>(json['remindAgain']),
       remindPlace: $ItemsTable.$converterremindPlacen.fromJson(
         serializer.fromJson<String?>(json['remindPlace']),
       ),
@@ -1420,6 +1496,8 @@ class Item extends DataClass implements Insertable<Item> {
       'longitude': serializer.toJson<double?>(longitude),
       'placeName': serializer.toJson<String?>(placeName),
       'reminderAt': serializer.toJson<DateTime?>(reminderAt),
+      'remindBefore': serializer.toJson<String?>(remindBefore),
+      'remindAgain': serializer.toJson<DateTime?>(remindAgain),
       'remindPlace': serializer.toJson<String?>(
         $ItemsTable.$converterremindPlacen.toJson(remindPlace),
       ),
@@ -1467,6 +1545,8 @@ class Item extends DataClass implements Insertable<Item> {
     Value<double?> longitude = const Value.absent(),
     Value<String?> placeName = const Value.absent(),
     Value<DateTime?> reminderAt = const Value.absent(),
+    Value<String?> remindBefore = const Value.absent(),
+    Value<DateTime?> remindAgain = const Value.absent(),
     Value<PlaceReminderKind?> remindPlace = const Value.absent(),
     Value<double?> remindLatitude = const Value.absent(),
     Value<double?> remindLongitude = const Value.absent(),
@@ -1515,6 +1595,8 @@ class Item extends DataClass implements Insertable<Item> {
     longitude: longitude.present ? longitude.value : this.longitude,
     placeName: placeName.present ? placeName.value : this.placeName,
     reminderAt: reminderAt.present ? reminderAt.value : this.reminderAt,
+    remindBefore: remindBefore.present ? remindBefore.value : this.remindBefore,
+    remindAgain: remindAgain.present ? remindAgain.value : this.remindAgain,
     remindPlace: remindPlace.present ? remindPlace.value : this.remindPlace,
     remindLatitude: remindLatitude.present
         ? remindLatitude.value
@@ -1585,6 +1667,12 @@ class Item extends DataClass implements Insertable<Item> {
       reminderAt: data.reminderAt.present
           ? data.reminderAt.value
           : this.reminderAt,
+      remindBefore: data.remindBefore.present
+          ? data.remindBefore.value
+          : this.remindBefore,
+      remindAgain: data.remindAgain.present
+          ? data.remindAgain.value
+          : this.remindAgain,
       remindPlace: data.remindPlace.present
           ? data.remindPlace.value
           : this.remindPlace,
@@ -1652,6 +1740,8 @@ class Item extends DataClass implements Insertable<Item> {
           ..write('longitude: $longitude, ')
           ..write('placeName: $placeName, ')
           ..write('reminderAt: $reminderAt, ')
+          ..write('remindBefore: $remindBefore, ')
+          ..write('remindAgain: $remindAgain, ')
           ..write('remindPlace: $remindPlace, ')
           ..write('remindLatitude: $remindLatitude, ')
           ..write('remindLongitude: $remindLongitude, ')
@@ -1699,6 +1789,8 @@ class Item extends DataClass implements Insertable<Item> {
     longitude,
     placeName,
     reminderAt,
+    remindBefore,
+    remindAgain,
     remindPlace,
     remindLatitude,
     remindLongitude,
@@ -1745,6 +1837,8 @@ class Item extends DataClass implements Insertable<Item> {
           other.longitude == this.longitude &&
           other.placeName == this.placeName &&
           other.reminderAt == this.reminderAt &&
+          other.remindBefore == this.remindBefore &&
+          other.remindAgain == this.remindAgain &&
           other.remindPlace == this.remindPlace &&
           other.remindLatitude == this.remindLatitude &&
           other.remindLongitude == this.remindLongitude &&
@@ -1789,6 +1883,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
   final Value<double?> longitude;
   final Value<String?> placeName;
   final Value<DateTime?> reminderAt;
+  final Value<String?> remindBefore;
+  final Value<DateTime?> remindAgain;
   final Value<PlaceReminderKind?> remindPlace;
   final Value<double?> remindLatitude;
   final Value<double?> remindLongitude;
@@ -1832,6 +1928,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.longitude = const Value.absent(),
     this.placeName = const Value.absent(),
     this.reminderAt = const Value.absent(),
+    this.remindBefore = const Value.absent(),
+    this.remindAgain = const Value.absent(),
     this.remindPlace = const Value.absent(),
     this.remindLatitude = const Value.absent(),
     this.remindLongitude = const Value.absent(),
@@ -1876,6 +1974,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     this.longitude = const Value.absent(),
     this.placeName = const Value.absent(),
     this.reminderAt = const Value.absent(),
+    this.remindBefore = const Value.absent(),
+    this.remindAgain = const Value.absent(),
     this.remindPlace = const Value.absent(),
     this.remindLatitude = const Value.absent(),
     this.remindLongitude = const Value.absent(),
@@ -1924,6 +2024,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Expression<double>? longitude,
     Expression<String>? placeName,
     Expression<DateTime>? reminderAt,
+    Expression<String>? remindBefore,
+    Expression<DateTime>? remindAgain,
     Expression<String>? remindPlace,
     Expression<double>? remindLatitude,
     Expression<double>? remindLongitude,
@@ -1968,6 +2070,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       if (longitude != null) 'longitude': longitude,
       if (placeName != null) 'place_name': placeName,
       if (reminderAt != null) 'reminder_at': reminderAt,
+      if (remindBefore != null) 'remind_before': remindBefore,
+      if (remindAgain != null) 'remind_again': remindAgain,
       if (remindPlace != null) 'remind_place': remindPlace,
       if (remindLatitude != null) 'remind_latitude': remindLatitude,
       if (remindLongitude != null) 'remind_longitude': remindLongitude,
@@ -2014,6 +2118,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     Value<double?>? longitude,
     Value<String?>? placeName,
     Value<DateTime?>? reminderAt,
+    Value<String?>? remindBefore,
+    Value<DateTime?>? remindAgain,
     Value<PlaceReminderKind?>? remindPlace,
     Value<double?>? remindLatitude,
     Value<double?>? remindLongitude,
@@ -2058,6 +2164,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
       longitude: longitude ?? this.longitude,
       placeName: placeName ?? this.placeName,
       reminderAt: reminderAt ?? this.reminderAt,
+      remindBefore: remindBefore ?? this.remindBefore,
+      remindAgain: remindAgain ?? this.remindAgain,
       remindPlace: remindPlace ?? this.remindPlace,
       remindLatitude: remindLatitude ?? this.remindLatitude,
       remindLongitude: remindLongitude ?? this.remindLongitude,
@@ -2151,6 +2259,12 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     }
     if (reminderAt.present) {
       map['reminder_at'] = Variable<DateTime>(reminderAt.value);
+    }
+    if (remindBefore.present) {
+      map['remind_before'] = Variable<String>(remindBefore.value);
+    }
+    if (remindAgain.present) {
+      map['remind_again'] = Variable<DateTime>(remindAgain.value);
     }
     if (remindPlace.present) {
       map['remind_place'] = Variable<String>(
@@ -2246,6 +2360,8 @@ class ItemsCompanion extends UpdateCompanion<Item> {
           ..write('longitude: $longitude, ')
           ..write('placeName: $placeName, ')
           ..write('reminderAt: $reminderAt, ')
+          ..write('remindBefore: $remindBefore, ')
+          ..write('remindAgain: $remindAgain, ')
           ..write('remindPlace: $remindPlace, ')
           ..write('remindLatitude: $remindLatitude, ')
           ..write('remindLongitude: $remindLongitude, ')
@@ -12096,6 +12212,8 @@ typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   Value<double?> longitude,
   Value<String?> placeName,
   Value<DateTime?> reminderAt,
+  Value<String?> remindBefore,
+  Value<DateTime?> remindAgain,
   Value<PlaceReminderKind?> remindPlace,
   Value<double?> remindLatitude,
   Value<double?> remindLongitude,
@@ -12140,6 +12258,8 @@ typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
   Value<double?> longitude,
   Value<String?> placeName,
   Value<DateTime?> reminderAt,
+  Value<String?> remindBefore,
+  Value<DateTime?> remindAgain,
   Value<PlaceReminderKind?> remindPlace,
   Value<double?> remindLatitude,
   Value<double?> remindLongitude,
@@ -12272,6 +12392,16 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
 
   ColumnFilters<DateTime> get reminderAt => $composableBuilder(
     column: $table.reminderAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remindBefore => $composableBuilder(
+    column: $table.remindBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get remindAgain => $composableBuilder(
+    column: $table.remindAgain,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12491,6 +12621,16 @@ class $$ItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remindBefore => $composableBuilder(
+    column: $table.remindBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get remindAgain => $composableBuilder(
+    column: $table.remindAgain,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get remindPlace => $composableBuilder(
     column: $table.remindPlace,
     builder: (column) => ColumnOrderings(column),
@@ -12680,6 +12820,16 @@ class $$ItemsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get remindBefore => $composableBuilder(
+    column: $table.remindBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get remindAgain => $composableBuilder(
+    column: $table.remindAgain,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<PlaceReminderKind?, String>
   get remindPlace => $composableBuilder(
     column: $table.remindPlace,
@@ -12813,6 +12963,8 @@ class $$ItemsTableTableManager
                 Value<double?> longitude = const Value.absent(),
                 Value<String?> placeName = const Value.absent(),
                 Value<DateTime?> reminderAt = const Value.absent(),
+                Value<String?> remindBefore = const Value.absent(),
+                Value<DateTime?> remindAgain = const Value.absent(),
                 Value<PlaceReminderKind?> remindPlace = const Value.absent(),
                 Value<double?> remindLatitude = const Value.absent(),
                 Value<double?> remindLongitude = const Value.absent(),
@@ -12856,6 +13008,8 @@ class $$ItemsTableTableManager
                 longitude: longitude,
                 placeName: placeName,
                 reminderAt: reminderAt,
+                remindBefore: remindBefore,
+                remindAgain: remindAgain,
                 remindPlace: remindPlace,
                 remindLatitude: remindLatitude,
                 remindLongitude: remindLongitude,
@@ -12901,6 +13055,8 @@ class $$ItemsTableTableManager
                 Value<double?> longitude = const Value.absent(),
                 Value<String?> placeName = const Value.absent(),
                 Value<DateTime?> reminderAt = const Value.absent(),
+                Value<String?> remindBefore = const Value.absent(),
+                Value<DateTime?> remindAgain = const Value.absent(),
                 Value<PlaceReminderKind?> remindPlace = const Value.absent(),
                 Value<double?> remindLatitude = const Value.absent(),
                 Value<double?> remindLongitude = const Value.absent(),
@@ -12944,6 +13100,8 @@ class $$ItemsTableTableManager
                 longitude: longitude,
                 placeName: placeName,
                 reminderAt: reminderAt,
+                remindBefore: remindBefore,
+                remindAgain: remindAgain,
                 remindPlace: remindPlace,
                 remindLatitude: remindLatitude,
                 remindLongitude: remindLongitude,

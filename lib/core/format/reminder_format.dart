@@ -15,6 +15,27 @@ String formatReminder(L l, DateTime at, DateTime now) {
   return l.remindOn(date, time);
 }
 
+/// Время события в раннем уведомлении: «Сегодня в 12:00». [from] — когда уведомление придёт.
+String eventWhen(L l, DateTime event, DateTime from) => sentence(formatReminder(l, event, from));
+
+/// С заглавной буквы.
+String sentence(String text) => text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
+/// Отметка «за сколько»: «за час», «за 2 дня», «в срок».
+String leadLabel(L l, int minutes) => switch (minutes) {
+  0 => l.leadOnTime,
+  60 => l.remindHourBefore,
+  1440 => l.remindDayBefore,
+  10080 => l.remindWeekBefore,
+  _ when minutes % 10080 == 0 => l.leadWeeks(minutes ~/ 10080),
+  _ when minutes % 1440 == 0 => l.leadDays(minutes ~/ 1440),
+  _ when minutes % 60 == 0 => l.leadHours(minutes ~/ 60),
+  _ => l.leadMinutes(minutes),
+};
+
+/// Все отметки одной строкой: «за день, за час, в срок».
+String leadsLabel(L l, List<int> leads) => [for (final lead in leads) leadLabel(l, lead)].join(', ');
+
 /// Короткая подпись под карточкой: «23 дек., 13:00».
 String formatReminderShort(L l, DateTime at, DateTime now) {
   final locale = l.localeName;

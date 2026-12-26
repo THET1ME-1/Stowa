@@ -7,9 +7,77 @@ import 'package:timezone/timezone.dart' as tz;
 import '../domain/chart.dart' show withoutCharts;
 import '../domain/item_title.dart' show isTitleLine;
 import '../domain/note_blocks.dart' show plainMarks;
+import '../domain/reminder_leads.dart' show ringsOf;
 
-/// Напоминание вещи: что показать и когда.
-typedef Reminder = ({String id, String title, String body, DateTime at});
+/// Какие кнопки у звонка. «Готово» снимает напоминание целиком, поэтому на раннем звонке его
+/// нет: человек закрыл бы им «за день» и остался без «за час».
+enum ReminderButtons {
+  /// В срок: «Готово» и «Через час».
+  due,
+
+  /// Заранее, до события больше часа: «Понятно» и «Через час».
+  early,
+
+  /// До события час или меньше: «Через час» пришлось бы уже после начала.
+  soon,
+}
+
+/// Звонок напоминания: что показать и когда. У заметки их столько, сколько отметок.
+class Reminder {
+  const Reminder({required this.id, required this.title, required this.body, required this.at, this.slot = 0, this.buttons = ReminderButtons.due, this.until});
+
+  /// Адрес: id заметки, у скрытой — `hidden:…`. Один на все её звонки.
+  final String id;
+  final String title;
+  final String body;
+  final DateTime at;
+
+  /// Отметка в минутах ([ringsOf]): по ней у звонков одной заметки разные номера.
+  final int slot;
+  final ReminderButtons buttons;
+
+  /// Когда придёт следующий звонок той же заметки: к этому времени прежний из шторки уходит.
+  final DateTime? until;
+
+  /// Номер уведомления: один и тот же при каждом пересчёте.
+  int get notification => slot == 0 ? notificationId(id) : notificationId('$id#$slot');
+
+  @override
+  String toString() => 'Reminder($id#$slot, $at, $title, $body)';
+}
+
+/// Все звонки одной заметки. [when] называет в раннем звонке время события («Сегодня в 12:00»):
+/// из заголовка его уже вырезал разбор. Скрытой заметке — null, её уведомление ничего не выдаёт.
+List<Reminder> remindersOf({
+  required String id,
+  required String title,
+  required String body,
+  required DateTime at,
+  required List<int> leads,
+  DateTime? again,
+  String Function(DateTime event, DateTime from)? when,
+}) {
+  final rings = ringsOf(at, leads, again: again);
+  return [
+    for (final (index, ring) in rings.indexed)
+      Reminder(
+        id: id,
+        title: title,
+        body: ring.at.isBefore(at) && when != null ? [when(at, ring.at), body].where((line) => line.isNotEmpty).join('\n') : body,
+        at: ring.at,
+        slot: ring.slot,
+        buttons: buttonsAt(ring.at, event: at),
+        until: index + 1 < rings.length ? rings[index + 1].at : null,
+      ),
+  ];
+}
+
+/// Кнопки звонка в [ring] о событии в [event].
+ReminderButtons buttonsAt(DateTime ring, {required DateTime event}) => switch (event.difference(ring)) {
+  <= Duration.zero => ReminderButtons.due,
+  <= const Duration(hours: 1) => ReminderButtons.soon,
+  _ => ReminderButtons.early,
+};
 
 /// Сколько будильников держать в системе разом: ближайшие, остальные встанут потом.
 const _limit = 50;
@@ -18,12 +86,30 @@ const _limit = 50;
 const reminderDone = 'done';
 const reminderSnooze = 'snooze';
 
+/// «Понятно» на раннем звонке: закрыть уведомление, остальные отметки живут.
+const reminderSeen = 'seen';
+
+/// Кнопки с подписями — одни и те же на Android, компьютере и сайте.
+List<(String, String)> reminderActions(ReminderButtons buttons, {required String done, required String snooze, required String seen}) => switch (buttons) {
+  ReminderButtons.due => [(reminderDone, done), (reminderSnooze, snooze)],
+  ReminderButtons.early => [(reminderSeen, seen), (reminderSnooze, snooze)],
+  ReminderButtons.soon => [(reminderSeen, seen)],
+};
+
 /// «Убрать» на заметке, закреплённой в уведомлениях.
 const noticeRemoveAction = 'notice_remove';
 
 /// Категории уведомлений iPhone: какие кнопки у напоминания и у закреплённой заметки.
 const reminderCategory = 'reminder';
+const earlyCategory = 'reminder_early';
+const soonCategory = 'reminder_soon';
 const pinnedCategory = 'pinned';
+
+String _categoryOf(ReminderButtons buttons) => switch (buttons) {
+  ReminderButtons.due => reminderCategory,
+  ReminderButtons.early => earlyCategory,
+  ReminderButtons.soon => soonCategory,
+};
 
 /// Стопка закреплённых в шторке. На iPhone по ней закреплённые и узнаются: каналов там нет.
 const pinnedGroup = 'stowa.pinned';
@@ -34,11 +120,14 @@ const returnPlannedNotificationId = 7000002;
 
 /// Кнопки уведомлений iPhone. Без `foreground` кнопка выполняется фоновым процессом Dart и
 /// приложение не открывает — как на Android. Подписи уходят в систему один раз за запуск.
-List<DarwinNotificationCategory> darwinCategories({required String done, required String snooze, required String remove}) => [
-  DarwinNotificationCategory(
-    reminderCategory,
-    actions: [DarwinNotificationAction.plain(reminderDone, done), DarwinNotificationAction.plain(reminderSnooze, snooze)],
-  ),
+List<DarwinNotificationCategory> darwinCategories({required String done, required String snooze, required String seen, required String remove}) => [
+  for (final buttons in ReminderButtons.values)
+    DarwinNotificationCategory(
+      _categoryOf(buttons),
+      actions: [
+        for (final (action, label) in reminderActions(buttons, done: done, snooze: snooze, seen: seen)) DarwinNotificationAction.plain(action, label),
+      ],
+    ),
   DarwinNotificationCategory(pinnedCategory, actions: [DarwinNotificationAction.plain(noticeRemoveAction, remove)]),
 ];
 
@@ -106,7 +195,7 @@ class SilentNotificationPort implements NotificationPort {
   Future<void> cancelAll() async {}
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {}
+  Future<void> schedule(Reminder one) async {}
 
   @override
   Future<void> show({required int id, required String title, required String body, required String payload}) async {}
@@ -133,7 +222,8 @@ abstract interface class NotificationPort {
   /// пересчёт при открытии приложения не должен стирать вечернее «посмотреть потом».
   Future<void> cancelAll();
 
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload});
+  /// Поставить звонок на его время; прошедшее время — показать сейчас.
+  Future<void> schedule(Reminder one);
 
   /// Показать сейчас, в тихом канале «Возвращение»: то, о чём человек не просил, не звенит.
   Future<void> show({required int id, required String title, required String body, required String payload});
@@ -199,22 +289,27 @@ class ReminderService {
     _reminders = reminders;
     if (missedSince case final since?) {
       missedSince = null;
-      for (final one in reminders.where((one) => one.at.isAfter(since) && !one.at.isAfter(now))) {
-        await _port.schedule(id: notificationId(one.id), title: one.title, body: one.body, at: now, payload: one.id);
+      // у заметки пропущено несколько отметок — показать последнюю: «за день» и «за час» разом ни к чему
+      final missed = <String, Reminder>{};
+      for (final one in reminders.where((one) => one.at.isAfter(since) && !one.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at))) {
+        missed[one.id] = one;
+      }
+      for (final one in missed.values) {
+        await _port.schedule(Reminder(id: one.id, title: one.title, body: one.body, at: now, slot: one.slot, buttons: one.buttons, until: one.until));
       }
     }
     final own = await extra?.call(now).catchError((Object _) => null);
     final coming = [...reminders, ?own].where((one) => one.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at));
     final planned = coming.take(_limit).toList();
     // тот же список — системе ничего не говорим
-    final key = planned.map((one) => '${one.id}|${one.at.toIso8601String()}|${one.title}|${one.body}').join('\n');
+    final key = planned.map((one) => '${one.id}#${one.slot}|${one.at.toIso8601String()}|${one.buttons.name}|${one.until?.toIso8601String()}|${one.title}|${one.body}').join('\n');
     if (key == _last) return;
     _last = key;
     // разрешение здесь не спрашиваем: пересчёт идёт при открытии, а окно должно появляться
     // по действию — поставил напоминание, включил возврат (askReminderPermissions)
     await _port.cancelAll();
     for (final one in planned) {
-      await _port.schedule(id: notificationId(one.id), title: one.title, body: one.body, at: one.at, payload: one.id);
+      await _port.schedule(one);
     }
   }
 }
@@ -226,6 +321,7 @@ class LocalNotificationPort implements StartingNotificationPort {
     required this.channelName,
     required this.doneLabel,
     required this.snoozeLabel,
+    required this.seenLabel,
     this.returnChannelName = '',
     this.pinnedChannelName = '',
     this.removeLabel = '',
@@ -243,6 +339,7 @@ class LocalNotificationPort implements StartingNotificationPort {
   final String removeLabel;
   final String doneLabel;
   final String snoozeLabel;
+  final String seenLabel;
 
   /// Тап по уведомлению: открыть вещь.
   final ValueChanged<String>? onOpen;
@@ -274,7 +371,7 @@ class LocalNotificationPort implements StartingNotificationPort {
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
-          notificationCategories: darwinCategories(done: doneLabel, snooze: snoozeLabel, remove: removeLabel),
+          notificationCategories: darwinCategories(done: doneLabel, snooze: snoozeLabel, seen: seenLabel, remove: removeLabel),
         ),
       ),
       onDidReceiveNotificationResponse: (response) {
@@ -420,13 +517,13 @@ class LocalNotificationPort implements StartingNotificationPort {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {
+  Future<void> schedule(Reminder one) async {
     await start();
     await _plugin.zonedSchedule(
-      id: id,
-      title: title,
-      body: body.isEmpty ? null : body,
-      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      id: one.notification,
+      title: one.title,
+      body: one.body.isEmpty ? null : one.body,
+      scheduledDate: tz.TZDateTime.from(one.at, tz.local),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'reminders',
@@ -434,18 +531,21 @@ class LocalNotificationPort implements StartingNotificationPort {
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.reminder,
-          styleInformation: body.isEmpty ? null : BigTextStyleInformation(body),
+          styleInformation: one.body.isEmpty ? null : BigTextStyleInformation(one.body),
+          // «за час» уходит из шторки, когда звенит «в срок»: два уведомления об одном ни к чему
+          timeoutAfter: one.until?.difference(one.at).inMilliseconds,
           actions: [
-            AndroidNotificationAction(reminderDone, doneLabel, cancelNotification: true),
-            AndroidNotificationAction(reminderSnooze, snoozeLabel, cancelNotification: true),
+            for (final (action, label) in reminderActions(one.buttons, done: doneLabel, snooze: snoozeLabel, seen: seenLabel))
+              AndroidNotificationAction(action, label, cancelNotification: true),
           ],
         ),
-        iOS: const DarwinNotificationDetails(categoryIdentifier: reminderCategory, interruptionLevel: InterruptionLevel.active),
+        // iPhone прежнее сам не уберёт: звонки одной заметки складываются в стопку
+        iOS: DarwinNotificationDetails(categoryIdentifier: _categoryOf(one.buttons), threadIdentifier: one.id, interruptionLevel: InterruptionLevel.active),
       ),
       // без разрешения на точные будильники система может сдвинуть на несколько минут; его
       // включают и выключают в настройках телефона, поэтому спрашиваем перед каждой постановкой
       androidScheduleMode: await _exactNow() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: payload,
+      payload: one.id,
     );
   }
 }

@@ -24,6 +24,7 @@ import '../l10n/app_language.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 
 import '../l10n/app_localizations.dart' show lookupL;
+import '../core/format/reminder_format.dart' show eventWhen;
 import '../domain/article_text.dart';
 import '../domain/backdrop.dart';
 import '../domain/backup_nudge.dart';
@@ -473,6 +474,7 @@ final captureServiceProvider = Provider((ref) {
     files: ref.watch(fileKeeperProvider),
     titleByShot: ref.watch(titleByShotProvider),
     workEnd: ref.watch(workEndProvider),
+    remindLeads: ref.watch(remindLeadsProvider),
     aiFirst: ref.watch(aiFirstProvider),
   )
     // теги соседей и разбор ИИ идут после сохранения: строка не ждёт ни того, ни другого
@@ -512,6 +514,16 @@ final workEndProvider = Provider<int Function()>((ref) {
   final settings = ref.watch(settingsRepositoryProvider);
   return () => settings.workEnd;
 });
+
+/// За сколько напоминать о событии с часом, если в тексте не сказано: строка, заметка и
+/// сохранение читают выбор в момент разбора.
+final remindLeadsProvider = Provider<List<int> Function()>((ref) {
+  final settings = ref.watch(settingsRepositoryProvider);
+  return () => settings.remindLeads;
+});
+
+/// То же для экрана настроек.
+final remindLeadsChoiceProvider = StreamProvider((ref) => ref.watch(settingsRepositoryProvider).watchRemindLeads());
 
 /// Конец рабочего дня для экрана настроек.
 final workEndChoiceProvider = StreamProvider((ref) => ref.watch(settingsRepositoryProvider).watchWorkEnd());
@@ -1395,16 +1407,20 @@ final noticesProvider = StreamProvider((ref) {
 /// его время берётся из списка, который служба приватности оставляет при закрытии.
 final remindersProvider = StreamProvider((ref) {
   final language = ref.watch(languageProvider).value ?? AppLanguage.resolve(PlatformDispatcher.instance.locales);
-  final title = lookupL(language.locale).hiddenReminder;
+  final l = lookupL(language.locale);
+  final title = l.hiddenReminder;
   final privacy = ref.watch(privacyServiceProvider);
   final now = ref.watch(clockProvider);
-  return ref
-      .watch(itemsRepositoryProvider)
-      .watchReminders(hiddenTitle: title)
+  final items = ref.watch(itemsRepositoryProvider);
+  // время события в раннем уведомлении пишется здесь, а «Поделиться» и полка могут прочесть
+  // напоминания раньше, чем Flutter загрузит даты языка
+  return Stream.fromFuture(initializeDateFormatting(l.localeName))
+      .asyncExpand((_) => items.watchReminders(hiddenTitle: title, when: (event, from) => eventWhen(l, event, from)))
       .asyncMap(
         (list) async => [
           ...list,
-          for (final one in await privacy.sealedReminders(now())) (id: hiddenReminderPayload(one.itemId), title: title, body: '', at: one.at),
+          for (final one in await privacy.sealedReminders(now()))
+            Reminder(id: hiddenReminderPayload(one.itemId), title: title, body: '', at: one.at, slot: one.slot, buttons: one.buttons, until: one.until),
         ],
       );
 });

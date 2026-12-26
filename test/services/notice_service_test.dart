@@ -21,7 +21,7 @@ class _Port implements NotificationPort {
   Future<void> cancelAll() async {}
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {}
+  Future<void> schedule(Reminder one) async {}
 
   @override
   Future<void> show({required int id, required String title, required String body, required String payload}) async {}

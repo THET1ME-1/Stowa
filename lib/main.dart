@@ -70,7 +70,12 @@ Future<void> main() async {
     unawaited(persistStorage());
     // напоминания, возврат и закреплённое — уведомлениями браузера, подписи на языке системы, как у телефона
     final l = lookupL(AppLanguage.resolve(PlatformDispatcher.instance.locales).locale);
-    final notifications = browserNotificationPort(doneLabel: l.reminderDoneAction, snoozeLabel: l.reminderSnoozeAction, removeLabel: l.noticeRemove);
+    final notifications = browserNotificationPort(
+      doneLabel: l.reminderDoneAction,
+      snoozeLabel: l.reminderSnoozeAction,
+      seenLabel: l.reminderSeenAction,
+      removeLabel: l.noticeRemove,
+    );
     await _run(const StowaApp(), notifications, 'web');
     return;
   }
@@ -87,6 +92,7 @@ Future<void> main() async {
       openLabel: l.actionOpen,
       doneLabel: l.reminderDoneAction,
       snoozeLabel: l.reminderSnoozeAction,
+      seenLabel: l.reminderSeenAction,
       removeLabel: l.noticeRemove,
       onAlive: (now) => prefs.setString(_desktopAliveKey, now.toIso8601String()).ignore(),
     );

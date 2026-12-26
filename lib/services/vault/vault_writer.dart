@@ -11,6 +11,7 @@ import '../../data/repositories/items_repository.dart' show placeReminderOf;
 import '../../domain/folder_tree.dart';
 import '../../domain/note_blocks.dart' show embedLine, embedNames, embedPath;
 import '../../domain/note_links.dart' show renameCanvasFile, renameLinks;
+import '../../domain/reminder_leads.dart' show unpackLeads;
 import '../../domain/vault_note.dart';
 import '../privacy/sealed_space.dart';
 import '../../domain/json_canvas.dart' show CanvasDoc;
@@ -887,6 +888,8 @@ Future<VaultNote> vaultNoteOf(AppDatabase db, Item item, {required List<String> 
     cover: item.coverPath,
     durationSeconds: item.durationSeconds,
     reminder: item.reminderAt,
+    remindBefore: unpackLeads(item.remindBefore),
+    remindAgain: item.remindAgain,
     latitude: item.latitude,
     longitude: item.longitude,
     placeName: item.placeName,

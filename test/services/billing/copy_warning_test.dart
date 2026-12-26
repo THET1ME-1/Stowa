@@ -18,7 +18,7 @@ class _Port implements NotificationPort {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async => scheduled[id] = (at, body);
+  Future<void> schedule(Reminder one) async => scheduled[one.notification] = (one.at, one.body);
 
   @override
   Future<void> ensurePermission() async {}
@@ -69,7 +69,7 @@ void main() {
     // пока напоминаний не видели, будильники не трогаем: снять их вслепую — значит потерять
     await service.refresh(now);
     expect(port.cleared, 0);
-    final note = (id: 'n1', title: 'Позвонить', body: 'маме', at: now.add(const Duration(hours: 3)));
+    final note = Reminder(id: 'n1', title: 'Позвонить', body: 'маме', at: now.add(const Duration(hours: 3)));
     await service.sync([note], now);
     expect(port.scheduled.keys.toSet(), {notificationId('n1'), notificationId(syncCopyPayload)});
     expect(port.scheduled[notificationId(syncCopyPayload)]!.$1, DateTime(2026, 12, 14, 12));

@@ -6551,4 +6551,79 @@ class LDe extends L {
 
   @override
   String get chartFromNote => 'Diagramm aus Zahlen';
+
+  @override
+  String get reminderSeenAction => 'Verstanden';
+
+  @override
+  String get leadOnTime => 'pünktlich';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Minuten vorher',
+      one: '$count Minute vorher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Stunden vorher',
+      one: '$count Stunde vorher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage vorher',
+      one: '$count Tag vorher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wochen vorher',
+      one: '$count Woche vorher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'Wann erinnern';
+
+  @override
+  String get leadCustom => 'Eigene Zeit';
+
+  @override
+  String get leadUnitMinutes => 'Minuten';
+
+  @override
+  String get leadUnitHours => 'Stunden';
+
+  @override
+  String get leadUnitDays => 'Tage';
+
+  @override
+  String get leadUnitWeeks => 'Wochen';
+
+  @override
+  String get leadSetting => 'Für Termine';
+
+  @override
+  String get leadSettingHint =>
+      'Wann erinnert wird, wenn in der Notiz eine Uhrzeit steht: „Friseur um 12 Uhr“.';
 }

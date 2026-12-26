@@ -15,14 +15,14 @@ import 'web_push_crypto.dart';
 
 /// Уведомления браузера: открытая вкладка держит будильники и показывает их своим service
 /// worker (`web/stowa_sw.js`) — только так у уведомления есть кнопки.
-StartingNotificationPort? browserNotificationPort({required String doneLabel, required String snoozeLabel, required String removeLabel}) =>
-    WebNotificationPort(doneLabel: doneLabel, snoozeLabel: snoozeLabel, removeLabel: removeLabel);
+StartingNotificationPort? browserNotificationPort({required String doneLabel, required String snoozeLabel, required String seenLabel, required String removeLabel}) =>
+    WebNotificationPort(doneLabel: doneLabel, snoozeLabel: snoozeLabel, seenLabel: seenLabel, removeLabel: removeLabel);
 
 /// Касания уведомлений браузера, которые выполняет открытая вкладка.
 Stream<NotificationTap> browserNotificationTaps(NotificationPort port) => port is WebNotificationPort ? port.taps : const Stream.empty();
 
 /// Будильник, который ждёт своего часа.
-typedef PlannedNotice = ({int id, String title, String body, DateTime at, String payload});
+typedef PlannedNotice = ({int id, String title, String body, DateTime at, String payload, ReminderButtons buttons});
 
 /// Уведомления в браузере. Будильник — таймер вкладки: пока вкладка открыта, уведомление
 /// приходит в срок (скрытой вкладке браузер сдвигает таймеры до минуты). Закрыли вкладку —
@@ -32,10 +32,11 @@ typedef PlannedNotice = ({int id, String title, String body, DateTime at, String
 /// держит хранилище; вкладки нет — открывает Stowa с действием в адресе, и [start] выполняет
 /// его при запуске.
 class WebNotificationPort implements StartingNotificationPort {
-  WebNotificationPort({required this.doneLabel, required this.snoozeLabel, required this.removeLabel});
+  WebNotificationPort({required this.doneLabel, required this.snoozeLabel, required this.seenLabel, required this.removeLabel});
 
   final String doneLabel;
   final String snoozeLabel;
+  final String seenLabel;
   final String removeLabel;
 
   /// Таймер в браузере — `setTimeout`: дальше 24 дней он срабатывает сразу. Ставим только
@@ -81,7 +82,7 @@ class WebNotificationPort implements StartingNotificationPort {
         body: notice.body,
         tag: 'reminder-${notice.id}',
         payload: notice.payload,
-        actions: [(reminderDone, doneLabel), (reminderSnooze, snoozeLabel)],
+        actions: _actions(notice),
       );
       final body = await _encrypt(plaintext, uaPublic, authSecret);
       notices.add({'id': notice.id, 'at': notice.at.toUtc().toIso8601String(), 'body': base64Url.encode(body).replaceAll('=', '')});
@@ -90,6 +91,8 @@ class WebNotificationPort implements StartingNotificationPort {
         .put(Uri.parse('$syncServer/v1/push/plan'), headers: {'content-type': 'application/json'}, body: jsonEncode({'endpoint': subscription.endpoint, 'notices': notices}))
         .timeout(const Duration(seconds: 20));
   }
+
+  List<(String, String)> _actions(PlannedNotice notice) => reminderActions(notice.buttons, done: doneLabel, snooze: snoozeLabel, seen: seenLabel);
 
   // подписка этого браузера на push; нет — заводится с открытым ключом сервера
   Future<web.PushSubscription?> _subscription(web.ServiceWorkerRegistration registration) async {
@@ -246,8 +249,8 @@ class WebNotificationPort implements StartingNotificationPort {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {
-    _planned[id] = (id: id, title: title, body: body, at: at, payload: payload);
+  Future<void> schedule(Reminder one) async {
+    _planned[one.notification] = (id: one.notification, title: one.title, body: one.body, at: one.at, payload: one.id, buttons: one.buttons);
     _arm();
     _planChanged();
   }
@@ -268,18 +271,30 @@ class WebNotificationPort implements StartingNotificationPort {
     if (notice == null) return;
     // показала вкладка — сервер (он шлёт с запасом в 20 с) этого уже не пришлёт
     _planChanged();
-    unawaited(
-      _show(
-        notice.title,
-        body: notice.body,
-        tag: 'reminder-$id',
-        payload: notice.payload,
-        // напоминание висит, пока его не сняли: как высокая важность на телефоне
-        requireInteraction: true,
-        actions: [(reminderDone, doneLabel), (reminderSnooze, snoozeLabel)],
-      ),
+    unawaited(_ring(notice));
+  }
+
+  // следующий звонок заметки («в срок» после «за час») сменяет прежний, а не ложится рядом
+  Future<void> _ring(PlannedNotice notice) async {
+    final tag = 'reminder-${notice.id}';
+    for (final shown in await _shown()) {
+      if (shown.tag.startsWith('reminder-') && shown.tag != tag && _payloadOf(shown) == notice.payload) shown.close();
+    }
+    await _show(
+      notice.title,
+      body: notice.body,
+      tag: tag,
+      payload: notice.payload,
+      // напоминание висит, пока его не сняли: как высокая важность на телефоне
+      requireInteraction: true,
+      actions: _actions(notice),
     );
   }
+
+  static String? _payloadOf(web.Notification shown) => switch (shown.data) {
+    final JSObject data when data.isA<JSObject>() => (data.getProperty('payload'.toJS) as JSString?)?.toDart,
+    _ => null,
+  };
 
   @override
   Future<void> show({required int id, required String title, required String body, required String payload}) =>

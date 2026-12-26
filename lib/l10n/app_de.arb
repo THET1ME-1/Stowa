@@ -1535,5 +1535,19 @@
   "chartEmptyNote": "Schreib „{example}“ in diese Notiz, dann erscheint der erste Teil",
   "chartNeedDates": "Der Kalender braucht Daten: Beginne die Zeile mit „01.12.2026“",
   "chartChangesRows": "Änderung zur vorigen Zeile",
-  "chartFromNote": "Diagramm aus Zahlen"
+  "chartFromNote": "Diagramm aus Zahlen",
+  "reminderSeenAction": "Verstanden",
+  "leadOnTime": "pünktlich",
+  "leadMinutes": "{count, plural, one{{count} Minute vorher} other{{count} Minuten vorher}}",
+  "leadHours": "{count, plural, one{{count} Stunde vorher} other{{count} Stunden vorher}}",
+  "leadDays": "{count, plural, one{{count} Tag vorher} other{{count} Tage vorher}}",
+  "leadWeeks": "{count, plural, one{{count} Woche vorher} other{{count} Wochen vorher}}",
+  "leadTitle": "Wann erinnern",
+  "leadCustom": "Eigene Zeit",
+  "leadUnitMinutes": "Minuten",
+  "leadUnitHours": "Stunden",
+  "leadUnitDays": "Tage",
+  "leadUnitWeeks": "Wochen",
+  "leadSetting": "Für Termine",
+  "leadSettingHint": "Wann erinnert wird, wenn in der Notiz eine Uhrzeit steht: „Friseur um 12 Uhr“."
 }

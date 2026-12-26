@@ -103,7 +103,15 @@ class _ChangeCard extends StatelessWidget {
         if (change.moved) _Fact(icon: 'folder', text: '${change.folderFrom ?? l.folderNone} → ${change.folderTo ?? l.folderNone}'),
         if (change.addedTags.isNotEmpty || change.removedTags.isNotEmpty)
           _Fact(icon: 'tag', text: [for (final name in change.addedTags) '+ #$name', for (final name in change.removedTags) '− #$name'].join('   ')),
-        if (change.reminded) _Fact(icon: 'notifications', text: change.reminderTo == null ? l.reminderCleared : formatReminder(l, change.reminderTo!, now)),
+        if (change.reminded)
+          _Fact(
+            icon: 'notifications',
+            text: switch (change.reminderTo) {
+              null => l.reminderCleared,
+              final at when change.leadsTo.length == 1 && change.leadsTo.single == 0 => formatReminder(l, at, now),
+              final at => '${formatReminder(l, at, now)} · ${leadsLabel(l, change.leadsTo)}',
+            },
+          ),
       ],
     );
   }

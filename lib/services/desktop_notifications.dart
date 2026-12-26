@@ -11,7 +11,7 @@ import 'reminder_service.dart';
 /// напоминание приходит в срок. Кнопки «Готово», «Через час» и «Убрать» фонового процесса
 /// здесь не будят: нажатие приходит в это же приложение ([taps]), выполняет его главная.
 class DesktopNotificationPort implements StartingNotificationPort {
-  DesktopNotificationPort({required this.openLabel, required this.doneLabel, required this.snoozeLabel, required this.removeLabel, this.onAlive, DateTime Function()? clock})
+  DesktopNotificationPort({required this.openLabel, required this.doneLabel, required this.snoozeLabel, required this.seenLabel, required this.removeLabel, this.onAlive, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
   /// Раз в полминуты: «Stowa ещё жива». По последней отметке следующий запуск узнаёт,
@@ -22,6 +22,7 @@ class DesktopNotificationPort implements StartingNotificationPort {
   final String openLabel;
   final String doneLabel;
   final String snoozeLabel;
+  final String seenLabel;
   final String removeLabel;
   final DateTime Function() _clock;
 
@@ -34,6 +35,9 @@ class DesktopNotificationPort implements StartingNotificationPort {
   final _reminders = <int, PlannedDesktopNotice>{};
   final _quiet = <int, PlannedDesktopNotice>{};
   final _pinned = <int>{};
+
+  /// Последний показанный звонок заметки: следующий («в срок» после «за час») его сменяет.
+  final _shown = <String, int>{};
   final _pending = <NotificationTap>[];
   final _listeners = <MultiStreamController<NotificationTap>>{};
   Timer? _next;
@@ -112,21 +116,26 @@ class DesktopNotificationPort implements StartingNotificationPort {
     if (wait <= _recheck) _next = Timer(wait, _fireDue);
   }
 
-  Future<void> _showReminder(PlannedDesktopNotice notice) => _plugin.show(
-    id: notice.id,
-    title: notice.title,
-    body: notice.body.isEmpty ? null : notice.body,
-    notificationDetails: NotificationDetails(
-      linux: LinuxNotificationDetails(
-        urgency: LinuxNotificationUrgency.normal,
-        actions: [
-          LinuxNotificationAction(key: reminderDone, label: doneLabel),
-          LinuxNotificationAction(key: reminderSnooze, label: snoozeLabel),
-        ],
+  Future<void> _showReminder(PlannedDesktopNotice notice) async {
+    final before = _shown[notice.payload];
+    _shown[notice.payload] = notice.id;
+    if (before != null && before != notice.id) await _plugin.cancel(id: before);
+    await _plugin.show(
+      id: notice.id,
+      title: notice.title,
+      body: notice.body.isEmpty ? null : notice.body,
+      notificationDetails: NotificationDetails(
+        linux: LinuxNotificationDetails(
+          urgency: LinuxNotificationUrgency.normal,
+          actions: [
+            for (final (action, label) in reminderActions(notice.buttons, done: doneLabel, snooze: snoozeLabel, seen: seenLabel))
+              LinuxNotificationAction(key: action, label: label),
+          ],
+        ),
       ),
-    ),
-    payload: notice.payload,
-  );
+      payload: notice.payload,
+    );
+  }
 
   Future<void> _showQuiet(PlannedDesktopNotice notice) => _plugin.show(
     id: notice.id,
@@ -148,9 +157,9 @@ class DesktopNotificationPort implements StartingNotificationPort {
   }
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {
+  Future<void> schedule(Reminder one) async {
     await start();
-    _reminders[id] = PlannedDesktopNotice(id: id, title: title, body: body, at: at, payload: payload);
+    _reminders[one.notification] = PlannedDesktopNotice(id: one.notification, title: one.title, body: one.body, at: one.at, payload: one.id, buttons: one.buttons);
     _fireDue();
   }
 
@@ -211,8 +220,9 @@ class DesktopNotificationPort implements StartingNotificationPort {
 
 /// Будильник, который ждёт своего часа.
 class PlannedDesktopNotice {
-  const PlannedDesktopNotice({required this.id, required this.title, required this.body, required this.at, required this.payload});
+  const PlannedDesktopNotice({required this.id, required this.title, required this.body, required this.at, required this.payload, this.buttons = ReminderButtons.due});
 
+  final ReminderButtons buttons;
   final int id;
   final String title;
   final String body;

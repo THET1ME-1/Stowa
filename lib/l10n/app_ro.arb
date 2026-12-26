@@ -1535,5 +1535,19 @@
   "chartEmptyNote": "Scrie „{example}” în această notiță și apare prima parte",
   "chartNeedDates": "Calendarul are nevoie de date: începe rândul cu „01.12.2026”",
   "chartChangesRows": "Diferența față de rândul anterior",
-  "chartFromNote": "Grafic din numere"
+  "chartFromNote": "Grafic din numere",
+  "reminderSeenAction": "Am înțeles",
+  "leadOnTime": "la timp",
+  "leadMinutes": "{count, plural, one{cu {count} minut înainte} few{cu {count} minute înainte} other{cu {count} de minute înainte}}",
+  "leadHours": "{count, plural, one{cu {count} oră înainte} few{cu {count} ore înainte} other{cu {count} de ore înainte}}",
+  "leadDays": "{count, plural, one{cu {count} zi înainte} few{cu {count} zile înainte} other{cu {count} de zile înainte}}",
+  "leadWeeks": "{count, plural, one{cu {count} săptămână înainte} few{cu {count} săptămâni înainte} other{cu {count} de săptămâni înainte}}",
+  "leadTitle": "Când să amintească",
+  "leadCustom": "Alt interval",
+  "leadUnitMinutes": "Minute",
+  "leadUnitHours": "Ore",
+  "leadUnitDays": "Zile",
+  "leadUnitWeeks": "Săptămâni",
+  "leadSetting": "Pentru evenimente",
+  "leadSettingHint": "Când să-ți amintească dacă notița are o oră: „tuns la 12”."
 }

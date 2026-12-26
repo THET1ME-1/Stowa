@@ -27,6 +27,7 @@ import 'package:stowa/domain/backdrop.dart';
 import 'package:stowa/domain/hints.dart';
 import 'package:stowa/domain/article_text.dart';
 import 'package:stowa/domain/edge_settings.dart';
+import 'package:stowa/domain/reminder_leads.dart' show defaultLeads;
 import 'package:stowa/domain/return_plan.dart';
 import 'package:stowa/features/privacy/privacy_flows.dart';
 import 'package:stowa/features/share/share_receiver.dart';
@@ -290,6 +291,8 @@ class TestWorld {
           aiFirstProvider.overrideWithValue(() => settings?.ai.aiFirst ?? false),
           workEndProvider.overrideWithValue(() => 18 * 60),
           workEndChoiceProvider.overrideWith((ref) => Stream.value(18 * 60)),
+          remindLeadsProvider.overrideWithValue(() => settings?.remindLeads ?? defaultLeads),
+          remindLeadsChoiceProvider.overrideWith((ref) => settings?.watchRemindLeads() ?? Stream.value(defaultLeads)),
           titleDateProvider.overrideWith((ref) => Stream.value(TitleDate.shot)),
           noteOpenModeProvider.overrideWith((ref) => Stream.value(noteOpenMode)),
           homeLayoutProvider.overrideWith((ref) => Stream.value(homeLayout)),
@@ -514,7 +517,7 @@ class FakeNotificationPort implements NotificationPort {
   Future<void> cancelAll() async {}
 
   @override
-  Future<void> schedule({required int id, required String title, required String body, required DateTime at, required String payload}) async {}
+  Future<void> schedule(Reminder one) async {}
 
   @override
   Future<void> show({required int id, required String title, required String body, required String payload}) async {}

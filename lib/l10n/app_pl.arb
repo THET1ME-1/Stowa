@@ -1535,5 +1535,19 @@
   "chartEmptyNote": "Napisz w tej notatce „{example}”, a pojawi się pierwsza część",
   "chartNeedDates": "Kalendarz potrzebuje dat: zacznij wiersz od „01.12.2026”",
   "chartChangesRows": "Zmiana względem poprzedniego wiersza",
-  "chartFromNote": "Wykres z liczb"
+  "chartFromNote": "Wykres z liczb",
+  "reminderSeenAction": "Rozumiem",
+  "leadOnTime": "o czasie",
+  "leadMinutes": "{count, plural, one{{count} minutę przed} few{{count} minuty przed} many{{count} minut przed} other{{count} minuty przed}}",
+  "leadHours": "{count, plural, one{{count} godzinę przed} few{{count} godziny przed} many{{count} godzin przed} other{{count} godziny przed}}",
+  "leadDays": "{count, plural, one{{count} dzień przed} few{{count} dni przed} many{{count} dni przed} other{{count} dnia przed}}",
+  "leadWeeks": "{count, plural, one{{count} tydzień przed} few{{count} tygodnie przed} many{{count} tygodni przed} other{{count} tygodnia przed}}",
+  "leadTitle": "Kiedy przypomnieć",
+  "leadCustom": "Własny czas",
+  "leadUnitMinutes": "Minuty",
+  "leadUnitHours": "Godziny",
+  "leadUnitDays": "Dni",
+  "leadUnitWeeks": "Tygodnie",
+  "leadSetting": "O wydarzeniach",
+  "leadSettingHint": "Kiedy przypomnieć, gdy w notatce jest godzina: „fryzjer o 12”."
 }

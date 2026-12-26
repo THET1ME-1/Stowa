@@ -13,6 +13,7 @@ import 'inline_tags.dart';
 import 'json_canvas.dart';
 import 'models.dart';
 import 'obsidian_base.dart';
+import 'reminder_leads.dart' show packLeads, sortedLeads;
 import 'tag_name.dart';
 
 /// Цитата статьи в файле: выделенный текст, пометка, когда выделена, где в статье.
@@ -42,6 +43,8 @@ class VaultNote {
     this.cover,
     this.durationSeconds,
     this.reminder,
+    this.remindBefore = const [0],
+    this.remindAgain,
     this.latitude,
     this.longitude,
     this.placeName,
@@ -70,6 +73,12 @@ class VaultNote {
   final String? cover;
   final int? durationSeconds;
   final DateTime? reminder;
+
+  /// За сколько минут до [reminder] напомнить; `[0]` — ровно в срок, в файл не пишется.
+  final List<int> remindBefore;
+
+  /// «Через час» на раннем уведомлении.
+  final DateTime? remindAgain;
   final double? latitude;
   final double? longitude;
   final String? placeName;
@@ -93,7 +102,7 @@ class VaultNote {
   final Map<String, Object?> extra;
 }
 
-const _known = {'id', 'kind', 'title', 'created', 'updated', 'tags', 'url', 'preview', 'cover', 'duration', 'reminder', 'place', 'remind_place', 'sorted_by', 'pinned', 'highlights'};
+const _known = {'id', 'kind', 'title', 'created', 'updated', 'tags', 'url', 'preview', 'cover', 'duration', 'reminder', 'remind_before', 'remind_again', 'place', 'remind_place', 'sorted_by', 'pinned', 'highlights'};
 
 /// Свойство, которое Stowa ведёт сама: второго с таким именем в файле быть не должно.
 bool isOwnVaultProperty(String name) => _known.contains(name);
@@ -160,6 +169,10 @@ String writeVaultNote(VaultNote note, {required String fileName, String? previou
   put('cover', note.cover);
   put('duration', note.durationSeconds);
   put('reminder', note.reminder == null ? null : _time(note.reminder!));
+  if (note.reminder != null) {
+    put('remind_before', packLeads(note.remindBefore) == null ? null : sortedLeads(note.remindBefore));
+    put('remind_again', note.remindAgain == null ? null : _time(note.remindAgain!));
+  }
   put('place', place);
   if (note.remindPlace case final remind?) {
     put('remind_place', <String, Object?>{
@@ -223,7 +236,7 @@ String writeVaultNote(VaultNote note, {required String fileName, String? previou
 String? _editedFrontmatter(({String source, Map<String, Object?> values}) before, List<(String, Object?)> entries) {
   if (before.source.trim().isEmpty) return null;
   bool same(String key, Object? old, Object? value) {
-    if (const {'created', 'updated', 'reminder', 'pinned'}.contains(key)) {
+    if (const {'created', 'updated', 'reminder', 'remind_again', 'pinned'}.contains(key)) {
       final a = _parseTime(old);
       if (a != null && a == _parseTime(value)) return true;
     }
@@ -390,6 +403,17 @@ VaultNote readVaultDocument(String text, {required String fileName, required Dat
   );
 }
 
+/// Свойство `remind_before`: список минут или одно число («remind_before: 60», написанное в
+/// Obsidian). Другое — null: это свойство человека.
+List<int>? readRemindBefore(Object? value) => switch (value) {
+  final num minutes when minutes >= 0 => [minutes.round()],
+  final List<Object?> list when list.isNotEmpty && list.every((one) => one is num && one >= 0) => sortedLeads([for (final one in list) (one! as num).round()]),
+  _ => null,
+};
+
+/// Свойство `remind_again`; не время — null.
+DateTime? readRemindAgain(Object? value) => _parseTime(value);
+
 /// Своё имя свойства с чужим видом значения (`duration: 2 пары`, `kind: лекция`, `created: вчера`)
 /// — свойство человека: Stowa его не читает и возвращает в файл как было.
 bool _fitsOwn(String key, Object? value) {
@@ -407,6 +431,8 @@ bool _fitsOwn(String key, Object? value) {
     'kind' => ItemKind.values.asNameMap().containsKey(value),
     'sorted_by' => SortedBy.values.asNameMap().containsKey(value),
     'created' || 'updated' || 'reminder' => _parseTime(value) != null,
+    'remind_before' => readRemindBefore(value) != null,
+    'remind_again' => readRemindAgain(value) != null,
     'pinned' => value == true || _parseTime(value) != null,
     'duration' => value is num,
     'preview' => fields({'site': String, 'author': String, 'text': String}),
@@ -490,6 +516,8 @@ VaultNote readVaultNote(String text, {required String fileName, required DateTim
     cover: stringOf('cover'),
     durationSeconds: (properties['duration'] as num?)?.round(),
     reminder: _parseTime(properties['reminder']),
+    remindBefore: readRemindBefore(properties['remind_before']) ?? const [0],
+    remindAgain: _parseTime(properties['remind_again']),
     latitude: (place['lat'] as num?)?.toDouble(),
     longitude: (place['lon'] as num?)?.toDouble(),
     placeName: place['name'] as String?,

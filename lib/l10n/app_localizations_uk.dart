@@ -6592,4 +6592,87 @@ class LUk extends L {
 
   @override
   String get chartFromNote => 'Графік із чисел';
+
+  @override
+  String get reminderSeenAction => 'Зрозуміло';
+
+  @override
+  String get leadOnTime => 'вчасно';
+
+  @override
+  String leadMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count хвилини',
+      many: 'за $count хвилин',
+      few: 'за $count хвилини',
+      one: 'за $count хвилину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count години',
+      many: 'за $count годин',
+      few: 'за $count години',
+      one: 'за $count годину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count дня',
+      many: 'за $count днів',
+      few: 'за $count дні',
+      one: 'за $count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String leadWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'за $count тижня',
+      many: 'за $count тижнів',
+      few: 'за $count тижні',
+      one: 'за $count тиждень',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leadTitle => 'Коли нагадати';
+
+  @override
+  String get leadCustom => 'Свій час';
+
+  @override
+  String get leadUnitMinutes => 'Хвилини';
+
+  @override
+  String get leadUnitHours => 'Години';
+
+  @override
+  String get leadUnitDays => 'Дні';
+
+  @override
+  String get leadUnitWeeks => 'Тижні';
+
+  @override
+  String get leadSetting => 'Про події';
+
+  @override
+  String get leadSettingHint =>
+      'Коли нагадати, якщо в нотатці є час: «стрижка о 12».';
 }

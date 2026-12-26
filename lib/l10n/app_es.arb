@@ -1535,5 +1535,19 @@
   "chartEmptyNote": "Escribe «{example}» en esta nota y aparecerá la primera parte",
   "chartNeedDates": "El calendario necesita fechas: empieza la línea con «01.12.2026»",
   "chartChangesRows": "Cambio respecto a la línea anterior",
-  "chartFromNote": "Gráfico con los números"
+  "chartFromNote": "Gráfico con los números",
+  "reminderSeenAction": "Entendido",
+  "leadOnTime": "a la hora",
+  "leadMinutes": "{count, plural, one{{count} minuto antes} other{{count} minutos antes}}",
+  "leadHours": "{count, plural, one{{count} hora antes} other{{count} horas antes}}",
+  "leadDays": "{count, plural, one{{count} día antes} other{{count} días antes}}",
+  "leadWeeks": "{count, plural, one{{count} semana antes} other{{count} semanas antes}}",
+  "leadTitle": "Cuándo recordar",
+  "leadCustom": "Otro tiempo",
+  "leadUnitMinutes": "Minutos",
+  "leadUnitHours": "Horas",
+  "leadUnitDays": "Días",
+  "leadUnitWeeks": "Semanas",
+  "leadSetting": "Para eventos",
+  "leadSettingHint": "Cuándo recordarte si la nota tiene hora: «corte de pelo a las 12»."
 }

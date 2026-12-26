@@ -12,6 +12,7 @@ import '../../domain/article_text.dart';
 import '../../domain/document_text.dart' show documentTextLimit;
 import '../../domain/link_preview.dart' show decodePage;
 import '../../domain/models.dart';
+import '../../domain/reminder_leads.dart' show leadsFor, packLeads;
 import '../../domain/site_sources.dart' show adultSite;
 import '../../domain/structured_page.dart';
 import '../../domain/video_text.dart';
@@ -91,8 +92,8 @@ List<FactDraft> pageFacts(StructuredPage page) {
   return facts;
 }
 
-/// Напоминание о событии — за час до начала, если человек не ставил своего.
-const eventReminderLead = Duration(hours: 1);
+/// Напоминание о событии со страницы — за час до начала, если человек не ставил своего.
+const eventReminderLead = 60;
 
 /// Что страница говорит о себе: рецепт, товар, событие, заведение, статья, фильм, книга.
 /// Читает только копию страницы, поэтому работает без сети: улучшили разбор — старые
@@ -133,8 +134,9 @@ class PageExtractor extends Extractor {
     final start = facts.where((fact) => fact.kind == FactKind.eventStart).map((fact) => fact.at).nonNulls.firstOrNull;
     // напоминание ставится один раз: снял человек — больше не возвращается
     if (firstRun && start != null && item.reminderAt == null && start.isAfter(now)) {
-      final lead = start.subtract(eventReminderLead);
-      await (db.update(db.items)..where((t) => t.id.equals(item.id))).write(ItemsCompanion(reminderAt: Value(lead.isAfter(now) ? lead : start)));
+      await (db.update(db.items)..where((t) => t.id.equals(item.id))).write(
+        ItemsCompanion(reminderAt: Value(start), remindBefore: Value(packLeads(leadsFor(start, const [eventReminderLead], now)))),
+      );
     }
   }
 }
