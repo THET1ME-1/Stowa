@@ -94,4 +94,48 @@ void main() {
       });
     }
   }
+
+  // файлы только что вставлены: строки в тексте, под ним миниатюра и плитка; ниже — цвет,
+  // продолженный на новой строке. Кадр editor/files.png
+  testWidgets('editor files', (tester) async {
+    final world = TestWorld();
+    addTearDown(world.dispose);
+    final photo = File('${world.files.path}/attachments/g/0_IMG-20261224-105500.jpg')..createSync(recursive: true);
+    File('design/mockup/img/p0.webp').copySync(photo.path);
+    File('${world.files.path}/attachments/g/1_концерт.mp4')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(4096, 0));
+    const open = '<span style="color:#E1D569">';
+    await world.db.into(world.db.items).insert(
+      ItemsCompanion.insert(
+        id: 'g',
+        kind: ItemKind.note,
+        title: 'Концерт',
+        body: const Value('Концерт в парке\n![[IMG-20261224-105500.jpg]]\n![[концерт.mp4]]\nПример $open' 'тек</span>\n$open' 'ста</span>'),
+        createdAt: world.now,
+        updatedAt: world.now,
+      ),
+    );
+    for (final (index, (name, mime)) in [('0_IMG-20261224-105500.jpg', 'image/jpeg'), ('1_концерт.mp4', 'video/mp4')].indexed) {
+      await world.db.into(world.db.attachments).insert(AttachmentsCompanion.insert(id: 'a$index', itemId: 'g', path: 'attachments/g/$name', mime: mime, size: 4096, position: Value(index)));
+    }
+    tester.view.physicalSize = const Size(392, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
+    await tester.pumpAndSettle();
+    appNavigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const ItemScreen(id: 'g', startEditing: true)));
+    for (var step = 0; step < 12; step++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+    await tester.runAsync(() async {
+      final png = await (await boundary.toImage(pixelRatio: 2)).toByteData(format: ui.ImageByteFormat.png);
+      Directory('build/previews/editor').createSync(recursive: true);
+      File('build/previews/editor/files.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    expect(tester.takeException(), isNull);
+  });
 }

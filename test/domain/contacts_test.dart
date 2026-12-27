@@ -15,6 +15,35 @@ void main() {
     expect(findPhones('заказ 2026'), isEmpty);
   });
 
+  // тестировщик 24.12.2026, снимок ролика: кнопками «позвонить» стояли куски имени файла
+  test('имя файла, отметка времени и штрихкод — не телефоны', () {
+    for (final text in [
+      'Wzyaee_2026-12-20-15-50-48_1797767448607',
+      'wzyaee_2026-12-20-15-50-48_1797767448607.mp4',
+      '![[noelismusic_2026-12-23-02-01-34_1797976894098 5.mp4]]',
+      '2026-12-20-15-50-48',
+      'снято 24.12.2026 15.30',
+      '1797767448607',
+      '1797767448',
+      '4820024700016',
+      'IMG-20261220-155048',
+      '20261220_155048.jpg',
+      'смотри https://vk.com/id123456789',
+      'пиши на 380971234567@mail.ru',
+    ]) {
+      expect(findPhones(text).map((phone) => phone.text), isEmpty, reason: text);
+    }
+  });
+
+  test('номера без плюса и вплотную к словам остаются номерами', () {
+    expect(findPhones('тел:380971234567').single.dial, '380971234567');
+    expect(findPhones('звони 89161234567.').single.dial, '89161234567');
+    expect(findPhones('0037369123456').single.dial, '0037369123456');
+    expect(findPhones('Paris 06.12.34.56.78').single.dial, '0612345678');
+    expect(findPhones('тел.+37369123456, вечером').single.dial, '+37369123456');
+    expect(findPhones('069-123-456/069-654-321').map((phone) => phone.dial), ['069123456', '069654321']);
+  });
+
   test('почта', () {
     expect(findEmails('пиши на ivan.petrov+stowa@mail.md, отвечу').single.address, 'ivan.petrov+stowa@mail.md');
     expect(findEmails('без почты @ тут'), isEmpty);

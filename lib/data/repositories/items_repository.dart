@@ -952,6 +952,12 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
   }
 
   /// Вещь целиком и дальше при каждой правке.
+  /// Имена всех вложений в нижнем регистре: новому файлу нужно свободное.
+  Future<Set<String>> attachmentNames() async => {
+    for (final row in await (_db.selectOnly(_db.attachments)..addColumns([_db.attachments.path])).get())
+      row.read(_db.attachments.path)!.split('/').last.replaceFirst(RegExp(r'^\d+_'), '').toLowerCase(),
+  };
+
   Stream<ItemFull?> watchItem(String id) {
     return _db.changesOf([_db.items, _db.itemTags, _db.tags, _db.attachments, _db.fileJobs]).asyncMap((_) => get(id));
   }

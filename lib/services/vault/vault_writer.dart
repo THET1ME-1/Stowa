@@ -310,23 +310,41 @@ class VaultWriter {
     final legacy = attachmentsDir(path);
     await _trashAttachments(item, legacy: legacy);
     // картинка в тексте ссылается на имя файла: занятое имя получило номер — текст следом
-    var body = item.body;
-    for (final MapEntry(key: before, value: after) in renamed.entries) {
-      body = body.replaceAll('![[$before]]', '![[$after]]');
+    String followed(String text) {
+      for (final MapEntry(key: before, value: after) in renamed.entries) {
+        text = text.replaceAll('![[$before]]', '![[$after]]');
+      }
+      return text;
     }
+
     final attachments = await (_db.select(_db.attachments)..where((t) => t.itemId.equals(id))..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
     // вложение без вставки в тексте (кроме старого хвоста в «Заметка/») встаёт вставкой в конец
     // текста: место картинки задаёт текст, а не галерея сверху
     final paths = [for (final attachment in attachments) attachment.path];
-    final inline = {for (final name in embedNames(body)) ?embedPath(name, paths)};
-    final missing = [
-      for (final path in paths)
-        if (!inline.contains(path) && !path.startsWith('$legacy/') && !p.isAbsolute(path)) '![[${await _embedName(path)}]]',
-    ];
-    if (missing.isNotEmpty) body = [if (body.trim().isNotEmpty) body.trimRight(), missing.join('\n')].join('\n\n');
+    Future<String> placed(String text) async {
+      final body = followed(text);
+      final inline = {for (final name in embedNames(body)) ?embedPath(name, paths)};
+      final missing = [
+        for (final path in paths)
+          if (!inline.contains(path) && !path.startsWith('$legacy/') && !p.isAbsolute(path)) '![[${await _embedName(path)}]]',
+      ];
+      return missing.isEmpty ? body : [if (body.trim().isNotEmpty) body.trimRight(), missing.join('\n')].join('\n\n');
+    }
+
+    var body = await placed(item.body);
     if (body != item.body) {
-      final fixed = body;
-      await _quietly(() => (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(body: Value(fixed))));
+      // пока файлы переезжали, текст могли править дальше: вставки ложатся в нынешний, а не в
+      // прочитанный в начале, — иначе набранное за это время пропало бы из базы
+      await _quietly(() async {
+        final current = await (_db.selectOnly(_db.items)
+              ..addColumns([_db.items.body])
+              ..where(_db.items.id.equals(id)))
+            .map((row) => row.read(_db.items.body)!)
+            .getSingleOrNull();
+        if (current == null) return;
+        body = await placed(current);
+        if (body != current) await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(body: Value(body)));
+      });
     }
 
     final note = await vaultNoteOf(_db, item.copyWith(body: body), attachments: [for (final attachment in attachments) attachment.path]);

@@ -75,8 +75,19 @@ String? bodyWithTitleLine(String body, String title) {
 /// не длиннее [titleLimit]. Без текста — имя первого файла, если его давал человек.
 /// Жирный, курсив, зачёркнутый, цвет и маркер уходят и вложенными («~~_**слово**_~~»).
 String titleFor(String text, {String? fileName}) {
+  // строка `![[ролик.mp4]]` — файл, а не слова; кроме неё ничего нет — название по имени файла
+  final written = text.split('\n').where((line) => !_embed.hasMatch(line)).toList();
+  if (fileName == null && written.every((line) => line.trim().isEmpty)) {
+    final embed = text.split('\n').where(_embed.hasMatch).firstOrNull?.trim();
+    if (embed != null) {
+      final name = embed.substring(3, embed.length - 2).split('|').first.split('/').last;
+      final title = _fileTitle(name);
+      final dot = name.lastIndexOf('.');
+      return title.isNotEmpty ? title : (dot > 0 ? name.substring(0, dot) : name);
+    }
+  }
   final lines = [
-    for (final raw in text.split('\n'))
+    for (final raw in written)
       plainMarks(raw).replaceAll(_styleTags, '').replaceAllMapped(_highlight, (match) => match.group(1)!).trim().replaceFirst(_markdownLead, '').replaceAll(_inlineTag, '').replaceAll(RegExp(r'\s+'), ' ').trim(),
   ];
   // ссылка в заголовке не читается: берём слова вокруг неё, а голую ссылку оставляем как есть

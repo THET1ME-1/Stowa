@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/domain/color_lines.dart';
+import 'package:stowa/domain/note_blocks.dart';
 import 'package:stowa/features/composer/color_tags.dart';
 import 'package:stowa/features/composer/line_controller.dart';
 import 'package:stowa/features/composer/markdown_edit.dart';
@@ -30,6 +32,86 @@ void main() {
     final next = backspace('а $_openп$_close б', 'а $_openп'.length);
     expect(next.text, 'а  б');
     expect(next.selection.baseOffset, 2);
+  });
+
+  // тестировщица 24.12.2026: «выделяешь и хочешь начать с новой строки — появляется это» (теги)
+  group('Enter посреди цвета', () {
+    const mark = '<mark style="background:#BCB1FF">', markEnd = '</mark>';
+    TextEditingValue enter(String text, int caret) {
+      final old = _at(text, caret);
+      var next = _at(text.replaceRange(caret, caret, '\n'), caret + 1);
+      for (final rule in [guardColorTags, continueLists, tidyColorLines]) {
+        next = rule(old, next);
+      }
+      return next;
+    }
+
+    // курсор показан как «|»
+    String shown(TextEditingValue value) => value.text.replaceRange(value.selection.baseOffset, value.selection.baseOffset, '|');
+
+    test('в конце слова: слово цветное, новая строка пишется тем же цветом', () {
+      for (final (open, close) in [(_open, _close), (mark, markEnd)]) {
+        expect(shown(enter('$openитого$close', open.length + 5)), '$openитого$close\n$open|$close');
+      }
+    });
+
+    test('посреди и в начале слова', () {
+      expect(shown(enter('а $_openпривет$_close б', 'а $_openпри'.length)), 'а $_openпри$_close\n$_open|вет$_close б');
+      expect(shown(enter('$_openслово$_close', _open.length)), '\n$_open|слово$_close');
+    });
+
+    // снимок хозяина 27.12.2026: «Пример текста», перенос после «тек»
+    test('часть покрашенного слова на новой строке', () {
+      const open = '<span style="color:#E1D569">';
+      expect(shown(enter('Пример $open' 'текста$_close', 'Пример '.length + open.length + 3)), 'Пример $open' 'тек$_close\n$open|ста$_close');
+    });
+
+    test('второй Enter оставляет пустую строку без тегов', () {
+      final once = enter('$_openитого$_close', _open.length + 5);
+      expect(shown(enter(once.text, once.selection.baseOffset)), '$_openитого$_close\n\n$_open|$_close');
+    });
+
+    test('список: значок снаружи цвета; Enter на пустом пункте выходит из списка', () {
+      final next = enter('- $_openмолоко$_close', '- $_openмолоко'.length);
+      expect(shown(next), '- $_openмолоко$_close\n- $_open|$_close');
+      expect(shown(enter(next.text, next.selection.baseOffset)), '- $_openмолоко$_close\n$_open|$_close');
+      expect(shown(enter('1. $_openа$_close', '1. $_openа'.length)), '1. $_openа$_close\n2. $_open|$_close');
+    });
+
+    test('цвет внутри маркера и маркер без цвета', () {
+      expect(shown(enter('$mark$_openслово$_close$markEnd', '$mark$_openсло'.length)), '$mark$_openсло$_close$markEnd\n$mark$_open|во$_close$markEnd');
+      expect(shown(enter('==слово==', 7)), '<mark>слово</mark>\n<mark>|</mark>');
+    });
+
+    test('строку склеили обратно — цвет снова один', () {
+      final next = enter('$_openпривет$_close', '$_openпри'.length);
+      final caret = next.selection.baseOffset;
+      // стирание у начала цветного слова: клавиатура трогает невидимый тег
+      final old = _at(next.text, caret);
+      final back = tidyColorLines(old, guardColorTags(old, _at(next.text.replaceRange(caret - 1, caret, ''), caret - 1)));
+      expect(shown(back), '$_openпри|вет$_close');
+    });
+
+    test('Enter вне цвета и в блоке кода текст не трогает', () {
+      expect(shown(enter('$_openслово$_close', '$_openслово$_close'.length)), '$_openслово$_close\n|');
+      const code = '```html\n<span style="color:#FF66BA">ab</span>\n```';
+      expect(shown(enter(code, code.indexOf('b<'))), code.replaceFirst('ab', 'a\n|b'));
+    });
+  });
+
+  test('цвет на несколько выделенных строк ложится на каждую, значки списка снаружи', () {
+    const text = '- раз\n\n- два';
+    final next = applyTextColor(const TextEditingValue(text: text, selection: TextSelection(baseOffset: 0, extentOffset: text.length)), const Color(0xFFFF66BA));
+    expect(next.text, '- $_openраз$_close\n\n- $_openдва$_close');
+    expect(applyTextColor(next, null).text, text);
+  });
+
+  test('порванный раньше цвет читается: теги не видны, строк столько же', () {
+    const broken = '$_openитого\nрамо$_close\n- [ ] дело';
+    final blocks = parseNoteBlocks(broken);
+    expect((blocks.first as ParagraphBlock).text, '$_openитого$_close\n$_openрамо$_close');
+    expect(splitColorLines(broken).$1.split('\n'), hasLength(3));
+    expect(withoutEmptyColors('$_openитого$_close\n$_open$_close'), '$_openитого$_close\n');
   });
 
   test('эмодзи в цвете стирается целиком', () {

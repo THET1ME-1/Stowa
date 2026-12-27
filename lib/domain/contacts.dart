@@ -32,18 +32,49 @@ class FoundLink {
 
 // плюс или цифра, дальше цифры с пробелами, дефисами, точками и скобками
 final _phone = RegExp(r'(?<![\p{L}\p{N}])(\+?\(?\d[\d \-(). ]{6,}\d)(?![\p{L}\p{N}])', unicode: true);
-final _date = RegExp(r'^\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2,4}$');
+// дата в начале: «24.12.2026», «24.12.2026 15.30», «2026-12-20-15-50-48». Французский номер
+// «06.12.34.56.78» на неё похож началом, но после года у даты точки нет
+final _date = RegExp(r'^\(?(?:\d{1,2}[.\-/]\d{1,2}[.\-/](?:\d{4}|\d{2})(?![.\-/\d])|(?:19|20)\d{2}[.\- ](?:0?[1-9]|1[0-2])[.\- ](?:0?[1-9]|[12]\d|3[01])(?!\d))');
 final _moneyAfter = RegExp(r'^\s?([$€£₽₴]|лей|lei|руб|грн|zł|eur|usd)', caseSensitive: false);
 
-/// Телефоны: от 9 до 15 цифр. Дата, сумма с валютой и время телефоном не считаются.
+// имя файла: слово с подчёркиванием или с расширением («wzyaee_2026-12-20_1797767448607.mp4»);
+// цифры в адресе почты — тоже не телефон
+final _fileName = RegExp(
+  r'[\p{L}\p{N}][_@]|_[\p{L}\p{N}]'
+  r'|\.(?:mp4|mov|avi|mkv|webm|3gp|jpe?g|png|gif|webp|heic|pdf|docx?|xlsx?|pptx?|txt|csv|zip|rar|7z|mp3|m4a|aac|ogg|opus|wav|apk|vcf|html?|json|md)\b',
+  caseSensitive: false,
+  unicode: true,
+);
+final _digit = RegExp(r'\d');
+
+/// Телефоны: от 9 до 15 цифр. Дата, сумма с валютой, время, цифры из имени файла и из ссылки
+/// телефоном не считаются. Без плюса в начале номер не длиннее 12 цифр: тринадцать подряд —
+/// отметка времени или штрихкод; десять с единицы — тоже отметка времени.
 List<FoundPhone> findPhones(String text) {
   final found = <FoundPhone>[];
+  final links = findLinks(text);
   for (final match in _phone.allMatches(text)) {
     final raw = match.group(1)!;
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 9 || digits.length > 15) continue;
-    if (_date.hasMatch(raw.trim())) continue;
+    if (_date.hasMatch(raw)) continue;
     if (_moneyAfter.hasMatch(text.substring(match.end))) continue;
+    if (!raw.contains('+') && !digits.startsWith('00')) {
+      if (digits.length > 12) continue;
+      if (digits.length == 10 && digits.startsWith('1')) continue;
+    }
+    if (links.any((link) => link.start < match.end && match.start < link.end)) continue;
+    // слово, в котором стоят цифры, целиком: от пробела до пробела
+    var from = match.start, to = match.end;
+    while (from > 0 && text[from - 1].trim().isNotEmpty) {
+      from--;
+    }
+    while (to < text.length && text[to].trim().isNotEmpty) {
+      to++;
+    }
+    if (_fileName.hasMatch(text.substring(from, to))) continue;
+    // «IMG-20261220-155048»: цифры продолжают слово через дефис
+    if (match.start > 1 && text[match.start - 1] == '-' && !_digit.hasMatch(text[match.start - 2]) && text[match.start - 2].trim().isNotEmpty) continue;
     final dial = '${raw.trimLeft().startsWith('+') ? '+' : ''}$digits';
     found.add(FoundPhone(raw, dial, match.start, match.end));
   }

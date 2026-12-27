@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../domain/color_lines.dart' show withoutColorTags;
 import '../../domain/list_numbers.dart' show renumberLists;
 import '../../domain/note_blocks.dart' show TableAlign, alignNamed, alignedLine, embedLine;
 import 'math_edit.dart' show mathTabOut;
@@ -24,9 +25,11 @@ TextEditingValue _continueLists(TextEditingValue old, TextEditingValue next) {
   final lead = _listLead.firstMatch(line);
   if (lead == null) return next;
   // пустой пункт: значок уходит вместе с переносом
-  if (line.trim() == lead.group(0)!.trim()) {
-    final text = next.text.replaceRange(lineStart, caret, '');
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: lineStart));
+  if (withoutColorTags(line).trim() == lead.group(0)!.trim()) {
+    // цвет, выбранный для этой строки, остаётся: тег без значка пункта
+    final color = line.substring(lead.end);
+    final text = next.text.replaceRange(lineStart, caret, color.trim());
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: lineStart + color.trim().length));
   }
   final number = lead.group(3);
   // следующая галочка всегда пустая: сделанной она станет сама
@@ -257,6 +260,19 @@ TextEditingValue _rewrap(TextEditingValue value, RegExp tag, String Function(Str
   var middle = text.substring(start, end);
   for (final inside in tag.allMatches(middle).map(_wrapperOf).toList().reversed) {
     middle = middle.replaceRange(inside.start, inside.end, middle.substring(inside.innerStart, inside.innerEnd));
+  }
+  // выделено несколько строк: у каждой свой цвет, значки списков снаружи — пара тегов через
+  // перенос не читается нигде
+  if (wrap != null && middle.contains('\n')) {
+    final block = [
+      for (final (index, line) in middle.split('\n').indexed)
+        () {
+          final lead = index > 0 || start == 0 || text[start - 1] == '\n' ? (_lineLead.firstMatch(line)?.end ?? 0) : 0;
+          final body = line.substring(lead);
+          return body.trim().isEmpty || embedLine.hasMatch(line) ? line : '${line.substring(0, lead)}${wrap(body)}';
+        }(),
+    ].join('\n');
+    return TextEditingValue(text: text.replaceRange(start, end, block), selection: TextSelection(baseOffset: start, extentOffset: start + block.length));
   }
   final shown = start + (wrap == null ? 0 : _openLength(wrap));
   return TextEditingValue(

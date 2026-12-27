@@ -1,6 +1,7 @@
 import 'dart:math' show min;
 
 import 'chart.dart';
+import 'color_lines.dart' show splitColorLines;
 import 'item_kind.dart';
 import 'item_title.dart';
 import 'note_links.dart' show noteLinkScheme, wikiLink;
@@ -333,7 +334,8 @@ final _quote = RegExp(r'^> ?(.*)$');
 /// Текст заметки в блоки, все строки как написаны. [lineOffset] — номер первой строки [body]
 /// в тексте заметки: у текста внутри выноски галочка переключает свою строку всего текста.
 List<NoteBlock> parseNoteBlocks(String body, {int lineOffset = 0}) {
-  final lines = body.split('\n');
+  // цвет через несколько строк (так писала Stowa до 27.12.2026) — по строкам; число строк то же
+  final lines = splitColorLines(body).$1.split('\n');
   final blocks = <NoteBlock>[];
   final paragraph = <String>[];
   void flush() {
@@ -472,7 +474,7 @@ const _queryLanguages = {'dataview', 'dataviewjs', 'tasks', 'query'};
 
 List<NoteLine> noteLinesUnderTitle(String body, String title) {
   if (repeatsTitle(body, title)) return const [];
-  final lines = body.split('\n');
+  final lines = splitColorLines(body).$1.split('\n');
   final first = lines.indexWhere((line) => line.trim().isNotEmpty);
   final skip = first >= 0 && titleIsFirstLine(body, title) ? first : -1;
   // строки кавычек блока кода в ленте не нужны, код внутри — как текст. Запрос Dataview —

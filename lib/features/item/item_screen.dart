@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../composer/color_tags.dart' show guardColorTags;
+import '../composer/color_tags.dart' show guardColorTags, tidyColorLines;
+import '../../domain/color_lines.dart' show splitColorLines, withoutEmptyColors;
+import '../../domain/embed_sync.dart';
 import '../charts/chart_view.dart';
 import '../../core/format/chart_words.dart' show chartTitle;
 import '../../domain/chart.dart' show ChartKind, ChartSpec, chartsIn, replaceChart;
@@ -293,9 +295,13 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
   void _startEditing(Item item, {bool append = false}) {
     if (_editing) return;
     _appending = append;
-    final body = item.body;
+    // цвет, порванный переносом до 27.12.2026, собирается по строкам
+    final body = splitColorLines(item.body).$1;
     _savedTitle = item.title;
-    _savedBody = body.replaceFirst(_trailingSpace, '');
+    _savedBody = item.body.replaceFirst(_trailingSpace, '');
+    _seenEmbeds
+      ..clear()
+      ..addAll(embedNames(body));
     _title.text = titleIsFirstLine(body, item.title) ? '' : item.title;
     _body.text = append && body.trim().isNotEmpty && !body.endsWith('\n') ? '$body\n' : body;
     _body.selection = TextSelection.collapsed(offset: _body.text.length);
@@ -413,7 +419,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       return;
     }
     if (_phrasesStale) _checkPhrases();
-    final body = _body.text.replaceFirst(_trailingSpace, '');
+    final body = withoutEmptyColors(_body.text).replaceFirst(_trailingSpace, '');
     final typed = _title.text.trim();
     // заголовок стёрли — берётся из текста, как при сохранении из строки
     final title = typed.isNotEmpty ? typed : titleFor(body);
@@ -434,6 +440,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (!same) {
       _savedTitle = title;
       _savedBody = body;
+      _seenEmbeds.addAll(embedNames(body));
       await _items.setTitleBody(_id, title: title, body: body, at: now);
     }
     if (place != null) {
@@ -451,12 +458,13 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   /// Только текст и заголовок, без времени и места.
   Future<void> _saveText() async {
-    final body = _body.text.replaceFirst(_trailingSpace, '');
+    final body = withoutEmptyColors(_body.text).replaceFirst(_trailingSpace, '');
     final typed = _title.text.trim();
     final title = typed.isNotEmpty ? typed : titleFor(body);
     if (title == _savedTitle && body == _savedBody) return;
     _savedTitle = title;
     _savedBody = body;
+    _seenEmbeds.addAll(embedNames(body));
     await _items.setTitleBody(_id, title: title, body: body, at: _clock());
   }
 
@@ -874,30 +882,61 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     }
   }
 
-  /// Файлы во вложения заметки; картинки ещё и в текст строками на место [caret]. Остальные
-  /// файлы (документ из проводника) видны в «Файлах» заметки.
+  /// Файлы во вложения заметки и сразу в текст строками на место [caret]: фото, ролик, документ.
+  /// Раньше в текст вставало только фото, а ролик дописывала в конец запись хранилища — мимо
+  /// открытой правки, и человек видел его, лишь выйдя из заметки (тестировщица 24.12.2026).
+  ///
+  /// Сперва текст, потом файл: запись хранилища, проснувшись на новый файл, уже находит для
+  /// него место.
   Future<void> _insertFiles(List<PickedFile> files, TextEditingValue caret) async {
-    final taken = {
-      for (final file in ref.read(itemProvider(_id)).value?.attachments ?? const <Attachment>[]) p.basename(file.path).replaceFirst(RegExp(r'^\d+_'), '').toLowerCase(),
-    };
+    if (files.isEmpty) return;
+    final capture = ref.read(captureServiceProvider);
+    final taken = await _items.attachmentNames();
+    if (!mounted) return;
     final now = _clock();
     final attached = <PickedFile>[];
-    final pictures = <String>[];
     for (final one in files) {
-      if (!showsAsImage(one.mime)) {
-        attached.add(one);
-        continue;
+      final String name;
+      if (showsAsImage(one.mime)) {
+        final extension = p.extension(one.path).replaceFirst('.', '').toLowerCase();
+        name = photoFileName(now, extension.isEmpty ? 'jpg' : extension, taken);
+        taken.add(name.toLowerCase());
+      } else {
+        name = embedFileName(one.name ?? p.basename(one.path), taken);
       }
-      final extension = p.extension(one.path).replaceFirst('.', '').toLowerCase();
-      final name = photoFileName(now, extension.isEmpty ? 'jpg' : extension, taken);
-      taken.add(name.toLowerCase());
-      attached.add(PickedFile(path: one.path, mime: one.mime, size: one.size, name: name));
-      pictures.add(name);
+      attached.add(PickedFile(path: one.path, mime: one.mime, size: one.size, seconds: one.seconds, name: name));
     }
-    await ref.read(captureServiceProvider).attach(_id, attached);
-    if (!mounted) return;
-    if (pictures.isNotEmpty) _body.value = insertImageLines(caret, pictures);
+    final before = _body.value;
+    _body.value = insertImageLines(caret, [for (final one in attached) one.name!]);
     _bodyFocus.requestFocus();
+    await _saveText();
+    try {
+      await capture.attach(_id, attached);
+    } catch (_) {
+      // файл не лёг — и строки о нём в тексте быть не должно; набранное следом не трогаем
+      if (mounted && _body.text == insertImageLines(caret, [for (final one in attached) one.name!]).text) _body.value = before;
+      rethrow;
+    }
+  }
+
+  /// Вставки, побывавшие в поле за эту правку.
+  final _seenEmbeds = <String>{};
+
+  /// Запись хранилища поправила вставки в сохранённом тексте — поле правки идёт следом, иначе
+  /// следующее сохранение вернуло бы прежнее.
+  void _followStored(String stored) {
+    if (!_editing || stored == _savedBody) return;
+    final typed = _body.text;
+    final next = followEmbeds(saved: _savedBody ?? '', stored: stored, typed: typed, seen: _seenEmbeds);
+    if (next == null) return;
+    _seenEmbeds.addAll(embedNames(stored));
+    _savedBody = stored.replaceFirst(_trailingSpace, '');
+    if (next == typed) return;
+    // курсор остаётся у своего слова: длина до него могла смениться вместе с именем файла
+    final caret = _body.selection.isValid ? _body.selection.extentOffset : typed.length;
+    final tail = typed.length - caret;
+    final kept = next.length >= tail && next.endsWith(typed.substring(caret)) ? next.length - tail : caret.clamp(0, next.length);
+    _body.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: kept));
   }
 
   Future<void> _openLink(String url) async {
@@ -1152,6 +1191,9 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       if (request?.itemId == _id) _exportPdf().ignore();
     });
     final full = ref.watch(itemProvider(_id)).value;
+    ref.listen(itemProvider(_id), (_, next) {
+      if (next.value?.item.body case final stored?) _followStored(stored);
+    });
     // слушается с первого кадра: к приходу заметки выбор уже прочитан
     final openMode = ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty;
     final facts = ref.watch(itemFactsProvider(_id)).value ?? const <Fact>[];
@@ -1220,8 +1262,10 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     }
     final videoFile = !linkLike && item.kind == ItemKind.video ? full.attachments.where((file) => file.mime.startsWith('video/')).firstOrNull : null;
     final voices = full.attachments.where((file) => file.mime.startsWith('audio/')).toList();
-    // файлы строкой под текстом — кроме вставленных в текст: те стоят на своём месте
-    final files = full.attachments.where((file) => !showsAsImage(file.mime) && !file.mime.startsWith('audio/') && file != videoFile && !inline.contains(file.path)).toList();
+    // файлы строкой под текстом — кроме вставленных в текст: те стоят на своём месте. В правке
+    // вставка — строка с именем, поэтому там под текстом видно и сами файлы, и фото
+    final files = full.attachments.where((file) => !showsAsImage(file.mime) && !file.mime.startsWith('audio/') && file != videoFile && (_editing || !inline.contains(file.path))).toList();
+    final insertedPhotos = _editing ? [for (final image in images) if (inline.contains(image.path)) image] : const <Attachment>[];
     // адрес уже стоит в превью: строкой в тексте он не повторяется
     final shownBody = linkLike ? item.body.split('\n').where((line) => line.trim() != url).join('\n') : item.body;
     // широкий экран (вкладка рабочего пространства): текст колонкой до 760 точек посередине, как в
@@ -1750,6 +1794,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                       inputFormatters: [
                                         TextInputFormatter.withFunction(guardColorTags),
                                         TextInputFormatter.withFunction(continueLists),
+                                        TextInputFormatter.withFunction(tidyColorLines),
                                         TextInputFormatter.withFunction(closeWikiBrackets),
                                         TextInputFormatter.withFunction(mathInput),
                                         TextInputFormatter.withFunction(smartPunctuation),
@@ -1785,6 +1830,15 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                             _Thumbs(images: gallery, filesRoot: filesRoot, selected: _cover, onPick: (index) => setState(() => _cover = index)),
                           ],
                         ],
+                        if (insertedPhotos.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _Thumbs(
+                            key: const ValueKey('edit-photos'),
+                            images: insertedPhotos,
+                            filesRoot: filesRoot,
+                            onPick: (index) => PhotoViewer.open(context, [for (final image in insertedPhotos) p.join(filesRoot.path, image.path)], index),
+                          ),
+                        ],
                         // ссылка среди строк заметки: карточка под текстом, как в мессенджерах
                         if (!_editing && item.kind == ItemKind.note && url != null && item.previewAt != null) ...[
                           const SizedBox(height: 12),
@@ -1817,7 +1871,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                         if (images.isNotEmpty && !_editing) PhotoBlock(item: item, reading: _readingPhoto),
                         // PDF — просмотром, как в Obsidian: страницы, масштаб, «1 из N»
                         for (final file in files)
-                          if (isPdfFile(file.mime, file.path)) PdfPanel(path: p.join(filesRoot.path, file.path), mime: file.mime) else FileTile(file: file, filesRoot: filesRoot),
+                          if (!_editing && isPdfFile(file.mime, file.path)) PdfPanel(path: p.join(filesRoot.path, file.path), mime: file.mime) else FileTile(file: file, filesRoot: filesRoot),
                         if (!_editing) RelatedBlock(itemId: _id, onOpen: (id) => openItem(context, id)),
                       ],
                           ),
@@ -2800,11 +2854,13 @@ class _PhotoCover extends StatelessWidget {
 
 /// Остальные снимки рядом под крупным: касание ставит снимок крупно.
 class _Thumbs extends StatelessWidget {
-  const _Thumbs({required this.images, required this.filesRoot, required this.selected, required this.onPick});
+  const _Thumbs({super.key, required this.images, required this.filesRoot, this.selected, required this.onPick});
 
   final List<Attachment> images;
   final Directory filesRoot;
-  final int selected;
+
+  /// Какое фото показано крупно; null — крупного нет, все миниатюры яркие.
+  final int? selected;
   final ValueChanged<int> onPick;
 
   @override
@@ -2819,7 +2875,7 @@ class _Thumbs extends StatelessWidget {
           onTap: () => onPick(index),
           child: AnimatedOpacity(
             duration: Motion.short,
-            opacity: index == selected ? 1 : 0.5,
+            opacity: selected == null || index == selected ? 1 : 0.5,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(Radii.photo),
               child: FilePicture(

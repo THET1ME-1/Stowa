@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:stowa/data/db/database.dart';
 import 'package:stowa/domain/models.dart';
 import 'package:stowa/features/item/item_screen.dart';
+import 'package:stowa/features/item/item_media.dart';
 
 import '../../helpers/test_app.dart';
 
@@ -106,7 +107,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_imagePicker, null));
   }
 
-  testWidgets('скрепка → камера и видео: снимок встаёт в текст там, где курсор, ролик — в файлы', (tester) async {
+  testWidgets('скрепка → камера и видео: снимок и ролик встают в текст там, где курсор', (tester) async {
     final photo = File('${picked.path}/1000012345.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xD9]);
     final video = File('${picked.path}/1000012346.mp4')..writeAsBytesSync(List.filled(64, 0));
     answerImagePicker(tester, (call) async => switch (call.method) {
@@ -128,11 +129,29 @@ void main() {
     await tester.tap(find.byTooltip('Видео'));
     await world.settleFiles(tester);
     expect(await tester.runAsync(attachedMimes), unorderedEquals(['image/jpeg', 'video/mp4']));
-    // ролик в текст не встаёт: он в «Файлах» заметки
-    expect(body(tester).text, isNot(contains('.mp4')));
+    // тестировщица 24.12.2026: «вставляется, только когда выходишь» — ролик виден сразу, и
+    // строкой на своём месте, и плиткой файла; фото — миниатюрой
+    expect(body(tester).text, matches(RegExp(r'^Плитка\n!\[\[IMG-[\d-]+\.jpg\]\]\n!\[\[1000012346\.mp4\]\]\nклей$')));
+    expect(find.byType(FileTile), findsOneWidget);
+    expect(find.byKey(const ValueKey('edit-photos')), findsOneWidget);
+    // и лежит в сохранённом тексте, хотя из правки не выходили
+    final saved = await tester.runAsync(() => (world.db.select(world.db.items)..where((t) => t.id.equals('a'))).getSingle());
+    expect(saved!.body, body(tester).text);
   });
 
-  testWidgets('скрепка → файл: документ ложится в файлы заметки, текст не меняется', (tester) async {
+  testWidgets('запись хранилища дала файлу номер — поле правки пишет новое имя и не возвращает старое', (tester) async {
+    await openEditing(tester, 'Плитка\n![[клип.mp4]]');
+    await tester.runAsync(() => (world.db.update(world.db.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(body: Value('Плитка\n![[клип 2.mp4]]'))));
+    await tester.pumpAndSettle();
+    expect(body(tester).text, 'Плитка\n![[клип 2.mp4]]');
+    await tester.enterText(find.byType(TextField).last, '${body(tester).text}\nклей');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final saved = await tester.runAsync(() => (world.db.select(world.db.items)..where((t) => t.id.equals('a'))).getSingle());
+    expect(saved!.body, 'Плитка\n![[клип 2.mp4]]\nклей');
+  });
+
+  testWidgets('скрепка → файл: документ встаёт строкой в текст и виден плиткой', (tester) async {
     // архив, а не PDF: просмотр PDF грузится в настоящем времени, а проверяется здесь не он
     final document = File('${picked.path}/смета.zip')..writeAsBytesSync([0x50, 0x4B, 0x05, 0x06, ...List.filled(18, 0)]);
     final before = FilePickerPlatform.instance;
@@ -142,7 +161,8 @@ void main() {
     await openSheet(tester);
     await tester.tap(find.byTooltip('Файл'));
     await world.settleFiles(tester);
-    expect(body(tester).text, 'Плитка\nклей');
+    expect(body(tester).text.trimRight(), 'Плитка\nклей\n![[смета.zip]]');
+    expect(find.byType(FileTile), findsOneWidget);
     expect(await tester.runAsync(attachedMimes), ['application/zip']);
   });
 

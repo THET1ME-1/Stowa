@@ -12,6 +12,7 @@ import '../../domain/image_fingerprint.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart';
+import '../../domain/note_blocks.dart' show embedLine;
 import '../../domain/photo_facts.dart';
 import '../../domain/qr.dart';
 import '../../domain/text_places.dart';
@@ -42,8 +43,9 @@ class TextExtractor extends Extractor {
   String get name => 'text';
   // 2: адрес, трек-номер, промокод, пароль, карта лояльности
   // 3: цены не из кода (в конспектах «$1» и «${…}» давали «Всего $362 719 378»)
+  // 4: телефон не из имени файла и не из отметки времени, строки `![[файл]]` не читаются вовсе
   @override
-  int get version => 3;
+  int get version => 4;
   @override
   String get stampSql => "$editStamp || '|' || coalesce(length(items.transcript), 0)";
 
@@ -51,7 +53,9 @@ class TextExtractor extends Extractor {
   Future<List<FactDraft>> extract(ExtractInput input) async {
     final item = input.item;
     // заголовок обычно повторяет первую строку текста: берём его, только если он свой
-    final text = [if (!item.body.startsWith(item.title)) item.title, item.body, ?item.transcript].join('\n');
+    // строка вставки — имя файла, а не слова человека
+    final body = item.body.split('\n').where((line) => !embedLine.hasMatch(line)).join('\n');
+    final text = [if (!item.body.startsWith(item.title)) item.title, body, ?item.transcript].join('\n');
     final facts = <FactDraft>[];
     // в коде конспектов «$1» и «${…}» — не цены: суммы ищутся в тексте без кода
     for (final money in findMoney(withoutCode(text))) {
