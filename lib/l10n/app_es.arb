@@ -1556,7 +1556,6 @@
   "homeTopFold": "Contraer la parte superior",
   "homeTopUnfold": "Expandir la parte superior",
   "feedToNewest": "A las notas nuevas",
-  "feedToOldest": "A las notas antiguas",
   "settingsSearch": "Buscar en los ajustes",
   "settingsSearchEmpty": "No existe ese ajuste",
   "settingsSearchEmptyHint": "Prueba con otra palabra.",

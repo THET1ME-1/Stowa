@@ -6710,9 +6710,6 @@ class LRu extends L {
   String get feedToNewest => 'К новым заметкам';
 
   @override
-  String get feedToOldest => 'К старым заметкам';
-
-  @override
   String get settingsSearch => 'Поиск по настройкам';
 
   @override

@@ -121,47 +121,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('чат: листаешь вверх — стрелка вниз ведёт к новым, листаешь вниз — вверх, к старым', (tester) async {
-    await seed();
-    await open(tester, HomeLayout.chat);
-    expect(jump, findsNothing);
+  // хозяин 27.12.2026: «это же чат, тут последние сообщения внизу… нафиг она вверх»
+  for (final (layout, away, turns) in [(HomeLayout.chat, 900.0, 0.0), (HomeLayout.stickers, -800.0, 0.5), (HomeLayout.timeline, -800.0, 0.5)]) {
+    testWidgets('${layout.name}: стрелка всегда ведёт к новым, куда бы ни листали', (tester) async {
+      await seed(notes: 20);
+      await open(tester, layout);
+      expect(jump, findsNothing);
+      final feed = find.byType(CustomScrollView);
+      final position = tester.state<ScrollableState>(find.descendant(of: feed, matching: find.byType(Scrollable)).first).position;
+      double shownTurns() => tester.widget<RotatedBox>(find.descendant(of: find.byKey(const ValueKey('feed-jump')), matching: find.byType(RotatedBox))).quarterTurns / 4;
 
-    final feed = find.byType(CustomScrollView);
-    final position = tester.state<ScrollableState>(find.descendant(of: feed, matching: find.byType(Scrollable)).first).position;
-    await tester.drag(feed, const Offset(0, 900));
-    await tester.pumpAndSettle();
-    expect(jump, findsOneWidget);
-    expect(find.byTooltip('К новым заметкам'), findsOneWidget);
+      await tester.drag(feed, Offset(0, away));
+      await tester.pumpAndSettle();
+      expect(jump, findsOneWidget);
+      expect(find.byTooltip('К новым заметкам'), findsOneWidget);
+      expect(shownTurns(), turns);
 
-    await tester.tap(jump);
-    await tester.pumpAndSettle();
-    expect(position.pixels, 0);
-    expect(jump, findsNothing);
+      // пошли обратно, но до новых ещё далеко: стрелка та же
+      await tester.drag(feed, Offset(0, away));
+      await tester.drag(feed, Offset(0, -away.sign * 150));
+      await tester.pumpAndSettle();
+      expect(jump, findsOneWidget);
+      expect(find.byTooltip('К новым заметкам'), findsOneWidget);
+      expect(shownTurns(), turns);
 
-    // ушли далеко вверх и пошли обратно: стрелка поворачивается
-    await tester.drag(feed, const Offset(0, 900));
-    await tester.pumpAndSettle();
-    await tester.drag(feed, const Offset(0, -150));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('К старым заметкам'), findsOneWidget);
-    await tester.tap(jump);
-    await tester.pumpAndSettle();
-    expect(position.pixels, position.maxScrollExtent);
-    expect(jump, findsNothing);
-  });
-
-  testWidgets('стикеры: листаешь вниз — стрелка вверх, к новым', (tester) async {
-    await seed(notes: 20);
-    await open(tester, HomeLayout.stickers);
-    final feed = find.byType(CustomScrollView);
-    final position = tester.state<ScrollableState>(find.descendant(of: feed, matching: find.byType(Scrollable)).first).position;
-    await tester.drag(feed, const Offset(0, -800));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('К новым заметкам'), findsOneWidget);
-    await tester.tap(jump);
-    await tester.pumpAndSettle();
-    expect(position.pixels, 0);
-  });
+      await tester.tap(jump);
+      await tester.pumpAndSettle();
+      expect(position.pixels, 0);
+      expect(jump, findsNothing);
+    });
+  }
 
   testWidgets('подписи под заметками в чате выключаются', (tester) async {
     await seed(notes: 2);

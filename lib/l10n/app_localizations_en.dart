@@ -6597,9 +6597,6 @@ class LEn extends L {
   String get feedToNewest => 'To the newest notes';
 
   @override
-  String get feedToOldest => 'To the oldest notes';
-
-  @override
   String get settingsSearch => 'Search settings';
 
   @override

@@ -8174,10 +8174,6 @@
   "@feedToNewest": {
     "description": "Tooltip of the round arrow over the feed"
   },
-  "feedToOldest": "To the oldest notes",
-  "@feedToOldest": {
-    "description": "Tooltip of the round arrow over the feed"
-  },
   "settingsSearch": "Search settings",
   "@settingsSearch": {
     "description": "Placeholder of the search field in settings"

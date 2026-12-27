@@ -6714,9 +6714,6 @@ class LPl extends L {
   String get feedToNewest => 'Do nowych notatek';
 
   @override
-  String get feedToOldest => 'Do starych notatek';
-
-  @override
   String get settingsSearch => 'Szukaj w ustawieniach';
 
   @override

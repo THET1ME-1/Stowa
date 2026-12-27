@@ -11127,12 +11127,6 @@ abstract class L {
   /// **'To the newest notes'**
   String get feedToNewest;
 
-  /// Tooltip of the round arrow over the feed
-  ///
-  /// In en, this message translates to:
-  /// **'To the oldest notes'**
-  String get feedToOldest;
-
   /// Placeholder of the search field in settings
   ///
   /// In en, this message translates to:

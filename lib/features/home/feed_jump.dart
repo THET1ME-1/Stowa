@@ -7,10 +7,11 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/above_system_bar.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Круглая стрелка над лентой. Листают вверх — она смотрит вниз, листают вниз — вверх:
-/// одно касание возвращает туда, откуда ушли. У самого края стрелки нет, вести некуда.
+/// Круглая стрелка над лентой: одно касание возвращает к новым заметкам. В чате новое внизу —
+/// стрелка всегда вниз, в ленте и стикерах новое наверху — всегда вверх. Куда ведут палец, она
+/// не слушает (хозяин 27.12.2026: «это же чат, тут последние сообщения внизу»). У новых её нет.
 class FeedJump extends StatefulWidget {
-  const FeedJump({super.key, required this.newestBelow, required this.bottom, required this.onNewest, required this.onOldest, required this.child});
+  const FeedJump({super.key, required this.newestBelow, required this.bottom, required this.onNewest, required this.child});
 
   /// Чат: новое внизу, у строки ввода. В других видах новое наверху.
   final bool newestBelow;
@@ -18,9 +19,8 @@ class FeedJump extends StatefulWidget {
   /// Сколько снизу занимает строка ввода над системной полосой: стрелка стоит над ней.
   final double bottom;
 
-  /// Лента доехала до свежего края; до старого — тут она подгружает ещё.
+  /// Лента доехала до новых.
   final VoidCallback onNewest;
-  final VoidCallback onOldest;
 
   /// Прокрутка ленты.
   final Widget child;
@@ -30,9 +30,6 @@ class FeedJump extends StatefulWidget {
 }
 
 class _FeedJumpState extends State<FeedJump> {
-  /// Столько пройти в другую сторону, чтобы стрелка повернулась: дрожание пальца не в счёт.
-  static const _turn = 40.0;
-
   /// Дальше стольких экранов лента не проезжает всё, а начинает рядом с концом пути.
   static const _far = 3;
 
@@ -40,12 +37,7 @@ class _FeedJumpState extends State<FeedJump> {
   static const _rim = 4.0;
 
   ScrollPosition? _position;
-  var _travel = 0.0;
-
-  /// Куда смотрит стрелка: true — вниз. null — её нет.
-  bool? _down;
-  // какой была, пока гаснет: иначе на прощание стрелка перевернулась бы
-  var _shownDown = true;
+  var _visible = false;
   var _jumping = false;
 
   bool _onScroll(ScrollNotification note) {
@@ -54,54 +46,35 @@ class _FeedJumpState extends State<FeedJump> {
     final position = Scrollable.maybeOf(note.context!)?.position;
     if (position == null) return false;
     _position = position;
-    // ход по экрану: у перевёрнутой прокрутки чата прибавка — это вверх
-    final delta = (note.scrollDelta ?? 0) * (position.axisDirection == AxisDirection.up ? -1 : 1);
-    _travel = delta.sign == _travel.sign ? _travel + delta : delta;
-    var down = _down;
-    if (_travel <= -_turn) down = true;
-    if (_travel >= _turn) down = false;
-    // до края меньше экрана — палец доедет сам
-    if (down != null && _rest(position, down) < position.viewportDimension * 0.8) down = null;
-    if (down != _down) setState(() => _down = down);
+    // до новых меньше экрана — палец доедет сам
+    final visible = position.pixels - position.minScrollExtent >= position.viewportDimension * 0.8;
+    if (visible != _visible) setState(() => _visible = visible);
     return false;
   }
 
-  // сколько осталось до нижнего или верхнего края экрана
-  double _rest(ScrollPosition position, bool down) => down == widget.newestBelow ? _toNewest(position) : _toOldest(position);
-
-  double _toNewest(ScrollPosition position) => position.pixels - position.minScrollExtent;
-
-  double _toOldest(ScrollPosition position) => position.maxScrollExtent - position.pixels;
-
   Future<void> _go() async {
     final position = _position;
-    final down = _down;
-    if (position == null || down == null || !position.hasContentDimensions) return;
+    if (position == null || !_visible || !position.hasContentDimensions) return;
     HapticFeedback.selectionClick();
-    final newest = down == widget.newestBelow;
-    final target = newest ? position.minScrollExtent : position.maxScrollExtent;
+    final target = position.minScrollExtent;
     setState(() {
-      _down = null;
+      _visible = false;
       _jumping = true;
-      _travel = 0;
     });
     // долгий путь за полсекунды превращается в мельтешение: к последним экранам — сразу
     final near = position.viewportDimension * _far;
-    if ((target - position.pixels).abs() > near) position.jumpTo(target + (newest ? near : -near));
+    if (position.pixels - target > near) position.jumpTo(target + near);
     await position.animateTo(target, duration: Motion.long, curve: Motion.emphasized);
     if (!mounted) return;
     _jumping = false;
-    // палец перехватил ленту по дороге — край не достигнут, подгружать нечего
+    // палец перехватил ленту по дороге — до новых не доехали
     if ((position.pixels - target).abs() > 1) return;
-    newest ? widget.onNewest() : widget.onOldest();
+    widget.onNewest();
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = L.of(context);
-    final down = _down;
-    if (down != null) _shownDown = down;
-    final visible = down != null;
+    final visible = _visible;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -125,7 +98,7 @@ class _FeedJumpState extends State<FeedJump> {
                       duration: Motion.medium,
                       curve: Motion.emphasized,
                       child: Tooltip(
-                        message: _shownDown == widget.newestBelow ? l.feedToNewest : l.feedToOldest,
+                        message: L.of(context).feedToNewest,
                         // ободок цветом фона вырезает кнопку из карточки под ней
                         child: Container(
                           padding: const EdgeInsets.all(_rim),
@@ -139,10 +112,8 @@ class _FeedJumpState extends State<FeedJump> {
                               onTap: visible ? () => _go().ignore() : null,
                               child: SizedBox.square(
                                 dimension: 48,
-                                child: AnimatedRotation(
-                                  turns: _shownDown ? 0 : 0.5,
-                                  duration: Motion.medium,
-                                  curve: Motion.emphasized,
+                                child: RotatedBox(
+                                  quarterTurns: widget.newestBelow ? 0 : 2,
                                   child: Icon(symbolIcon('arrow_downward'), size: 24, color: Tokens.onSurface),
                                 ),
                               ),

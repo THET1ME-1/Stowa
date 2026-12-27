@@ -6671,9 +6671,6 @@ class LRo extends L {
   String get feedToNewest => 'La notițele noi';
 
   @override
-  String get feedToOldest => 'La notițele vechi';
-
-  @override
   String get settingsSearch => 'Caută în setări';
 
   @override

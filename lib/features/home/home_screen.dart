@@ -976,9 +976,6 @@ class _Feed extends ConsumerWidget {
       newestBelow: chat,
       bottom: lift - 16,
       onNewest: days.reset,
-      onOldest: () {
-        if (days.hasOlder) days.more();
-      },
       child: scroll,
     );
 

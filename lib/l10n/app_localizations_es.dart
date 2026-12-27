@@ -6625,9 +6625,6 @@ class LEs extends L {
   String get feedToNewest => 'A las notas nuevas';
 
   @override
-  String get feedToOldest => 'A las notas antiguas';
-
-  @override
   String get settingsSearch => 'Buscar en los ajustes';
 
   @override

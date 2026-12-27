@@ -6699,9 +6699,6 @@ class LUk extends L {
   String get feedToNewest => 'До нових нотаток';
 
   @override
-  String get feedToOldest => 'До старих нотаток';
-
-  @override
   String get settingsSearch => 'Пошук у налаштуваннях';
 
   @override

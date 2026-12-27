@@ -6650,9 +6650,6 @@ class LDe extends L {
   String get feedToNewest => 'Zu den neuesten Notizen';
 
   @override
-  String get feedToOldest => 'Zu den ältesten Notizen';
-
-  @override
   String get settingsSearch => 'Einstellungen durchsuchen';
 
   @override
