@@ -152,6 +152,21 @@ class ReturnsScreen extends ConsumerWidget {
                 SettingsRow(icon: 'location_on', title: l.placesTitle, value: placesSummary(), onTap: () => Navigator.of(context).push(placesRoute())),
               ],
             ),
+            const SizedBox(height: 8),
+            // тоже уведомления, только внутри приложения: «сохранил», «переложил», «закрепил»
+            SettingsGroup(
+              tint: tint,
+              children: [
+                SettingsSwitchRow(
+                  key: const ValueKey('settings-action-toasts'),
+                  icon: 'chat_info',
+                  title: l.actionToastsTitle,
+                  subtitle: l.actionToastsHint,
+                  value: ref.watch(actionToastsProvider).value ?? false,
+                  onChanged: (on) => ref.read(settingsRepositoryProvider).setActionToasts(on),
+                ),
+              ],
+            ),
           ],
         ),
       ),

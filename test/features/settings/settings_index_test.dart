@@ -41,6 +41,7 @@ void main() {
   }
 
   testWidgets('настройка на другом экране: открыт он, докручен до строки, «назад» — к найденному', (tester) async {
+    await world.settings!.setHomeLayout(HomeLayout.chat);
     await openSettings(tester);
     await tester.enterText(field, 'убрать подписи в чате');
     await tester.pumpAndSettle();
@@ -63,11 +64,11 @@ void main() {
 
   testWidgets('строка самого экрана: поиск закрывается, список доезжает до неё', (tester) async {
     await openSettings(tester);
-    final row = find.byKey(const ValueKey('settings-action-toasts'));
+    final row = find.byKey(const ValueKey('settings-enter'));
     expect(row, findsNothing);
-    await tester.enterText(field, 'всплывающие сообщения');
+    await tester.enterText(field, 'энтер');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('found-action-toasts')));
+    await tester.tap(find.byKey(const ValueKey('found-enter')));
     await tester.pumpAndSettle();
     expect(row.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -106,6 +107,7 @@ void main() {
   });
 
   testWidgets('монитор: поле над разделами, находка открывает раздел и строку в нём', (tester) async {
+    await world.settings!.setHomeLayout(HomeLayout.chat);
     await open(tester, size: const Size(1440, 900));
     final shell = WorkspaceScope.of(tester.element(find.byType(LineDock)));
     shell.open(const WsTab.settings());
@@ -122,6 +124,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TrashScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('вид главной и подписи чата — вместе в «Оформлении», подписи только у чата', (tester) async {
+    await openSettings(tester);
+    expect(find.text('Вид главной'), findsNothing);
+    await tester.tap(find.text('Оформление'));
+    await tester.pumpAndSettle();
+    final chat = find.byKey(const ValueKey('home-layout-chat'));
+    await tester.scrollUntilVisible(chat, 200, scrollable: pageScroll.last);
+    expect(find.byKey(const ValueKey('chat-replies')), findsNothing);
+    await tester.tap(chat);
+    await tester.pumpAndSettle();
+    expect(world.settings!.homeLayout, HomeLayout.chat);
+    expect(find.byKey(const ValueKey('chat-replies')), findsOneWidget);
   });
 
   // новая строка настроек должна находиться поиском: забыли запись — тест её назовёт

@@ -38,9 +38,7 @@ final List<_Section> _sections = [
   (id: 'data', icon: 'delete', tint: 'teal', title: (l) => l.settingsData),
   (id: 'import', icon: 'move_down', tint: 'sky', title: (l) => l.settingsImport),
   (id: 'notes', icon: 'edit_note', tint: 'rose', title: (l) => l.settingsNotes),
-  (id: 'line', icon: 'keyboard_return', tint: 'teal', title: (l) => l.settingsLine),
   (id: 'keys', icon: 'keyboard', tint: 'blue', title: (l) => l.wsKeys),
-  (id: 'start', icon: 'start', tint: 'lime', title: (l) => l.settingsStart),
   (id: 'language', icon: 'translate', tint: 'orchid', title: (l) => l.settingsLanguage),
   (id: 'help', icon: 'flag', tint: 'coral', title: (l) => l.settingsHelp),
 ];
@@ -83,7 +81,11 @@ class _WorkspaceSettingsState extends ConsumerState<WorkspaceSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final section = widget.section;
+    // «Поле ввода» и «Запуск» влились в «Заметки»: вкладка, запомненная прежней версией, — туда
+    final section = switch (widget.section) {
+      'line' || 'start' => 'notes',
+      final id => id,
+    };
     final l = L.of(context);
     final controller = WorkspaceScope.of(context);
     // в браузере нет разделов, которым там не с чем работать

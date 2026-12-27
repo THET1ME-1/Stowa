@@ -1128,9 +1128,6 @@ class LRu extends L {
   }
 
   @override
-  String get settingsOrder => 'Порядок';
-
-  @override
   String get settingsLanguage => 'Язык';
 
   @override
@@ -2238,9 +2235,6 @@ class LRu extends L {
   }
 
   @override
-  String get settingsArticles => 'Статьи';
-
-  @override
   String get articleImages => 'Картинки статей';
 
   @override
@@ -2254,10 +2248,7 @@ class LRu extends L {
   String get foundInQuote => 'в цитате';
 
   @override
-  String get settingsStart => 'Запуск';
-
-  @override
-  String get startOpen => 'Открывать';
+  String get startOpen => 'При запуске открывать';
 
   @override
   String get startHome => 'Главную';
@@ -4169,9 +4160,6 @@ class LRu extends L {
 
   @override
   String get mdMathNext => 'Следующее поле формулы';
-
-  @override
-  String get settingsLine => 'Поле ввода';
 
   @override
   String get enterKeyTitle => 'Enter на клавиатуре';

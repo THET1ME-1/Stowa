@@ -71,7 +71,7 @@ const settingWords = <String, String>{
   'import-obsidian': 'импорт обсидиан markdown vault import імпорт обсідіан importă importuj importieren importar',
   'import-mymind': 'импорт mymind import імпорт importă importuj importieren importar',
   'note-open': 'заметка правка просмотр редактирование чтение сразу open edit read view нотатка редагування перегляд notiță editare citire notatka edycja podgląd notiz bearbeiten lesen nota editar leer',
-  'home-layout': 'главная вид стикеры чат лента колонки плитка home view layout stickers chat feed grid головна вигляд стікери чат стрічка acasă aspect stickere chat flux główna wygląd naklejki czat lista startseite ansicht sticker chat liste inicio vista pegatinas chat lista',
+  'home-layout': 'подписи captions главная вид стикеры чат лента колонки плитка home view layout stickers chat feed grid головна вигляд стікери чат стрічка acasă aspect stickere chat flux główna wygląd naklejki czat lista startseite ansicht sticker chat liste inicio vista pegatinas chat lista',
   'note-swipe': 'свайп листать жест следующая прошлая заметка swipe next previous gesture свайп гортати наступна glisare următoarea przesuń następna wischen nächste deslizar siguiente',
   'action-toasts': 'уведомления плашки всплывающие отменить внизу убрать сохранил удалил тосты toast snackbar popup undo сповіщення спливають скасувати прибрати notificări anulează jos powiadomienia cofnij na dole benachrichtigungen rückgängig unten avisos deshacer abajo',
   'enter': 'энтер клавиша отправить новая строка перенос клавиатура enter return send new line keyboard ентер надіслати рядок клавіатура trimite rând tastatură wyślij wiersz klawiatura senden zeile tastatur enviar línea teclado',

@@ -1126,9 +1126,6 @@ class LPl extends L {
   }
 
   @override
-  String get settingsOrder => 'Porządek';
-
-  @override
   String get settingsLanguage => 'Język';
 
   @override
@@ -2233,9 +2230,6 @@ class LPl extends L {
   }
 
   @override
-  String get settingsArticles => 'Artykuły';
-
-  @override
   String get articleImages => 'Obrazy w artykułach';
 
   @override
@@ -2249,10 +2243,7 @@ class LPl extends L {
   String get foundInQuote => 'w cytacie';
 
   @override
-  String get settingsStart => 'Uruchamianie';
-
-  @override
-  String get startOpen => 'Otwieraj';
+  String get startOpen => 'Przy starcie otwieraj';
 
   @override
   String get startHome => 'Ekran główny';
@@ -4162,9 +4153,6 @@ class LPl extends L {
 
   @override
   String get mdMathNext => 'Następne pole wzoru';
-
-  @override
-  String get settingsLine => 'Pole wpisywania';
 
   @override
   String get enterKeyTitle => 'Klawisz Enter';

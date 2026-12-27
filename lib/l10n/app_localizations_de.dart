@@ -1123,9 +1123,6 @@ class LDe extends L {
   }
 
   @override
-  String get settingsOrder => 'Ordnung';
-
-  @override
   String get settingsLanguage => 'Sprache';
 
   @override
@@ -2194,9 +2191,6 @@ class LDe extends L {
   }
 
   @override
-  String get settingsArticles => 'Artikel';
-
-  @override
   String get articleImages => 'Bilder in Artikeln';
 
   @override
@@ -2210,10 +2204,7 @@ class LDe extends L {
   String get foundInQuote => 'in einem Zitat';
 
   @override
-  String get settingsStart => 'Beim Start';
-
-  @override
-  String get startOpen => 'Öffnen';
+  String get startOpen => 'Beim Start öffnen';
 
   @override
   String get startHome => 'Startseite';
@@ -4114,9 +4105,6 @@ class LDe extends L {
 
   @override
   String get mdMathNext => 'Nächstes Formelfeld';
-
-  @override
-  String get settingsLine => 'Eingabefeld';
 
   @override
   String get enterKeyTitle => 'Eingabetaste';

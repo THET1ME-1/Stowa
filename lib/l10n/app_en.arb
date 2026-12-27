@@ -1464,10 +1464,6 @@
       }
     }
   },
-  "settingsOrder": "Organizing",
-  "@settingsOrder": {
-    "description": "settingsOrder"
-  },
   "settingsLanguage": "Language",
   "@settingsLanguage": {
     "description": "settingsLanguage"
@@ -2779,10 +2775,6 @@
       }
     }
   },
-  "settingsArticles": "Articles",
-  "@settingsArticles": {
-    "description": "Раздел настроек"
-  },
   "articleImages": "Article images",
   "@articleImages": {
     "description": "Включатель скачивания картинок статей"
@@ -2799,13 +2791,9 @@
   "@foundInQuote": {
     "description": "Где нашлось: в цитате или пометке к ней"
   },
-  "settingsStart": "On launch",
-  "@settingsStart": {
-    "description": "Раздел настроек: что открывается при запуске"
-  },
-  "startOpen": "Open",
+  "startOpen": "Open on launch",
   "@startOpen": {
-    "description": "Строка настроек: что открывать при запуске"
+    "description": "Settings row: which screen or note opens when the app starts"
   },
   "startHome": "Home",
   "@startHome": {
@@ -4963,10 +4951,6 @@
   "mdMathNext": "Next formula field",
   "@mdMathNext": {
     "description": "Кнопка полосы разметки, когда курсор в формуле: перейти, например, из числителя в знаменатель"
-  },
-  "settingsLine": "Input field",
-  "@settingsLine": {
-    "description": "Раздел настроек про поле ввода на главной"
   },
   "enterKeyTitle": "Enter key",
   "@enterKeyTitle": {

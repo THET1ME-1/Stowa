@@ -28,7 +28,7 @@ class SettingDoc {
 List<int> findSettings(String query, List<SettingDoc> docs) {
   final typed = wordsOf(query);
   if (typed.isEmpty) return const [];
-  final telling = [for (final word in typed) if (!settingNoise.contains(foldText(word)) && !(word.length > 1 && isServiceWord(word))) word];
+  final telling = [for (final word in typed) if (!settingNoise.contains(foldText(word)) && !isServiceWord(word)) word];
   // «убрать» одно — ищем и его: человек ещё набирает
   final words = [for (final word in telling.isEmpty ? typed : telling) likenessTo(QueryWord(word, variantsOf(word)))];
   final found = <(int, double)>[];

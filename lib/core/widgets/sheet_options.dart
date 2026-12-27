@@ -62,9 +62,12 @@ Future<T?> showOptionsSheetWith<T>(BuildContext context, Widget Function(BuildCo
 
 /// Заголовок и строки блоками; листается, если не помещается.
 class SheetOptionsBody extends StatelessWidget {
-  const SheetOptionsBody({super.key, this.title, this.top, required this.children});
+  const SheetOptionsBody({super.key, this.title, this.hint, this.top, required this.children});
 
   final String? title;
+
+  /// Пояснение под заголовком: что даёт выбор.
+  final String? hint;
 
   /// Над строками и не листается с ними: поле поиска.
   final Widget? top;
@@ -76,7 +79,12 @@ class SheetOptionsBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title case final title?) Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: SheetTitle(title)),
+        if (title case final title?) Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, hint == null ? 12 : 4), child: SheetTitle(title)),
+        if (hint case final hint?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+            child: Text(hint, style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Tokens.muted, height: 1.4)),
+          ),
         if (top case final top?) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 10), child: top),
         Flexible(
           child: SingleChildScrollView(

@@ -33,7 +33,7 @@ void main() {
   late TestWorld world;
   setUp(() async {
     // ignore: invalid_use_of_visible_for_testing_member — кадры снимает flutter test
-    SharedPreferences.setMockInitialValues({'returns_asked': true});
+    SharedPreferences.setMockInitialValues({'returns_asked': true, 'home_layout': 'chat'});
     world = TestWorld(now: DateTime(2026, 12, 6, 15, 10))..settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
   });
   tearDown(() => world.dispose());
@@ -84,6 +84,17 @@ void main() {
       await _shot(tester, 'phone-$w-5');
     });
   }
+
+  // весь экран настроек и «Оформление» целиком, одним высоким кадром
+  testWidgets('whole', (tester) async {
+    await open(tester, const Size(392, 2500));
+    await tester.tap(find.byTooltip('Настройки'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'whole-settings');
+    await tester.tap(find.text('Оформление'));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'whole-appearance');
+  });
 
   testWidgets('desk', (tester) async {
     await open(tester, const Size(1440, 900));

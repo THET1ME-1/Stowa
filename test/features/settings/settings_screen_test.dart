@@ -64,6 +64,8 @@ void main() {
   /// Большой раздел живёт на своём экране: в настройках от него одна строка.
   Future<void> openSection(WidgetTester tester, String title, {int keyStatus = 200}) async {
     await open(tester, keyStatus: keyStatus);
+    await tester.scrollUntilVisible(find.text(title), 200, scrollable: pageScroll.last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
   }
@@ -348,10 +350,10 @@ void main() {
 
   testWidgets('«Запуск»: по умолчанию главная, выбор из листа сохраняется', (tester) async {
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Открывать'), 200, scrollable: pageScroll.last);
+    await tester.scrollUntilVisible(find.text('При запуске открывать'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('Главную'), findsOneWidget);
-    await tester.tap(find.text('Открывать'));
+    await tester.tap(find.text('При запуске открывать'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Случайную заметку'));
     await tester.pumpAndSettle();

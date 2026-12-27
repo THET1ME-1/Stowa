@@ -1123,9 +1123,6 @@ class LRo extends L {
   }
 
   @override
-  String get settingsOrder => 'Organizare';
-
-  @override
   String get settingsLanguage => 'Limbă';
 
   @override
@@ -2207,9 +2204,6 @@ class LRo extends L {
   }
 
   @override
-  String get settingsArticles => 'Articole';
-
-  @override
   String get articleImages => 'Imaginile articolelor';
 
   @override
@@ -2223,10 +2217,7 @@ class LRo extends L {
   String get foundInQuote => 'într-un citat';
 
   @override
-  String get settingsStart => 'La pornire';
-
-  @override
-  String get startOpen => 'Deschide';
+  String get startOpen => 'La pornire deschide';
 
   @override
   String get startHome => 'Pagina principală';
@@ -4129,9 +4120,6 @@ class LRo extends L {
 
   @override
   String get mdMathNext => 'Câmpul următor al formulei';
-
-  @override
-  String get settingsLine => 'Câmpul de scriere';
 
   @override
   String get enterKeyTitle => 'Tasta Enter';

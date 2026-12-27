@@ -13,6 +13,7 @@ import '../../core/widgets/color_picker_sheet.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/folders_repository.dart';
+import '../../data/settings_repository.dart' show HomeLayout;
 import '../../domain/appearance.dart';
 import '../../domain/backdrop.dart';
 import '../../l10n/app_localizations.dart';
@@ -51,7 +52,22 @@ const _modeIcons = {
   ThemeChoice.byTime: 'schedule',
 };
 
-/// «Оформление»: режим темы, цвет и насыщенность, обои, чёрный фон. Всё
+const _homeLayouts = [(HomeLayout.stickers, 'dashboard'), (HomeLayout.chat, 'forum'), (HomeLayout.timeline, 'view_agenda')];
+
+/// Вид главной: стикеры (по умолчанию), чат с собой, лента по дням.
+String homeLayoutLabel(L l, HomeLayout layout) => switch (layout) {
+  HomeLayout.stickers => l.homeLayoutStickers,
+  HomeLayout.chat => l.homeLayoutChat,
+  HomeLayout.timeline => l.homeLayoutTimeline,
+};
+
+String _homeLayoutAbout(L l, HomeLayout layout) => switch (layout) {
+  HomeLayout.stickers => l.homeLayoutStickersAbout,
+  HomeLayout.chat => l.homeLayoutChatAbout,
+  HomeLayout.timeline => l.homeLayoutTimelineAbout,
+};
+
+/// «Оформление»: режим темы, цвет и насыщенность, обои, чёрный фон, вид главной. Всё
 /// применяется сразу, экран перекрашивается вместе с приложением.
 class AppearanceScreen extends ConsumerWidget {
   const AppearanceScreen({super.key});
@@ -63,6 +79,7 @@ class AppearanceScreen extends ConsumerWidget {
     final appearance = ref.watch(appearanceProvider).value ?? const Appearance();
     final wallpaperAvailable = ref.watch(wallpaperProvider).value != null;
     final usesWallpaper = appearance.wallpaper && wallpaperAvailable;
+    final layout = ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers;
     final folders = inTreeOrder(ref.watch(foldersProvider).value ?? const <FolderCard>[]);
     Future<void> save(Appearance value) {
       HapticFeedback.selectionClick();
@@ -224,24 +241,63 @@ class AppearanceScreen extends ConsumerWidget {
                 ],
               ),
             ],
+            // вид главной и всё, что к нему относится, — вместе (хозяин 27.12.2026: «почему выбор
+            // главной в отдельном пункте, а не во внешнем виде, зачем он тогда»)
+            SettingsSection(l.homeLayoutTitle),
+            _Block(
+              children: [
+                Row(
+                  children: [
+                    for (final (index, one) in _homeLayouts.indexed) ...[
+                      if (index > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: _ModeButton(
+                          key: ValueKey('home-layout-${one.$1.name}'),
+                          icon: one.$2,
+                          label: homeLayoutLabel(l, one.$1),
+                          selected: layout == one.$1,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(settingsRepositoryProvider).setHomeLayout(one.$1).ignore();
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(homeLayoutLabel(l, layout), style: text.titleMedium),
+                const SizedBox(height: 2),
+                Text(_homeLayoutAbout(l, layout), style: hintStyle),
+              ],
+            ),
+            // подписи «Положила в «Работа»» есть только в чате
+            AnimatedSize(
+              duration: Motion.medium,
+              curve: Motion.emphasized,
+              alignment: Alignment.topCenter,
+              child: layout != HomeLayout.chat
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: SettingsGroup(
+                        tint: settingsTint('rose'),
+                        children: [
+                          SettingsSwitchRow(
+                            key: const ValueKey('chat-replies'),
+                            icon: 'forum',
+                            title: l.chatRepliesTitle,
+                            subtitle: l.chatRepliesHint,
+                            value: ref.watch(chatRepliesProvider).value ?? true,
+                            onChanged: (on) => ref.read(settingsRepositoryProvider).setChatReplies(on),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
             // своё фото под главной, папками и заметками
             SettingsSection(l.backdropSection),
             const _BackdropBlock(),
-            // вид «Чат с собой»: подписи «Положила в «Работа»» под заметками
-            SettingsSection(l.homeLayoutChat),
-            SettingsGroup(
-              tint: settingsTint('sky'),
-              children: [
-                SettingsSwitchRow(
-                  key: const ValueKey('chat-replies'),
-                  icon: 'forum',
-                  title: l.chatRepliesTitle,
-                  subtitle: l.chatRepliesHint,
-                  value: ref.watch(chatRepliesProvider).value ?? true,
-                  onChanged: (on) => ref.read(settingsRepositoryProvider).setChatReplies(on),
-                ),
-              ],
-            ),
             // название и вид любой папки отсюда, не заходя в неё; «⋮» в папке открывает то же
             if (folders.isNotEmpty) ...[
               SettingsSection(l.foldersTab),

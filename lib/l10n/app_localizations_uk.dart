@@ -1125,9 +1125,6 @@ class LUk extends L {
   }
 
   @override
-  String get settingsOrder => 'Порядок';
-
-  @override
   String get settingsLanguage => 'Мова';
 
   @override
@@ -2234,9 +2231,6 @@ class LUk extends L {
   }
 
   @override
-  String get settingsArticles => 'Статті';
-
-  @override
   String get articleImages => 'Картинки статей';
 
   @override
@@ -2250,10 +2244,7 @@ class LUk extends L {
   String get foundInQuote => 'у цитаті';
 
   @override
-  String get settingsStart => 'Запуск';
-
-  @override
-  String get startOpen => 'Відкривати';
+  String get startOpen => 'Під час запуску відкривати';
 
   @override
   String get startHome => 'Головну';
@@ -4156,9 +4147,6 @@ class LUk extends L {
 
   @override
   String get mdMathNext => 'Наступне поле формули';
-
-  @override
-  String get settingsLine => 'Поле введення';
 
   @override
   String get enterKeyTitle => 'Enter на клавіатурі';

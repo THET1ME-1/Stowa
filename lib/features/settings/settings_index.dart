@@ -6,6 +6,7 @@ import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
+import '../../data/settings_repository.dart' show HomeLayout;
 import '../../domain/settings_search.dart';
 import '../../domain/settings_words.dart';
 import '../../l10n/app_localizations.dart';
@@ -111,7 +112,8 @@ List<SettingEntry> settingsIndex(BuildContext context, WidgetRef ref) {
     if (wallpaper) row('wallpaper-colors', 'wallpaper', l.wallpaperColors, l.wallpaperColorsHint),
     if (Tokens.palette.isDark) row('amoled', 'contrast', l.amoledTitle, l.amoledHint),
     row('backdrop', 'image', l.backdropSection, l.backdropHint),
-    row('chat-replies', 'forum', l.chatRepliesTitle, l.chatRepliesHint),
+    row('home-layout', 'dashboard', l.homeLayoutTitle, '${l.homeLayoutStickers} ${l.homeLayoutChat} ${l.homeLayoutTimeline}'),
+    if (ref.watch(homeLayoutProvider).value == HomeLayout.chat) row('chat-replies', 'forum', l.chatRepliesTitle, l.chatRepliesHint),
     if (wide) row('tabs', 'tab', l.tabsSection, '${l.tabCloseTitle} ${l.tabsHint}'),
   ]);
   if ((ref.watch(foldersProvider).value ?? const []).isNotEmpty) {
@@ -139,6 +141,7 @@ List<SettingEntry> settingsIndex(BuildContext context, WidgetRef ref) {
     row('work-end', 'work_history', l.workEndRow),
     row('quiet', 'bedtime', l.returnQuietRow),
     row('week-day', 'event_repeat', l.returnWeekDayRow),
+    row('action-toasts', 'chat_info', l.actionToastsTitle, l.actionToastsHint),
   ]);
   screen('places', 'location_on', l.placesTitle, 'returns', l.settingsReturns, () => const PlacesScreen());
 
@@ -159,9 +162,10 @@ List<SettingEntry> settingsIndex(BuildContext context, WidgetRef ref) {
     row('trash-keep', 'auto_delete', l.trashKeepTitle, l.trashKeepHint),
     row('place-stamp', 'location_on', l.placeSetting, inBrowser ? l.placeSettingHintBrowser : l.placeSettingHint),
     row('adult', 'explicit', l.adultSetting, l.adultSettingHint),
-    row('title-date', 'calendar_month', l.titleDateSetting, l.titleDateHint),
     row('crash', 'bug_report', l.crashSetting),
+    row('article-images', 'image', l.articleImages, l.articleImagesAbout),
   ]);
+  screen('dead-links', 'link_off', l.deadLinksTitle, 'data', l.settingsData, () => const DeadLinksScreen());
   final kind = ref.watch(biometricKindProvider).value ?? BiometricKind.fingerprint;
   on('data', l.privacySection, null, [
     if (!locked)
@@ -174,10 +178,8 @@ List<SettingEntry> settingsIndex(BuildContext context, WidgetRef ref) {
       row('code-change', 'password', l.codeChangeRow),
     ],
   ]);
-  on('data', l.settingsArticles, null, [row('article-images', 'image', l.articleImages, l.articleImagesAbout)]);
-  screen('dead-links', 'link_off', l.deadLinksTitle, 'data', l.settingsArticles, () => const DeadLinksScreen());
 
-  screen('import', 'move_down', l.settingsImport, 'import', main, () => const ImportScreen(), hint: l.importSummary);
+  screen('import', 'move_down', l.settingsImport, 'import', l.settingsCatalog, () => const ImportScreen(), hint: l.importSummary);
   on('import', l.settingsImport, () => const ImportScreen(), [
     row('import-telegram', 'send', l.importTelegram),
     row('import-keep', 'sticky_note_2', l.importKeep),
@@ -187,16 +189,15 @@ List<SettingEntry> settingsIndex(BuildContext context, WidgetRef ref) {
   ]);
 
   on('notes', l.settingsNotes, null, [
+    row('start', 'start', l.startOpen, l.startHint),
     row('note-open', 'edit_note', l.noteOpenTitle, l.noteOpenHint),
-    row('home-layout', 'dashboard', l.homeLayoutTitle, '${l.homeLayoutStickers} ${l.homeLayoutChat} ${l.homeLayoutTimeline}'),
     row('note-swipe', 'swipe', l.noteSwipeTitle),
-    row('action-toasts', 'chat_info', l.actionToastsTitle, l.actionToastsHint),
+    row('enter', 'keyboard_return', l.enterKeyTitle, l.enterHint),
+    row('title-date', 'calendar_month', l.titleDateSetting, l.titleDateHint),
   ]);
-  on('line', l.settingsLine, null, [row('enter', 'keyboard_return', l.enterKeyTitle, l.enterHint)]);
   // сочетания клавиш — раздел только широкого экрана, своей строки на телефоне у них нет
   if (wide) all.add(SettingEntry(id: 'keys', icon: 'keyboard', title: l.wsKeys, section: 'keys', path: main));
-  on('start', l.settingsStart, null, [row('start', 'start', l.startOpen, l.startHint)]);
-  on('language', main, null, [row('language', 'translate', l.settingsLanguage)]);
+  on('language', l.settingsLook, null, [row('language', 'translate', l.settingsLanguage)]);
 
   screen('feedback', 'flag', l.feedbackRow, 'help', l.settingsHelp, () => const FeedbackScreen(), hint: l.feedbackRowHint);
   on('help', l.settingsHelp, null, [

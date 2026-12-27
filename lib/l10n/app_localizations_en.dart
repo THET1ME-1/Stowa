@@ -1119,9 +1119,6 @@ class LEn extends L {
   }
 
   @override
-  String get settingsOrder => 'Organizing';
-
-  @override
   String get settingsLanguage => 'Language';
 
   @override
@@ -2187,9 +2184,6 @@ class LEn extends L {
   }
 
   @override
-  String get settingsArticles => 'Articles';
-
-  @override
   String get articleImages => 'Article images';
 
   @override
@@ -2203,10 +2197,7 @@ class LEn extends L {
   String get foundInQuote => 'in a quote';
 
   @override
-  String get settingsStart => 'On launch';
-
-  @override
-  String get startOpen => 'Open';
+  String get startOpen => 'Open on launch';
 
   @override
   String get startHome => 'Home';
@@ -4088,9 +4079,6 @@ class LEn extends L {
 
   @override
   String get mdMathNext => 'Next formula field';
-
-  @override
-  String get settingsLine => 'Input field';
 
   @override
   String get enterKeyTitle => 'Enter key';

@@ -79,8 +79,8 @@ String _pauseText(L l, AiSettings ai) => switch (ai) {
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.section, this.title});
 
-  /// Только этот раздел (вкладка настроек широкого экрана): `outside`, `data`, `line`,
-  /// `start`, `language`, `help`. null — все.
+  /// Только этот раздел (вкладка настроек широкого экрана): `account`, `outside`, `data`,
+  /// `notes`, `language`, `help`. null — все.
   final String? section;
 
   /// Заголовок вместо «Настройки».
@@ -148,6 +148,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (searching) ...[const SizedBox(height: 14), SettingsFound(query: _query.text, onOpen: _openFound)],
             // под заголовком сразу группа: отступ, как в «Хранилище» и «Возврате»
             if (show('account')) ...[const SizedBox(height: 18), const SubscribeCard(), const AccountRow()],
+            // разделов мало и в каждом похожее (хозяин 27.12.2026: «вынес кучу блоков в разные
+            // блоки, хотя одно и то же»): новой строке — место в готовом разделе, а не свой раздел
             if (show('vault')) ...[
             SettingsSection(l.settingsCatalog),
             SettingsGroup(
@@ -160,20 +162,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: openVaultSubtitle(ref, l),
                   onTap: () => Navigator.of(context).push(storageRoute()),
                 ),
+                SettingsRow(
+                  key: const ValueKey('settings-import'),
+                  icon: 'move_down',
+                  title: l.settingsImport,
+                  value: l.importSummary,
+                  onTap: () => Navigator.of(context).push(importRoute()),
+                ),
               ],
             ),
             ],
-            if (show('look')) ...[
-            SettingsSection(l.settingsLook),
+            // у вкладки широкого экрана язык — свой раздел, оформление — свой экран
+            if (show('look') || show('language')) ...[
+            SettingsSection(show('look') ? l.settingsLook : l.settingsLanguage),
             SettingsGroup(
               tint: settingsTint('rose'),
               children: [
-                SettingsRow(
-                  icon: 'palette',
-                  title: l.appearanceTitle,
-                  value: appearanceSummary(l, ref.watch(appearanceProvider).value ?? const Appearance()),
-                  onTap: () => Navigator.of(context).push(appearanceRoute()),
-                ),
+                if (show('look'))
+                  SettingsRow(
+                    icon: 'palette',
+                    title: l.appearanceTitle,
+                    value: appearanceSummary(l, ref.watch(appearanceProvider).value ?? const Appearance()),
+                    onTap: () => Navigator.of(context).push(appearanceRoute()),
+                  ),
+                if (show('language')) SettingsRow(icon: 'translate', title: l.settingsLanguage, value: language?.label ?? l.languageSystem, onTap: () => _showLanguageSheet(context, language)),
               ],
             ),
             ],
@@ -183,7 +195,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               tint: settingsTint('violet'),
               children: [
                 SettingsRow(icon: 'auto_awesome', title: l.settingsAi, value: aiSummary(l, ai), onTap: () => Navigator.of(context).push(aiRoute())),
+                SettingsRow(icon: 'label', title: l.settingsTooltip, onTap: () => Navigator.of(context).push(tagsRoute())),
                 SettingsRow(icon: 'replay', title: l.settingsReturns, value: returnsSummary(l, returns), onTap: () => Navigator.of(context).push(returnsRoute())),
+              ],
+            ),
+            ],
+            // как заметки открываются, листаются и пишутся; пояснения — в листах выбора
+            if (show('notes')) ...[
+            SettingsSection(l.settingsNotes),
+            SettingsGroup(
+              tint: settingsTint('amber'),
+              children: [
+                SettingsRow(
+                  icon: 'start',
+                  title: l.startOpen,
+                  value: startLabel(l, ref.watch(startScreenChoiceProvider).value ?? StartScreen.home),
+                  onTap: () => showSettingsSheet(context, const _StartSheet()),
+                ),
+                SettingsRow(
+                  key: const ValueKey('settings-note-open'),
+                  icon: 'edit_note',
+                  title: l.noteOpenTitle,
+                  value: noteOpenLabel(l, ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty),
+                  onTap: () => showSettingsSheet(context, const _NoteOpenSheet()),
+                ),
+                SettingsRow(
+                  key: const ValueKey('settings-note-swipe'),
+                  icon: 'swipe',
+                  title: l.noteSwipeTitle,
+                  value: (ref.watch(noteSwipeReversedProvider).value ?? false) ? l.noteSwipeNewer : l.noteSwipeOlder,
+                  onTap: () => showSettingsSheet(context, const _NoteSwipeSheet()),
+                ),
+                SettingsRow(
+                  key: const ValueKey('settings-enter'),
+                  icon: 'keyboard_return',
+                  title: l.enterKeyTitle,
+                  value: (ref.watch(enterSendsProvider).value ?? false) ? l.enterStow : l.enterNewLine,
+                  onTap: () => showSettingsSheet(context, const _EnterSheet()),
+                ),
+                SettingsRow(
+                  icon: 'calendar_month',
+                  title: l.titleDateSetting,
+                  value: titleDateLabel(l, ref.watch(titleDateProvider).value ?? TitleDate.shot),
+                  onTap: () => showSettingsSheet(context, const _TitleDateSheet()),
+                ),
               ],
             ),
             ],
@@ -205,13 +260,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
             ),
             ],
-            if (show('order')) ...[
-            SettingsSection(l.settingsOrder),
-            SettingsGroup(
-              tint: settingsTint('amber'),
-              children: [SettingsRow(icon: 'label', title: l.settingsTooltip, onTap: () => Navigator.of(context).push(tagsRoute()))],
-            ),
-            ],
             if (show('data')) ...[
             SettingsSection(l.settingsData),
             SettingsGroup(
@@ -222,18 +270,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   key: const ValueKey('settings-trash-keep'),
                   icon: 'auto_delete',
                   title: l.trashKeepTitle,
+                  subtitle: (ref.watch(trashOnProvider).value ?? true) ? l.trashKeepHint : l.trashOffHint,
                   value: ref.watch(trashOnProvider).value ?? true,
                   onChanged: (on) => ref.read(settingsRepositoryProvider).setTrashOn(on),
                 ),
-              ],
-            ),
-            SettingsHint((ref.watch(trashOnProvider).value ?? true) ? l.trashKeepHint : l.trashOffHint),
-            SettingsGroup(
-              tint: settingsTint('mint'),
-              children: [
                 SettingsSwitchRow(
                   icon: 'location_on',
                   title: l.placeSetting,
+                  subtitle: inBrowser ? l.placeSettingHintBrowser : l.placeSettingHint,
                   // без разрешения место не пишется — переключатель так и показывает
                   value: (ref.watch(placeEnabledProvider).value ?? true) && (ref.watch(placeGrantedProvider).value ?? true),
                   onChanged: (on) async {
@@ -245,53 +289,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     await ref.read(settingsRepositoryProvider).setPlaceEnabled(on);
                   },
                 ),
-              ],
-            ),
-            SettingsHint(inBrowser ? l.placeSettingHintBrowser : l.placeSettingHint),
-            SettingsGroup(
-              tint: settingsTint('coral'),
-              children: [
                 SettingsSwitchRow(
                   icon: 'explicit',
                   title: l.adultSetting,
+                  subtitle: l.adultSettingHint,
                   value: ref.watch(showAdultProvider).value ?? false,
                   onChanged: (on) => ref.read(settingsRepositoryProvider).setShowAdult(on),
                 ),
-              ],
-            ),
-            SettingsHint(l.adultSettingHint),
-            SettingsGroup(
-              tint: settingsTint('sky'),
-              children: [
-                SettingsRow(
-                  icon: 'calendar_month',
-                  title: l.titleDateSetting,
-                  value: titleDateLabel(l, ref.watch(titleDateProvider).value ?? TitleDate.shot),
-                  onTap: () => showSettingsSheet(context, const _TitleDateSheet()),
-                ),
-              ],
-            ),
-            SettingsHint(l.titleDateHint),
-            SettingsGroup(
-              tint: settingsTint('amber'),
-              children: [
                 SettingsSwitchRow(
                   icon: 'bug_report',
                   title: l.crashSetting,
+                  subtitle: inBrowser ? l.crashSettingHintBrowser : (ref.watch(onComputerProvider) ? l.crashSettingHintComputer : l.crashSettingHint),
                   value: ref.watch(crashReportsProvider).value ?? true,
                   onChanged: (on) => ref.read(settingsRepositoryProvider).setCrashReports(on),
                 ),
               ],
             ),
-            SettingsHint(inBrowser ? l.crashSettingHintBrowser : (ref.watch(onComputerProvider) ? l.crashSettingHintComputer : l.crashSettingHint)),
-            const PrivacySettings(),
-            SettingsSection(l.settingsArticles),
+            const SizedBox(height: 8),
+            // сохранённые страницы: картинки статей и ссылки, которые больше не открываются
             SettingsGroup(
-              tint: settingsTint('lemon'),
+              tint: settingsTint('teal'),
               children: [
                 SettingsSwitchRow(
                   icon: 'image',
                   title: l.articleImages,
+                  subtitle: l.articleImagesAbout,
                   value: ref.watch(articleImagesProvider).value ?? false,
                   onChanged: (on) => ref.read(settingsRepositoryProvider).setArticleImages(on),
                 ),
@@ -303,103 +325,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             ),
-            SettingsHint(l.articleImagesAbout),
-            ],
-            if (show('import')) ...[
-            SettingsSection(l.settingsImport),
-            SettingsGroup(
-              tint: settingsTint('sky'),
-              children: [
-                SettingsRow(
-                  key: const ValueKey('settings-import'),
-                  icon: 'move_down',
-                  title: l.settingsImport,
-                  value: l.importSummary,
-                  onTap: () => Navigator.of(context).push(importRoute()),
-                ),
-              ],
-            ),
-            ],
-            if (show('notes')) ...[
-            SettingsSection(l.settingsNotes),
-            SettingsGroup(
-              tint: settingsTint('rose'),
-              children: [
-                SettingsRow(
-                  key: const ValueKey('settings-note-open'),
-                  icon: 'edit_note',
-                  title: l.noteOpenTitle,
-                  value: noteOpenLabel(l, ref.watch(noteOpenModeProvider).value ?? NoteOpenMode.empty),
-                  onTap: () => showSettingsSheet(context, const _NoteOpenSheet()),
-                ),
-                SettingsRow(
-                  key: const ValueKey('settings-home-layout'),
-                  icon: 'dashboard',
-                  title: l.homeLayoutTitle,
-                  value: homeLayoutLabel(l, ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers),
-                  onTap: () => showSettingsSheet(context, const _HomeLayoutSheet()),
-                ),
-                SettingsRow(
-                  key: const ValueKey('settings-note-swipe'),
-                  icon: 'swipe',
-                  title: l.noteSwipeTitle,
-                  value: (ref.watch(noteSwipeReversedProvider).value ?? false) ? l.noteSwipeNewer : l.noteSwipeOlder,
-                  onTap: () => showSettingsSheet(context, const _NoteSwipeSheet()),
-                ),
-              ],
-            ),
-            SettingsHint(l.noteOpenHint),
-            SettingsGroup(
-              tint: settingsTint('sky'),
-              children: [
-                SettingsSwitchRow(
-                  key: const ValueKey('settings-action-toasts'),
-                  icon: 'chat_info',
-                  title: l.actionToastsTitle,
-                  value: ref.watch(actionToastsProvider).value ?? false,
-                  onChanged: (on) => ref.read(settingsRepositoryProvider).setActionToasts(on),
-                ),
-              ],
-            ),
-            SettingsHint(l.actionToastsHint),
-            ],
-            if (show('line')) ...[
-            SettingsSection(l.settingsLine),
-            SettingsGroup(
-              tint: settingsTint('teal'),
-              children: [
-                SettingsRow(
-                  key: const ValueKey('settings-enter'),
-                  icon: 'keyboard_return',
-                  title: l.enterKeyTitle,
-                  value: (ref.watch(enterSendsProvider).value ?? false) ? l.enterStow : l.enterNewLine,
-                  onTap: () => showSettingsSheet(context, const _EnterSheet()),
-                ),
-              ],
-            ),
-            SettingsHint(l.enterHint),
-            ],
-            if (show('start')) ...[
-            SettingsSection(l.settingsStart),
-            SettingsGroup(
-              tint: settingsTint('lime'),
-              children: [
-                SettingsRow(
-                  icon: 'start',
-                  title: l.startOpen,
-                  value: startLabel(l, ref.watch(startScreenChoiceProvider).value ?? StartScreen.home),
-                  onTap: () => showSettingsSheet(context, const _StartSheet()),
-                ),
-              ],
-            ),
-            SettingsHint(l.startHint),
-            ],
-            if (show('language')) ...[
-            SettingsSection(l.settingsLanguage),
-            SettingsGroup(
-              tint: settingsTint('orchid'),
-              children: [SettingsRow(icon: 'translate', title: l.settingsLanguage, value: language?.label ?? l.languageSystem, onTap: () => _showLanguageSheet(context, language))],
-            ),
+            const PrivacySettings(),
             ],
             if (show('help')) ...[
             SettingsSection(l.settingsHelp),
@@ -1383,6 +1309,8 @@ class _TitleDateSheet extends ConsumerWidget {
     }
 
     return SheetOptionsBody(
+      title: l.titleDateSetting,
+      hint: l.titleDateHint,
       children: [
         for (final date in TitleDate.values)
           SheetOption(
@@ -1426,6 +1354,7 @@ class _NoteOpenSheet extends ConsumerWidget {
 
     return SheetOptionsBody(
       title: l.noteOpenTitle,
+      hint: l.noteOpenHint,
       children: [
         for (final (mode, icon) in [(NoteOpenMode.empty, 'note_add'), (NoteOpenMode.edit, 'edit'), (NoteOpenMode.read, 'chrome_reader_mode')])
           SheetOption(key: ValueKey('note-open-${mode.name}'), title: noteOpenLabel(l, mode), icon: icon, selected: current == mode, onTap: () => pick(mode)),
@@ -1471,46 +1400,6 @@ class _NoteSwipeSheet extends ConsumerWidget {
   }
 }
 
-String homeLayoutLabel(L l, HomeLayout layout) => switch (layout) {
-  HomeLayout.stickers => l.homeLayoutStickers,
-  HomeLayout.chat => l.homeLayoutChat,
-  HomeLayout.timeline => l.homeLayoutTimeline,
-};
-
-/// Вид главной: стикеры (по умолчанию), чат с собой, лента по дням.
-class _HomeLayoutSheet extends ConsumerWidget {
-  const _HomeLayoutSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = L.of(context);
-    final current = ref.watch(homeLayoutProvider).value ?? HomeLayout.stickers;
-    Future<void> pick(HomeLayout layout) async {
-      await ref.read(settingsRepositoryProvider).setHomeLayout(layout);
-      if (context.mounted) Navigator.pop(context);
-    }
-
-    return SheetOptionsBody(
-      title: l.homeLayoutTitle,
-      children: [
-        for (final (layout, icon, about) in [
-          (HomeLayout.stickers, 'dashboard', l.homeLayoutStickersAbout),
-          (HomeLayout.chat, 'forum', l.homeLayoutChatAbout),
-          (HomeLayout.timeline, 'view_agenda', l.homeLayoutTimelineAbout),
-        ])
-          SheetOption(
-            key: ValueKey('home-layout-${layout.name}'),
-            title: homeLayoutLabel(l, layout),
-            subtitle: about,
-            icon: icon,
-            selected: current == layout,
-            onTap: () => pick(layout),
-          ),
-      ],
-    );
-  }
-}
-
 /// Что делает Enter в строке: новая строка (по умолчанию) или «Закинуть».
 class _EnterSheet extends ConsumerWidget {
   const _EnterSheet();
@@ -1526,6 +1415,7 @@ class _EnterSheet extends ConsumerWidget {
 
     return SheetOptionsBody(
       title: l.enterKeyTitle,
+      hint: l.enterHint,
       children: [
         SheetOption(title: l.enterNewLine, icon: 'keyboard_return', selected: !sends, onTap: () => pick(false)),
         SheetOption(title: l.enterStow, icon: 'arrow_upward', selected: sends, onTap: () => pick(true)),
@@ -1548,6 +1438,7 @@ class _StartSheet extends ConsumerWidget {
 
     return SheetOptionsBody(
       title: l.startOpen,
+      hint: l.startHint,
       children: [
         for (final start in StartScreen.values)
           SheetOption(

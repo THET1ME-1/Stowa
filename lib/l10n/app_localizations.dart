@@ -2027,12 +2027,6 @@ abstract class L {
   /// **'Custom: “{name}”'**
   String aiModelOwn(String name);
 
-  /// settingsOrder
-  ///
-  /// In en, this message translates to:
-  /// **'Organizing'**
-  String get settingsOrder;
-
   /// settingsLanguage
   ///
   /// In en, this message translates to:
@@ -3593,12 +3587,6 @@ abstract class L {
   /// **'{count, plural, one{{count} doesn\'t open} other{{count} don\'t open}}'**
   String deadLinksCount(int count);
 
-  /// Раздел настроек
-  ///
-  /// In en, this message translates to:
-  /// **'Articles'**
-  String get settingsArticles;
-
   /// Включатель скачивания картинок статей
   ///
   /// In en, this message translates to:
@@ -3623,16 +3611,10 @@ abstract class L {
   /// **'in a quote'**
   String get foundInQuote;
 
-  /// Раздел настроек: что открывается при запуске
+  /// Settings row: which screen or note opens when the app starts
   ///
   /// In en, this message translates to:
-  /// **'On launch'**
-  String get settingsStart;
-
-  /// Строка настроек: что открывать при запуске
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
+  /// **'Open on launch'**
   String get startOpen;
 
   /// При запуске открывать главную
@@ -6934,12 +6916,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Next formula field'**
   String get mdMathNext;
-
-  /// Раздел настроек про поле ввода на главной
-  ///
-  /// In en, this message translates to:
-  /// **'Input field'**
-  String get settingsLine;
 
   /// Что делает Enter в строке
   ///

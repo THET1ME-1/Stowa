@@ -123,6 +123,8 @@ void main() {
     Future<void> openAi(WidgetTester tester) async {
       await tester.tap(find.byTooltip('Настройки'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Разбор ИИ'), 200, scrollable: pageScroll.last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Разбор ИИ'));
       await tester.pumpAndSettle();
     }

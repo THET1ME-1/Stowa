@@ -1120,9 +1120,6 @@ class LEs extends L {
   }
 
   @override
-  String get settingsOrder => 'Orden';
-
-  @override
   String get settingsLanguage => 'Idioma';
 
   @override
@@ -2190,9 +2187,6 @@ class LEs extends L {
   }
 
   @override
-  String get settingsArticles => 'Artículos';
-
-  @override
   String get articleImages => 'Imágenes de artículos';
 
   @override
@@ -2206,10 +2200,7 @@ class LEs extends L {
   String get foundInQuote => 'en una cita';
 
   @override
-  String get settingsStart => 'Al abrir';
-
-  @override
-  String get startOpen => 'Abrir';
+  String get startOpen => 'Abrir al iniciar';
 
   @override
   String get startHome => 'Inicio';
@@ -4100,9 +4091,6 @@ class LEs extends L {
 
   @override
   String get mdMathNext => 'Siguiente campo de la fórmula';
-
-  @override
-  String get settingsLine => 'Campo de escritura';
 
   @override
   String get enterKeyTitle => 'Tecla Intro';
