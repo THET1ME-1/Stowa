@@ -218,6 +218,7 @@ class _NumbersCard extends ConsumerWidget {
       messenger,
       message: l.photoNumbersSaved,
       label: l.undo,
+      plain: true,
       onUndo: () async {
         // дописанное человеком после этого не трогаем
         final now = (await items.get(item.id))?.item;

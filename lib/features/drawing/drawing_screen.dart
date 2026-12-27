@@ -145,7 +145,7 @@ class _DrawingScreenState extends ConsumerState<DrawingScreen> {
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: _texts[index]));
                     Navigator.pop(sheet);
-                    showNote(ScaffoldMessenger.of(context), l.drawingTextCopied);
+                    showNote(ScaffoldMessenger.of(context), l.drawingTextCopied, plain: true);
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

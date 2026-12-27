@@ -113,7 +113,7 @@ class _PanelHostState extends ConsumerState<PanelHost> {
               child: Stack(
                 children: [
                   // с открытым скрытым строка только закидывает: поиск обошёл бы его ключи во вкладке
-                  Positioned.fill(child: LineDock(key: _dock, onOpenItem: _open, writeOnly: _hiddenOpen)),
+                  Positioned.fill(child: LineDock(key: _dock, onOpenItem: _open, writeOnly: _hiddenOpen, alwaysConfirm: true)),
                 ],
               ),
             ),

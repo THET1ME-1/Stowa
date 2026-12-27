@@ -1549,5 +1549,19 @@
   "leadUnitDays": "Tage",
   "leadUnitWeeks": "Wochen",
   "leadSetting": "Für Termine",
-  "leadSettingHint": "Wann erinnert wird, wenn in der Notiz eine Uhrzeit steht: „Friseur um 12 Uhr“."
+  "leadSettingHint": "Wann erinnert wird, wenn in der Notiz eine Uhrzeit steht: „Friseur um 12 Uhr“.",
+  "chatRepliesTitle": "Hinweise unter Notizen",
+  "chatRepliesHint": "Im Chat anzeigen, wohin Stowa die Notiz gelegt hat.",
+  "actionToastsTitle": "Meldungen zu Aktionen",
+  "actionToastsHint": "Erscheinen unten nach jeder Aktion: gespeichert, verschoben, angeheftet.",
+  "trashKeepTitle": "Gelöschtes 30 Tage aufbewahren",
+  "trashKeepHint": "Eine gelöschte Notiz liegt im Papierkorb und lässt sich von dort wiederherstellen.",
+  "trashOffHint": "Der Papierkorb ist aus: Eine gelöschte Notiz ist sofort und endgültig weg.",
+  "homeTopFold": "Oberen Bereich einklappen",
+  "homeTopUnfold": "Oberen Bereich ausklappen",
+  "feedToNewest": "Zu den neuesten Notizen",
+  "feedToOldest": "Zu den ältesten Notizen",
+  "settingsSearch": "Einstellungen durchsuchen",
+  "settingsSearchEmpty": "Keine solche Einstellung",
+  "settingsSearchEmptyHint": "Versuche es mit einem anderen Wort."
 }

@@ -27,6 +27,7 @@ import 'package:image_picker/image_picker.dart' show XFile;
 import '../../services/capture_service.dart';
 import '../composer/panel_text.dart';
 import '../../core/widgets/undo_snack.dart';
+import '../item/delete_notes.dart';
 import '../item/adult_veil.dart';
 import '../item/item_actions.dart' show showItemActions;
 
@@ -151,26 +152,14 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
   }
 
   /// Delete: выбранные вещи — в корзину, с одним «Отменить» на все.
-  void _trash(Set<String> ids) {
+  Future<void> _trash(Set<String> ids) async {
     final l = L.of(context);
-    final items = ref.read(itemsRepositoryProvider);
-    final now = ref.read(clockProvider)();
-    setState(_selected.clear);
-    Haptics.delete().ignore();
-    for (final id in ids) {
-      items.softDelete(id, now).ignore();
-    }
-    showUndo(
-      ScaffoldMessenger.of(context),
-      message: ids.length == 1 ? l.itemDeleted : l.selDeleted(ids.length),
-      label: l.undo,
-      onUndo: () {
-        for (final id in ids) {
-          items.restore(id).ignore();
-        }
-      },
-      overDock: true,
-    );
+    final (providers, messenger) = (providersOf(context), ScaffoldMessenger.of(context));
+    // набор выбранных живой: пока спрашиваем, он может смениться
+    final chosen = [...ids];
+    if (!await confirmDelete(context, ref, chosen.length)) return;
+    if (mounted) setState(_selected.clear);
+    await deleteNotes(providers, messenger, chosen, message: chosen.length == 1 ? l.itemDeleted : l.selDeleted(chosen.length), undo: l.undo, overDock: true);
   }
 
   /// Нажали мышью на карточку: Shift — добавить или снять, без Shift — выбрать её одну
@@ -320,7 +309,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> with CanvasControls {
     } else {
       items.unlink(from, to).ignore();
     }
-    showUndo(ScaffoldMessenger.of(context), message: l.relatedUnlinked, label: l.undo, onUndo: () => items.link(from, to), overDock: true);
+    showUndo(ScaffoldMessenger.of(context), message: l.relatedUnlinked, label: l.undo, onUndo: () => items.link(from, to), overDock: true, plain: true);
   }
 
   /// Тронутые вещи по порядку: последняя рисуется поверх остальных.

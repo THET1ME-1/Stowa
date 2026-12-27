@@ -10,6 +10,7 @@ import '../../data/repositories/items_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../composer/line_dock.dart';
 import '../folder/folder_sheets.dart';
+import 'delete_notes.dart';
 import 'item_screen.dart';
 
 enum _Action { open, pin, notice, move, delete }
@@ -55,7 +56,7 @@ Future<void> changeItemDate(BuildContext context, WidgetRef ref, {required Strin
   }
   if (chosen == before) return;
   await items.setCreated(id, chosen);
-  showUndo(messenger, message: l.itemDateChanged, label: l.undo, overDock: true, onUndo: () => items.setCreated(id, before));
+  showUndo(messenger, message: l.itemDateChanged, label: l.undo, overDock: true, plain: true, onUndo: () => items.setCreated(id, before));
 }
 
 /// Закрепить в уведомлениях или убрать оттуда, с «Отменить». Разрешение на уведомления
@@ -67,7 +68,7 @@ Future<void> toggleNoticed(BuildContext context, WidgetRef ref, {required String
   Haptics.pin(!noticed).ignore();
   await items.setNoticed(id, !noticed);
   if (!noticed) await ref.read(notificationPortProvider).ensurePermission();
-  showUndo(messenger, message: noticed ? l.noticeUnpinned : l.noticePinned, label: l.undo, onUndo: () => items.setNoticed(id, noticed), overDock: overDock);
+  showUndo(messenger, message: noticed ? l.noticeUnpinned : l.noticePinned, label: l.undo, onUndo: () => items.setNoticed(id, noticed), overDock: overDock, plain: true);
 }
 
 /// Закрепить наверху главной или открепить, с «Отменить». Зовут лист долгого нажатия и «⋮» заметки.
@@ -78,7 +79,7 @@ Future<void> togglePinned(BuildContext context, WidgetRef ref, {required String 
   final was = await items.pinnedAt(id);
   Haptics.pin(!pinned).ignore();
   await items.setPinned(id, pinned ? null : ref.read(clockProvider)());
-  showUndo(messenger, message: pinned ? l.itemUnpinned : l.itemPinned, label: l.undo, onUndo: () => items.setPinned(id, was), overDock: overDock);
+  showUndo(messenger, message: pinned ? l.itemUnpinned : l.itemPinned, label: l.undo, onUndo: () => items.setPinned(id, was), overDock: overDock, plain: true);
 }
 
 /// Переложить вещь в другую папку или новую, с «Отменить».
@@ -107,7 +108,7 @@ Future<void> moveItemById(BuildContext context, WidgetRef ref, {required String 
   Haptics.move().ignore();
   await items.moveToFolder(id, to, clock());
   // перекладывают с главной и из папки, там внизу строка ввода
-  showUndo(messenger, message: l.itemMoved(to == null ? l.folderNone : picked.name), label: l.undo, onUndo: () => items.moveToFolder(id, from, clock()), overDock: true);
+  showUndo(messenger, message: l.itemMoved(to == null ? l.folderNone : picked.name), label: l.undo, onUndo: () => items.moveToFolder(id, from, clock()), overDock: true, plain: true);
 }
 
 /// Долгое нажатие на вещь в ленте: открыть, закрепить, переложить в другую папку, удалить с «Вернуть».
@@ -130,8 +131,6 @@ Future<void> showItemActions(BuildContext context, WidgetRef ref, ItemCard card)
     ],
   );
   if (action == null || !context.mounted) return;
-  final items = ref.read(itemsRepositoryProvider);
-  final now = ref.read(clockProvider)();
   switch (action) {
     case _Action.open:
       open(card.id);
@@ -142,8 +141,8 @@ Future<void> showItemActions(BuildContext context, WidgetRef ref, ItemCard card)
     case _Action.move:
       await moveItem(context, ref, card);
     case _Action.delete:
-      Haptics.delete().ignore();
-      await items.softDelete(card.id, now);
-      showUndo(messenger, message: l.itemDeleted, label: l.undo, onUndo: () => items.restore(card.id), overDock: true);
+      final providers = providersOf(context);
+      if (!await confirmDelete(context, ref, 1)) return;
+      await deleteNotes(providers, messenger, [card.id], message: l.itemDeleted, undo: l.undo, overDock: true);
   }
 }

@@ -340,6 +340,7 @@ Future<void> hideFolderFlow(BuildContext context, WidgetRef ref, FolderCard fold
     label: l.restoreAction,
     onUndo: () => privacy.unhideFolder(folder.id).ignore(),
     duration: const Duration(seconds: 8),
+    plain: true,
   );
 }
 
@@ -347,7 +348,7 @@ Future<void> unhideFolderFlow(BuildContext context, WidgetRef ref, FolderCard fo
   final messenger = ScaffoldMessenger.of(context);
   final l = L.of(context);
   await ref.read(privacyServiceProvider).unhideFolder(folder.id);
-  showNote(messenger, l.folderUnhidden(folder.name));
+  showNote(messenger, l.folderUnhidden(folder.name), plain: true);
 }
 
 /// Закрыть скрытое сейчас.

@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Настройки'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Теги, папки и правила'), 200);
+    await tester.scrollUntilVisible(find.text('Теги, папки и правила'), 200, scrollable: pageScroll.last);
     await tester.ensureVisible(find.text('Теги, папки и правила'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Теги, папки и правила'));

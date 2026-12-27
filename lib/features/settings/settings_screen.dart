@@ -37,6 +37,8 @@ import 'apps_sheet.dart';
 import 'feedback_screen.dart';
 import 'returns_screen.dart';
 import 'settings_blocks.dart';
+import 'settings_index.dart';
+import 'settings_spotlight.dart';
 import 'storage_screen.dart';
 import 'import_screen.dart';
 import 'trash_screen.dart';
@@ -74,7 +76,7 @@ String _pauseText(L l, AiSettings ai) => switch (ai) {
 
 /// Настройки. Большие разделы (оформление, разбор ИИ, возврат, хранилище) — одной
 /// строкой с итогом и на своём экране, остальное на месте.
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.section, this.title});
 
   /// Только этот раздел (вкладка настроек широкого экрана): `outside`, `data`, `line`,
@@ -85,10 +87,46 @@ class SettingsScreen extends ConsumerWidget {
   final String? title;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _query = TextEditingController();
+
+  // спрашивается один раз: экран теперь перестраивается на каждую букву поиска
+  final _version = PackageInfo.fromPlatform().then((info) => info.version, onError: (_) => '');
+
+  /// Строка этого экрана, к которой подвёл поиск.
+  String? _target;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  // настройка на своём экране открывается поверх, и «назад» вернёт к найденному; строка этого
+  // экрана — поиск закрывается, и список сам доезжает до неё
+  void _openFound(SettingEntry entry) {
+    FocusScope.of(context).unfocus();
+    if (entry.page != null) {
+      Navigator.of(context).push(settingRoute(entry)).ignore();
+      return;
+    }
+    _query.clear();
+    setState(() => _target = entry.target);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final section = widget.section;
+    final title = widget.title;
+    // разделы вкладки широкого экрана ищет поле над их списком (`WorkspaceSettings`)
+    final searchable = section == null;
+    final searching = searchable && _query.text.trim().isNotEmpty;
     // в браузере нет того, что без телефона не работает: уведомлений, бота, переноса, места
     final inBrowser = ref.watch(storedInBrowserProvider);
-    bool show(String id) => (section == null || section == id) && settingsSectionShown(id, inBrowser: inBrowser);
+    bool show(String id) => !searching && (section == null || section == id) && settingsSectionShown(id, inBrowser: inBrowser);
     final l = L.of(context);
     final ai = ref.watch(aiSettingsProvider).value ?? const AiSettings();
     final returns = ref.watch(returnSettingsProvider).value ?? const ReturnSettings();
@@ -97,12 +135,17 @@ class SettingsScreen extends ConsumerWidget {
     final deadLinks = ref.watch(deadLinksProvider).value?.length ?? 0;
     final telegram = ref.watch(telegramStateProvider).value ?? const TelegramState();
 
-    return Scaffold(
+    final screen = Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(Space.screen, 6, Space.screen, 40),
           children: [
             SettingsHeader(title ?? l.settingsTitle),
+            if (searchable) ...[
+              const SizedBox(height: 14),
+              SettingsSearchField(controller: _query, onChanged: (_) => setState(() => _target = null)),
+            ],
+            if (searching) ...[const SizedBox(height: 14), SettingsFound(query: _query.text, onOpen: _openFound)],
             // под заголовком сразу группа: отступ, как в «Хранилище» и «Возврате»
             if (show('account')) ...[const SizedBox(height: 18), const SubscribeCard(), const AccountRow()],
             if (show('vault')) ...[
@@ -173,9 +216,18 @@ class SettingsScreen extends ConsumerWidget {
             SettingsSection(l.settingsData),
             SettingsGroup(
               tint: settingsTint('teal'),
-              children: [SettingsRow(icon: 'delete', title: l.trashTitle, value: trashed > 0 ? '$trashed' : null, onTap: () => Navigator.of(context).push(trashRoute()))],
+              children: [
+                SettingsRow(icon: 'delete', title: l.trashTitle, value: trashed > 0 ? '$trashed' : null, onTap: () => Navigator.of(context).push(trashRoute())),
+                SettingsSwitchRow(
+                  key: const ValueKey('settings-trash-keep'),
+                  icon: 'auto_delete',
+                  title: l.trashKeepTitle,
+                  value: ref.watch(trashOnProvider).value ?? true,
+                  onChanged: (on) => ref.read(settingsRepositoryProvider).setTrashOn(on),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            SettingsHint((ref.watch(trashOnProvider).value ?? true) ? l.trashKeepHint : l.trashOffHint),
             SettingsGroup(
               tint: settingsTint('mint'),
               children: [
@@ -297,6 +349,19 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             SettingsHint(l.noteOpenHint),
+            SettingsGroup(
+              tint: settingsTint('sky'),
+              children: [
+                SettingsSwitchRow(
+                  key: const ValueKey('settings-action-toasts'),
+                  icon: 'chat_info',
+                  title: l.actionToastsTitle,
+                  value: ref.watch(actionToastsProvider).value ?? false,
+                  onChanged: (on) => ref.read(settingsRepositoryProvider).setActionToasts(on),
+                ),
+              ],
+            ),
+            SettingsHint(l.actionToastsHint),
             ],
             if (show('line')) ...[
             SettingsSection(l.settingsLine),
@@ -383,25 +448,29 @@ class SettingsScreen extends ConsumerWidget {
                     final hints = ref.read(hintsRepositoryProvider);
                     final before = hints.state;
                     hints.restart().ignore();
-                    showUndo(ScaffoldMessenger.of(context), message: l.hintsRestarted, label: l.undo, onUndo: () => hints.restore(before));
+                    showUndo(ScaffoldMessenger.of(context), message: l.hintsRestarted, label: l.undo, plain: true, onUndo: () => hints.restore(before));
                   },
                 ),
               ],
             ),
             ],
-            const SizedBox(height: 28),
-            FutureBuilder(
-              future: PackageInfo.fromPlatform().then((info) => info.version, onError: (_) => ''),
-              builder: (context, version) => Text(
-                version.data?.isNotEmpty == true ? l.settingsVersion(version.data!) : l.appName,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Tokens.muted),
+            if (!searching) ...[
+              const SizedBox(height: 28),
+              FutureBuilder(
+                future: _version,
+                builder: (context, version) => Text(
+                  version.data?.isNotEmpty == true ? l.settingsVersion(version.data!) : l.appName,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Tokens.muted),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
     );
+    // вкладке широкого экрана строку называет её собственное поле поиска, снаружи
+    return searchable ? SettingsSpotlight(target: _target, child: screen) : screen;
   }
 }
 

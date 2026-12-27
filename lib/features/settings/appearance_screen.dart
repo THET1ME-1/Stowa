@@ -227,6 +227,21 @@ class AppearanceScreen extends ConsumerWidget {
             // своё фото под главной, папками и заметками
             SettingsSection(l.backdropSection),
             const _BackdropBlock(),
+            // вид «Чат с собой»: подписи «Положила в «Работа»» под заметками
+            SettingsSection(l.homeLayoutChat),
+            SettingsGroup(
+              tint: settingsTint('sky'),
+              children: [
+                SettingsSwitchRow(
+                  key: const ValueKey('chat-replies'),
+                  icon: 'forum',
+                  title: l.chatRepliesTitle,
+                  subtitle: l.chatRepliesHint,
+                  value: ref.watch(chatRepliesProvider).value ?? true,
+                  onChanged: (on) => ref.read(settingsRepositoryProvider).setChatReplies(on),
+                ),
+              ],
+            ),
             // название и вид любой папки отсюда, не заходя в неё; «⋮» в папке открывает то же
             if (folders.isNotEmpty) ...[
               SettingsSection(l.foldersTab),

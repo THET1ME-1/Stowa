@@ -6601,4 +6601,50 @@ class LEs extends L {
   @override
   String get leadSettingHint =>
       'Cuándo recordarte si la nota tiene hora: «corte de pelo a las 12».';
+
+  @override
+  String get chatRepliesTitle => 'Textos bajo las notas';
+
+  @override
+  String get chatRepliesHint =>
+      'Mostrar en el chat dónde ha guardado Stowa cada nota.';
+
+  @override
+  String get actionToastsTitle => 'Mensajes de acciones';
+
+  @override
+  String get actionToastsHint =>
+      'Aparecen abajo tras cada acción: guardado, movido, fijado.';
+
+  @override
+  String get trashKeepTitle => 'Guardar lo eliminado 30 días';
+
+  @override
+  String get trashKeepHint =>
+      'La nota eliminada queda en la papelera y se puede recuperar.';
+
+  @override
+  String get trashOffHint =>
+      'La papelera está desactivada: la nota eliminada se borra al momento y para siempre.';
+
+  @override
+  String get homeTopFold => 'Contraer la parte superior';
+
+  @override
+  String get homeTopUnfold => 'Expandir la parte superior';
+
+  @override
+  String get feedToNewest => 'A las notas nuevas';
+
+  @override
+  String get feedToOldest => 'A las notas antiguas';
+
+  @override
+  String get settingsSearch => 'Buscar en los ajustes';
+
+  @override
+  String get settingsSearchEmpty => 'No existe ese ajuste';
+
+  @override
+  String get settingsSearchEmptyHint => 'Prueba con otra palabra.';
 }

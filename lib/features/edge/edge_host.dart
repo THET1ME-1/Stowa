@@ -566,6 +566,7 @@ class _ShelfHome extends StatelessWidget {
               writeOnly: scope.guarded,
               // полку смахивают сразу после записи: ответа модели тут некому дождаться
               canAsk: false,
+              alwaysConfirm: true,
               elsewhere: LineElsewhere(
                 handOff: (action, text) => ProviderScope.containerOf(context).read(edgeChannelProvider).handOff(action, text).ignore(),
                 micGranted: () => ProviderScope.containerOf(context).read(edgeChannelProvider).micGranted(),

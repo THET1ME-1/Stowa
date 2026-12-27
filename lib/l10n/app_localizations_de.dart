@@ -6626,4 +6626,50 @@ class LDe extends L {
   @override
   String get leadSettingHint =>
       'Wann erinnert wird, wenn in der Notiz eine Uhrzeit steht: „Friseur um 12 Uhr“.';
+
+  @override
+  String get chatRepliesTitle => 'Hinweise unter Notizen';
+
+  @override
+  String get chatRepliesHint =>
+      'Im Chat anzeigen, wohin Stowa die Notiz gelegt hat.';
+
+  @override
+  String get actionToastsTitle => 'Meldungen zu Aktionen';
+
+  @override
+  String get actionToastsHint =>
+      'Erscheinen unten nach jeder Aktion: gespeichert, verschoben, angeheftet.';
+
+  @override
+  String get trashKeepTitle => 'Gelöschtes 30 Tage aufbewahren';
+
+  @override
+  String get trashKeepHint =>
+      'Eine gelöschte Notiz liegt im Papierkorb und lässt sich von dort wiederherstellen.';
+
+  @override
+  String get trashOffHint =>
+      'Der Papierkorb ist aus: Eine gelöschte Notiz ist sofort und endgültig weg.';
+
+  @override
+  String get homeTopFold => 'Oberen Bereich einklappen';
+
+  @override
+  String get homeTopUnfold => 'Oberen Bereich ausklappen';
+
+  @override
+  String get feedToNewest => 'Zu den neuesten Notizen';
+
+  @override
+  String get feedToOldest => 'Zu den ältesten Notizen';
+
+  @override
+  String get settingsSearch => 'Einstellungen durchsuchen';
+
+  @override
+  String get settingsSearchEmpty => 'Keine solche Einstellung';
+
+  @override
+  String get settingsSearchEmptyHint => 'Versuche es mit einem anderen Wort.';
 }

@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     final restart = find.byKey(const ValueKey('settings-hints-restart'));
     // под настройками лежит главная со своей прокруткой: листать сам экран настроек, он сверху
-    await tester.scrollUntilVisible(restart, 300, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(restart, 300, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(restart);
     await tester.pumpAndSettle();

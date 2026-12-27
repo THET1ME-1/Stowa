@@ -6574,4 +6574,49 @@ class LEn extends L {
   @override
   String get leadSettingHint =>
       'When to remind you if a note has a time, like “haircut at 12”.';
+
+  @override
+  String get chatRepliesTitle => 'Captions under notes';
+
+  @override
+  String get chatRepliesHint => 'Show in the chat where Stowa put each note.';
+
+  @override
+  String get actionToastsTitle => 'Action messages';
+
+  @override
+  String get actionToastsHint =>
+      'Pop up at the bottom after every action: saved, moved, pinned.';
+
+  @override
+  String get trashKeepTitle => 'Keep deleted notes for 30 days';
+
+  @override
+  String get trashKeepHint =>
+      'A deleted note stays in the trash, where you can restore it.';
+
+  @override
+  String get trashOffHint =>
+      'The trash is off: a deleted note is erased at once, for good.';
+
+  @override
+  String get homeTopFold => 'Collapse the top';
+
+  @override
+  String get homeTopUnfold => 'Expand the top';
+
+  @override
+  String get feedToNewest => 'To the newest notes';
+
+  @override
+  String get feedToOldest => 'To the oldest notes';
+
+  @override
+  String get settingsSearch => 'Search settings';
+
+  @override
+  String get settingsSearchEmpty => 'No such setting';
+
+  @override
+  String get settingsSearchEmptyHint => 'Try another word for it.';
 }

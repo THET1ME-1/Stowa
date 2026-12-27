@@ -8149,5 +8149,61 @@
   "leadSettingHint": "When to remind you if a note has a time, like “haircut at 12”.",
   "@leadSettingHint": {
     "description": "Пояснение под строкой настройки"
+  },
+  "chatRepliesTitle": "Captions under notes",
+  "@chatRepliesTitle": {
+    "description": "Chat view switch: show where Stowa put the note under each message"
+  },
+  "chatRepliesHint": "Show in the chat where Stowa put each note.",
+  "@chatRepliesHint": {
+    "description": "Hint under the chat captions switch"
+  },
+  "actionToastsTitle": "Action messages",
+  "@actionToastsTitle": {
+    "description": "Switch: pop-up messages after saving, moving, pinning"
+  },
+  "actionToastsHint": "Pop up at the bottom after every action: saved, moved, pinned.",
+  "@actionToastsHint": {
+    "description": "Hint under the action messages switch"
+  },
+  "trashKeepTitle": "Keep deleted notes for 30 days",
+  "@trashKeepTitle": {
+    "description": "Trash switch"
+  },
+  "trashKeepHint": "A deleted note stays in the trash, where you can restore it.",
+  "@trashKeepHint": {
+    "description": "Hint when the trash is on"
+  },
+  "trashOffHint": "The trash is off: a deleted note is erased at once, for good.",
+  "@trashOffHint": {
+    "description": "Hint when the trash is off"
+  },
+  "homeTopFold": "Collapse the top",
+  "@homeTopFold": {
+    "description": "Tooltip: hide the header, folders, days and tags on the home screen"
+  },
+  "homeTopUnfold": "Expand the top",
+  "@homeTopUnfold": {
+    "description": "Tooltip: show the home header again"
+  },
+  "feedToNewest": "To the newest notes",
+  "@feedToNewest": {
+    "description": "Tooltip of the round arrow over the feed"
+  },
+  "feedToOldest": "To the oldest notes",
+  "@feedToOldest": {
+    "description": "Tooltip of the round arrow over the feed"
+  },
+  "settingsSearch": "Search settings",
+  "@settingsSearch": {
+    "description": "Placeholder of the search field in settings"
+  },
+  "settingsSearchEmpty": "No such setting",
+  "@settingsSearchEmpty": {
+    "description": "Nothing found in settings"
+  },
+  "settingsSearchEmptyHint": "Try another word for it.",
+  "@settingsSearchEmptyHint": {
+    "description": "Hint under nothing found in settings"
   }
 }

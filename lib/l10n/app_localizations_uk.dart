@@ -6675,4 +6675,50 @@ class LUk extends L {
   @override
   String get leadSettingHint =>
       'Коли нагадати, якщо в нотатці є час: «стрижка о 12».';
+
+  @override
+  String get chatRepliesTitle => 'Підписи під нотатками';
+
+  @override
+  String get chatRepliesHint =>
+      'Показувати в чаті, куди Stowa поклала нотатку.';
+
+  @override
+  String get actionToastsTitle => 'Повідомлення про дії';
+
+  @override
+  String get actionToastsHint =>
+      'Спливають унизу після кожної дії: зберіг, переклав, закріпив.';
+
+  @override
+  String get trashKeepTitle => 'Зберігати видалене 30 днів';
+
+  @override
+  String get trashKeepHint =>
+      'Видалена нотатка лежить у кошику, звідти її можна повернути.';
+
+  @override
+  String get trashOffHint =>
+      'Кошик вимкнено: видалена нотатка стирається одразу й назавжди.';
+
+  @override
+  String get homeTopFold => 'Згорнути верх';
+
+  @override
+  String get homeTopUnfold => 'Розгорнути верх';
+
+  @override
+  String get feedToNewest => 'До нових нотаток';
+
+  @override
+  String get feedToOldest => 'До старих нотаток';
+
+  @override
+  String get settingsSearch => 'Пошук у налаштуваннях';
+
+  @override
+  String get settingsSearchEmpty => 'Такого налаштування немає';
+
+  @override
+  String get settingsSearchEmptyHint => 'Спробуйте назвати його іншим словом.';
 }

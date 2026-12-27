@@ -564,6 +564,48 @@ class SettingsRepository {
 
   Future<void> setHomeLayout(HomeLayout value) => _set(() => _prefs.setString('home_layout', value.name));
 
+  /// Подписи под заметками в чате: куда Stowa положила заметку. По умолчанию видны.
+  bool get chatReplies => _prefs.getBool('chat_replies') ?? true;
+
+  Stream<bool> watchChatReplies() async* {
+    yield chatReplies;
+    yield* _changes.stream.map((_) => chatReplies).distinct();
+  }
+
+  Future<void> setChatReplies(bool value) => _set(() => _prefs.setBool('chat_replies', value));
+
+  /// Верх главной свёрнут: шапки, папок, полосы дней и тегов не видно, остаются напоминания
+  /// и закреплённые. Помнится между запусками.
+  bool get homeTopFolded => _prefs.getBool('home_top_folded') ?? false;
+
+  Stream<bool> watchHomeTopFolded() async* {
+    yield homeTopFolded;
+    yield* _changes.stream.map((_) => homeTopFolded).distinct();
+  }
+
+  Future<void> setHomeTopFolded(bool value) => _set(() => _prefs.setBool('home_top_folded', value));
+
+  /// Сообщения «сохранил», «переложил», «закрепил» после действий. По умолчанию их нет
+  /// (27.12.2026); ошибки и то, что иначе не вернуть, показываются всегда.
+  bool get actionToasts => _prefs.getBool('action_toasts') ?? false;
+
+  Stream<bool> watchActionToasts() async* {
+    yield actionToasts;
+    yield* _changes.stream.map((_) => actionToasts).distinct();
+  }
+
+  Future<void> setActionToasts(bool value) => _set(() => _prefs.setBool('action_toasts', value));
+
+  /// Удалённое лежит в корзине 30 дней. Выключено — заметка стирается сразу, с вопросом.
+  bool get trashOn => _prefs.getBool('trash_on') ?? true;
+
+  Stream<bool> watchTrashOn() async* {
+    yield trashOn;
+    yield* _changes.stream.map((_) => trashOn).distinct();
+  }
+
+  Future<void> setTrashOn(bool value) => _set(() => _prefs.setBool('trash_on', value));
+
   /// Карточки холста встают на точки сетки (хозяин 22.11: «привязка к сетке»). По умолчанию
   /// включено, как в Obsidian; выключает кнопка в столбике холста, Alt — свободно на время.
   bool get canvasSnap => _prefs.getBool('canvas_snap') ?? true;

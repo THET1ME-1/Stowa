@@ -169,7 +169,9 @@ void main() {
     await tester.pumpWidget(world.wrap(const AppearanceScreen()));
     await tester.pumpAndSettle();
     expect(settings.tabCloseLeft, isFalse);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('tab-close-left')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('tab-close-left')), 200, scrollable: pageScroll.last);
+    await tester.ensureVisible(find.byKey(const ValueKey('tab-close-left')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('tab-close-left')));
     await tester.pumpAndSettle();
     expect(settings.tabCloseLeft, isTrue);

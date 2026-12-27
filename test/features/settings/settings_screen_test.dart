@@ -104,10 +104,10 @@ void main() {
       await open(tester, keyStatus: 200, size: const Size(320, 700), textScale: 1.3);
       expect(tester.takeException(), isNull);
       // сверху — подписка и аккаунт: на узком экране раздел ниже края, до него листают
-      await tester.scrollUntilVisible(find.text(section), 200, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(find.text(section), 200, scrollable: pageScroll.last);
       await tester.tap(find.text(section));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+      await tester.drag(pageScroll.last, const Offset(0, -2000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -191,7 +191,7 @@ void main() {
     await open(tester, keyStatus: 200, size: const Size(320, 700), textScale: 1.3);
     // главная с плашкой паузы прошла по дороге в настройки: и она влезает
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('Разбор ИИ'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('Разбор ИИ'), 200, scrollable: pageScroll.last);
     await tester.tap(find.text('Разбор ИИ'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -270,7 +270,7 @@ void main() {
     await openSection(tester, 'Разбор ИИ');
     await tester.tap(find.text('Поставщик'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Groq'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('Groq'), 200, scrollable: pageScroll.last);
     await tester.tap(find.text('Groq'));
     await tester.pumpAndSettle();
     expect(settings.ai.baseUrl, 'https://api.groq.com/openai/v1');
@@ -303,7 +303,7 @@ void main() {
   testWidgets('показ 18+ выключен с начала и включается переключателем', (tester) async {
     await open(tester, keyStatus: 200);
     expect(settings.showAdult, isFalse);
-    await tester.scrollUntilVisible(find.text('Показывать 18+'), 200);
+    await tester.scrollUntilVisible(find.text('Показывать 18+'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Показывать 18+'));
     await tester.pumpAndSettle();
@@ -313,7 +313,7 @@ void main() {
   testWidgets('отчёты об ошибках включены с начала и выключаются переключателем', (tester) async {
     await open(tester, keyStatus: 200);
     expect(settings.crashReports, isTrue);
-    await tester.scrollUntilVisible(find.text('Отчёты об ошибках'), 200);
+    await tester.scrollUntilVisible(find.text('Отчёты об ошибках'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Отчёты об ошибках'));
     await tester.pumpAndSettle();
@@ -322,7 +322,7 @@ void main() {
 
   testWidgets('«Enter на клавиатуре»: по умолчанию новая строка, можно выбрать «Закинуть заметку»', (tester) async {
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Enter на клавиатуре'), 200);
+    await tester.scrollUntilVisible(find.text('Enter на клавиатуре'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('Новая строка'), findsOneWidget);
     await tester.tap(find.text('Enter на клавиатуре'));
@@ -335,7 +335,7 @@ void main() {
 
   testWidgets('«Открывать заметки»: по умолчанию пустые в правке, выбор сохраняется', (tester) async {
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Открывать заметки'), 200);
+    await tester.scrollUntilVisible(find.text('Открывать заметки'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('Пустые — в правке'), findsOneWidget);
     await tester.tap(find.text('Открывать заметки'));
@@ -348,7 +348,7 @@ void main() {
 
   testWidgets('«Запуск»: по умолчанию главная, выбор из листа сохраняется', (tester) async {
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Открывать'), 200);
+    await tester.scrollUntilVisible(find.text('Открывать'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('Главную'), findsOneWidget);
     await tester.tap(find.text('Открывать'));
@@ -361,7 +361,7 @@ void main() {
 
   testWidgets('«Название фото и видео»: по умолчанию по дню съёмки, можно выбрать день сохранения', (tester) async {
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Название фото и видео'), 200);
+    await tester.scrollUntilVisible(find.text('Название фото и видео'), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('По дню съёмки'), findsOneWidget);
     await tester.tap(find.text('Название фото и видео'));
@@ -388,14 +388,14 @@ void main() {
   testWidgets('пояснение под переключателем видно целиком, без многоточия', (tester) async {
     await openSection(tester, 'Разбор ИИ');
     final hint = find.textContaining('Модель проверяет и то, что разложено без неё');
-    await tester.scrollUntilVisible(hint, 100);
+    await tester.scrollUntilVisible(hint, 100, scrollable: pageScroll.last);
     expect(tester.renderObject<RenderParagraph>(hint).didExceedMaxLines, isFalse);
   });
 
   testWidgets('«Запоминать, где сохранено» без разрешения выключено; включение спрашивает место', (tester) async {
     world.placeGranted = false;
     await open(tester, keyStatus: 200);
-    await tester.scrollUntilVisible(find.text('Запоминать, где сохранено'), 100);
+    await tester.scrollUntilVisible(find.text('Запоминать, где сохранено'), 100, scrollable: pageScroll.last);
     final toggle = find.ancestor(of: find.text('Запоминать, где сохранено'), matching: find.byType(InkWell)).first;
     Switch shown() => tester.widget<Switch>(find.descendant(of: find.ancestor(of: find.text('Запоминать, где сохранено'), matching: find.byType(Row)).first, matching: find.byType(Switch)));
     expect(shown().value, isFalse);
@@ -431,12 +431,12 @@ void main() {
   testWidgets('экран «Уведомления»: виды включаются по одному, час вечера и день сводки видны', (tester) async {
     await openSection(tester, 'Уведомления');
     for (final label in ['Посмотреть потом', 'В этот день', 'Сводка недели', 'Покупки у магазина', '20:00', '22:00–08:00', 'Воскресенье', 'Работа до', '18:00', 'Места']) {
-      await tester.scrollUntilVisible(find.text(label), 100);
+      await tester.scrollUntilVisible(find.text(label), 100, scrollable: pageScroll.last);
       expect(find.text(label), findsOneWidget);
     }
 
     // экран длиннее окна: уехавшие вверх строки список не строит, к ним листают обратно
-    await tester.scrollUntilVisible(find.text('Сводка недели'), -100);
+    await tester.scrollUntilVisible(find.text('Сводка недели'), -100, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Сводка недели'));
     await tester.pumpAndSettle();
@@ -449,7 +449,7 @@ void main() {
     expect(settings.returns.week, isTrue);
     expect(world.notifications.asked, 1);
 
-    await tester.scrollUntilVisible(find.text('День сводки'), 100);
+    await tester.scrollUntilVisible(find.text('День сводки'), 100, scrollable: pageScroll.last);
     await tester.tap(find.text('День сводки'));
     await tester.pumpAndSettle();
     // лист — блоками с кружком «Сб», дни с заглавной
@@ -460,12 +460,12 @@ void main() {
     expect(find.text('Суббота'), findsOneWidget);
 
     // выключенный вид уходит из итога на главном экране настроек
-    await tester.scrollUntilVisible(find.text('В этот день'), -100);
+    await tester.scrollUntilVisible(find.text('В этот день'), -100, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('В этот день'));
     await tester.pumpAndSettle();
     // шапка уезжает вместе со списком
-    await tester.scrollUntilVisible(find.byTooltip('Назад'), -100);
+    await tester.scrollUntilVisible(find.byTooltip('Назад'), -100, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Назад'));
     await tester.pumpAndSettle();
@@ -474,7 +474,7 @@ void main() {
 
   // перенос — своим экраном: строка «Перенос» в настройках с итогом, откуда можно
   Future<void> openImport(WidgetTester tester) async {
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-import')), 200);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings-import')), 200, scrollable: pageScroll.last);
     await tester.pumpAndSettle();
     expect(find.text('Telegram, Google Keep, закладки, Obsidian, mymind'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('settings-import')));
@@ -519,7 +519,7 @@ void main() {
   testWidgets('язык меняется сразу, без перезапуска', (tester) async {
     await settings.setLanguage(AppLanguage.ru);
     await open(tester, keyStatus: 200, ownLanguage: true);
-    await tester.scrollUntilVisible(find.text('Русский'), 200);
+    await tester.scrollUntilVisible(find.text('Русский'), 200, scrollable: pageScroll.last);
     await tester.ensureVisible(find.text('Русский'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Русский'));

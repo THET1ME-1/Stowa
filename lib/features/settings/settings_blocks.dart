@@ -6,6 +6,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
+import 'settings_spotlight.dart';
 
 /// Цвет значков группы из палитры папок: разделы различаются с первого взгляда.
 Color settingsTint(String key) => FolderPalette.colors[key]!;
@@ -68,10 +69,18 @@ class SettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 26, 8, 10),
-      child: Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelMedium!.copyWith(color: Tokens.onSurfaceVariant, fontWeight: FontWeight.w700, letterSpacing: 1.1),
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 4),
+      // поиск по настройкам подводит и к разделу целиком: «Тема», «Фон», «Вложения»
+      child: SettingsSpot(
+        title: title,
+        radius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+          child: Text(
+            title.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(color: Tokens.onSurfaceVariant, fontWeight: FontWeight.w700, letterSpacing: 1.1),
+          ),
+        ),
       ),
     );
   }
@@ -180,20 +189,23 @@ class SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Tokens.containerHigh,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-          child: Row(
-            children: [
-              leading ?? SettingsIconChip(icon),
-              const SizedBox(width: 16),
-              Expanded(child: _RowText(title: title, value: value)),
-              const SizedBox(width: 8),
-              if (onTap != null) Icon(symbolIcon('chevron_right'), size: 22, color: Tokens.muted),
-            ],
+    return SettingsSpot(
+      title: title,
+      child: Material(
+        color: Tokens.containerHigh,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                leading ?? SettingsIconChip(icon),
+                const SizedBox(width: 16),
+                Expanded(child: _RowText(title: title, value: value)),
+                const SizedBox(width: 8),
+                if (onTap != null) Icon(symbolIcon('chevron_right'), size: 22, color: Tokens.muted),
+              ],
+            ),
           ),
         ),
       ),
@@ -216,23 +228,26 @@ class SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Tokens.containerHigh,
-      child: InkWell(
-        onTap: () => onChanged(!value),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-          // в узком окне (полка «Под рукой») значок отдаёт место тексту: иначе длинное слово
-          // заголовка рвалось посередине («полн / оэкранном»)
-          child: LayoutBuilder(
-            builder: (context, constraints) => Row(
-              children: [
-                if (constraints.maxWidth >= _iconRowMin) ...[SettingsIconChip(icon), const SizedBox(width: 16)],
-                // под переключателем пояснение, что он делает: обрезанное на полуслове не помогает
-                Expanded(child: _RowText(title: title, value: subtitle, valueLines: null)),
-                const SizedBox(width: 8),
-                Switch(value: value, onChanged: onChanged),
-              ],
+    return SettingsSpot(
+      title: title,
+      child: Material(
+        color: Tokens.containerHigh,
+        child: InkWell(
+          onTap: () => onChanged(!value),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            // в узком окне (полка «Под рукой») значок отдаёт место тексту: иначе длинное слово
+            // заголовка рвалось посередине («полн / оэкранном»)
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: [
+                  if (constraints.maxWidth >= _iconRowMin) ...[SettingsIconChip(icon), const SizedBox(width: 16)],
+                  // под переключателем пояснение, что он делает: обрезанное на полуслове не помогает
+                  Expanded(child: _RowText(title: title, value: subtitle, valueLines: null)),
+                  const SizedBox(width: 8),
+                  Switch(value: value, onChanged: onChanged),
+                ],
+              ),
             ),
           ),
         ),

@@ -230,6 +230,54 @@ final homeLayoutProvider = StreamProvider<HomeLayout>((ref) {
   }
 });
 
+/// Подписи под заметками в чате. Без настроек (окна без базы) — видны, как по умолчанию.
+final chatRepliesProvider = StreamProvider<bool>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchChatReplies();
+  } on Object {
+    return Stream.value(true);
+  }
+});
+
+/// Верх главной свёрнут до напоминаний и закреплённых.
+final homeTopFoldedProvider = StreamProvider<bool>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchHomeTopFolded();
+  } on Object {
+    return Stream.value(false);
+  }
+});
+
+/// Сообщения после действий. Без настроек (окна без базы) — показываются: там они
+/// единственный знак, что заметка легла.
+final actionToastsProvider = StreamProvider<bool>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchActionToasts();
+  } on Object {
+    return Stream.value(true);
+  }
+});
+
+/// Удалённое держится в корзине. Без настроек — держится: стирать без возврата по умолчанию нельзя.
+final trashOnProvider = StreamProvider<bool>((ref) {
+  try {
+    return ref.watch(settingsRepositoryProvider).watchTrashOn();
+  } on Object {
+    return Stream.value(true);
+  }
+});
+
+/// То же в момент удаления, без подписки: поток, который никто не слушает, Riverpod держит на
+/// паузе, и ждать его значения можно вечно.
+final trashOnNowProvider = Provider<bool Function()>((ref) {
+  try {
+    final settings = ref.watch(settingsRepositoryProvider);
+    return () => settings.trashOn;
+  } on Object {
+    return () => true;
+  }
+});
+
 /// Привязка карточек холста к сетке. Без настроек (окна без базы, тесты без настроек) —
 /// выключена: карточка встаёт ровно там, где отпустили.
 final canvasSnapProvider = StreamProvider<bool>((ref) {

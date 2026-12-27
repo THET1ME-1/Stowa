@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/motion.dart';
@@ -21,6 +20,7 @@ import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../folder/folder_screen.dart';
 import '../graph/graph_screen.dart';
+import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
 import '../map/map_screen.dart';
 import '../returns/return_screen.dart';
@@ -385,11 +385,13 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         final item = ref.read(itemProvider(noteId)).value?.item;
         if (item == null) return;
         if (id == 'trash') {
-          final items = ref.read(itemsRepositoryProvider);
-          Haptics.delete().ignore();
-          items.softDelete(noteId, ref.read(clockProvider)()).ignore();
-          _controller.closeTab(pane.id, pane.active);
-          showUndo(ScaffoldMessenger.of(context), message: l.itemDeleted, label: l.undo, onUndo: () => items.restore(noteId));
+          final (paneId, tab) = (pane.id, pane.active);
+          final (providers, messenger) = (providersOf(context), ScaffoldMessenger.of(context));
+          confirmDelete(context, ref, 1).then((yes) {
+            if (!yes) return;
+            _controller.closeTab(paneId, tab);
+            deleteNotes(providers, messenger, [noteId], message: l.itemDeleted, undo: l.undo).ignore();
+          }).ignore();
         } else if (id == 'pin') {
           togglePinned(context, ref, id: noteId, pinned: item.pinnedAt != null).ignore();
         } else {

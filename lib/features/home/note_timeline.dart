@@ -110,6 +110,7 @@ class NoteTimeline extends StatefulWidget {
     this.bottomInset = 0,
     this.selectedId,
     this.layout = HomeLayout.timeline,
+    this.replies = true,
     required this.onOpen,
     required this.onMove,
     required this.onAct,
@@ -120,6 +121,9 @@ class NoteTimeline extends StatefulWidget {
 
   /// Стикеры в две колонки с осью прокрутки справа или лента с осью и точками слева.
   final HomeLayout layout;
+
+  /// Чат: подписи под заметками, куда Stowa их положила («Оформление → Чат с собой»).
+  final bool replies;
 
   /// Заметка, открытая рядом с лентой (раскрытый iPhone Duo): её карточка обведена.
   final String? selectedId;
@@ -435,7 +439,7 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
   /// руками — без строки: это сделал сам человек. Напоминание ответом не повторяется: оно
   /// пилюлей на самой карточке и в блоке напоминаний сверху, как в других видах (хозяин 06.12.2026)
   List<(String, String)> _replies(L l, ItemCard item) => [
-    if (item.folderName case final folder?)
+    if (item.folderName case final folder? when widget.replies)
       ...switch (item.sortedBy) {
         SortedBy.rule => [(item.folderIcon ?? 'folder', l.chatFiledRule(folder))],
         SortedBy.similar => [(item.folderIcon ?? 'folder', l.chatFiledSimilar(folder))],

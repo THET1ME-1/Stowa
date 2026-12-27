@@ -11,6 +11,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/palette.dart';
 import 'core/theme/tokens.dart';
 import 'core/user_first.dart';
+import 'core/widgets/undo_snack.dart' show actionToastsOn;
 import 'data/providers.dart';
 import 'domain/appearance.dart';
 import 'features/privacy/privacy_gate.dart';
@@ -137,6 +138,8 @@ class _StowaAppState extends ConsumerState<StowaApp> with WidgetsBindingObserver
     final palette = paletteFor(appearance, brightness, wallpaper: brightness == Brightness.dark ? wallpaper?.dark : wallpaper?.light);
     if (palette != Tokens.palette) _repaint(palette);
     _planSwitch(appearance, now);
+    // своё у каждого окна: полка, виджет и «Поделиться» поднимают свой движок
+    actionToastsOn = ref.watch(actionToastsProvider).value ?? actionToastsOn;
     // подписка живёт всё время работы приложения: пришла оплата — синхронизация включается,
     // даже если экран настроек закрыт
     ref.listen(subscriptionProvider, (_, _) {});

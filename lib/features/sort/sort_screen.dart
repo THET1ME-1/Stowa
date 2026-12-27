@@ -18,6 +18,7 @@ import '../../domain/folder_guess.dart';
 import '../../l10n/app_localizations.dart';
 import '../folder/folder_cards.dart';
 import '../folder/folder_sheets.dart';
+import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
 
 Route<void> sortRoute() => MaterialPageRoute(builder: (_) => const SortScreen());
@@ -35,12 +36,10 @@ class _SortScreenState extends ConsumerState<SortScreen> {
   final _skipped = <String>{};
   int _total = 0;
 
-  DateTime get _now => ref.read(clockProvider)();
-
   // каждое действие можно отменить: в разборе пальцы торопятся
   void _undoable(String message, VoidCallback undo) {
     // короче обычного: плашка закрывает «Пропустить», а в разборе руки быстрые
-    showUndo(ScaffoldMessenger.of(context), message: message, label: L.of(context).undo, onUndo: undo, duration: const Duration(seconds: 3));
+    showUndo(ScaffoldMessenger.of(context), message: message, label: L.of(context).undo, onUndo: undo, duration: const Duration(seconds: 3), plain: true);
   }
 
   Future<void> _put(String id, FolderCard folder) async {
@@ -60,11 +59,10 @@ class _SortScreenState extends ConsumerState<SortScreen> {
   }
 
   Future<void> _delete(String id) async {
-    final items = ref.read(itemsRepositoryProvider);
-    Haptics.delete().ignore();
-    await items.softDelete(id, _now);
-    if (!mounted) return;
-    _undoable(L.of(context).itemDeleted, () => items.restore(id));
+    final l = L.of(context);
+    final (providers, messenger) = (providersOf(context), ScaffoldMessenger.of(context));
+    if (!await confirmDelete(context, ref, 1)) return;
+    await deleteNotes(providers, messenger, [id], message: l.itemDeleted, undo: l.undo, duration: const Duration(seconds: 3));
   }
 
   @override

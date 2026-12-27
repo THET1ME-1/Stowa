@@ -7,7 +7,6 @@ import '../../core/fs/paths.dart' as p;
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/file_picture.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/undo_snack.dart';
@@ -16,6 +15,7 @@ import '../../data/repositories/trash_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../composer/panel_text.dart';
 import '../item/adult_veil.dart';
+import '../item/delete_notes.dart' show askPurge;
 import 'cloud_trash.dart';
 
 Route<void> trashRoute() => MaterialPageRoute(builder: (_) => const TrashScreen());
@@ -27,34 +27,10 @@ class TrashScreen extends ConsumerWidget {
   Future<void> _purgeAll(BuildContext context, WidgetRef ref, int count) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final yes = await showStowaSheet<bool>(
-      context,
-      maxHeightFactor: null,
-      builder: (context) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.trashPurgeAllAsk(count), style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 20),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Tokens.error, foregroundColor: Tokens.onError),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l.trashPurgeAll),
-              ),
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (yes != true) return;
+    if (!await askPurge(context, l.trashPurgeAllAsk(count), l.trashPurgeAll)) return;
     Haptics.purge().ignore();
     await ref.read(trashRepositoryProvider).purgeAll();
-    showNote(messenger, l.trashPurged);
+    showNote(messenger, l.trashPurged, plain: true);
   }
 
   @override
@@ -82,7 +58,8 @@ class TrashScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(l.trashHint, style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.4)),
+              // выключенная корзина ещё держит то, что в ней уже лежало: сроки у него прежние
+              child: Text((ref.watch(trashOnProvider).value ?? true) ? l.trashHint : l.trashOffHint, style: text.bodyMedium!.copyWith(color: Tokens.onSurfaceVariant, height: 1.4)),
             ),
             const SizedBox(height: 16),
             if (entries.isEmpty)
@@ -111,7 +88,7 @@ class TrashScreen extends ConsumerWidget {
                     final messenger = ScaffoldMessenger.of(context);
                     Haptics.purge().ignore();
                     await trash.purge(entry.id);
-                    showNote(messenger, l.trashPurged);
+                    showNote(messenger, l.trashPurged, plain: true);
                   },
                   background: Container(
                     alignment: Alignment.centerRight,
@@ -134,7 +111,7 @@ class TrashScreen extends ConsumerWidget {
                       final messenger = ScaffoldMessenger.of(context);
                       Haptics.restore().ignore();
                       await trash.restore(entry.id);
-                      showNote(messenger, l.trashRestored(entry.title));
+                      showNote(messenger, l.trashRestored(entry.title), plain: true);
                     },
                   ),
                 ),

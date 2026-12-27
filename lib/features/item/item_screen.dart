@@ -79,6 +79,7 @@ import '../tags/tag_picker.dart';
 import '../tags/tag_search.dart';
 import '../reader/highlights_block.dart';
 import '../reader/reader_screen.dart';
+import 'delete_notes.dart';
 import 'copying_bar.dart';
 import 'facts_block.dart';
 import 'history_screen.dart';
@@ -560,7 +561,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final (title, body) = (item.title, item.body);
     await _items.setTitleBody(_id, title: titleFor(checklist), body: checklist, at: _clock());
-    showUndo(messenger, message: l.toChecklistDone, label: l.undo, overDock: true, onUndo: () => _items.setTitleBody(_id, title: title, body: body, at: _clock()));
+    showUndo(messenger, message: l.toChecklistDone, label: l.undo, overDock: true, plain: true, onUndo: () => _items.setTitleBody(_id, title: title, body: body, at: _clock()));
   }
 
   /// Живой график заметки: цвет папки, вид и цель меняются на нём самом.
@@ -602,7 +603,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     Haptics.move().ignore();
     await _items.moveToFolder(_id, to, _clock());
     if (!mounted) return;
-    showUndo(ScaffoldMessenger.of(context), message: l.itemMoved(to == null ? l.folderNone : target.name), label: l.undo, onUndo: () => _items.moveToFolder(_id, from, _clock()));
+    showUndo(ScaffoldMessenger.of(context), message: l.itemMoved(to == null ? l.folderNone : target.name), label: l.undo, plain: true, onUndo: () => _items.moveToFolder(_id, from, _clock()));
   }
 
   Future<void> _pickReminder(DateTime? current) async {
@@ -734,7 +735,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     if (remove) {
       Haptics.delete().ignore();
       await _items.setPlaceReminder(_id, null);
-      if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.setPlaceReminder(_id, current));
+      if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, plain: true, onUndo: () => _items.setPlaceReminder(_id, current));
     } else {
       await _remindSheet();
     }
@@ -763,7 +764,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       case 'remove':
         Haptics.delete().ignore();
         final before = await _items.clearReminder(_id);
-        if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, onUndo: () => _items.restoreReminder(_id, before));
+        if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, plain: true, onUndo: () => _items.restoreReminder(_id, before));
     }
   }
 
@@ -790,7 +791,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final target = await pickLinkTarget(context, ref, exceptId: _id);
     if (target == null || !mounted) return;
     await _items.link(_id, target.id);
-    showUndo(messenger, message: l.linkAdded(target.title), label: l.undo, onUndo: () => _items.unlink(_id, target.id), overDock: true);
+    showUndo(messenger, message: l.linkAdded(target.title), label: l.undo, onUndo: () => _items.unlink(_id, target.id), overDock: true, plain: true);
   }
 
   /// Ингредиенты рецепта — отдельной заметкой-списком «Купить: …», с «Открыть» в плашке.
@@ -962,20 +963,21 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   Future<void> _copy(Item item) async {
     await Clipboard.setData(ClipboardData(text: _plainText(item)));
-    if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).itemCopied);
+    if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).itemCopied, plain: true);
   }
 
   Future<void> _delete() async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final providers = providersOf(context);
+    // без корзины сперва вопрос: отказался — правка идёт дальше, как шла
+    if (!await confirmDelete(context, ref, 1) || !mounted) return;
     _autosave?.cancel();
     _editing = false;
-    Haptics.delete().ignore();
-    await _items.softDelete(_id, _clock());
+    await deleteNotes(providers, messenger, [_id], message: l.itemDeleted, undo: l.undo);
     // во вкладке сайта заметка — единственный экран: pop снимал его и оставлял белое поле,
     // вкладку закрывает она сама, увидев удаление; на телефоне экран уходит, как раньше
     if (mounted) Navigator.maybePop(context).ignore();
-    showUndo(messenger, message: l.itemDeleted, label: l.undo, onUndo: () => _items.restore(_id));
   }
 
   Future<void> _menu(Item item) async {
@@ -1104,6 +1106,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       messenger,
       message: l.historyRestored,
       label: l.undo,
+      plain: true,
       onUndo: () async {
         final latest = await history.latest(_id);
         if (latest != null) await history.restore(latest, _clock());

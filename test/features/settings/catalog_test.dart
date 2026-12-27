@@ -76,7 +76,7 @@ void main() {
     expect(top(find.text('ВНЕШНИЙ ВИД')), lessThan(top(find.text('РАЗБОР И УВЕДОМЛЕНИЯ'))));
     // хранилище больше не повторяется строкой ниже, корзина уехала в «Данные»
     expect(find.text('Хранилище'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Корзина'), 200);
+    await tester.scrollUntilVisible(find.text('Корзина'), 200, scrollable: pageScroll.last);
     expect(top(find.text('ДАННЫЕ')), lessThan(top(find.text('Корзина'))));
   });
 
@@ -96,7 +96,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('vault-stowa-gone')), matching: find.text('Папка не найдена')), findsOneWidget);
     expect(top(current), lessThan(top(other)));
     expect(find.text('Добавить хранилище'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Восстановить из копии'), 200);
+    await tester.scrollUntilVisible(find.text('Восстановить из копии'), 200, scrollable: pageScroll.last);
     for (final label in ['Сохранить копию', 'Выгрузить в Markdown', 'Пересобрать указатель']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -263,7 +263,7 @@ void main() {
   testWidgets('320 точек и крупный шрифт: экран влезает', (tester) async {
     await openCatalog(tester, size: const Size(320, 700), textScale: 1.3);
     expect(tester.takeException(), isNull);
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+    await tester.drag(pageScroll.last, const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -272,7 +272,7 @@ void main() {
     await openCatalog(tester);
     final row = find.byKey(const ValueKey('storage-attachments'));
     Future<void> openRow() async {
-      await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(row, 200, scrollable: pageScroll.last);
       await tester.tap(row);
       await tester.pumpAndSettle();
     }

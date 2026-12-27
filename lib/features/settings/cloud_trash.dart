@@ -10,13 +10,13 @@ import '../../core/fs/paths.dart' as p;
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/desk_mode.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/undo_snack.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/sync/cloud_history.dart';
 import '../../services/sync/sync_http.dart';
+import '../item/delete_notes.dart' show askPurge;
 import '../item/history_screen.dart' show keepTogether;
 import '../item/note_history.dart' show CloudAccess;
 
@@ -92,37 +92,13 @@ class _CloudTrashSectionState extends ConsumerState<CloudTrashSection> {
     }
     Haptics.restore().ignore();
     if (mounted) setState(() => _gone.add(file.tomb));
-    showNote(messenger, l.trashRestored(deletedName(placed)));
+    showNote(messenger, l.trashRestored(deletedName(placed)), plain: true);
   }
 
   Future<bool> _purge(DeletedFile file) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final yes = await showStowaSheet<bool>(
-      context,
-      maxHeightFactor: null,
-      builder: (sheet) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.screen),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.trashCloudPurgeAsk(deletedName(file.path)), style: Theme.of(sheet).textTheme.titleMedium),
-              const SizedBox(height: 20),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Tokens.error, foregroundColor: Tokens.onError),
-                onPressed: () => Navigator.pop(sheet, true),
-                child: Text(l.trashCloudPurge),
-              ),
-              TextButton(onPressed: () => Navigator.pop(sheet, false), child: Text(l.cancel)),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (yes != true) return false;
+    if (!await askPurge(context, l.trashCloudPurgeAsk(deletedName(file.path)), l.trashCloudPurge)) return false;
     final history = await ref.read(cloudHistoryProvider.future);
     try {
       if (history == null) throw StateError('нет истории');
@@ -133,7 +109,7 @@ class _CloudTrashSectionState extends ConsumerState<CloudTrashSection> {
     }
     Haptics.purge().ignore();
     if (mounted) setState(() => _gone.add(file.tomb));
-    showNote(messenger, l.trashCloudPurged);
+    showNote(messenger, l.trashCloudPurged, plain: true);
     return true;
   }
 

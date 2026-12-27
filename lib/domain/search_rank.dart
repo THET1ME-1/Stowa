@@ -230,6 +230,13 @@ typedef _Memo = Map<String, (double, int)>;
 // варианты слова запроса с готовыми основами: основа варианта не пересчитывается на каждое слово текста
 List<(String, String, double)> _variantsOf(QueryWord query) => [for (final variant in query.variants) (variant.text, stemOf(variant.text), variant.weight)];
 
+/// Насколько слово похоже на слово запроса, от 0 до 1, — для поиска не по заметкам
+/// (`settings_search.dart`). [word] — уже свёрнутое.
+double Function(String word) likenessTo(QueryWord query) {
+  final variants = _variantsOf(query);
+  return (word) => _likeness(word, variants, null).$1;
+}
+
 (double, int) _likeness(String word, List<(String, String, double)> variants, String? language) {
   var best = 0.0;
   var length = 0;

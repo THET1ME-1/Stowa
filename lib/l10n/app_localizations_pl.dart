@@ -6690,4 +6690,50 @@ class LPl extends L {
   @override
   String get leadSettingHint =>
       'Kiedy przypomnieć, gdy w notatce jest godzina: „fryzjer o 12”.';
+
+  @override
+  String get chatRepliesTitle => 'Podpisy pod notatkami';
+
+  @override
+  String get chatRepliesHint =>
+      'Pokazuj w czacie, gdzie Stowa odłożyła notatkę.';
+
+  @override
+  String get actionToastsTitle => 'Komunikaty o działaniach';
+
+  @override
+  String get actionToastsHint =>
+      'Pojawiają się na dole po każdym działaniu: zapisano, przeniesiono, przypięto.';
+
+  @override
+  String get trashKeepTitle => 'Przechowuj usunięte przez 30 dni';
+
+  @override
+  String get trashKeepHint =>
+      'Usunięta notatka leży w koszu, skąd można ją przywrócić.';
+
+  @override
+  String get trashOffHint =>
+      'Kosz jest wyłączony: usunięta notatka znika od razu i na zawsze.';
+
+  @override
+  String get homeTopFold => 'Zwiń górę';
+
+  @override
+  String get homeTopUnfold => 'Rozwiń górę';
+
+  @override
+  String get feedToNewest => 'Do nowych notatek';
+
+  @override
+  String get feedToOldest => 'Do starych notatek';
+
+  @override
+  String get settingsSearch => 'Szukaj w ustawieniach';
+
+  @override
+  String get settingsSearchEmpty => 'Nie ma takiego ustawienia';
+
+  @override
+  String get settingsSearchEmptyHint => 'Spróbuj innego słowa.';
 }

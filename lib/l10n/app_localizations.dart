@@ -11090,6 +11090,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'When to remind you if a note has a time, like “haircut at 12”.'**
   String get leadSettingHint;
+
+  /// Chat view switch: show where Stowa put the note under each message
+  ///
+  /// In en, this message translates to:
+  /// **'Captions under notes'**
+  String get chatRepliesTitle;
+
+  /// Hint under the chat captions switch
+  ///
+  /// In en, this message translates to:
+  /// **'Show in the chat where Stowa put each note.'**
+  String get chatRepliesHint;
+
+  /// Switch: pop-up messages after saving, moving, pinning
+  ///
+  /// In en, this message translates to:
+  /// **'Action messages'**
+  String get actionToastsTitle;
+
+  /// Hint under the action messages switch
+  ///
+  /// In en, this message translates to:
+  /// **'Pop up at the bottom after every action: saved, moved, pinned.'**
+  String get actionToastsHint;
+
+  /// Trash switch
+  ///
+  /// In en, this message translates to:
+  /// **'Keep deleted notes for 30 days'**
+  String get trashKeepTitle;
+
+  /// Hint when the trash is on
+  ///
+  /// In en, this message translates to:
+  /// **'A deleted note stays in the trash, where you can restore it.'**
+  String get trashKeepHint;
+
+  /// Hint when the trash is off
+  ///
+  /// In en, this message translates to:
+  /// **'The trash is off: a deleted note is erased at once, for good.'**
+  String get trashOffHint;
+
+  /// Tooltip: hide the header, folders, days and tags on the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse the top'**
+  String get homeTopFold;
+
+  /// Tooltip: show the home header again
+  ///
+  /// In en, this message translates to:
+  /// **'Expand the top'**
+  String get homeTopUnfold;
+
+  /// Tooltip of the round arrow over the feed
+  ///
+  /// In en, this message translates to:
+  /// **'To the newest notes'**
+  String get feedToNewest;
+
+  /// Tooltip of the round arrow over the feed
+  ///
+  /// In en, this message translates to:
+  /// **'To the oldest notes'**
+  String get feedToOldest;
+
+  /// Placeholder of the search field in settings
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get settingsSearch;
+
+  /// Nothing found in settings
+  ///
+  /// In en, this message translates to:
+  /// **'No such setting'**
+  String get settingsSearchEmpty;
+
+  /// Hint under nothing found in settings
+  ///
+  /// In en, this message translates to:
+  /// **'Try another word for it.'**
+  String get settingsSearchEmptyHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

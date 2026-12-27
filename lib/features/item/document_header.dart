@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/sheet_options.dart';
-import '../../core/widgets/undo_snack.dart';
 import '../../data/db/database.dart';
 import '../../data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../folder/folder_sheets.dart' show showRenameSheet;
 import '../workspace/workspace_model.dart';
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
+import 'delete_notes.dart';
 import 'history_screen.dart';
 import 'item_actions.dart';
 
@@ -164,12 +163,11 @@ class DocumentHeader extends ConsumerWidget {
         await Navigator.of(context).push(historyRoute(item.id, document: true));
       case _DocAction.delete:
         final messenger = ScaffoldMessenger.of(context);
-        final items = ref.read(itemsRepositoryProvider);
-        Haptics.delete().ignore();
-        await items.softDelete(item.id, ref.read(clockProvider)());
+        final providers = providersOf(context);
+        if (!await confirmDelete(context, ref, 1)) return;
+        await deleteNotes(providers, messenger, [item.id], message: l.itemDeleted, undo: l.undo);
         // во вкладке сайта документ — единственный экран: её закрывает вкладка, увидев удаление
         if (context.mounted) Navigator.maybePop(context).ignore();
-        showUndo(messenger, message: l.itemDeleted, label: l.undo, onUndo: () => items.restore(item.id));
     }
   }
 }

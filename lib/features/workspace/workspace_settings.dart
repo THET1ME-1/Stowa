@@ -13,6 +13,8 @@ import '../settings/appearance_screen.dart';
 import '../settings/import_screen.dart';
 import '../settings/returns_screen.dart';
 import '../settings/settings_blocks.dart';
+import '../settings/settings_index.dart';
+import '../settings/settings_spotlight.dart';
 import '../settings/settings_screen.dart';
 import '../settings/storage_screen.dart';
 import '../settings/sync_screen.dart';
@@ -45,13 +47,43 @@ final List<_Section> _sections = [
 
 /// Настройки вкладкой, как файл в редакторе: слева разделы, справа открытый. В узком
 /// окне разделы встают полосой сверху.
-class WorkspaceSettings extends ConsumerWidget {
+class WorkspaceSettings extends ConsumerStatefulWidget {
   const WorkspaceSettings({super.key, required this.section});
 
   final String? section;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WorkspaceSettings> createState() => _WorkspaceSettingsState();
+}
+
+class _WorkspaceSettingsState extends ConsumerState<WorkspaceSettings> {
+  final _query = TextEditingController();
+
+  /// Строка открытого раздела, к которой подвёл поиск.
+  String? _target;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  // раздел открывается справа, как по кнопке слева; настройка со своим экраном внутри раздела —
+  // поверх него, «назад» вернёт в раздел
+  void _openFound(SettingEntry entry, L l, ValueChanged<String> pick) {
+    FocusScope.of(context).unfocus();
+    _query.clear();
+    setState(() => _target = entry.target);
+    pick(entry.section);
+    final page = entry.page?.call();
+    if (page == null) return;
+    final section = _sections.firstWhere((one) => one.id == entry.section);
+    if (page.runtimeType != _content(section, l).runtimeType || entry.id == 'rules') Navigator.of(context).push(settingRoute(entry)).ignore();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final section = widget.section;
     final l = L.of(context);
     final controller = WorkspaceScope.of(context);
     // в браузере нет разделов, которым там не с чем работать
@@ -62,6 +94,15 @@ class WorkspaceSettings extends ConsumerWidget {
     ];
     final current = sections.where((one) => one.id == section).firstOrNull ?? sections.first;
     void pick(String id) => controller.update((ws) => ws.open(WsTab.settings(id)));
+    // раздел выбрали сами — прежняя находка больше не при чём
+    void choose(String id) {
+      _query.clear();
+      setState(() => _target = null);
+      pick(id);
+    }
+
+    final searching = _query.text.trim().isNotEmpty;
+    Widget field({bool narrow = false}) => SettingsSearchField(controller: _query, narrow: narrow, onChanged: (_) => setState(() => _target = null));
     // раздел сменяется, как вкладка: новый проявляется и поднимается на место
     final content = AnimatedSwitcher(
       duration: Motion.medium,
@@ -71,13 +112,20 @@ class WorkspaceSettings extends ConsumerWidget {
         opacity: animation,
         child: SlideTransition(position: Tween(begin: const Offset(0, 0.012), end: Offset.zero).animate(animation), child: child),
       ),
-      child: KeyedSubtree(key: ValueKey(current.id), child: _content(current, l)),
+      child: searching
+          ? ListView(
+              key: const ValueKey('settings-found'),
+              padding: EdgeInsets.fromLTRB(Space.screen, 6, Space.screen, 40 + MediaQuery.paddingOf(context).bottom),
+              children: [SettingsFound(query: _query.text, onOpen: (entry) => _openFound(entry, l, pick))],
+            )
+          : KeyedSubtree(key: ValueKey(current.id), child: SettingsSpotlight(target: _target, child: _content(current, l))),
     );
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 700) {
           return Column(
             children: [
+              Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: field()),
               SizedBox(
                 height: 56,
                 child: ListView(
@@ -87,7 +135,7 @@ class WorkspaceSettings extends ConsumerWidget {
                     for (final one in sections)
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
-                        child: _SectionButton(section: one, label: one.title(l), selected: one.id == current.id, compact: true, onTap: () => pick(one.id)),
+                        child: _SectionButton(section: one, label: one.title(l), selected: !searching && one.id == current.id, compact: true, onTap: () => choose(one.id)),
                       ),
                   ],
                 ),
@@ -105,10 +153,12 @@ class WorkspaceSettings extends ConsumerWidget {
                 // у нижнего окна низ занят общей строкой: последний раздел встаёт над ней
                 padding: EdgeInsets.fromLTRB(12, 18, 6, 18 + MediaQuery.paddingOf(context).bottom),
                 children: [
+                  field(narrow: true),
+                  const SizedBox(height: 12),
                   for (final one in sections)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2),
-                      child: _SectionButton(section: one, label: one.title(l), selected: one.id == current.id, onTap: () => pick(one.id)),
+                      child: _SectionButton(section: one, label: one.title(l), selected: !searching && one.id == current.id, onTap: () => choose(one.id)),
                     ),
                 ],
               ),

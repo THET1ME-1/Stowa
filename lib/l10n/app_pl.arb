@@ -1549,5 +1549,19 @@
   "leadUnitDays": "Dni",
   "leadUnitWeeks": "Tygodnie",
   "leadSetting": "O wydarzeniach",
-  "leadSettingHint": "Kiedy przypomnieć, gdy w notatce jest godzina: „fryzjer o 12”."
+  "leadSettingHint": "Kiedy przypomnieć, gdy w notatce jest godzina: „fryzjer o 12”.",
+  "chatRepliesTitle": "Podpisy pod notatkami",
+  "chatRepliesHint": "Pokazuj w czacie, gdzie Stowa odłożyła notatkę.",
+  "actionToastsTitle": "Komunikaty o działaniach",
+  "actionToastsHint": "Pojawiają się na dole po każdym działaniu: zapisano, przeniesiono, przypięto.",
+  "trashKeepTitle": "Przechowuj usunięte przez 30 dni",
+  "trashKeepHint": "Usunięta notatka leży w koszu, skąd można ją przywrócić.",
+  "trashOffHint": "Kosz jest wyłączony: usunięta notatka znika od razu i na zawsze.",
+  "homeTopFold": "Zwiń górę",
+  "homeTopUnfold": "Rozwiń górę",
+  "feedToNewest": "Do nowych notatek",
+  "feedToOldest": "Do starych notatek",
+  "settingsSearch": "Szukaj w ustawieniach",
+  "settingsSearchEmpty": "Nie ma takiego ustawienia",
+  "settingsSearchEmptyHint": "Spróbuj innego słowa."
 }

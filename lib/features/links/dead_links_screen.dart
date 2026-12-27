@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/undo_snack.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/items_repository.dart';
 import '../../domain/item_kind.dart' show sourceName;
 import '../../domain/note_links.dart' show shownTitle;
 import '../../l10n/app_localizations.dart';
+import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
 
 Route<void> deadLinksRoute() => MaterialPageRoute(builder: (_) => const DeadLinksScreen());
@@ -38,10 +37,9 @@ class _DeadLinksScreenState extends ConsumerState<DeadLinksScreen> {
   Future<void> _delete(ItemCard card) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final items = ref.read(itemsRepositoryProvider);
-    Haptics.delete().ignore();
-    await items.softDelete(card.id, ref.read(clockProvider)());
-    showUndo(messenger, message: l.deadLinksDeleted, label: l.undo, onUndo: () => items.restore(card.id));
+    final providers = providersOf(context);
+    if (!await confirmDelete(context, ref, 1)) return;
+    await deleteNotes(providers, messenger, [card.id], message: l.deadLinksDeleted, undo: l.undo);
   }
 
   @override

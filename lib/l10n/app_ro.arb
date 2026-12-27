@@ -1549,5 +1549,19 @@
   "leadUnitDays": "Zile",
   "leadUnitWeeks": "Săptămâni",
   "leadSetting": "Pentru evenimente",
-  "leadSettingHint": "Când să-ți amintească dacă notița are o oră: „tuns la 12”."
+  "leadSettingHint": "Când să-ți amintească dacă notița are o oră: „tuns la 12”.",
+  "chatRepliesTitle": "Mesaje sub notițe",
+  "chatRepliesHint": "Arată în chat unde a pus Stowa notița.",
+  "actionToastsTitle": "Mesaje despre acțiuni",
+  "actionToastsHint": "Apar jos după fiecare acțiune: salvat, mutat, fixat.",
+  "trashKeepTitle": "Păstrează notițele șterse 30 de zile",
+  "trashKeepHint": "Notița ștearsă stă în coș, de unde o poți restaura.",
+  "trashOffHint": "Coșul este oprit: notița ștearsă dispare imediat și definitiv.",
+  "homeTopFold": "Restrânge partea de sus",
+  "homeTopUnfold": "Extinde partea de sus",
+  "feedToNewest": "La notițele noi",
+  "feedToOldest": "La notițele vechi",
+  "settingsSearch": "Caută în setări",
+  "settingsSearchEmpty": "Nu există o astfel de setare",
+  "settingsSearchEmptyHint": "Încearcă alt cuvânt."
 }

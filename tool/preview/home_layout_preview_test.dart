@@ -11,7 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:stowa/data/db/database.dart';
-import 'package:stowa/data/settings_repository.dart' show HomeLayout, VaultMode;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:stowa/data/settings_repository.dart' show HomeLayout, MemoryKeyStore, SettingsRepository, VaultMode;
 import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
 
@@ -149,6 +150,43 @@ void main() {
       });
     }
   }
+
+  // верх свёрнут: в чате остаётся строка закреплённых, в других видах — полоска возврата;
+  // стрелка над строкой ввода после листания. Имя кадров — «folded»
+  for (final layout in HomeLayout.values) {
+    for (final width in [320.0, 392.0]) {
+      testWidgets('folded ${layout.name} $width', (tester) async {
+        await tester.runAsync(() => seedHomeLayout(world));
+        await (world.db.update(world.db.items)..where((row) => row.id.equals('w1'))).write(ItemsCompanion(pinnedAt: Value(world.now)));
+        world.chatReplies = width > 320;
+        world.homeTopFolded = true;
+        await open(tester, layout, width);
+        await _shot(tester, 'folded-${layout.name}-${width.round()}-1');
+        await tester.drag(find.byType(CustomScrollView), Offset(0, layout == HomeLayout.chat ? 900 : -900));
+        await tester.pumpAndSettle();
+        await _shot(tester, 'folded-${layout.name}-${width.round()}-2');
+      });
+    }
+  }
+
+  testWidgets('folding middle', (tester) async {
+    // ignore: invalid_use_of_visible_for_testing_member — кадры снимает flutter test
+    SharedPreferences.setMockInitialValues({'returns_asked': true, 'home_layout': 'chat'});
+    world.settings = SettingsRepository(await SharedPreferences.getInstance(), MemoryKeyStore());
+    await tester.runAsync(() => seedHomeLayout(world));
+    await open(tester, HomeLayout.chat, 392);
+    await _shot(tester, 'folding-0');
+    await tester.tap(find.byTooltip('Свернуть верх'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+    await tester.runAsync(() async {
+      final png = await (await boundary.toImage(pixelRatio: 2)).toByteData(format: ui.ImageByteFormat.png);
+      File(p.join(_out.path, 'folding-1.png')).writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    await tester.pumpAndSettle();
+  });
 
   // чат с закреплёнными: календарь, под ним строка «1 из 3» с делениями и кнопкой списка
   for (final width in [320.0, 412.0]) {

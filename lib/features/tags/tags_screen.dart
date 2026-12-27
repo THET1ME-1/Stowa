@@ -32,14 +32,17 @@ enum _Tab { tags, rules, folders }
 /// Теги, правила и папки — тремя вкладками. У каждой одна фраза, зачем она: хозяин 21.11
 /// назвал прежний экран непонятным («как что делать и зачем»).
 class TagsScreen extends ConsumerStatefulWidget {
-  const TagsScreen({super.key});
+  const TagsScreen({super.key, this.rules = false});
+
+  /// Открыть на вкладке «Правила»: туда ведёт поиск по настройкам.
+  final bool rules;
 
   @override
   ConsumerState<TagsScreen> createState() => _TagsScreenState();
 }
 
 class _TagsScreenState extends ConsumerState<TagsScreen> {
-  _Tab _tab = _Tab.tags;
+  late _Tab _tab = widget.rules ? _Tab.rules : _Tab.tags;
 
   Future<void> _add() async {
     switch (_tab) {

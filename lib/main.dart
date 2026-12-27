@@ -203,6 +203,8 @@ Future<void> _runPanel(PanelClient client, AppDatabase db, Future<void> Function
         captureServiceProvider.overrideWith((ref) => PanelCaptureService(db, client, filesRoot: webCacheDirectory, clock: ref.watch(clockProvider))),
         // база панели только на чтение: папки и связи поручения ей не записать
         askWindowProvider.overrideWithValue(false),
+        // стирает мимо корзины сама вкладка, когда получит «Отменить»: у панели база на чтение
+        trashOnNowProvider.overrideWithValue(() => true),
         itemsRepositoryProvider.overrideWith((ref) => PanelItemsRepository(db, client, clock: ref.watch(clockProvider))),
         foldersRepositoryProvider.overrideWith((ref) => PanelFoldersRepository(db, client)),
         smartFoldersRepositoryProvider.overrideWith((ref) => PanelSmartFoldersRepository(db, client, clock: ref.watch(clockProvider))),

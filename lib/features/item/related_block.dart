@@ -74,7 +74,7 @@ class RelatedBlock extends ConsumerWidget {
                   final items = ref.read(itemsRepositoryProvider);
                   Haptics.delete().ignore();
                   await items.unlink(itemId, linked.card.id);
-                  showUndo(messenger, message: l.relatedUnlinked, label: l.undo, onUndo: () => items.link(itemId, linked.card.id), overDock: true);
+                  showUndo(messenger, message: l.relatedUnlinked, label: l.undo, onUndo: () => items.link(itemId, linked.card.id), overDock: true, plain: true);
                 },
                 LinkKind.ai || LinkKind.similar => () async {
                   final messenger = ScaffoldMessenger.of(context);

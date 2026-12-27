@@ -57,7 +57,7 @@ class FactsChips extends StatelessWidget {
 
     Future<void> copy(String text, String note) async {
       await Clipboard.setData(ClipboardData(text: text));
-      showNote(messenger, note, overDock: true);
+      showNote(messenger, note, overDock: true, plain: true);
     }
 
     // QR с фото: Wi-Fi — имя сети, касание копирует пароль; ссылка открывается; текст копируется
@@ -131,7 +131,7 @@ class FactsChips extends StatelessWidget {
                 FactKind.email => () => open(Uri(scheme: 'mailto', path: fact.value)),
                 FactKind.price => () async {
                   await Clipboard.setData(ClipboardData(text: fact.value));
-                  showNote(messenger, l.itemCopied, overDock: true);
+                  showNote(messenger, l.itemCopied, overDock: true, plain: true);
                 },
                 _ => () => onLink(fact.value),
               },

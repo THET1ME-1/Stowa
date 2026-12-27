@@ -37,8 +37,11 @@ void main() {
     await tester.tap(find.byTooltip('Настройки'));
     await tester.pumpAndSettle();
     // первыми стоят подписка и аккаунт: на узком экране с крупным шрифтом до «Оформления» листают
-    await tester.scrollUntilVisible(find.text(summary), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text(summary), 200, scrollable: pageScroll.last);
     expect(find.text(summary), findsOneWidget);
+    // строка могла встать у самого края экрана: касание попало бы мимо
+    await tester.ensureVisible(find.text('Оформление'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Оформление'));
     await tester.pumpAndSettle();
   }
@@ -103,13 +106,14 @@ void main() {
     expect(Tokens.accent, isNot(StowaPalette.graphiteDark.accent));
     expect(find.text('Коралл'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('intensity-faithful')), 100);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('intensity-faithful')), 100, scrollable: pageScroll.last);
     await tester.tap(find.byKey(const ValueKey('intensity-faithful')));
     await tester.pumpAndSettle();
     expect(settings.appearance.vibrant, isFalse);
     expect(Tokens.accent, kThemeSeeds.first);
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('seed-graphite')), -100);
+    await tester.drag(pageScroll.last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('seed-graphite')));
     await tester.pumpAndSettle();
     expect(settings.appearance.seed, isNull);
@@ -120,13 +124,14 @@ void main() {
   testWidgets('чёрный фон есть только в тёмной теме, обоев без Android 12 нет', (tester) async {
     await open(tester);
     expect(find.text('Цвета из обоев'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Чёрный фон'), 100);
+    await tester.scrollUntilVisible(find.text('Чёрный фон'), 100, scrollable: pageScroll.last);
     await tester.tap(find.text('Чёрный фон'));
     await tester.pumpAndSettle();
     expect(settings.appearance.amoled, isTrue);
     expect(Tokens.background, const Color(0xFF000000));
 
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('mode-light')), -100);
+    await tester.drag(pageScroll.last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('mode-light')));
     await tester.pumpAndSettle();
     expect(find.text('Чёрный фон'), findsNothing);
@@ -135,7 +140,7 @@ void main() {
   testWidgets('цвета из обоев прячут выбор цвета', (tester) async {
     world.wallpaper = (light: ColorScheme.fromSeed(seedColor: Colors.green), dark: ColorScheme.fromSeed(seedColor: Colors.green, brightness: Brightness.dark));
     await open(tester);
-    await tester.scrollUntilVisible(find.text('Цвета из обоев'), 100);
+    await tester.scrollUntilVisible(find.text('Цвета из обоев'), 100, scrollable: pageScroll.last);
     await tester.tap(find.text('Цвета из обоев'));
     await tester.pumpAndSettle();
     expect(settings.appearance.wallpaper, isTrue);

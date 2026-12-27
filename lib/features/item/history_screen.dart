@@ -595,12 +595,12 @@ class _VersionScreenState extends ConsumerState<VersionScreen> {
     }
     Haptics.restore().ignore();
     if (mounted) Navigator.pop(context, true);
-    showUndo(messenger, message: l.historyRestored, label: l.undo, onUndo: () => sync.replaceFile(path, Stream.value(before!)));
+    showUndo(messenger, message: l.historyRestored, label: l.undo, plain: true, onUndo: () => sync.replaceFile(path, Stream.value(before!)));
   }
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: widget.entry.body));
-    if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).historyCopied);
+    if (mounted) showNote(ScaffoldMessenger.of(context), L.of(context).historyCopied, plain: true);
   }
 
   @override

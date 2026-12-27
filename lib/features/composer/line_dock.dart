@@ -54,12 +54,13 @@ import '../../l10n/app_localizations.dart';
 import '../../services/ask_service.dart';
 import '../../services/capture_service.dart';
 import '../../services/launch_actions.dart' show LaunchAction;
-import '../../core/widgets/undo_snack.dart' show deskToasts, showNote;
+import '../../core/widgets/undo_snack.dart' show actionToastsOn, deskToasts, showNote;
 import '../catalog/catalog_screen.dart' show catalogRoute;
 import '../folder/folder_sheets.dart';
 import '../map/map_screen.dart' show mapRoute;
 import '../settings/settings_screen.dart' show aiRoute, settingsRoute;
 import '../home/saved_toast.dart';
+import '../item/delete_notes.dart' show discardNotes;
 import '../places/reminder_permissions.dart';
 import '../reminders/lead_sheet.dart';
 import 'answer_card.dart';
@@ -170,7 +171,13 @@ class LineDock extends ConsumerStatefulWidget {
     this.onSaved,
     this.voiceOutside = false,
     this.canAsk = true,
+    this.alwaysConfirm = false,
   });
+
+  /// Говорить «сохранила», даже когда «Сообщения о действиях» выключены. Окно виджета, полка
+  /// «Под рукой» и панель браузера стоят поверх чужого экрана: новой заметки там не видно, и
+  /// плашка — единственный знак, что она легла.
+  final bool alwaysConfirm;
 
   /// Строка умеет поручения «Попросить ИИ». Окно виджета и полка «Под рукой» закрываются,
   /// как только строка отправила: ответ модели там некому дождаться.
@@ -721,7 +728,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     });
   }
 
-  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction, String? detailLabel, VoidCallback? onDetail, bool busy = false, Duration time = _toastTime}) {
+  void _showToast(String icon, String message, {String? actionLabel, VoidCallback? onAction, String? detailLabel, VoidCallback? onDetail, bool busy = false, Duration time = _toastTime, bool plain = false}) {
+    // обычное действие видно и так: заметка уже в ленте. Прежняя плашка отвечала за прежнее
+    if (plain && !actionToastsOn && !widget.alwaysConfirm) return _hideToast();
     _toastTimer?.cancel();
     final id = ++_toastCount;
     setState(
@@ -830,7 +839,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     final name = await showRenameSheet(context, '${query[0].toUpperCase()}${query.substring(1)}');
     if (name == null || !mounted) return;
     await ref.read(smartFoldersRepositoryProvider).create(name: name, query: query);
-    showNote(messenger, l.smartSaved(name.trim()), overDock: true);
+    showNote(messenger, l.smartSaved(name.trim()), overDock: true, plain: true);
   }
 
   // ———————————————— действия
@@ -1105,6 +1114,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       _showToast(
         'check',
         message,
+        plain: true,
         actionLabel: l.undo,
         onAction: () async {
           Haptics.restore().ignore();
@@ -1123,9 +1133,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           _activate();
           _focus.requestFocus();
           _hideToast();
-          for (final one in ids) {
-            await ref.read(itemsRepositoryProvider).softDelete(one, _now);
-          }
+          await discardNotes(providersOf(context), ids);
         },
       );
       // поставил напоминание — тут и спросить уведомления; про место «всегда» скажет карточка на главной
@@ -1395,6 +1403,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     _showToast(
       'edit_note',
       l.appendedTo(card.title),
+      plain: true,
       actionLabel: l.actionOpen,
       onAction: () {
         widget.onOpenItem(card.id);
@@ -1472,11 +1481,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     _showToast(
       'graphic_eq',
       l.voiceSaved,
+      plain: true,
       actionLabel: l.undo,
       onAction: () async {
         // плашка уходит после удаления: окно виджета закрывается вслед за ней
         Haptics.restore().ignore();
-        await ref.read(itemsRepositoryProvider).softDelete(id, _now);
+        await discardNotes(providersOf(context), [id]);
         if (mounted) _hideToast();
       },
     );

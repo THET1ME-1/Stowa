@@ -39,10 +39,18 @@ class DeskToasts extends ValueNotifier<DeskToast?> {
 
 final deskToasts = DeskToasts();
 
+/// Показывать ли сообщения об обычных действиях: «сохранил», «переложил», «закрепил»
+/// (настройка «Сообщения о действиях»). Ставит `StowaApp` каждого окна: плашки зовут и
+/// оттуда, где настроек под рукой нет.
+bool actionToastsOn = true;
+
 /// Плашка с «Отменить» для последнего действия. Прежняя снимается сразу: иначе
 /// плашки встают в очередь и «Отменить» вернёт не то. Во Flutter плашка с кнопкой
 /// по умолчанию висит, пока её не нажмут; здесь она уходит сама через [duration].
 /// [overDock] — на экране со строкой ввода внизу: плашка встаёт над ней, а не на её кнопки.
+/// [plain] — сообщение об обычном действии, которое легко повторить или вернуть и без плашки:
+/// выключены «Сообщения о действиях» — его нет. Без [plain] плашка есть всегда: в ней
+/// единственный путь назад (тег, папка, правило мимо корзины) или следующий шаг («Разрешить»).
 void showUndo(
   ScaffoldMessengerState messenger, {
   required String message,
@@ -51,7 +59,9 @@ void showUndo(
   Duration duration = const Duration(seconds: 5),
   bool overDock = false,
   bool restores = true,
+  bool plain = false,
 }) {
+  if (plain && !actionToastsOn) return;
   // «Отменить» и «Вернуть» отвечают узором возврата; кнопке, которая ведёт дальше
   // («Открыть», «Разрешить», «Другая папка»), передают `restores: false`
   void undo() {
@@ -79,8 +89,10 @@ void showUndo(
 }
 
 /// Короткое сообщение без кнопки. Прежняя плашка снимается, как у [showUndo].
-/// [overDock] — над плавающей панелью внизу экрана.
-void showNote(ScaffoldMessengerState messenger, String message, {bool overDock = false}) {
+/// [overDock] — над плавающей панелью внизу экрана. [plain] — как у [showUndo]: «скопировал»,
+/// «вернул» можно выключить, ошибки и итоги долгих дел показываются всегда.
+void showNote(ScaffoldMessengerState messenger, String message, {bool overDock = false, bool plain = false}) {
+  if (plain && !actionToastsOn) return;
   if (deskToasts.hosted) {
     messenger.hideCurrentSnackBar();
     deskToasts.value = DeskToast(message: message, duration: const Duration(seconds: 3));

@@ -45,7 +45,7 @@ Future<void> editNotePlace(BuildContext context, WidgetRef ref, Item item) async
     case _Action.remove:
       Haptics.delete().ignore();
       await items.setLocation(item.id, null);
-      showUndo(messenger, message: l.itemPlaceRemoved, label: l.undo, onUndo: () => items.setLocation(item.id, current), overDock: true);
+      showUndo(messenger, message: l.itemPlaceRemoved, label: l.undo, onUndo: () => items.setLocation(item.id, current), overDock: true, plain: true);
     case _Action.here:
       final fix = await ref.read(currentPlaceProvider)();
       if (fix == null) {

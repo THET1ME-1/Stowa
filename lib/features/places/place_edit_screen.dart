@@ -223,6 +223,7 @@ class _PlaceEditScreenState extends ConsumerState<PlaceEditScreen> {
       messenger,
       message: l.placePointMoved,
       label: l.undo,
+      plain: true,
       onUndo: () {
         if (!mounted) return;
         _addressLookup++;

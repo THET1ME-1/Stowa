@@ -6648,4 +6648,49 @@ class LRo extends L {
   @override
   String get leadSettingHint =>
       'Când să-ți amintească dacă notița are o oră: „tuns la 12”.';
+
+  @override
+  String get chatRepliesTitle => 'Mesaje sub notițe';
+
+  @override
+  String get chatRepliesHint => 'Arată în chat unde a pus Stowa notița.';
+
+  @override
+  String get actionToastsTitle => 'Mesaje despre acțiuni';
+
+  @override
+  String get actionToastsHint =>
+      'Apar jos după fiecare acțiune: salvat, mutat, fixat.';
+
+  @override
+  String get trashKeepTitle => 'Păstrează notițele șterse 30 de zile';
+
+  @override
+  String get trashKeepHint =>
+      'Notița ștearsă stă în coș, de unde o poți restaura.';
+
+  @override
+  String get trashOffHint =>
+      'Coșul este oprit: notița ștearsă dispare imediat și definitiv.';
+
+  @override
+  String get homeTopFold => 'Restrânge partea de sus';
+
+  @override
+  String get homeTopUnfold => 'Extinde partea de sus';
+
+  @override
+  String get feedToNewest => 'La notițele noi';
+
+  @override
+  String get feedToOldest => 'La notițele vechi';
+
+  @override
+  String get settingsSearch => 'Caută în setări';
+
+  @override
+  String get settingsSearchEmpty => 'Nu există o astfel de setare';
+
+  @override
+  String get settingsSearchEmptyHint => 'Încearcă alt cuvânt.';
 }

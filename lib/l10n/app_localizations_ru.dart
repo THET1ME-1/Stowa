@@ -6686,4 +6686,50 @@ class LRu extends L {
   @override
   String get leadSettingHint =>
       'Когда напомнить, если в заметке есть время: «стрижка в 12».';
+
+  @override
+  String get chatRepliesTitle => 'Подписи под заметками';
+
+  @override
+  String get chatRepliesHint =>
+      'Показывать в чате, куда Stowa положила заметку.';
+
+  @override
+  String get actionToastsTitle => 'Сообщения о действиях';
+
+  @override
+  String get actionToastsHint =>
+      'Всплывают внизу после каждого действия: сохранил, переложил, закрепил.';
+
+  @override
+  String get trashKeepTitle => 'Хранить удалённое 30 дней';
+
+  @override
+  String get trashKeepHint =>
+      'Удалённая заметка лежит в корзине, оттуда её можно вернуть.';
+
+  @override
+  String get trashOffHint =>
+      'Корзина выключена: удалённая заметка стирается сразу и насовсем.';
+
+  @override
+  String get homeTopFold => 'Свернуть верх';
+
+  @override
+  String get homeTopUnfold => 'Развернуть верх';
+
+  @override
+  String get feedToNewest => 'К новым заметкам';
+
+  @override
+  String get feedToOldest => 'К старым заметкам';
+
+  @override
+  String get settingsSearch => 'Поиск по настройкам';
+
+  @override
+  String get settingsSearchEmpty => 'Такой настройки нет';
+
+  @override
+  String get settingsSearchEmptyHint => 'Попробуйте назвать её другим словом.';
 }

@@ -33,6 +33,7 @@ import '../composer/panel_text.dart';
 import '../graph/graph_screen.dart';
 import '../home/duo_layout.dart';
 import '../home/folder_shelf.dart';
+import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
 import '../sort/sort_screen.dart';
 import '../privacy/privacy_flows.dart';
@@ -155,6 +156,7 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
       messenger,
       message: l.selMoved(chosen.length, to == null ? l.folderNone : picked.name),
       label: l.undo,
+      plain: true,
       onUndo: () async {
         for (final card in chosen) {
           await items.moveToFolder(card.id, card.folderId, clock());
@@ -190,32 +192,20 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
       remove ? await tags.unlink(card.id, name) : await tags.link(card.id, name);
     }
     _clear();
-    showNote(messenger, remove ? l.selUntagged(name) : l.selTagged(name));
+    showNote(messenger, remove ? l.selUntagged(name) : l.selTagged(name), plain: true);
   }
 
   Future<void> _deleteSelected(List<ItemCard> cards) async {
     final l = L.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final items = ref.read(itemsRepositoryProvider);
+    final providers = providersOf(context);
     final ids = [
       for (final card in cards)
         if (_selected.contains(card.id)) card.id,
     ];
-    Haptics.delete().ignore();
-    for (final id in ids) {
-      await items.softDelete(id, ref.read(clockProvider)());
-    }
-    _clear();
-    showUndo(
-      messenger,
-      message: l.selDeleted(ids.length),
-      label: l.undo,
-      onUndo: () async {
-        for (final id in ids) {
-          await items.restore(id);
-        }
-      },
-    );
+    if (!await confirmDelete(context, ref, ids.length)) return;
+    await deleteNotes(providers, messenger, ids, message: l.selDeleted(ids.length), undo: l.undo);
+    if (mounted) _clear();
   }
 
   /// [colored] — у картинок папки уже есть главные цвета: можно разложить по цвету.

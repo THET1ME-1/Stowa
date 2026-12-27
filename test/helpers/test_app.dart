@@ -297,6 +297,11 @@ class TestWorld {
           noteOpenModeProvider.overrideWith((ref) => Stream.value(noteOpenMode)),
           homeLayoutProvider.overrideWith((ref) => Stream.value(homeLayout)),
           noteSwipeReversedProvider.overrideWith((ref) => Stream.value(noteSwipeReversed)),
+          chatRepliesProvider.overrideWith((ref) => Stream.value(chatReplies)),
+          homeTopFoldedProvider.overrideWith((ref) => Stream.value(homeTopFolded)),
+          trashOnProvider.overrideWith((ref) => Stream.value(trashOn)),
+          trashOnNowProvider.overrideWithValue(() => trashOn),
+          actionToastsProvider.overrideWith((ref) => Stream.value(actionToasts)),
           // карточку «Возвращать сохранённое?» в чужих тестах уже закрыли
           returnsAskedProvider.overrideWith((ref) => Stream.value(true)),
           dismissedSuggestionsProvider.overrideWith((ref) async* {
@@ -458,6 +463,19 @@ class TestWorld {
 
   /// Листание заметок свайпом наоборот, когда настоящих настроек нет.
   bool noteSwipeReversed = false;
+
+  /// Подписи под заметками в чате, когда настоящих настроек нет.
+  bool chatReplies = true;
+
+  /// Верх главной свёрнут, когда настоящих настроек нет.
+  bool homeTopFolded = false;
+
+  /// Корзина включена, когда настоящих настроек нет.
+  bool trashOn = true;
+
+  /// Сообщения после действий, когда настоящих настроек нет. У приложения по умолчанию их нет,
+  /// а тестам нужна кнопка «Отменить» — здесь они включены.
+  bool actionToasts = true;
 
   /// Известные хранилища и открытое, когда настоящих настроек нет.
   VaultList vaults = (current: 'stowa', all: const <KnownVault>[]);
@@ -659,3 +677,7 @@ Rect sliverRect(WidgetTester tester, Finder finder) {
   final sliver = tester.renderObject(finder);
   return MatrixUtils.transformRect(sliver.getTransformTo(null), sliver.paintBounds);
 }
+
+/// Прокрутка экрана сверху вниз. Поле ввода внутри себя тоже `Scrollable`, вбок: на экране с
+/// полем (настройки с поиском) `find.byType(Scrollable)` находит и его.
+final Finder pageScroll = find.byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down);
