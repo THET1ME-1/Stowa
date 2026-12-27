@@ -6709,4 +6709,18 @@ class LUk extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Спробуйте назвати його іншим словом.';
+
+  @override
+  String get edgeLockedTitle => 'Нотатки закриті кодом';
+
+  @override
+  String get edgeLockedHint =>
+      'Нову можна записати просто тут, решта відкриється в Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Відкриті приховані теки';
+
+  @override
+  String get edgeHiddenHint =>
+      'Закрийте їх у Stowa, і нотатки знову з’являться тут.';
 }

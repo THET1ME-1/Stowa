@@ -153,4 +153,64 @@ void main() {
     expect(find.text('Введите код'), findsNothing);
     expect(opened, isTrue);
   });
+
+  group('отпечаток на экране кода', () {
+    // поверх приложения встало чужое или своё окно (полка «Под рукой», шторка): фокус ушёл и вернулся
+    Future<void> glance(WidgetTester tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await settle(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    // палец приложен к датчику, но человек его отклонил: остаёмся на коде
+    Future<void> lockedScreen(WidgetTester tester) async {
+      world.biometrics
+        ..present = true
+        ..answer = false;
+      await pumpApp(tester);
+      await turnLockOn(tester, Duration.zero);
+      await tester.runAsync(() async {
+        final privacy = ProviderScope.containerOf(inside).read(privacyServiceProvider);
+        await privacy.rememberForFingerprint(await privacy.checkCode('123456'));
+      });
+      await settle(tester);
+      leave(tester);
+      come(tester);
+      await settle(tester);
+      expect(find.text('Введите код'), findsOneWidget);
+    }
+
+    // тестировщик 27.12.2026: «всё время отпечаток пальца просил, вот почему мигает»
+    testWidgets('спрашивается сам один раз, а не при каждом окне поверх', (tester) async {
+      await lockedScreen(tester);
+      expect(world.biometrics.asked, 1);
+      for (var time = 0; time < 3; time++) {
+        await glance(tester);
+      }
+      expect(world.biometrics.asked, 1);
+      // ушли из приложения и вернулись — спросить снова уместно
+      leave(tester);
+      await settle(tester);
+      come(tester);
+      await settle(tester);
+      expect(world.biometrics.asked, 2);
+    });
+
+    testWidgets('окно поверх не стирает набранные цифры кода', (tester) async {
+      await lockedScreen(tester);
+      for (final digit in ['1', '2', '3']) {
+        await tester.tap(find.descendant(of: find.byType(CodeEntry), matching: find.text(digit)));
+        await tester.pump();
+      }
+      await glance(tester);
+      for (final digit in ['4', '5', '6']) {
+        await tester.tap(find.descendant(of: find.byType(CodeEntry), matching: find.text(digit)));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Готово'));
+      await settle(tester);
+      expect(find.text('Введите код'), findsNothing);
+    });
+  });
 }

@@ -6724,4 +6724,18 @@ class LPl extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Spróbuj innego słowa.';
+
+  @override
+  String get edgeLockedTitle => 'Notatki są zablokowane kodem';
+
+  @override
+  String get edgeLockedHint =>
+      'Nową zapiszesz tutaj, resztę otworzysz w Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Ukryte foldery są otwarte';
+
+  @override
+  String get edgeHiddenHint =>
+      'Zamknij je w Stowa, a notatki znów się tu pojawią.';
 }

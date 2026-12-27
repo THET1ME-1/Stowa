@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../composer/color_tags.dart' show guardColorTags, tidyColorLines;
+import '../composer/inline_marks.dart' show keepMarks, withoutEmptyMarks;
 import '../../domain/color_lines.dart' show splitColorLines, withoutEmptyColors;
 import '../../domain/embed_sync.dart';
 import '../charts/chart_view.dart';
@@ -419,7 +420,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       return;
     }
     if (_phrasesStale) _checkPhrases();
-    final body = withoutEmptyColors(_body.text).replaceFirst(_trailingSpace, '');
+    final body = withoutEmptyColors(withoutEmptyMarks(_body.value).text).replaceFirst(_trailingSpace, '');
     final typed = _title.text.trim();
     // заголовок стёрли — берётся из текста, как при сохранении из строки
     final title = typed.isNotEmpty ? typed : titleFor(body);
@@ -458,7 +459,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   /// Только текст и заголовок, без времени и места.
   Future<void> _saveText() async {
-    final body = withoutEmptyColors(_body.text).replaceFirst(_trailingSpace, '');
+    final body = withoutEmptyColors(withoutEmptyMarks(_body.value).text).replaceFirst(_trailingSpace, '');
     final typed = _title.text.trim();
     final title = typed.isNotEmpty ? typed : titleFor(body);
     if (title == _savedTitle && body == _savedBody) return;
@@ -1794,6 +1795,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                       inputFormatters: [
                                         TextInputFormatter.withFunction(guardColorTags),
                                         TextInputFormatter.withFunction(continueLists),
+                                        TextInputFormatter.withFunction(keepMarks),
                                         TextInputFormatter.withFunction(tidyColorLines),
                                         TextInputFormatter.withFunction(closeWikiBrackets),
                                         TextInputFormatter.withFunction(mathInput),

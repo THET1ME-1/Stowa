@@ -6681,4 +6681,18 @@ class LRo extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Încearcă alt cuvânt.';
+
+  @override
+  String get edgeLockedTitle => 'Notițele sunt blocate cu cod';
+
+  @override
+  String get edgeLockedHint =>
+      'Una nouă poți scrie chiar aici, restul se deschid în Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Dosarele ascunse sunt deschise';
+
+  @override
+  String get edgeHiddenHint =>
+      'Închide-le în Stowa și notițele vor apărea din nou aici.';
 }

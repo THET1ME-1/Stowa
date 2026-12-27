@@ -1838,5 +1838,9 @@
   "feedToOldest": "К старым заметкам",
   "settingsSearch": "Поиск по настройкам",
   "settingsSearchEmpty": "Такой настройки нет",
-  "settingsSearchEmptyHint": "Попробуйте назвать её другим словом."
+  "settingsSearchEmptyHint": "Попробуйте назвать её другим словом.",
+  "edgeLockedTitle": "Заметки закрыты кодом",
+  "edgeLockedHint": "Новую можно записать прямо здесь, остальные откроются в Stowa.",
+  "edgeHiddenTitle": "Открыты скрытые папки",
+  "edgeHiddenHint": "Закройте их в Stowa, и заметки снова появятся здесь."
 }

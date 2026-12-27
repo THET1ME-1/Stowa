@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../domain/color_lines.dart' show withoutColorTags;
 import '../../domain/list_numbers.dart' show renumberLists;
 import '../../domain/note_blocks.dart' show TableAlign, alignNamed, alignedLine, embedLine;
+import 'inline_marks.dart' show inlineWraps, withoutMark;
 import 'math_edit.dart' show mathTabOut;
 
 final _listLead = RegExp(r'^(\s*)([-*•] \[[ xX]\] |[-*•] |(\d{1,3})([.)]) )');
@@ -160,9 +161,8 @@ TextEditingValue _mapLines(TextEditingValue value, List<String> Function(List<St
   return TextEditingValue(text: next, selection: TextSelection(baseOffset: from, extentOffset: from + block.length));
 }
 
-const _wraps = {MarkdownAction.bold: '**', MarkdownAction.italic: '_', MarkdownAction.strike: '~~', MarkdownAction.code: '`', MarkdownAction.math: r'$'};
-
 /// Кнопка панели разметки: знак строки встаёт в её начало, знак слова оборачивает выделение.
+/// Оформление уже включено — кнопка его снимает.
 TextEditingValue applyMarkdown(TextEditingValue value, MarkdownAction action) {
   final text = value.text;
   final selection = value.selection.isValid ? value.selection : TextSelection.collapsed(offset: text.length);
@@ -176,9 +176,12 @@ TextEditingValue applyMarkdown(TextEditingValue value, MarkdownAction action) {
     );
   }
   if (_lineActions[action] case final format?) return applyLineFormat(value, format);
-  final wrap = _wraps[action]!;
+  final wrap = inlineWraps[action]!;
   final start = selection.start;
   final end = selection.end;
+  final marked = value.copyWith(selection: selection);
+  if (text.substring(start, end).contains('\n')) return _wrapLines(marked, action);
+  if (withoutMark(marked, action) case final plain?) return plain;
   final next = text.substring(0, start) + wrap + text.substring(start, end) + wrap + text.substring(end);
   return TextEditingValue(
     text: next,
@@ -212,6 +215,25 @@ String photoFileName(DateTime at, String extension, Set<String> taken) {
     name = '$stem-$number.$extension';
   }
   return name;
+}
+
+/// Оформление на несколько выделенных строк: знаки у каждой свои, значок списка снаружи — через
+/// перенос пара знаков не читается. Уже у всех — снимается.
+TextEditingValue _wrapLines(TextEditingValue value, MarkdownAction action) {
+  final text = value.text;
+  final (start, end) = (value.selection.start, value.selection.end);
+  final wrap = inlineWraps[action]!;
+  final lines = [
+    for (final (index, line) in text.substring(start, end).split('\n').indexed)
+      () {
+        final lead = index > 0 || start == 0 || text[start - 1] == '\n' ? (_lineLead.firstMatch(line)?.end ?? 0) : 0;
+        return (lead: line.substring(0, lead), body: line.substring(lead), skip: line.substring(lead).trim().isEmpty || embedLine.hasMatch(line));
+      }(),
+  ];
+  TextEditingValue? plain(String body) => withoutMark(TextEditingValue(text: body, selection: TextSelection(baseOffset: 0, extentOffset: body.length)), action);
+  final drop = lines.every((line) => line.skip || plain(line.body) != null);
+  final block = [for (final line in lines) line.skip ? '${line.lead}${line.body}' : '${line.lead}${drop ? plain(line.body)!.text : '$wrap${line.body}$wrap'}'].join('\n');
+  return TextEditingValue(text: text.replaceRange(start, end, block), selection: TextSelection(baseOffset: start, extentOffset: start + block.length));
 }
 
 // ———————————————— цвет текста и маркер (теги, которые показывает и Obsidian)

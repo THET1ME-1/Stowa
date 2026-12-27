@@ -6660,4 +6660,18 @@ class LDe extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Versuche es mit einem anderen Wort.';
+
+  @override
+  String get edgeLockedTitle => 'Notizen sind mit Code gesperrt';
+
+  @override
+  String get edgeLockedHint =>
+      'Eine neue kannst du hier schreiben, die anderen öffnest du in Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Versteckte Ordner sind geöffnet';
+
+  @override
+  String get edgeHiddenHint =>
+      'Schließe sie in Stowa, dann erscheinen die Notizen wieder hier.';
 }

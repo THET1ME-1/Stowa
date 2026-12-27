@@ -69,6 +69,7 @@ import 'ask_changes_sheet.dart';
 import 'ask_fail_text.dart';
 import 'attach_tray.dart';
 import 'color_tags.dart';
+import 'inline_marks.dart' show keepMarks, withoutEmptyMarks;
 import 'line_controller.dart';
 import 'line_panel.dart';
 import 'smart_punctuation.dart';
@@ -353,7 +354,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   DateTime get _now => ref.read(clockProvider)();
 
   // одинокие «#» и «@» — начатая метка, а не мысль: закидывать нечего (так же решает панель)
-  bool get _hasContent => withoutEmptyColors(_line.text).replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isNotEmpty || _files.isNotEmpty;
+  bool get _hasContent => withoutEmptyColors(withoutEmptyMarks(_line.value).text).replaceAll(RegExp(r'(^|\s)[#@](?=\s|$)'), ' ').trim().isNotEmpty || _files.isNotEmpty;
 
   // строка под замком холст и базу не заводит: открыть их она не может
   // словарь команд один на язык: по нему же запоминаются разборы строки (queryOf)
@@ -1039,6 +1040,9 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
     // Ctrl+Enter и «Закинуть» на весь экран в режиме поручения тоже просят модель
     if (_line.asking) return _ask();
     if (_sending || !_hasContent) return;
+    // включили жирный и ничего не написали — знаков в заметке быть не должно
+    final written = withoutEmptyMarks(_line.value);
+    if (written.text != _line.text) _line.value = written;
     // время и место — по тексту, который уходит, а не по прошлой паузе в наборе
     _settleTimer?.cancel();
     _line.settle();
@@ -1392,7 +1396,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
 
   Future<void> _append(ResultRow row) async {
     final l = L.of(context);
-    final rest = queryOf(withoutEmptyColors(_line.text), _commandKeys(l)).rest.trim();
+    final rest = queryOf(withoutEmptyColors(withoutEmptyMarks(_line.value).text), _commandKeys(l)).rest.trim();
     if (rest.isEmpty) return;
     final text = rest[0].toUpperCase() + rest.substring(1);
     final card = row.result.card;
@@ -2011,7 +2015,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
           // Enter продолжает список, как в заметке (хозяин 09.12: в строке не продолжал)
           TextInputFormatter.withFunction(guardColorTags),
           TextInputFormatter.withFunction(continueLists),
-          // Enter посреди цвета: у каждой строки свои теги, иначе они вылезали текстом
+          // Enter посреди оформления: у каждой строки свои знаки и теги, иначе они вылезали текстом
+          TextInputFormatter.withFunction(keepMarks),
           TextInputFormatter.withFunction(tidyColorLines),
           TextInputFormatter.withFunction(closeWikiBrackets),
           // формулы набираются так же, как в заметке: пары, сокращения, дробь

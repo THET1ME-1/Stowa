@@ -555,7 +555,9 @@ class _ShelfHome extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _Rise(animation: scope.rise, row: 0, child: _Header(right: scope.right, onClose: scope.onClose)),
-                if (!scope.guarded) Expanded(child: _Shelf(onOpen: open, rise: scope.rise, nearby: scope.nearby)) else const Spacer(),
+                Expanded(
+                  child: scope.guarded ? _LockedShelf(rise: scope.rise) : _Shelf(onOpen: open, rise: scope.rise, nearby: scope.nearby),
+                ),
               ],
             ),
           ),
@@ -664,6 +666,54 @@ class _RoundButton extends StatelessWidget {
 final _nearbyCards = StreamProvider.autoDispose.family<List<ItemCard>, String>(
   (ref, ids) => ref.watch(itemsRepositoryProvider).watchCards(ids.split('\n')),
 );
+
+/// Полка под замком: заметок нет, но сказано почему и что делать. Раньше здесь было пусто, и
+/// тестировщик решил, что полка сломалась (27.12.2026: «заметки не видно, но их можно писать»).
+class _LockedShelf extends ConsumerWidget {
+  const _LockedShelf({required this.rise});
+
+  final Animation<double> rise;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final text = Theme.of(context).textTheme;
+    final code = (ref.watch(privacyLockProvider).value ?? ref.read(startLockProvider))?.appLock ?? false;
+    // база ещё не ответила, открыто ли скрытое: причину не выдумываем
+    if (!code && ref.watch(hiddenRowsProvider).value != true) return const SizedBox.shrink();
+    return Align(
+      alignment: const Alignment(0, -0.35),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 170),
+        child: _Rise(
+          animation: rise,
+          row: 1,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: Tokens.containerHigh, shape: BoxShape.circle),
+                child: Icon(symbolIcon(code ? 'lock' : 'visibility_off'), size: 32, color: Tokens.onSurfaceVariant),
+              ),
+              const SizedBox(height: 16),
+              Text(code ? l.edgeLockedTitle : l.edgeHiddenTitle, textAlign: TextAlign.center, style: text.titleMedium),
+              const SizedBox(height: 6),
+              Text(code ? l.edgeLockedHint : l.edgeHiddenHint, textAlign: TextAlign.center, style: text.bodyMedium!.copyWith(color: Tokens.muted, height: 1.4)),
+              const SizedBox(height: 18),
+              FilledButton(
+                key: const ValueKey('edge-locked-open'),
+                onPressed: () => ref.read(edgeChannelProvider).openApp(null).ignore(),
+                child: Text(l.edgeOpenApp),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// «Рядом», папки, «Закреплено», «Недавние» — те же карточки, что на главной.
 class _Shelf extends ConsumerWidget {

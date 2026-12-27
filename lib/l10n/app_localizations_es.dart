@@ -6635,4 +6635,18 @@ class LEs extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Prueba con otra palabra.';
+
+  @override
+  String get edgeLockedTitle => 'Las notas están bloqueadas con código';
+
+  @override
+  String get edgeLockedHint =>
+      'Puedes escribir una nueva aquí; las demás se abren en Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Las carpetas ocultas están abiertas';
+
+  @override
+  String get edgeHiddenHint =>
+      'Ciérralas en Stowa y las notas volverán a aparecer aquí.';
 }

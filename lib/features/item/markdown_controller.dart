@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../composer/color_tags.dart';
+import '../composer/inline_marks.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/text_colors.dart';
 import '../../core/theme/tokens.dart';
@@ -24,9 +25,24 @@ class MarkdownController extends TextEditingController {
   // посчитаны, и выбрасываются, как только палитра другая
   final _lineSpans = <String, List<InlineSpan>>{};
 
-  /// Теги цвета не видны, поэтому курсор внутрь них не встаёт.
+  /// Теги цвета не видны, поэтому курсор внутрь них не встаёт. Ушёл из пустой пары знаков
+  /// (включил жирный и передумал) — пара уходит: иначе в тексте всплыло бы `****`.
   @override
-  set value(TextEditingValue next) => super.value = outOfColorTags(value, next);
+  set value(TextEditingValue next) => super.value = outOfColorTags(value, _leftEmptyMarks(value, next));
+
+  static TextEditingValue _leftEmptyMarks(TextEditingValue old, TextEditingValue next) {
+    if (old.text != next.text || !old.selection.isValid || !old.selection.isCollapsed || !next.selection.isValid || old.selection == next.selection) return next;
+    final empty = emptyMarksAt(old.text, old.selection.baseOffset);
+    if (empty.isEmpty) return next;
+    final (from, to) = (empty.first.start, empty.first.end);
+    int moved(int offset) => offset <= from ? offset : (offset >= to ? offset - (to - from) : from);
+    // курсор внутри знаков — это всё ещё пустая пара: он остаётся посередине
+    if (next.selection.start > from && next.selection.end < to) return next.copyWith(selection: old.selection);
+    return TextEditingValue(
+      text: old.text.replaceRange(from, to, ''),
+      selection: TextSelection(baseOffset: moved(next.selection.baseOffset), extentOffset: moved(next.selection.extentOffset)),
+    );
+  }
 
   StowaPalette? _linePalette;
 
@@ -44,13 +60,37 @@ class MarkdownController extends TextEditingController {
       final lineStart = offset;
       offset += line.length + 1;
       if (caret >= lineStart && caret <= lineStart + line.length) {
-        _line(line, lineStart, children);
+        final empty = emptyMarksAt(text, caret);
+        empty.isEmpty ? _line(line, lineStart, children) : _emptyMarked(line, lineStart, empty, children);
       } else {
         children.addAll(_lineSpans[line] ??= _line(line, -1, []));
       }
       if (index < lines.length - 1) children.add(const TextSpan(text: '\n'));
     }
     return TextSpan(style: style, children: children);
+  }
+
+  // строка с пустой парой знаков у курсора: оформление включено, а слова ещё нет. Знаков не
+  // видно — что включено, показывают кнопки панели (тестировщик 27.12.2026: вместо пустого
+  // места `==~~_****_~~==`); остальное рисуется так, будто пары нет
+  void _emptyMarked(String line, int lineStart, List<MarkLayer> empty, List<InlineSpan> out) {
+    final from = empty.first.start - lineStart, to = empty.first.end - lineStart;
+    final hidden = TextSpan(text: line.substring(from, to), style: _hidden);
+    var at = 0;
+    var placed = false;
+    for (final span in _line(line.replaceRange(from, to, ''), -1, [])) {
+      final text = (span as TextSpan).text ?? '';
+      if (!placed && from <= at + text.length) {
+        if (from > at) out.add(TextSpan(text: text.substring(0, from - at), style: span.style));
+        out.add(hidden);
+        if (from < at + text.length) out.add(TextSpan(text: text.substring(from - at), style: span.style));
+        placed = true;
+      } else {
+        out.add(span);
+      }
+      at += text.length;
+    }
+    if (!placed) out.add(hidden);
   }
 
   // куски одной строки; [lineStart] — где она в тексте, −1 — курсора в ней нет

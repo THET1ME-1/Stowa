@@ -1559,5 +1559,9 @@
   "feedToOldest": "La notițele vechi",
   "settingsSearch": "Caută în setări",
   "settingsSearchEmpty": "Nu există o astfel de setare",
-  "settingsSearchEmptyHint": "Încearcă alt cuvânt."
+  "settingsSearchEmptyHint": "Încearcă alt cuvânt.",
+  "edgeLockedTitle": "Notițele sunt blocate cu cod",
+  "edgeLockedHint": "Una nouă poți scrie chiar aici, restul se deschid în Stowa.",
+  "edgeHiddenTitle": "Dosarele ascunse sunt deschise",
+  "edgeHiddenHint": "Închide-le în Stowa și notițele vor apărea din nou aici."
 }

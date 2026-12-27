@@ -1559,5 +1559,9 @@
   "feedToOldest": "A las notas antiguas",
   "settingsSearch": "Buscar en los ajustes",
   "settingsSearchEmpty": "No existe ese ajuste",
-  "settingsSearchEmptyHint": "Prueba con otra palabra."
+  "settingsSearchEmptyHint": "Prueba con otra palabra.",
+  "edgeLockedTitle": "Las notas están bloqueadas con código",
+  "edgeLockedHint": "Puedes escribir una nueva aquí; las demás se abren en Stowa.",
+  "edgeHiddenTitle": "Las carpetas ocultas están abiertas",
+  "edgeHiddenHint": "Ciérralas en Stowa y las notas volverán a aparecer aquí."
 }

@@ -386,9 +386,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Жирный'));
       await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, startsWith('****Ремонт'));
       await tester.tap(find.text('Готово'));
       await tester.pumpAndSettle();
-      expect((await saved()).body, '****Ремонт\n$huge');
+      // жирный включили, а писать не стали: пустых знаков в заметке не остаётся
+      expect((await saved()).body, 'Ремонт\n$huge');
     });
   });
 

@@ -147,8 +147,11 @@ class _PrivacyGateState extends ConsumerState<PrivacyGate> with WidgetsBindingOb
     return Stack(
       children: [
         widget.child,
-        if (_covered) const Positioned.fill(child: _Cover()),
-        if (_locked) Positioned.fill(child: _LockScreen(onUnlocked: () => _setLocked(false))),
+        // ключи обязательны: без них заставка, вставая перед экраном кода, занимала его место, и
+        // тот на каждую потерю фокуса заводился заново — стирал набранные цифры и снова просил
+        // палец (тестировщик 27.12.2026: «всё время отпечаток просил, вот почему мигает»)
+        if (_covered) const Positioned.fill(key: ValueKey('privacy-cover'), child: _Cover()),
+        if (_locked) Positioned.fill(key: const ValueKey('privacy-lock'), child: _LockScreen(onUnlocked: () => _setLocked(false))),
       ],
     );
   }
@@ -173,8 +176,12 @@ class _LockScreen extends ConsumerStatefulWidget {
   ConsumerState<_LockScreen> createState() => _LockScreenState();
 }
 
-class _LockScreenState extends ConsumerState<_LockScreen> {
+class _LockScreenState extends ConsumerState<_LockScreen> with WidgetsBindingObserver {
   DateTime? _waitUntil;
+
+  /// Приложение свёрнуто: палец спросится на возврате. Окно поверх (полка «Под рукой», шторка)
+  /// отнимает только фокус — ради него второй раз не спрашиваем.
+  bool _away = false;
 
   /// «Забыл код» спрашивает здесь же: над навигатором листам снизу не открыться.
   bool _forgetting = false;
@@ -182,15 +189,37 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   @override
   void initState() {
     super.initState();
-    // палец спрашивается сам, как только замок встал
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fingerprint(auto: true));
+    WidgetsBinding.instance.addObserver(this);
+    // палец спрашивается сам, как только замок встал. Замок мог встать, пока приложение
+    // свёрнуто: окно датчика там не откроется, спросим на возврате
+    final state = WidgetsBinding.instance.lifecycleState;
+    _away = state == AppLifecycleState.hidden || state == AppLifecycleState.paused;
+    if (!_away) WidgetsBinding.instance.addPostFrameCallback((_) => _fingerprint());
     ref.read(privacyServiceProvider).waitUntil().then((until) {
       if (mounted) setState(() => _waitUntil = until);
     });
   }
 
-  Future<void> _fingerprint({bool auto = false}) async {
-    if (!mounted || !(ref.read(fingerprintOnProvider).value ?? await ref.read(privacyServiceProvider).hasFingerprintKey())) return;
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // окно датчика само уводит приложение в фон — это не уход
+    if (ref.read(privacyBusyProvider)) return;
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _away = true;
+    if (state != AppLifecycleState.resumed || !_away) return;
+    _away = false;
+    _fingerprint().ignore();
+  }
+
+  Future<void> _fingerprint() async {
+    // запрос уже на экране: второй поверх него система отклонила бы
+    if (!mounted || ref.read(privacyBusyProvider)) return;
+    if (!(ref.read(fingerprintOnProvider).value ?? await ref.read(privacyServiceProvider).hasFingerprintKey())) return;
     if (!mounted) return;
     if (await askFingerprint(ref, L.of(context).lockReason)) widget.onUnlocked();
   }

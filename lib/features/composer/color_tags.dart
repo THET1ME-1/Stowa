@@ -114,31 +114,13 @@ TextEditingValue guardColorTags(TextEditingValue old, TextEditingValue next) {
   return _withoutEmpty(old.text, TextEditingValue(text: out.toString(), selection: TextSelection.collapsed(offset: caret ?? out.length)));
 }
 
-final _highlight = RegExp(r'==(?=\S)(.+?)(?<=\S)==');
-
-/// Перенос строки посреди цвета делит его по строкам, а новая строка пишется тем же цветом;
-/// склеили строки обратно — цвет снова один. Ставится после [continueLists]: значок нового
-/// пункта остаётся снаружи цвета.
+/// Цвет, порванный переносом (вставили несколько строк посреди слова), — по строкам; склеили
+/// строки обратно — цвет снова один. Обычный Enter внутри оформления переносит `keepMarks`.
+/// Ставится после `continueLists`: значок нового пункта остаётся снаружи цвета.
 TextEditingValue tidyColorLines(TextEditingValue old, TextEditingValue next) {
   if (old.text == next.text || !next.selection.isValid || !next.selection.isCollapsed) return next;
-  var text = next.text;
-  var caret = next.selection.baseOffset;
-  final grown = '\n'.allMatches(text).length - '\n'.allMatches(old.text).length;
-  // маркер `==…==` пустым не бывает: порванный переносом он становится тегом, вид у него тот же
-  if (grown > 0 && old.selection.isValid) {
-    final at = old.selection.start;
-    for (final match in _highlight.allMatches(old.text)) {
-      final innerEnd = match.end - 2, tail = old.text.length - innerEnd;
-      if (at < match.start + 2 || at > innerEnd || old.selection.end > innerEnd || text.length < tail) continue;
-      final close = text.length - tail;
-      if (!text.startsWith(old.text.substring(0, at)) || !text.substring(close).startsWith('==')) continue;
-      if (!text.substring(match.start, close).contains('\n')) continue;
-      text = '${text.substring(0, match.start)}<mark>${text.substring(match.start + 2, close)}</mark>${text.substring(close + 2)}';
-      caret += '<mark>'.length - 2;
-      break;
-    }
-  }
-  final (split, moved) = splitColorLines(text, caret: caret);
+  final grown = '\n'.allMatches(next.text).length - '\n'.allMatches(old.text).length;
+  final (split, moved) = splitColorLines(next.text, caret: next.selection.baseOffset);
   final (joined, place) = grown < 0 ? joinColors(split, moved!) : (split, moved!);
   if (joined == next.text) return next;
   return TextEditingValue(text: joined, selection: TextSelection.collapsed(offset: place));

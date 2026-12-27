@@ -6607,4 +6607,18 @@ class LEn extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Try another word for it.';
+
+  @override
+  String get edgeLockedTitle => 'Notes are locked';
+
+  @override
+  String get edgeLockedHint =>
+      'You can add a new one right here; open the rest in Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Hidden folders are open';
+
+  @override
+  String get edgeHiddenHint =>
+      'Close them in Stowa and your notes will show up here again.';
 }

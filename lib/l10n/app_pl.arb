@@ -1559,5 +1559,9 @@
   "feedToOldest": "Do starych notatek",
   "settingsSearch": "Szukaj w ustawieniach",
   "settingsSearchEmpty": "Nie ma takiego ustawienia",
-  "settingsSearchEmptyHint": "Spróbuj innego słowa."
+  "settingsSearchEmptyHint": "Spróbuj innego słowa.",
+  "edgeLockedTitle": "Notatki są zablokowane kodem",
+  "edgeLockedHint": "Nową zapiszesz tutaj, resztę otworzysz w Stowa.",
+  "edgeHiddenTitle": "Ukryte foldery są otwarte",
+  "edgeHiddenHint": "Zamknij je w Stowa, a notatki znów się tu pojawią."
 }

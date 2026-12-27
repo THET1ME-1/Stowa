@@ -639,5 +639,11 @@ void main() {
     expect(inShelf('Закреплено'), findsNothing);
     expect(world.edge.lastSpines, hasLength(1));
     expect(world.edge.lastSpines.single, isA<Spine>());
+    // тестировщик 27.12.2026 решил, что полка сломалась: теперь сказано, почему пусто
+    expect(inShelf('Заметки закрыты кодом'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('edge-locked-open')));
+    await tester.pumpAndSettle();
+    expect(world.edge.calls, contains('openApp:null'));
+    expect(tester.takeException(), isNull);
   });
 }

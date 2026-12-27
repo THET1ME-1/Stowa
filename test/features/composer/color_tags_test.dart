@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stowa/domain/color_lines.dart';
 import 'package:stowa/domain/note_blocks.dart';
 import 'package:stowa/features/composer/color_tags.dart';
+import 'package:stowa/features/composer/inline_marks.dart';
 import 'package:stowa/features/composer/line_controller.dart';
 import 'package:stowa/features/composer/markdown_edit.dart';
 
@@ -40,7 +41,7 @@ void main() {
     TextEditingValue enter(String text, int caret) {
       final old = _at(text, caret);
       var next = _at(text.replaceRange(caret, caret, '\n'), caret + 1);
-      for (final rule in [guardColorTags, continueLists, tidyColorLines]) {
+      for (final rule in [guardColorTags, continueLists, keepMarks, tidyColorLines]) {
         next = rule(old, next);
       }
       return next;
@@ -80,7 +81,7 @@ void main() {
 
     test('цвет внутри маркера и маркер без цвета', () {
       expect(shown(enter('$mark$_openслово$_close$markEnd', '$mark$_openсло'.length)), '$mark$_openсло$_close$markEnd\n$mark$_open|во$_close$markEnd');
-      expect(shown(enter('==слово==', 7)), '<mark>слово</mark>\n<mark>|</mark>');
+      expect(shown(enter('==слово==', 7)), '==слово==\n<mark>|</mark>');
     });
 
     test('строку склеили обратно — цвет снова один', () {

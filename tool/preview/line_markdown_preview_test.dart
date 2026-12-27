@@ -51,4 +51,32 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, 'line-markdown-full');
   });
+
+  // включено на пустом месте: знаков в поле нет, светятся кнопки; потом набрано слово
+  testWidgets('включённое оформление', (tester) async {
+    final world = TestWorld();
+    addTearDown(world.dispose);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(392, 850);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: world.app()));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'Собрать сумку\nКупить билеты, это ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('На весь экран'));
+    await tester.pumpAndSettle();
+    for (final name in ['Жирный', 'Курсив', 'Зачеркнуть']) {
+      await tester.tap(find.byTooltip(name));
+      await tester.pumpAndSettle();
+    }
+    await _shot(tester, 'line-marks-empty');
+    await tester.tap(find.byTooltip('Зачеркнуть'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField)).controller!;
+    final at = field.selection.baseOffset;
+    field.value = TextEditingValue(text: field.text.replaceRange(at, at, 'важное'), selection: TextSelection.collapsed(offset: at + 6));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'line-marks-word');
+  });
 }

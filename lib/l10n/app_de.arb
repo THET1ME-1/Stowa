@@ -1559,5 +1559,9 @@
   "feedToOldest": "Zu den ältesten Notizen",
   "settingsSearch": "Einstellungen durchsuchen",
   "settingsSearchEmpty": "Keine solche Einstellung",
-  "settingsSearchEmptyHint": "Versuche es mit einem anderen Wort."
+  "settingsSearchEmptyHint": "Versuche es mit einem anderen Wort.",
+  "edgeLockedTitle": "Notizen sind mit Code gesperrt",
+  "edgeLockedHint": "Eine neue kannst du hier schreiben, die anderen öffnest du in Stowa.",
+  "edgeHiddenTitle": "Versteckte Ordner sind geöffnet",
+  "edgeHiddenHint": "Schließe sie in Stowa, dann erscheinen die Notizen wieder hier."
 }

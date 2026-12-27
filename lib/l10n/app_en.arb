@@ -8189,5 +8189,21 @@
   "settingsSearchEmptyHint": "Try another word for it.",
   "@settingsSearchEmptyHint": {
     "description": "Hint under nothing found in settings"
+  },
+  "edgeLockedTitle": "Notes are locked",
+  "@edgeLockedTitle": {
+    "description": "Side shelf over other apps: app lock is on, notes are not shown"
+  },
+  "edgeLockedHint": "You can add a new one right here; open the rest in Stowa.",
+  "@edgeLockedHint": {
+    "description": "Hint under the locked shelf title"
+  },
+  "edgeHiddenTitle": "Hidden folders are open",
+  "@edgeHiddenTitle": {
+    "description": "Side shelf: hidden folders are unlocked in the app, so the shelf shows nothing"
+  },
+  "edgeHiddenHint": "Close them in Stowa and your notes will show up here again.",
+  "@edgeHiddenHint": {
+    "description": "Hint under the hidden folders shelf title"
   }
 }

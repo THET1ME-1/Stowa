@@ -1559,5 +1559,9 @@
   "feedToOldest": "До старих нотаток",
   "settingsSearch": "Пошук у налаштуваннях",
   "settingsSearchEmpty": "Такого налаштування немає",
-  "settingsSearchEmptyHint": "Спробуйте назвати його іншим словом."
+  "settingsSearchEmptyHint": "Спробуйте назвати його іншим словом.",
+  "edgeLockedTitle": "Нотатки закриті кодом",
+  "edgeLockedHint": "Нову можна записати просто тут, решта відкриється в Stowa.",
+  "edgeHiddenTitle": "Відкриті приховані теки",
+  "edgeHiddenHint": "Закрийте їх у Stowa, і нотатки знову з’являться тут."
 }

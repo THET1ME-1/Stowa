@@ -6720,4 +6720,18 @@ class LRu extends L {
 
   @override
   String get settingsSearchEmptyHint => 'Попробуйте назвать её другим словом.';
+
+  @override
+  String get edgeLockedTitle => 'Заметки закрыты кодом';
+
+  @override
+  String get edgeLockedHint =>
+      'Новую можно записать прямо здесь, остальные откроются в Stowa.';
+
+  @override
+  String get edgeHiddenTitle => 'Открыты скрытые папки';
+
+  @override
+  String get edgeHiddenHint =>
+      'Закройте их в Stowa, и заметки снова появятся здесь.';
 }

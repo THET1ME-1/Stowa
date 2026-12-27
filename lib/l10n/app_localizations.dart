@@ -11150,6 +11150,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Try another word for it.'**
   String get settingsSearchEmptyHint;
+
+  /// Side shelf over other apps: app lock is on, notes are not shown
+  ///
+  /// In en, this message translates to:
+  /// **'Notes are locked'**
+  String get edgeLockedTitle;
+
+  /// Hint under the locked shelf title
+  ///
+  /// In en, this message translates to:
+  /// **'You can add a new one right here; open the rest in Stowa.'**
+  String get edgeLockedHint;
+
+  /// Side shelf: hidden folders are unlocked in the app, so the shelf shows nothing
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden folders are open'**
+  String get edgeHiddenTitle;
+
+  /// Hint under the hidden folders shelf title
+  ///
+  /// In en, this message translates to:
+  /// **'Close them in Stowa and your notes will show up here again.'**
+  String get edgeHiddenHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
