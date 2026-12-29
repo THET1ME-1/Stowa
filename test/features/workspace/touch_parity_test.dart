@@ -116,15 +116,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('долгое нажатие на заметке — то же меню, что правый щелчок', (tester) async {
+    testWidgets('долгое нажатие на заметке выбирает, правый щелчок открывает меню', (tester) async {
       final at = world.now;
       await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'a', kind: ItemKind.note, title: 'Купить хлеб', body: const Value('Купить хлеб'), createdAt: at, updatedAt: at));
       await open(tester);
       final card = find.byKey(const ValueKey('ws-card-a'));
       await tester.longPress(card);
       await tester.pumpAndSettle();
-      expect(find.text('Закрепить'), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
+      expect(find.text('Выбрано: 1'), findsOneWidget);
+      await tester.tap(find.byTooltip('Снять выбор'));
       await tester.pumpAndSettle();
 
       await tester.tap(card, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);

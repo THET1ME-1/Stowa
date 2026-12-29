@@ -4835,7 +4835,7 @@
   "@tipNoteBar": {
     "description": "Подсказка на странице заметки над нижней панелью"
   },
-  "tipLongPress": "Press and hold a note to pin, move or delete it.",
+  "tipLongPress": "Press and hold a note or folder to select several and delete them at once.",
   "@tipLongPress": {
     "description": "Подсказка на главной"
   },
@@ -8201,5 +8201,17 @@
   "edgeHiddenHint": "Close them in Stowa and your notes will show up here again.",
   "@edgeHiddenHint": {
     "description": "Hint under the hidden folders shelf title"
+  },
+  "selFoldersAsk": "{count, plural, one{Delete {count} folder? Its notes stay without a folder.} other{Delete {count} folders? Their notes stay without a folder.}}",
+  "@selFoldersAsk": {
+    "description": "Several folders are deleted at once from the home screen"
+  },
+  "selNotesToTrash": "{count, plural, one{{count} note goes to the trash.} other{{count} notes go to the trash.}}",
+  "@selNotesToTrash": {
+    "description": "Follows selFoldersAsk when notes are selected too"
+  },
+  "selFoldersDeleted": "{count, plural, one{{count} folder deleted} other{{count} folders deleted}}",
+  "@selFoldersDeleted": {
+    "description": "Toast after several folders are deleted"
   }
 }

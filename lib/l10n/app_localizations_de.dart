@@ -4005,7 +4005,7 @@ class LDe extends L {
 
   @override
   String get tipLongPress =>
-      'Halte eine Notiz gedrückt: anheften, verschieben oder löschen.';
+      'Halte eine Notiz oder einen Ordner gedrückt, um mehrere auszuwählen und auf einmal zu löschen.';
 
   @override
   String get tipCatalog =>
@@ -6671,4 +6671,37 @@ class LDe extends L {
   @override
   String get edgeHiddenHint =>
       'Schließe sie in Stowa, dann erscheinen die Notizen wieder hier.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Ordner löschen? Ihre Notizen bleiben ohne Ordner.',
+      one: '$count Ordner löschen? Seine Notizen bleiben ohne Ordner.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen kommen in den Papierkorb.',
+      one: '$count Notiz kommt in den Papierkorb.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Ordner gelöscht',
+      one: '$count Ordner gelöscht',
+    );
+    return '$_temp0';
+  }
 }

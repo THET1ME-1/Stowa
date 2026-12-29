@@ -3982,7 +3982,8 @@ class LEn extends L {
   String get tipNoteBar => 'Below: remind, tag, another folder and share.';
 
   @override
-  String get tipLongPress => 'Press and hold a note to pin, move or delete it.';
+  String get tipLongPress =>
+      'Press and hold a note or folder to select several and delete them at once.';
 
   @override
   String get tipCatalog => 'Press and drag a folder to change the order.';
@@ -6618,4 +6619,37 @@ class LEn extends L {
   @override
   String get edgeHiddenHint =>
       'Close them in Stowa and your notes will show up here again.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count folders? Their notes stay without a folder.',
+      one: 'Delete $count folder? Its notes stay without a folder.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes go to the trash.',
+      one: '$count note goes to the trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders deleted',
+      one: '$count folder deleted',
+    );
+    return '$_temp0';
+  }
 }

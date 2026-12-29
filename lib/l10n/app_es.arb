@@ -815,7 +815,7 @@
   "lineExplainTag": "Escribe una palabra: #idea, #trabajo",
   "lineExplainFolder": "Escribe un nombre: si existe lo elijo, si no lo creo",
   "tipNoteBar": "Abajo: recordar, etiqueta, otra carpeta y compartir.",
-  "tipLongPress": "Mantén pulsada una nota: fijar, mover o borrar.",
+  "tipLongPress": "Mantén pulsada una nota o carpeta para elegir varias y borrarlas a la vez.",
   "tipCatalog": "Mantén pulsada una carpeta y arrástrala para cambiar el orden.",
   "tipFolderMenu": "Los tres puntos de arriba: carpeta dentro, lienzo, base, nombre y color.",
   "tipSort": "«Ordenar» muestra las notas de una en una y tú pones cada una en una carpeta.",
@@ -1562,5 +1562,8 @@
   "edgeLockedTitle": "Las notas están bloqueadas con código",
   "edgeLockedHint": "Puedes escribir una nueva aquí; las demás se abren en Stowa.",
   "edgeHiddenTitle": "Las carpetas ocultas están abiertas",
-  "edgeHiddenHint": "Ciérralas en Stowa y las notas volverán a aparecer aquí."
+  "edgeHiddenHint": "Ciérralas en Stowa y las notas volverán a aparecer aquí.",
+  "selFoldersAsk": "{count, plural, one{¿Borrar {count} carpeta? Sus notas quedarán sin carpeta.} other{¿Borrar {count} carpetas? Sus notas quedarán sin carpeta.}}",
+  "selNotesToTrash": "{count, plural, one{{count} nota irá a la papelera.} other{{count} notas irán a la papelera.}}",
+  "selFoldersDeleted": "{count, plural, one{{count} carpeta borrada} other{{count} carpetas borradas}}"
 }

@@ -3991,7 +3991,8 @@ class LEs extends L {
       'Abajo: recordar, etiqueta, otra carpeta y compartir.';
 
   @override
-  String get tipLongPress => 'Mantén pulsada una nota: fijar, mover o borrar.';
+  String get tipLongPress =>
+      'Mantén pulsada una nota o carpeta para elegir varias y borrarlas a la vez.';
 
   @override
   String get tipCatalog =>
@@ -6646,4 +6647,37 @@ class LEs extends L {
   @override
   String get edgeHiddenHint =>
       'Ciérralas en Stowa y las notas volverán a aparecer aquí.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Borrar $count carpetas? Sus notas quedarán sin carpeta.',
+      one: '¿Borrar $count carpeta? Sus notas quedarán sin carpeta.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas irán a la papelera.',
+      one: '$count nota irá a la papelera.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count carpetas borradas',
+      one: '$count carpeta borrada',
+    );
+    return '$_temp0';
+  }
 }

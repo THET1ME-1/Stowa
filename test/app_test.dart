@@ -50,7 +50,7 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Купить батарейки для пульта');
   });
 
-  testWidgets('лента: касание метки папки перекладывает, долгое нажатие — лист действий', (tester) async {
+  testWidgets('лента: касание метки папки перекладывает, долгое нажатие выбирает', (tester) async {
     await world.db.into(world.db.folders).insert(FoldersCompanion.insert(id: 'home', name: 'Дом', icon: 'home', shape: 'squircle'));
     await world.db.into(world.db.items).insert(ItemsCompanion.insert(id: 'n', kind: ItemKind.note, title: 'Лампочки в коридор', createdAt: world.now, updatedAt: world.now));
     await open(tester);
@@ -65,7 +65,8 @@ void main() {
 
     await tester.longPress(find.descendant(of: find.byType(NoteTimeline), matching: find.text('Лампочки в коридор')));
     await tester.pumpAndSettle();
-    expect(find.text('Переложить в папку'), findsOneWidget);
+    expect(find.text('Выбрано: 1'), findsOneWidget);
+    expect(find.text('В папку'), findsOneWidget);
   });
 
   testWidgets('под именем приложения — сколько заметок и папок', (tester) async {

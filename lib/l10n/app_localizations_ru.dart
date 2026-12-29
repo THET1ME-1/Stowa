@@ -4059,7 +4059,7 @@ class LRu extends L {
 
   @override
   String get tipLongPress =>
-      'Зажми заметку: закрепить, переложить или удалить.';
+      'Зажми заметку или папку, чтобы выбрать несколько и удалить разом.';
 
   @override
   String get tipCatalog => 'Зажми папку и перетащи, чтобы поменять порядок.';
@@ -6731,4 +6731,43 @@ class LRu extends L {
   @override
   String get edgeHiddenHint =>
       'Закройте их в Stowa, и заметки снова появятся здесь.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалить $count папки? Заметки из них останутся без папки.',
+      many: 'Удалить $count папок? Заметки из них останутся без папки.',
+      few: 'Удалить $count папки? Заметки из них останутся без папки.',
+      one: 'Удалить $count папку? Заметки из неё останутся без папки.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count заметки уйдут в корзину.',
+      many: '$count заметок уйдут в корзину.',
+      few: '$count заметки уйдут в корзину.',
+      one: '$count заметка уйдёт в корзину.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалил $count папки',
+      many: 'Удалил $count папок',
+      few: 'Удалил $count папки',
+      one: 'Удалил $count папку',
+    );
+    return '$_temp0';
+  }
 }

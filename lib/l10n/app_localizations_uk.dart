@@ -4047,7 +4047,7 @@ class LUk extends L {
 
   @override
   String get tipLongPress =>
-      'Затисни нотатку: закріпити, перекласти чи видалити.';
+      'Затисни нотатку чи папку, щоб вибрати кілька й видалити разом.';
 
   @override
   String get tipCatalog => 'Затисни теку й перетягни, щоб змінити порядок.';
@@ -6720,4 +6720,43 @@ class LUk extends L {
   @override
   String get edgeHiddenHint =>
       'Закрийте їх у Stowa, і нотатки знову з’являться тут.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалити $count папки? Нотатки з них залишаться без папки.',
+      many: 'Видалити $count папок? Нотатки з них залишаться без папки.',
+      few: 'Видалити $count папки? Нотатки з них залишаться без папки.',
+      one: 'Видалити $count папку? Нотатки з неї залишаться без папки.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count нотатки підуть у кошик.',
+      many: '$count нотаток підуть у кошик.',
+      few: '$count нотатки підуть у кошик.',
+      one: '$count нотатка піде в кошик.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалив $count папки',
+      many: 'Видалив $count папок',
+      few: 'Видалив $count папки',
+      one: 'Видалив $count папку',
+    );
+    return '$_temp0';
+  }
 }

@@ -57,6 +57,7 @@ import 'folder_suggest_card.dart';
 import '../item/delete_notes.dart';
 import '../item/item_actions.dart';
 import '../item/item_screen.dart';
+import '../item/note_selection.dart' show HomeSelection, HomeSelectionDock;
 import '../tags/tag_sheet.dart';
 import '../map/map_screen.dart';
 import '../settings/ai_consent_sheet.dart';
@@ -114,6 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _selection.addListener(_selected);
     // корешки «Под рукой» включены — служба на месте и при первом открытии, а не только при
     // возврате: HyperOS убивает их вместе с процессом, и открывать Stowa приходилось дважды
     ref.read(edgeControlProvider).resumed().ignore();
@@ -303,6 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     _browserTimer?.cancel();
     _panel?.stop();
     _workspace.dispose();
+    _selection.dispose();
     _days.dispose();
     super.dispose();
   }
@@ -603,6 +606,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   final _dock = GlobalKey<LineDockState>();
 
+  /// Заметки и папки, выбранные удержанием (29.12.2026). На мониторе выбор свой у вкладки.
+  final _selection = HomeSelection();
+
+  void _selected() => setState(() {});
+
   // лента со строкой — одним ключом: сложил и раскрыл Duo, и она переезжает на новое место
   // с прокруткой и набранным, а не собирается заново
   final _phoneKey = GlobalKey();
@@ -743,6 +751,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         children: [
           _Feed(
             onOpen: _open,
+            selection: _selection,
             onTag: (name) => _dock.currentState?.searchTag(name),
             days: _days,
             timeline: _timeline,
@@ -751,8 +760,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             paneId: panes ? _paneId : null,
             panes: panes,
           ),
+          // строка на время выбора прячется, а не снимается: набранное в ней остаётся
           Positioned.fill(
-            child: LineDock(key: _dock, onOpenItem: _open, onboarding: true, voiceOutside: railed),
+            child: IgnorePointer(
+              ignoring: _selection.active,
+              child: AnimatedOpacity(
+                opacity: _selection.active ? 0 : 1,
+                duration: Motion.medium,
+                curve: Motion.emphasized,
+                child: LineDock(key: _dock, onOpenItem: _open, onboarding: true, voiceOutside: railed),
+              ),
+            ),
+          ),
+          Positioned(
+            left: Space.screen,
+            right: Space.screen,
+            bottom: 0,
+            child: AboveSystemBar(lift: 16, child: HomeSelectionDock(selection: _selection)),
           ),
         ],
       ),
@@ -771,7 +795,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 ? _NotePane(id: _paneId, onGone: () => setState(() => _paneId = null))
                 : SideStrip(
                     width: strip,
-                    body: _HomeRail(onAll: _feedToTop),
+                    body: _HomeRail(onAll: _feedToTop, selection: _selection),
                     accent: StripMic(dock: _dock),
                   ),
           ),
@@ -780,8 +804,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }
     // ширина экрана от клавиатуры не меняется: это решение не пересобирает главную при её выезде
     final wideNow = strip == 0 && size.width >= workspaceWidth(context, apple: apple);
+    // раскрыли окно на рабочее пространство: отмеченного в ленте телефона там не видно
+    if (wideNow && _selection.active) WidgetsBinding.instance.addPostFrameCallback((_) => _selection.clear());
     // под главной — своё фото, если выбрано: экран тогда прозрачный
-    return BackdropLayer(
+    return PopScope(
+      // «Назад» сперва снимает выбор, а не закрывает приложение
+      canPop: !_selection.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _selection.clear();
+      },
+      child: BackdropLayer(
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: BackdropScope.scaffoldColor(context),
@@ -800,6 +832,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -815,7 +848,10 @@ class _Feed extends ConsumerWidget {
     this.shelf = true,
     this.paneId,
     this.panes = false,
+    required this.selection,
   });
+
+  final HomeSelection selection;
 
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onTag;
@@ -864,6 +900,7 @@ class _Feed extends ConsumerWidget {
               // только верхние: вложенные видны внутри своей папки
               folders: [for (final folder in folders) if (folder.parentId == null) folder],
               onOpen: (folder) => Navigator.of(context).push(folderRoute(folder.id)),
+              selection: selection,
               smart: smart,
               onSmart: (one) => Navigator.of(context).push(smartFolderRoute(one.id)),
               // всё, что ещё не разложено, одной лентой
@@ -924,6 +961,7 @@ class _Feed extends ConsumerWidget {
     final feed = NoteTimeline(
       key: timeline,
       layout: layout,
+      selection: selection,
       replies: ref.watch(chatRepliesProvider).value ?? true,
       // точки заметок держатся над строкой ввода, как аватарки в чате
       bottomInset: lift,
@@ -1506,7 +1544,9 @@ String? paneNoteOf(String? chosen, List<ItemCard> pinned, List<ItemCard> recent)
 
 /// Полоса справа сложенного Duo: папки столбиком, как полка главной.
 class _HomeRail extends ConsumerWidget {
-  const _HomeRail({required this.onAll});
+  const _HomeRail({required this.onAll, required this.selection});
+
+  final HomeSelection selection;
 
   final VoidCallback onAll;
 
@@ -1522,6 +1562,7 @@ class _HomeRail extends ConsumerWidget {
       folders: [for (final folder in folders) if (folder.parentId == null) folder],
       onOpen: (folder) => Navigator.of(context).push(folderRoute(folder.id)),
       onAll: onAll,
+      selection: selection,
       smart: smart,
       onSmart: (one) => Navigator.of(context).push(smartFolderRoute(one.id)),
       onInbox: inbox ? () => Navigator.of(context).push(folderRoute(null)) : null,

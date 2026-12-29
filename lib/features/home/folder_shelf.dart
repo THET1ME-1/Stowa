@@ -11,6 +11,7 @@ import '../../core/widgets/pressable.dart';
 import '../../data/db/database.dart' show SmartFolder;
 import '../../data/repositories/folders_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../item/note_selection.dart' show HomeSelection, folderMark;
 
 const _gap = 8.0;
 const _height = 38.0;
@@ -27,10 +28,14 @@ const _dotStep = 9.0;
 /// до правого края, остальные прячутся в «+N» с кружками их цветов. «+N» раскрывает все
 /// переносом, «Свернуть» возвращает строку. Вбок не листаются: папки видны сразу.
 class FolderShelf extends StatefulWidget {
-  const FolderShelf({super.key, required this.folders, required this.onOpen, this.onInbox, this.smart = const [], this.onSmart});
+  const FolderShelf({super.key, required this.folders, required this.onOpen, this.onInbox, this.smart = const [], this.onSmart, this.selection});
 
   final List<FolderCard> folders;
   final ValueChanged<FolderCard> onOpen;
+
+  /// Выбор нескольких на главной: удержание папки начинает его. Умные папки и «Без папки»
+  /// в выбор не идут и на это время бледнеют.
+  final HomeSelection? selection;
 
   /// Умные папки: сохранённые запросы, графитовыми пилюлями со значком поиска после обычных.
   final List<SmartFolder> smart;
@@ -52,6 +57,19 @@ class _FolderShelfState extends State<FolderShelf> {
     final folders = widget.folders;
     final smart = widget.smart;
     final total = folders.length + smart.length;
+    final selection = widget.selection;
+    final selecting = selection?.active ?? false;
+    FolderPill folderPill(FolderCard folder, {double? width}) => FolderPill(
+      folder: folder,
+      width: width,
+      selected: selecting ? selection!.hasFolder(folder.id) : null,
+      onTap: () => selecting ? selection!.toggleFolder(folder) : widget.onOpen(folder),
+      onHold: selection == null ? null : () => selection.toggleFolder(folder),
+    );
+    Widget unselectable(Widget pill) => IgnorePointer(
+      ignoring: selecting,
+      child: AnimatedOpacity(opacity: selecting ? 0.4 : 1, duration: Motion.short, child: pill),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.screen),
       child: LayoutBuilder(
@@ -72,9 +90,9 @@ class _FolderShelfState extends State<FolderShelf> {
               spacing: _gap,
               runSpacing: _gap,
               children: [
-                for (final folder in folders) FolderPill(folder: folder, onTap: () => widget.onOpen(folder)),
-                for (final one in smart) _PlainPill(icon: 'manage_search', label: one.name, onTap: () => widget.onSmart?.call(one)),
-                if (widget.onInbox case final onInbox?) _PlainPill(icon: 'inbox', label: l.folderNone, onTap: onInbox),
+                for (final folder in folders) folderPill(folder),
+                for (final one in smart) unselectable(_PlainPill(icon: 'manage_search', label: one.name, onTap: () => widget.onSmart?.call(one))),
+                if (widget.onInbox case final onInbox?) unselectable(_PlainPill(icon: 'inbox', label: l.folderNone, onTap: onInbox)),
                 if (total > 0 && _folds(pills, box.maxWidth, widget.onInbox == null ? null : inboxLabel, moreWidth))
                   _PlainPill(icon: 'expand_less', label: l.fullCollapse, onTap: () => setState(() => _open = false)),
               ],
@@ -88,19 +106,19 @@ class _FolderShelfState extends State<FolderShelf> {
               children: [
                 for (final (position, folder) in folders.take(row.count).indexed) ...[
                   if (position > 0) const SizedBox(width: _gap),
-                  FolderPill(folder: folder, width: next(), onTap: () => widget.onOpen(folder)),
+                  folderPill(folder, width: next()),
                 ],
                 for (final one in shownSmart) ...[
                   if (index > 0) const SizedBox(width: _gap),
-                  _PlainPill(icon: 'manage_search', label: one.name, width: next(), onTap: () => widget.onSmart?.call(one)),
+                  unselectable(_PlainPill(icon: 'manage_search', label: one.name, width: next(), onTap: () => widget.onSmart?.call(one))),
                 ],
                 if (widget.onInbox case final onInbox?) ...[
                   if (index > 0) const SizedBox(width: _gap),
                   // места мало — «Без папки» круглым значком, подпись в подсказке
                   if (row.inboxLabeled)
-                    _PlainPill(icon: 'inbox', label: l.folderNone, width: next(), onTap: onInbox)
+                    unselectable(_PlainPill(icon: 'inbox', label: l.folderNone, width: next(), onTap: onInbox))
                   else
-                    _RoundPill(icon: 'inbox', tooltip: l.folderNone, size: next(), onTap: onInbox),
+                    unselectable(_RoundPill(icon: 'inbox', tooltip: l.folderNone, size: next(), onTap: onInbox)),
                 ],
                 if (hidden.isNotEmpty) ...[
                   if (index > 0) const SizedBox(width: _gap),
@@ -171,10 +189,14 @@ class _FolderShelfState extends State<FolderShelf> {
 
 /// Папка пилюлей в своём цвете: значок, имя и число заметок тёмным по цвету.
 class FolderPill extends StatelessWidget {
-  const FolderPill({super.key, required this.folder, required this.onTap, this.width});
+  const FolderPill({super.key, required this.folder, required this.onTap, this.onHold, this.selected, this.width});
 
   final FolderCard folder;
   final VoidCallback onTap;
+  final VoidCallback? onHold;
+
+  /// Отмечена ли папка, пока идёт выбор; null — выбора нет.
+  final bool? selected;
 
   /// Ширина в строке полки: растянута до правого края, содержимое по центру. Без неё — по тексту.
   final double? width;
@@ -192,6 +214,7 @@ class FolderPill extends StatelessWidget {
     final ink = inkOn(folder.color);
     return Pressable(
       onTap: onTap,
+      onLongPress: onHold,
       pressedScale: 0.94,
       child: Container(
         height: _height,
@@ -203,7 +226,7 @@ class FolderPill extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // у открытой скрытой папки вместо её значка замок: видно, что она закроется сама
-            Icon(symbolIcon(folder.hidden ? 'lock' : folder.icon, filled: true), size: 18, color: ink),
+            Icon(symbolIcon(folderMark(folder.hidden ? 'lock' : folder.icon, selected), filled: true), size: 18, color: ink),
             const SizedBox(width: 6),
             Flexible(
               child: ConstrainedBox(
@@ -354,7 +377,10 @@ class _MorePill extends StatelessWidget {
 /// папки кругами в своём цвете с числом заметок и подписью, умные папки и «Без папки».
 /// Не влезают — листаются внутри полосы, низ тает.
 class FolderRail extends StatelessWidget {
-  const FolderRail({super.key, required this.folders, required this.onOpen, required this.onAll, this.onInbox, this.smart = const [], this.onSmart});
+  const FolderRail({super.key, required this.folders, required this.onOpen, required this.onAll, this.onInbox, this.smart = const [], this.onSmart, this.selection});
+
+  /// Выбор нескольких, как на полке.
+  final HomeSelection? selection;
 
   final List<FolderCard> folders;
   final ValueChanged<FolderCard> onOpen;
@@ -368,6 +394,12 @@ class FolderRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final selection = this.selection;
+    final selecting = selection?.active ?? false;
+    Widget unselectable(Widget item) => IgnorePointer(
+      ignoring: selecting,
+      child: AnimatedOpacity(opacity: selecting ? 0.4 : 1, duration: Motion.short, child: item),
+    );
     return Stack(
       children: [
         SingleChildScrollView(
@@ -379,9 +411,17 @@ class FolderRail extends StatelessWidget {
             children: [
               _RailItem(key: const ValueKey('rail-all'), icon: 'apps', label: l.homeAll, fill: Tokens.accent, current: true, onTap: onAll),
               for (final folder in folders)
-                _RailItem(key: ValueKey('rail-${folder.id}'), icon: folder.hidden ? 'lock' : folder.icon, label: folder.name, fill: folder.color, count: folder.count, onTap: () => onOpen(folder)),
-              for (final one in smart) _RailItem(icon: 'manage_search', label: one.name, fill: Tokens.containerHighest, onTap: () => onSmart?.call(one)),
-              if (onInbox case final onInbox?) _RailItem(icon: 'inbox', label: l.folderNone, fill: Tokens.containerHighest, onTap: onInbox),
+                _RailItem(
+                  key: ValueKey('rail-${folder.id}'),
+                  icon: folderMark(folder.hidden ? 'lock' : folder.icon, selecting ? selection!.hasFolder(folder.id) : null),
+                  label: folder.name,
+                  fill: folder.color,
+                  count: folder.count,
+                  onTap: () => selecting ? selection!.toggleFolder(folder) : onOpen(folder),
+                  onHold: selection == null ? null : () => selection.toggleFolder(folder),
+                ),
+              for (final one in smart) unselectable(_RailItem(icon: 'manage_search', label: one.name, fill: Tokens.containerHighest, onTap: () => onSmart?.call(one))),
+              if (onInbox case final onInbox?) unselectable(_RailItem(icon: 'inbox', label: l.folderNone, fill: Tokens.containerHighest, onTap: onInbox)),
             ],
           ),
         ),
@@ -392,7 +432,7 @@ class FolderRail extends StatelessWidget {
 }
 
 class _RailItem extends StatelessWidget {
-  const _RailItem({super.key, required this.icon, required this.label, required this.fill, this.count, this.current = false, required this.onTap});
+  const _RailItem({super.key, required this.icon, required this.label, required this.fill, this.count, this.current = false, required this.onTap, this.onHold});
 
   final String icon;
   final String label;
@@ -402,6 +442,7 @@ class _RailItem extends StatelessWidget {
   /// «Все» на главной: белый круг, подпись ярче.
   final bool current;
   final VoidCallback onTap;
+  final VoidCallback? onHold;
 
   @override
   Widget build(BuildContext context) {
@@ -409,6 +450,7 @@ class _RailItem extends StatelessWidget {
     final count = this.count;
     return Pressable(
       onTap: onTap,
+      onLongPress: onHold,
       radius: BorderRadius.circular(16),
       child: Semantics(
         button: true,

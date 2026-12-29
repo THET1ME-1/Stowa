@@ -4020,7 +4020,7 @@ class LRo extends L {
 
   @override
   String get tipLongPress =>
-      'Ține apăsat pe o notiță: fixează, mută sau șterge.';
+      'Ține apăsat pe o notiță sau un dosar ca să alegi mai multe și să le ștergi deodată.';
 
   @override
   String get tipCatalog =>
@@ -6692,4 +6692,40 @@ class LRo extends L {
   @override
   String get edgeHiddenHint =>
       'Închide-le în Stowa și notițele vor apărea din nou aici.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ștergi $count de dosare? Notițele din ele rămân fără dosar.',
+      few: 'Ștergi $count dosare? Notițele din ele rămân fără dosar.',
+      one: 'Ștergi $count dosar? Notițele din el rămân fără dosar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de notițe ajung în coș.',
+      few: '$count notițe ajung în coș.',
+      one: '$count notiță ajunge în coș.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de dosare șterse',
+      few: '$count dosare șterse',
+      one: '$count dosar șters',
+    );
+    return '$_temp0';
+  }
 }

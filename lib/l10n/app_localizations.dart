@@ -6752,7 +6752,7 @@ abstract class L {
   /// Подсказка на главной
   ///
   /// In en, this message translates to:
-  /// **'Press and hold a note to pin, move or delete it.'**
+  /// **'Press and hold a note or folder to select several and delete them at once.'**
   String get tipLongPress;
 
   /// Подсказка в каталоге
@@ -11168,6 +11168,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Close them in Stowa and your notes will show up here again.'**
   String get edgeHiddenHint;
+
+  /// Several folders are deleted at once from the home screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Delete {count} folder? Its notes stay without a folder.} other{Delete {count} folders? Their notes stay without a folder.}}'**
+  String selFoldersAsk(num count);
+
+  /// Follows selFoldersAsk when notes are selected too
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} note goes to the trash.} other{{count} notes go to the trash.}}'**
+  String selNotesToTrash(num count);
+
+  /// Toast after several folders are deleted
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} folder deleted} other{{count} folders deleted}}'**
+  String selFoldersDeleted(num count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

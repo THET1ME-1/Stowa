@@ -36,6 +36,7 @@ import '../../domain/note_blocks.dart';
 import '../../l10n/app_localizations.dart';
 import '../item/adult_veil.dart';
 import '../item/copying_bar.dart';
+import '../item/note_selection.dart' show ChoiceMark, HomeSelection;
 import 'feed_days.dart' show FeedDaySource;
 import 'timeline_scrub.dart';
 
@@ -111,6 +112,7 @@ class NoteTimeline extends StatefulWidget {
     this.selectedId,
     this.layout = HomeLayout.timeline,
     this.replies = true,
+    this.selection,
     required this.onOpen,
     required this.onMove,
     required this.onAct,
@@ -145,8 +147,11 @@ class NoteTimeline extends StatefulWidget {
   /// Касание метки папки: переложить.
   final ValueChanged<ItemCard> onMove;
 
-  /// Долгое нажатие: открыть, переложить, удалить.
+  /// Меню действий: правый щелчок, а без [selection] и долгое нажатие.
   final ValueChanged<ItemCard> onAct;
+
+  /// Выбор нескольких: долгое нажатие начинает его, дальше касание отмечает, а не открывает.
+  final HomeSelection? selection;
 
   /// Касание пункта списка: номер строки в тексте заметки.
   final void Function(ItemCard item, int line) onToggle;
@@ -531,19 +536,30 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
 
   /// Карточки на пунктирной оси. [dated] — у карточки день записи, а не час: закреплённые не по дням.
   /// [pairs] — по две в ряд, слева направо и вниз; у ряда одна точка, в цвет левой заметки.
-  NoteCard _card(ItemCard item, {bool dated = false, BorderRadius? radius}) => NoteCard(
-    item: item,
-    dated: dated,
-    radius: radius,
-    selected: item.id == widget.selectedId,
-    filesRoot: widget.filesRoot,
-    now: widget.now,
-    aiSorting: widget.aiSorting,
-    onOpen: () => widget.onOpen(item),
-    onMove: () => widget.onMove(item),
-    onAct: () => widget.onAct(item),
-    onToggle: (line) => widget.onToggle(item, line),
-  );
+  Widget _card(ItemCard item, {bool dated = false, BorderRadius? radius}) {
+    final selection = widget.selection;
+    final selecting = selection?.active ?? false;
+    void choose() => selection?.toggleNote(item);
+    return ChoiceMark(
+      selecting: selecting,
+      selected: selection?.hasNote(item.id) ?? false,
+      child: NoteCard(
+        item: item,
+        dated: dated,
+        radius: radius,
+        selected: item.id == widget.selectedId,
+        filesRoot: widget.filesRoot,
+        now: widget.now,
+        aiSorting: widget.aiSorting,
+        // пока идёт выбор, вся карточка с пунктами и меткой папки только отмечается
+        onOpen: selecting ? choose : () => widget.onOpen(item),
+        onMove: selecting ? choose : () => widget.onMove(item),
+        onAct: selection == null ? () => widget.onAct(item) : choose,
+        onMenu: selecting ? choose : () => widget.onAct(item),
+        onToggle: (line) => selecting ? choose() : widget.onToggle(item, line),
+      ),
+    );
+  }
 
   /// Стикеры дня в две колонки разной высоты, как на сайте, с полями экрана по обе стороны.
   Widget _stickerGroup(List<ItemCard> items, {bool dated = false}) {
@@ -568,7 +584,7 @@ class NoteTimelineState extends State<NoteTimeline> implements FeedDaySource {
   }
 
   Widget _group(List<ItemCard> items, {bool dated = false, bool pairs = false}) {
-    NoteCard card(ItemCard item) => _card(item, dated: dated);
+    Widget card(ItemCard item) => _card(item, dated: dated);
     final rows = <List<ItemCard>>[
       if (pairs)
         for (var index = 0; index < items.length; index += 2) items.sublist(index, math.min(index + 2, items.length))
@@ -1015,6 +1031,7 @@ class NoteCard extends StatelessWidget {
     required this.onOpen,
     required this.onMove,
     this.onAct,
+    this.onMenu,
     required this.onToggle,
     this.trailing,
     this.radius,
@@ -1036,9 +1053,12 @@ class NoteCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback onMove;
 
-  /// Долгое нажатие — меню действий. Нет — долгое нажатие свободно для перетаскивания
+  /// Долгое нажатие — выбор или меню действий. Нет — долгое нажатие свободно для перетаскивания
   /// (полка «Под рукой» решает сама: унёс — стикер, отпустил на месте — меню).
   final VoidCallback? onAct;
+
+  /// Правый щелчок; пусто — то же, что долгое нажатие.
+  final VoidCallback? onMenu;
   final ValueChanged<int> onToggle;
   final Widget? trailing;
 
@@ -1074,6 +1094,7 @@ class NoteCard extends StatelessWidget {
     return Pressable(
       onTap: onOpen,
       onLongPress: onAct,
+      onSecondaryTap: onMenu,
       pressedScale: 0.98,
       radius: shape,
       child: Container(
@@ -1662,9 +1683,13 @@ class _ArriveState extends State<_Arrive> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final rise = CurvedAnimation(parent: _controller, curve: Motion.spatial);
     final room = CurvedAnimation(parent: _controller, curve: const Interval(0, 500 / 550, curve: Motion.emphasized));
-    return SizeTransition(
-      sizeFactor: room,
-      alignment: AlignmentDirectional.topStart,
+    // SizeTransition обрезал бы всегда: встала на место — отметка выбора выходит за угол карточки
+    return AnimatedBuilder(
+      animation: room,
+      builder: (context, child) => ClipRect(
+        clipBehavior: room.value < 1 ? Clip.hardEdge : Clip.none,
+        child: Align(alignment: AlignmentDirectional.topStart, heightFactor: math.max(room.value, 0), child: child),
+      ),
       // двигается готовый слой, содержимое на каждом кадре не перерисовывается
       child: FadeTransition(
         opacity: rise.drive(const UnitClamp()),

@@ -815,7 +815,7 @@
   "lineExplainTag": "Tippe ein Wort: #idee, #arbeit",
   "lineExplainFolder": "Tippe einen Namen: gibt es ihn, wähle ich ihn, sonst lege ich ihn an",
   "tipNoteBar": "Unten: erinnern, Schlagwort, anderer Ordner und teilen.",
-  "tipLongPress": "Halte eine Notiz gedrückt: anheften, verschieben oder löschen.",
+  "tipLongPress": "Halte eine Notiz oder einen Ordner gedrückt, um mehrere auszuwählen und auf einmal zu löschen.",
   "tipCatalog": "Halte einen Ordner gedrückt und zieh ihn, um die Reihenfolge zu ändern.",
   "tipFolderMenu": "Die drei Punkte oben: Ordner darin, Canvas, Base, Name und Farbe.",
   "tipSort": "„Sortieren“ zeigt die Notizen einzeln, und du legst jede in einen Ordner.",
@@ -1562,5 +1562,8 @@
   "edgeLockedTitle": "Notizen sind mit Code gesperrt",
   "edgeLockedHint": "Eine neue kannst du hier schreiben, die anderen öffnest du in Stowa.",
   "edgeHiddenTitle": "Versteckte Ordner sind geöffnet",
-  "edgeHiddenHint": "Schließe sie in Stowa, dann erscheinen die Notizen wieder hier."
+  "edgeHiddenHint": "Schließe sie in Stowa, dann erscheinen die Notizen wieder hier.",
+  "selFoldersAsk": "{count, plural, one{{count} Ordner löschen? Seine Notizen bleiben ohne Ordner.} other{{count} Ordner löschen? Ihre Notizen bleiben ohne Ordner.}}",
+  "selNotesToTrash": "{count, plural, one{{count} Notiz kommt in den Papierkorb.} other{{count} Notizen kommen in den Papierkorb.}}",
+  "selFoldersDeleted": "{count, plural, one{{count} Ordner gelöscht} other{{count} Ordner gelöscht}}"
 }

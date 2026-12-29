@@ -97,6 +97,8 @@ void main() {
     await seed();
     await openFolder(tester);
     await select(tester);
+    await tester.tap(find.text('Ещё'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Снять тег'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('быстро').last);

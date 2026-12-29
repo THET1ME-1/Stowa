@@ -78,7 +78,9 @@ void main() {
     await tester.pumpAndSettle();
     expect((await rows()).single.deletedAt, isNull);
 
-    await act(tester, 'Старая мысль', 'Удалить');
+    // отказ выбора не снимает
+    await tester.tap(find.text('Удалить'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('purge-yes')));
     // файлы стираются на настоящем диске
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -133,7 +135,7 @@ void main() {
   test('плашки без plain — только из списка', () {
     const kept = {
       // удалённое мимо корзины: другого пути назад нет
-      'tagDeleted', 'ruleDeleted', 'folderDeleted', 'smartDeleted', 'propertyRemoved', 'readerRemoved', 'canvasDeleted', 'canvasEdgeDeleted', 'vaultForgotten', 'relatedHidden',
+      'tagDeleted', 'ruleDeleted', 'folderDeleted', 'folderRemovals', 'smartDeleted', 'propertyRemoved', 'readerRemoved', 'canvasDeleted', 'canvasEdgeDeleted', 'vaultForgotten', 'relatedHidden',
       // ссылка стирается на сервере, только когда плашка ушла без отмены
       'shareLinkRemoved',
       // завела папку и разложила в неё пачку: руками не разобрать

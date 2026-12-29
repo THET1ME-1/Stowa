@@ -15,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stowa/data/settings_repository.dart' show HomeLayout, MemoryKeyStore, SettingsRepository, VaultMode;
 import 'package:stowa/domain/known_vaults.dart' show KnownVault;
 import 'package:stowa/domain/models.dart';
+import 'package:stowa/features/home/folder_shelf.dart' show FolderPill;
+import 'package:stowa/features/home/note_timeline.dart' show NoteCard;
 
 import '../../test/helpers/test_app.dart';
 
@@ -150,6 +152,30 @@ void main() {
       });
     }
   }
+
+  // выбор удержанием: две заметки, потом ещё и папка. Имя кадров — «choosing»
+  for (final layout in HomeLayout.values) {
+    for (final width in [320.0, 392.0]) {
+      testWidgets('choosing ${layout.name} $width', (tester) async {
+        await tester.runAsync(() => seedHomeLayout(world));
+        await open(tester, layout, width);
+        await tester.longPress(find.byType(NoteCard).hitTestable().first);
+        await tester.pumpAndSettle();
+        await _shot(tester, 'choosing-${layout.name}-${width.round()}-1');
+        await tester.longPress(find.byType(FolderPill).first);
+        await tester.pumpAndSettle();
+        await _shot(tester, 'choosing-${layout.name}-${width.round()}-2');
+      });
+    }
+  }
+
+  testWidgets('choosing desk', (tester) async {
+    await tester.runAsync(() => seedHomeLayout(world));
+    await open(tester, HomeLayout.stickers, 1440);
+    await tester.longPress(find.byType(NoteCard).first);
+    await tester.pumpAndSettle();
+    await _shot(tester, 'choosing-desk');
+  });
 
   // верх свёрнут: в чате остаётся строка закреплённых, в других видах — полоска возврата;
   // стрелка над строкой ввода после листания. Имя кадров — «folded»

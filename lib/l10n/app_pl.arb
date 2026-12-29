@@ -815,7 +815,7 @@
   "lineExplainTag": "Wpisz słowo: #pomysł, #praca",
   "lineExplainFolder": "Wpisz nazwę: jeśli jest, wybiorę, jeśli nie, utworzę",
   "tipNoteBar": "Na dole: przypomnij, tag, inny folder i udostępnij.",
-  "tipLongPress": "Przytrzymaj notatkę: przypnij, przenieś lub usuń.",
+  "tipLongPress": "Przytrzymaj notatkę lub folder, aby zaznaczyć kilka i usunąć je naraz.",
   "tipCatalog": "Przytrzymaj folder i przeciągnij, aby zmienić kolejność.",
   "tipFolderMenu": "Trzy kropki u góry: folder w środku, płótno, baza, nazwa i kolor.",
   "tipSort": "„Uporządkuj” pokazuje notatki po jednej, a ty wkładasz każdą do folderu.",
@@ -1562,5 +1562,8 @@
   "edgeLockedTitle": "Notatki są zablokowane kodem",
   "edgeLockedHint": "Nową zapiszesz tutaj, resztę otworzysz w Stowa.",
   "edgeHiddenTitle": "Ukryte foldery są otwarte",
-  "edgeHiddenHint": "Zamknij je w Stowa, a notatki znów się tu pojawią."
+  "edgeHiddenHint": "Zamknij je w Stowa, a notatki znów się tu pojawią.",
+  "selFoldersAsk": "{count, plural, one{Usunąć {count} folder? Notatki z niego zostaną bez folderu.} few{Usunąć {count} foldery? Notatki z nich zostaną bez folderu.} many{Usunąć {count} folderów? Notatki z nich zostaną bez folderu.} other{Usunąć {count} folderu? Notatki z nich zostaną bez folderu.}}",
+  "selNotesToTrash": "{count, plural, one{{count} notatka trafi do kosza.} few{{count} notatki trafią do kosza.} many{{count} notatek trafi do kosza.} other{{count} notatki trafi do kosza.}}",
+  "selFoldersDeleted": "{count, plural, one{{count} folder usunięty} few{{count} foldery usunięte} many{{count} folderów usuniętych} other{{count} folderu usuniętego}}"
 }

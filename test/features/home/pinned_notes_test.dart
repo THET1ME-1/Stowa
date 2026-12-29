@@ -37,6 +37,8 @@ void main() {
 
     await tester.longPress(find.text('Пароль от Wi-Fi'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Ещё'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Закрепить'));
     await tester.pumpAndSettle();
     expect(await pinnedAt('wifi'), isNotNull);
@@ -56,6 +58,8 @@ void main() {
     await note('wifi', 'Пароль от Wi-Fi', pinnedAt: world.now);
     await open(tester);
     await tester.longPress(find.text('Пароль от Wi-Fi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ещё'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Открепить'));
     await tester.pumpAndSettle();

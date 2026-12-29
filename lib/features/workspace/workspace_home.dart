@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/folder_palette.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/above_system_bar.dart';
 import '../../core/widgets/motion_bits.dart';
 import '../../core/widgets/pointer_kind.dart' show KeyHintVisible;
 import '../../core/widgets/pressable.dart';
@@ -21,6 +23,7 @@ import '../home/note_timeline.dart' show CardDepth, NoteCard, dayLabel;
 import 'desk_calendar.dart' show DeskDays, deskDaysProvider;
 import '../folder/folder_sheets.dart' show askNewFolder;
 import '../item/item_actions.dart';
+import '../item/note_selection.dart';
 import '../web/copy_nudge.dart';
 import 'workspace_keys.dart' show keyHint;
 import 'workspace_model.dart';
@@ -58,11 +61,28 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
   void initState() {
     super.initState();
     _desk.attach(this);
+    _selection.addListener(_selected);
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  /// Выбранные удержанием, Shift или Ctrl со щелчком заметки и папки этой вкладки.
+  final _selection = HomeSelection();
+
+  void _selected() => setState(() {});
+
+  bool _onKey(KeyEvent event) {
+    // лист поверх главной (вопрос об удалении) закрывает Esc сам, выбор остаётся
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !_selection.active) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    _selection.clear();
+    return true;
   }
 
   @override
   void dispose() {
     _desk.detach(this);
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _selection.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -122,7 +142,7 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
         final side = constraints.maxWidth < 700 ? 18.0 : 28.0;
         final inner = constraints.maxWidth - side * 2;
         final columns = math.max(1, ((inner + _gap) / (_column + _gap)).floor()).clamp(1, 6);
-        return NotificationListener<ScrollUpdateNotification>(
+        final feed = NotificationListener<ScrollUpdateNotification>(
           onNotification: (_) {
             link.follow();
             return false;
@@ -159,7 +179,16 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
                     padding: EdgeInsets.fromLTRB(side, 0, side, 0),
                     scrollDirection: Axis.horizontal,
                     children: [
-                      for (final folder in folders) ...[_FolderPill(folder: folder, onTap: () => onFolder(folder.id)), const SizedBox(width: 8)],
+                      for (final folder in folders) ...[
+                        _FolderPill(
+                          key: ValueKey('ws-home-folder-${folder.id}'),
+                          folder: folder,
+                          selected: _selection.active ? _selection.hasFolder(folder.id) : null,
+                          onTap: () => _selection.active || selectingKeys() ? _selection.toggleFolder(folder) : onFolder(folder.id),
+                          onHold: () => _selection.toggleFolder(folder),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       if (inbox > 0) _InboxPill(label: l.folderNone, count: inbox, onTap: () => onFolder(null)),
                     ],
                   ),
@@ -167,11 +196,11 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
               ),
             if (pinned.isNotEmpty) ...[
               _DayTitle(name: l.homePinned, side: side),
-              NoteMasonry(cards: pinned, columns: columns, side: side, dated: true, onOpen: onOpen),
+              NoteMasonry(cards: pinned, columns: columns, side: side, dated: true, onOpen: onOpen, selecting: _selection.active, chosen: _selection.hasNote, onChoose: _selection.toggleNote),
             ],
             for (final MapEntry(key: day, value: cards) in days.entries) ...[
               _DayTitle(name: dayLabel(l, day, now).$1, date: dayLabel(l, day, now).$2, side: side, boxKey: _dayKeys.putIfAbsent(day, GlobalKey.new)),
-              NoteMasonry(cards: cards, columns: columns, side: side, onOpen: onOpen),
+              NoteMasonry(cards: cards, columns: columns, side: side, onOpen: onOpen, selecting: _selection.active, chosen: _selection.hasNote, onChoose: _selection.toggleNote),
             ],
             if (empty)
               SliverFillRemaining(
@@ -185,6 +214,24 @@ class _WorkspaceHomeState extends ConsumerState<WorkspaceHome> implements FeedDa
               SliverToBoxAdapter(child: SizedBox(height: bottomSpace)),
           ],
           ),
+        );
+        return Stack(
+          children: [
+            Positioned.fill(child: feed),
+            // действия над выбранным — над общей строкой, а не вместо неё
+            Positioned(
+              left: side,
+              right: side,
+              bottom: 0,
+              child: AboveSystemBar(
+                lift: 16,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: HomeSelectionDock(selection: _selection)),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -334,11 +381,22 @@ class _DayTitle extends StatelessWidget {
   }
 }
 
+/// Щелчок с Shift, Ctrl или Cmd отмечает, а не открывает, как в проводнике.
+bool selectingKeys() {
+  final keys = HardwareKeyboard.instance;
+  return keys.isShiftPressed || keys.isControlPressed || keys.isMetaPressed;
+}
+
 /// Карточки в колонки: каждая ложится в самую короткую колонку. Высота заранее — прикидкой
 /// по содержимому, этого хватает, чтобы колонки не разъезжались. Плитка главной и папки на
 /// мониторе. [columns] null — сколько колонок по 200 точек помещается.
 class NoteMasonry extends ConsumerWidget {
-  const NoteMasonry({super.key, required this.cards, this.columns, required this.side, required this.onOpen, this.dated = false});
+  const NoteMasonry({super.key, required this.cards, this.columns, required this.side, required this.onOpen, this.dated = false, required this.selecting, required this.chosen, required this.onChoose});
+
+  /// Идёт ли выбор: удержание начинает его, дальше касание отмечает.
+  final bool selecting;
+  final bool Function(String id) chosen;
+  final ValueChanged<ItemCard> onChoose;
 
   final List<ItemCard> cards;
   final int? columns;
@@ -385,21 +443,27 @@ class NoteMasonry extends ConsumerWidget {
           Widget tile(ItemCard card) => Padding(
             key: ValueKey('ws-card-${card.id}'),
             padding: const EdgeInsets.only(bottom: _gap),
-            // правый щелчок и долгое нажатие — одно меню (`onAct`, Pressable карточки)
-            child: NoteCard(
+            // удержание выбирает, правый щелчок открывает меню
+            child: ChoiceMark(
+              selecting: selecting,
+              selected: chosen(card.id),
+              child: NoteCard(
                 item: card,
                 dated: dated,
                 filesRoot: filesRoot,
                 now: now,
                 aiSorting: aiSorting,
-                onOpen: () => onOpen(card.id),
-                onMove: () => moveItem(context, ref, card),
-                onAct: () => showItemActions(context, ref, card),
+                onOpen: () => selecting || selectingKeys() ? onChoose(card) : onOpen(card.id),
+                onMove: () => selecting ? onChoose(card) : moveItem(context, ref, card),
+                onAct: () => onChoose(card),
+                onMenu: () => selecting ? onChoose(card) : showItemActions(context, ref, card),
                 onToggle: (line) {
+                  if (selecting) return onChoose(card);
                   final body = toggleCheckLine(card.body, line);
                   if (body != card.body) items.setBody(card.id, body, ref.read(clockProvider)()).ignore();
                 },
               ),
+            ),
           );
           // карточка показывает столько, сколько в заметке есть: высота у каждой своя.
           // Каждая колонка — свой ленивый список: строится и рисуется только то, что на экране,
@@ -435,16 +499,21 @@ class NoteMasonry extends ConsumerWidget {
 
 /// Папка на полке: значок и имя в цвет папки, число заметок.
 class _FolderPill extends StatelessWidget {
-  const _FolderPill({required this.folder, required this.onTap});
+  const _FolderPill({super.key, required this.folder, required this.onTap, required this.onHold, this.selected});
 
   final FolderCard folder;
   final VoidCallback onTap;
+  final VoidCallback onHold;
+
+  /// Отмечена ли папка, пока идёт выбор; null — выбора нет.
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Pressable(
       onTap: onTap,
+      onLongPress: onHold,
       pressedScale: 0.96,
       radius: BorderRadius.circular(100),
       child: Container(
@@ -453,7 +522,7 @@ class _FolderPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(symbolIcon(folder.icon, filled: true), size: 18, color: FolderPalette.ink(folder.color)),
+            Icon(symbolIcon(folderMark(folder.icon, selected), filled: true), size: 18, color: FolderPalette.ink(folder.color)),
             const SizedBox(width: 8),
             Text(folder.name, style: text.labelLarge!.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(width: 8),

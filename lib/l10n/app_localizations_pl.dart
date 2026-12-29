@@ -4052,7 +4052,7 @@ class LPl extends L {
 
   @override
   String get tipLongPress =>
-      'Przytrzymaj notatkę: przypnij, przenieś lub usuń.';
+      'Przytrzymaj notatkę lub folder, aby zaznaczyć kilka i usunąć je naraz.';
 
   @override
   String get tipCatalog =>
@@ -6735,4 +6735,43 @@ class LPl extends L {
   @override
   String get edgeHiddenHint =>
       'Zamknij je w Stowa, a notatki znów się tu pojawią.';
+
+  @override
+  String selFoldersAsk(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunąć $count folderu? Notatki z nich zostaną bez folderu.',
+      many: 'Usunąć $count folderów? Notatki z nich zostaną bez folderu.',
+      few: 'Usunąć $count foldery? Notatki z nich zostaną bez folderu.',
+      one: 'Usunąć $count folder? Notatki z niego zostaną bez folderu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selNotesToTrash(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notatki trafi do kosza.',
+      many: '$count notatek trafi do kosza.',
+      few: '$count notatki trafią do kosza.',
+      one: '$count notatka trafi do kosza.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selFoldersDeleted(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folderu usuniętego',
+      many: '$count folderów usuniętych',
+      few: '$count foldery usunięte',
+      one: '$count folder usunięty',
+    );
+    return '$_temp0';
+  }
 }

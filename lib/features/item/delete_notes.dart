@@ -70,6 +70,35 @@ Future<void> deleteNotes(ProviderContainer providers, ScaffoldMessengerState mes
   );
 }
 
+/// Удалить папки пачкой, с ними — выбранные заметки [noteIds]. Остальные заметки папок
+/// поднимаются, как при удалении одной. Папки идут мимо корзины, поэтому плашка есть всегда.
+Future<void> deleteFolders(ProviderContainer providers, ScaffoldMessengerState messenger, List<String> folderIds, {List<String> noteIds = const [], required String message, required String undo, bool overDock = false}) async {
+  final folders = providers.read(foldersRepositoryProvider);
+  final items = providers.read(itemsRepositoryProvider);
+  final now = providers.read(clockProvider)();
+  final keep = providers.read(trashOnNowProvider)();
+  Haptics.delete().ignore();
+  // заметки первыми: папка запоминает и удалённые, «Отменить» кладёт их обратно в неё
+  await discardNotes(providers, noteIds);
+  final folderRemovals = [for (final id in folderIds) (id, await folders.delete(id, now))];
+  if (!messenger.mounted) return;
+  showUndo(
+    messenger,
+    message: message,
+    label: undo,
+    overDock: overDock,
+    onUndo: () async {
+      for (final (id, removal) in folderRemovals.reversed) {
+        await folders.restore(id, removal);
+      }
+      if (!keep) return;
+      for (final id in noteIds) {
+        await items.restore(id);
+      }
+    },
+  );
+}
+
 /// Убрать заметки без вопроса и плашки («Отменить» у только что сохранённого): с выключенной
 /// корзиной не остаются и в ней.
 Future<void> discardNotes(ProviderContainer providers, List<String> ids) async {

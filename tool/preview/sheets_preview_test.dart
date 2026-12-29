@@ -61,6 +61,8 @@ void main() {
     await tester.pumpWidget(RepaintBoundary(key: const ValueKey('shot'), child: test.app()));
     await tester.pumpAndSettle();
     await tester.longPress(find.text('Сдать кровь').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ещё'));
     await _shot(tester, 'sheets-1-лента');
   });
 

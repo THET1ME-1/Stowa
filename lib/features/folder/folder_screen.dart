@@ -23,7 +23,6 @@ import '../../data/providers.dart';
 import '../../data/repositories/folders_repository.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../data/repositories/items_repository.dart';
-import '../../data/repositories/tags_repository.dart';
 import '../../domain/folder_tree.dart';
 import '../../domain/models.dart';
 import '../../domain/money.dart' show formatTotal;
@@ -33,11 +32,10 @@ import '../composer/panel_text.dart';
 import '../graph/graph_screen.dart';
 import '../home/duo_layout.dart';
 import '../home/folder_shelf.dart';
-import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
+import '../item/note_selection.dart';
 import '../sort/sort_screen.dart';
 import '../privacy/privacy_flows.dart';
-import '../tags/tag_picker.dart';
 import '../workspace/workspace_home.dart' show NoteMasonry;
 import '../workspace/workspace_model.dart' show WsTab;
 import '../workspace/workspace_shell.dart' show WorkspaceScope;
@@ -121,92 +119,6 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
   void _toggle(ItemCard card) => setState(() => _selected.contains(card.id) ? _selected.remove(card.id) : _selected.add(card.id));
 
   void _clear() => setState(_selected.clear);
-
-  Future<void> _moveSelected(List<ItemCard> cards) async {
-    final l = L.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final items = ref.read(itemsRepositoryProvider);
-    final clock = ref.read(clockProvider);
-    final folders = ref.read(foldersProvider).value ?? const <FolderCard>[];
-    final picked = await showOptionsSheetWith<FolderCard>(
-      context,
-      (sheet) => FolderPickerSheet(
-        title: l.folderPickTitle,
-        folders: [
-          for (final folder in folders)
-            if (folder.id != widget.folderId) folder,
-        ],
-        allowNone: widget.folderId != null,
-        noneLabel: l.folderNone,
-        onNew: () => askNewFolder(sheet, ref),
-      ),
-    );
-    if (picked == null) return;
-    final to = picked == FolderPickerSheet.none ? null : picked.id;
-    final chosen = [
-      for (final card in cards)
-        if (_selected.contains(card.id)) card,
-    ];
-    Haptics.move().ignore();
-    for (final card in chosen) {
-      await items.moveToFolder(card.id, to, clock());
-    }
-    _clear();
-    showUndo(
-      messenger,
-      message: l.selMoved(chosen.length, to == null ? l.folderNone : picked.name),
-      label: l.undo,
-      plain: true,
-      onUndo: () async {
-        for (final card in chosen) {
-          await items.moveToFolder(card.id, card.folderId, clock());
-        }
-      },
-    );
-  }
-
-  Future<void> _tagSelected(List<ItemCard> cards, {required bool remove}) async {
-    final l = L.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final tags = ref.read(tagsRepositoryProvider);
-    final chosen = [
-      for (final card in cards)
-        if (_selected.contains(card.id)) card,
-    ];
-    final all = ref.read(allTagsProvider).value ?? const <TagCard>[];
-    // снимать есть смысл только те теги, что стоят хоть у одной выбранной вещи
-    final present = {for (final card in chosen) ...card.tags};
-    final name = await showTagPicker(
-      context,
-      tags: remove
-          ? [
-              for (final tag in all)
-                if (present.contains(tag.name)) tag,
-            ]
-          : all,
-      filesRoot: ref.read(filesRootProvider),
-      allowNew: !remove,
-    );
-    if (name == null) return;
-    for (final card in chosen) {
-      remove ? await tags.unlink(card.id, name) : await tags.link(card.id, name);
-    }
-    _clear();
-    showNote(messenger, remove ? l.selUntagged(name) : l.selTagged(name), plain: true);
-  }
-
-  Future<void> _deleteSelected(List<ItemCard> cards) async {
-    final l = L.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final providers = providersOf(context);
-    final ids = [
-      for (final card in cards)
-        if (_selected.contains(card.id)) card.id,
-    ];
-    if (!await confirmDelete(context, ref, ids.length)) return;
-    await deleteNotes(providers, messenger, ids, message: l.selDeleted(ids.length), undo: l.undo);
-    if (mounted) _clear();
-  }
 
   /// [colored] — у картинок папки уже есть главные цвета: можно разложить по цвету.
   Future<void> _pickOrder({required bool colored}) async {
@@ -447,7 +359,8 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
           );
 
     // монитор: шапка как в макете веба вместо телефонных кругов, пилюль и переключателя во всю ширину
-    final deskHeader = !DeskMode.of(context) || _selecting
+    // при выборе она остаётся: счёт и крестик — в панели действий, плитка под рукой не прыгает
+    final deskHeader = !DeskMode.of(context)
         ? null
         : _DeskFolderHeader(
             folder: folder,
@@ -582,7 +495,7 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
                     _Board(cards: shown, filesRoot: filesRoot, selected: _selected, onTap: _tap, onAct: _act, wide: deskHeader != null)
                   // монитор: лента — та же плитка, что на главной
                   else if (deskHeader != null)
-                    NoteMasonry(cards: shown, side: 24, onOpen: (id) => _tap(shown.firstWhere((card) => card.id == id)))
+                    NoteMasonry(cards: shown, side: 24, onOpen: _open, selecting: _selecting, chosen: _selected.contains, onChoose: _act)
                   else
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -592,7 +505,7 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
                         itemBuilder: (context, index) => RiseIn(
                           key: ValueKey(shown[index].id),
                           delay: index.clamp(0, 8),
-                          child: _Selectable(
+                          child: ChoiceMark(
                             selecting: _selecting,
                             selected: _selected.contains(shown[index].id),
                             child: FolderItemCard(card: shown[index], filesRoot: filesRoot, now: now, onTap: () => _tap(shown[index]), onLongPress: () => _act(shown[index])),
@@ -625,11 +538,18 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
                 bottom: 0,
                 child: AboveSystemBar(
                   lift: 16,
-                  child: _SelectionBar(
-                    onMove: () => _moveSelected(cards),
-                    onTag: () => _tagSelected(cards, remove: false),
-                    onUntag: cards.any((card) => _selected.contains(card.id) && card.tags.isNotEmpty) ? () => _tagSelected(cards, remove: true) : null,
-                    onDelete: () => _deleteSelected(cards),
+                  child: Center(
+                    heightFactor: 1,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: SelectionBar(
+                        notes: [for (final card in cards) if (_selected.contains(card.id)) card],
+                        fromFolder: widget.folderId,
+                        counted: deskHeader != null,
+                        onAll: _selected.length < shown.length ? () => setState(() => _selected.addAll(shown.map((card) => card.id))) : null,
+                        onDone: _clear,
+                      ),
+                    ),
                   ),
                 ),
               )
@@ -657,94 +577,6 @@ class _FolderScreenState extends ConsumerState<FolderScreen> {
         Expanded(child: BesideStrip(child: page)),
         SideStrip(width: width, body: StripButtons(actions: actions), accent: _selecting ? null : StripMic(dock: _dock)),
       ],
-    );
-  }
-}
-
-/// Отметка выбора поверх карточки: белый круг с галочкой, пустой — у невыбранных.
-class _Selectable extends StatelessWidget {
-  const _Selectable({required this.selecting, required this.selected, required this.child});
-
-  final bool selecting;
-  final bool selected;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      // ширина от ленты как есть: иначе короткие заметки сжимаются до текста
-      fit: StackFit.passthrough,
-      children: [
-        AnimatedScale(scale: selected ? 0.95 : 1, duration: Motion.short, curve: Motion.emphasized, child: child),
-        Positioned(
-          top: 10,
-          right: 10,
-          child: IgnorePointer(
-            child: AnimatedOpacity(
-              opacity: selecting ? 1 : 0,
-              duration: Motion.short,
-              child: AnimatedContainer(
-                duration: Motion.short,
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: selected ? Tokens.accent : Tokens.background.withValues(alpha: 0.55),
-                  shape: BoxShape.circle,
-                  border: selected ? null : Border.all(color: Tokens.onSurfaceVariant, width: 2),
-                ),
-                child: selected ? Icon(symbolIcon('check'), size: 18, color: Tokens.onAccent) : null,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Плавающая пилюля действий над выбранным, как панель на странице вещи.
-class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({required this.onMove, required this.onTag, required this.onUntag, required this.onDelete});
-
-  final VoidCallback onMove;
-  final VoidCallback onTag;
-  final VoidCallback? onUntag;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    Widget action(String icon, String label, VoidCallback? onTap, {bool danger = false}) {
-      final color = onTap == null ? Tokens.muted : (danger ? Tokens.error : Tokens.onSurface);
-      return Expanded(
-        child: Pressable(
-          onTap: onTap,
-          child: SizedBox(
-            height: 64,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(symbolIcon(icon), size: 22, color: color),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall!.copyWith(fontSize: 12, color: color),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(color: Tokens.containerHighest, borderRadius: BorderRadius.circular(100)),
-      child: Row(
-        children: [action('drive_file_move', l.selMove, onMove), action('sell', l.selTag, onTag), action('label_off', l.selUntag, onUntag), action('delete', l.selDelete, onDelete, danger: true)],
-      ),
     );
   }
 }
@@ -1172,7 +1004,7 @@ class _Board extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: RiseIn(
                 delay: index.clamp(0, 8),
-                child: _Selectable(
+                child: ChoiceMark(
                   selecting: selected.isNotEmpty,
                   selected: selected.contains(card.id),
                   child: BoardTile(card: card, filesRoot: filesRoot, width: width, darkPill: index % 3 == 1, onTap: () => onTap(card), onLongPress: () => onAct(card)),

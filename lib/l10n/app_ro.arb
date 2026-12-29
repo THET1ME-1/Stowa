@@ -815,7 +815,7 @@
   "lineExplainTag": "Scrie un cuvânt: #idee, #muncă",
   "lineExplainFolder": "Scrie un nume: dacă există îl aleg, dacă nu îl creez",
   "tipNoteBar": "Jos: amintește, etichetă, alt dosar și distribuie.",
-  "tipLongPress": "Ține apăsat pe o notiță: fixează, mută sau șterge.",
+  "tipLongPress": "Ține apăsat pe o notiță sau un dosar ca să alegi mai multe și să le ștergi deodată.",
   "tipCatalog": "Ține apăsat un dosar și trage-l ca să schimbi ordinea.",
   "tipFolderMenu": "Cele trei puncte de sus: dosar în interior, pânză, bază, nume și culoare.",
   "tipSort": "„Sortează” arată notițele pe rând, iar tu pui fiecare într-un dosar.",
@@ -1562,5 +1562,8 @@
   "edgeLockedTitle": "Notițele sunt blocate cu cod",
   "edgeLockedHint": "Una nouă poți scrie chiar aici, restul se deschid în Stowa.",
   "edgeHiddenTitle": "Dosarele ascunse sunt deschise",
-  "edgeHiddenHint": "Închide-le în Stowa și notițele vor apărea din nou aici."
+  "edgeHiddenHint": "Închide-le în Stowa și notițele vor apărea din nou aici.",
+  "selFoldersAsk": "{count, plural, one{Ștergi {count} dosar? Notițele din el rămân fără dosar.} few{Ștergi {count} dosare? Notițele din ele rămân fără dosar.} other{Ștergi {count} de dosare? Notițele din ele rămân fără dosar.}}",
+  "selNotesToTrash": "{count, plural, one{{count} notiță ajunge în coș.} few{{count} notițe ajung în coș.} other{{count} de notițe ajung în coș.}}",
+  "selFoldersDeleted": "{count, plural, one{{count} dosar șters} few{{count} dosare șterse} other{{count} de dosare șterse}}"
 }
