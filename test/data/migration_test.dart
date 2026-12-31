@@ -413,6 +413,43 @@ void main() {
     expect((await upgraded.select(upgraded.vaultQueue).getSingle()).target, 'item:old');
   });
 
+  test('v28 → v29: повтор с другого устройства подхвачен, отметки на месте, правка повтора — в очередь', () async {
+    final dir = Directory.systemTemp.createTempSync('stowa_migration');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/stowa.sqlite');
+    final now = DateTime(2026, 12, 31);
+    final at = DateTime(2027, 1, 4, 9);
+    const rule = 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0';
+
+    final fresh = AppDatabase(NativeDatabase(file));
+    ItemsCompanion note(String id, DateTime? at) => ItemsCompanion.insert(
+      id: id, kind: ItemKind.note, title: 'Мусор', createdAt: now, updatedAt: now,
+      reminderAt: Value(at), remindBefore: const Value('60,0'), properties: const Value('{"remind_repeat":"$rule"}'),
+    );
+    await fresh.into(fresh.items).insert(note('a', at));
+    await fresh.into(fresh.items).insert(note('closed', null));
+    await fresh.customStatement('DELETE FROM vault_queue');
+    await fresh.close();
+    final raw = sqlite3.open(file.path);
+    final trigger = raw.select("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = 'vault_items_update'").single['sql'] as String;
+    raw.execute('DROP TRIGGER vault_items_update');
+    raw.execute('ALTER TABLE items DROP COLUMN remind_repeat');
+    raw.execute(trigger.replaceFirst(' remind_repeat,', ''));
+    raw.execute('PRAGMA user_version = 28');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    Future<Item> item(String id) => (upgraded.select(upgraded.items)..where((t) => t.id.equals(id))).getSingle();
+    final a = await item('a');
+    expect((a.remindRepeat, a.remindBefore, a.reminderAt), (rule, '60,0', at));
+    expect(a.properties, isNot(contains('remind_repeat')));
+    expect((await item('closed')).remindRepeat, null);
+    expect(await upgraded.select(upgraded.vaultQueue).get(), isEmpty);
+    await (upgraded.update(upgraded.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(remindRepeat: Value(null)));
+    expect((await upgraded.select(upgraded.vaultQueue).getSingle()).target, 'item:a');
+  });
+
   test('v18 → v19: заметки на месте без файла-холста, правка холста ставит заметку в очередь', () async {
     final dir = Directory.systemTemp.createTempSync('stowa_migration');
     addTearDown(() => dir.deleteSync(recursive: true));

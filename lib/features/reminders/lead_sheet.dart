@@ -6,18 +6,31 @@ import 'package:flutter/services.dart';
 import '../../core/format/reminder_format.dart';
 import '../../core/widgets/number_pad.dart';
 import '../../core/widgets/sheet_options.dart';
+import '../../core/format/repeat_format.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/reminder_leads.dart';
 import '../../l10n/app_localizations.dart';
+import 'repeat_sheet.dart';
 
 /// «Когда напомнить»: отметок сколько угодно сразу, поэтому лист не закрывается по касанию, а
 /// каждая правка уходит в [onChanged] тут же. [at] — время события: под отметкой видно, когда
 /// она прозвенит, а те, чьё время прошло, не предлагаются. null — выбор для настроек.
-Future<void> showLeadSheet(BuildContext context, {DateTime? at, required List<int> leads, required DateTime now, required ValueChanged<List<int>> onChanged}) =>
-    showOptionsSheetWith<void>(context, (sheet) => _LeadSheet(at: at, leads: leads, now: now, onChanged: onChanged));
+/// [onRepeat] — строка «Повтор» первой; без неё лист о повторе молчит.
+Future<void> showLeadSheet(
+  BuildContext context, {
+  DateTime? at,
+  required List<int> leads,
+  required DateTime now,
+  required ValueChanged<List<int>> onChanged,
+  Recurrence? repeat,
+  ValueChanged<Recurrence?>? onRepeat,
+}) => showOptionsSheetWith<void>(context, (sheet) => _LeadSheet(at: at, leads: leads, now: now, onChanged: onChanged, repeat: repeat, onRepeat: onRepeat));
 
 class _LeadSheet extends StatefulWidget {
-  const _LeadSheet({required this.at, required this.leads, required this.now, required this.onChanged});
+  const _LeadSheet({required this.at, required this.leads, required this.now, required this.onChanged, this.repeat, this.onRepeat});
 
+  final Recurrence? repeat;
+  final ValueChanged<Recurrence?>? onRepeat;
   final DateTime? at;
   final List<int> leads;
   final DateTime now;
@@ -33,7 +46,22 @@ class _LeadSheetState extends State<_LeadSheet> {
   /// Готовые и свои; своя остаётся в листе и снятой, чтобы её можно было вернуть.
   late final Set<int> _all = {...leadPresets, ...widget.leads};
 
-  DateTime? _ring(int lead) => widget.at == null ? null : ringsOf(widget.at!, [lead]).single.at;
+  late Recurrence? _repeat = widget.repeat;
+
+  /// У повтора отметки не отпадают: к первому разу «за час» уже не успевает, к следующему успеет.
+  DateTime? get _at => _repeat == null ? widget.at : null;
+
+  DateTime? _ring(int lead) => _at == null ? null : ringsOf(_at!, [lead]).single.at;
+
+  Future<void> _pickRepeat() => showRepeatSheet(
+    context,
+    at: widget.at!,
+    repeat: _repeat,
+    onChanged: (rule) {
+      setState(() => _repeat = rule);
+      widget.onRepeat!(rule);
+    },
+  );
 
   void _set(Set<int> next) {
     HapticFeedback.selectionClick();
@@ -50,7 +78,7 @@ class _LeadSheetState extends State<_LeadSheet> {
   /// Своя отметка: сперва единица, потом число калькулятором.
   Future<void> _custom() async {
     final l = L.of(context);
-    final left = widget.at?.difference(widget.now).inMinutes;
+    final left = _at?.difference(widget.now).inMinutes;
     // больше, чем осталось до события, не набрать; единица, которая не влезает, не предлагается
     int most(int unit, int limit) => left == null ? limit : math.min(limit, (left - 1) ~/ unit);
     final units = [
@@ -79,10 +107,18 @@ class _LeadSheetState extends State<_LeadSheet> {
       for (final lead in _all.toList()..sort())
         if (_on.contains(lead) || (_ring(lead)?.isAfter(widget.now) ?? true)) lead,
     ];
-    final minutes = widget.at?.difference(widget.now).inMinutes;
+    final minutes = _at?.difference(widget.now).inMinutes;
     return SheetOptionsBody(
       title: l.leadTitle,
       children: [
+        if (widget.onRepeat != null)
+          SheetOption(
+            key: const ValueKey('lead-repeat'),
+            title: l.repeatTitle,
+            subtitle: _repeat == null ? l.repeatNever : sentence(repeatLabel(l, _repeat!)),
+            icon: 'event_repeat',
+            onTap: _pickRepeat,
+          ),
         for (final lead in shown)
           SheetOption(
             key: ValueKey('lead-$lead'),

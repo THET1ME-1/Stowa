@@ -8,15 +8,17 @@ library;
 
 import 'cldr_time_words.dart';
 import 'language_guess.dart' show guessLanguage, ownLanguages;
+import 'recurrence.dart';
 import 'reminder_leads.dart' show sortedLeads;
 import 'word_forms.dart' show foldText;
 
 part 'reminder_ahead.dart';
+part 'reminder_repeat.dart';
 part 'reminder_world.dart';
 
 /// Напоминание, найденное в тексте: где оно и на какой момент.
 class ReminderMatch {
-  ReminderMatch({required this.start, required this.end, required this.at, required this.hasTime, List<(int, int)>? parts, this.event = false, this.ahead})
+  ReminderMatch({required this.start, required this.end, required this.at, required this.hasTime, List<(int, int)>? parts, this.event = false, this.ahead, this.repeat})
     : parts = parts ?? [(start, end)];
 
   /// Время события («стрижка в 12»), а не минута, в которую просили напомнить.
@@ -25,13 +27,16 @@ class ReminderMatch {
   /// За сколько напомнить, если это сказано в тексте: «напомни за 2 часа».
   final List<int>? ahead;
 
+  /// Повтор: «каждый понедельник». [at] — первый раз.
+  final Recurrence? repeat;
+
   /// За сколько до [at] звенеть: сказанное в тексте, у события — [byDefault], иначе ровно в срок.
   List<int> leads(List<int> byDefault) => ahead ?? (event ? byDefault : const [0]);
 
   /// То же напоминание со сказанным «за сколько»; [part] — где это написано.
   ReminderMatch _with(List<int> ahead, (int, int)? part) {
     final all = [...parts, ?part]..sort((a, b) => a.$1.compareTo(b.$1));
-    return ReminderMatch(start: all.first.$1, end: all.last.$2, at: at, hasTime: hasTime, parts: all, event: event, ahead: ahead);
+    return ReminderMatch(start: all.first.$1, end: all.last.$2, at: at, hasTime: hasTime, parts: all, event: event, ahead: ahead, repeat: repeat);
   }
 
   /// Весь охват напоминания: от первого куска до последнего.
@@ -77,7 +82,7 @@ const _after = r'(?![\p{L}\p{N}])';
 RegExp _word(String body) => RegExp('$_before(?:$body)$_after', unicode: true);
 
 final _askPrefix = RegExp(
-  r'^(?:напомни(?:те|ть)?|напоминание|нагадай(?:те)?|нагадування|remind me|reminder|erinnere mich|erinnerung|recuerdame|recordatorio|przypomnij(?: mi)?|przypomnienie|aminteste-mi|aminteste|memento)(?:\s+(?:мне|мені))?[\s,:]*',
+  r'^(?:напомни(?:те|ть)?|напоминай(?:те)?|напоминание|нагадай(?:те)?|нагадуй(?:те)?|нагадування|remind me|reminder|erinnere mich|erinnerung|recuerdame|recordatorio|przypomnij(?: mi)?|przypominaj(?: mi)?|przypomnienie|aminteste-mi|aminteste|memento)(?:\s+(?:мне|мені))?[\s,:]*',
   unicode: true,
 );
 
@@ -342,10 +347,10 @@ ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWo
   // места кусков совпадают с текстом
   final lower = _plain(foldText(text));
   final ahead = _findAhead(lower);
-  if (ahead == null) return _parse(text, lower, now, workEnd);
+  if (ahead == null) return _parseRepeat(text, lower, now, workEnd) ?? _parse(text, lower, now, workEnd);
   // «за 2 часа до» — не «в 2 часа»: время события ищется в тексте без этих слов, места прежние
   final rest = lower.replaceRange(ahead.start, ahead.end, ' ' * (ahead.end - ahead.start));
-  return _parse(text, rest, now, workEnd)?._with(ahead.leads, ahead.cut ? (ahead.start, ahead.end) : null);
+  return (_parseRepeat(text, rest, now, workEnd) ?? _parse(text, rest, now, workEnd))?._with(ahead.leads, ahead.cut ? (ahead.start, ahead.end) : null);
 }
 
 ReminderMatch? _parse(String text, String lower, DateTime now, int workEnd) {

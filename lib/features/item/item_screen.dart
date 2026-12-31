@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ import '../base/base_file_screen.dart';
 import '../canvas/canvas_file_screen.dart';
 import '../drawing/drawing_screen.dart';
 import '../../core/format/reminder_format.dart';
+import '../../core/format/repeat_format.dart';
 import '../../core/icons/icon_registry.dart';
 import '../../core/theme/app_theme.dart' show bodyFont;
 import '../../core/theme/folder_palette.dart';
@@ -48,6 +50,7 @@ import '../../data/settings_repository.dart' show NoteOpenMode;
 import '../home/duo_layout.dart';
 import '../../domain/hints.dart' show Tip;
 import '../../domain/place_cue.dart' show KnownPlace, parsePlaceCue;
+import '../../domain/recurrence.dart';
 import '../../domain/reminder_leads.dart' show unpackLeads;
 import '../../domain/reminder_parser.dart' show parseReminder, reminderPhraseOf;
 import '../../domain/text_diff.dart' show editedRange;
@@ -75,7 +78,9 @@ import '../composer/wiki_suggestions.dart';
 import '../places/place_kinds.dart';
 import '../places/places_screen.dart';
 import '../places/reminder_permissions.dart';
+import '../plans/move_sheet.dart' show pickMoment;
 import '../reminders/lead_sheet.dart';
+import '../reminders/repeat_sheet.dart';
 import '../composer/picked_files.dart';
 import '../folder/folder_sheets.dart';
 import '../tags/tag_picker.dart';
@@ -438,6 +443,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     final found = timeTouched || place != null ? parseReminder(text, now, workEnd: _workEnd()) : null;
     // «завтра буду проходить мимо магазина»: день без часа рядом с местом — день места, а не звонок в 9 утра
     final placeDay = place != null && found != null && !found.hasTime ? DateTime(found.at.year, found.at.month, found.at.day) : null;
+    // повтор был написан в тексте — ушли слова, ушёл и он; выбранный руками правка часа не снимает
+    final wroteRepeat = timeTouched && found != null && parseReminder('$_savedTitle\n$_savedBody', now, workEnd: _workEnd())?.repeat != null;
     if (!same) {
       _savedTitle = title;
       _savedBody = body;
@@ -453,7 +460,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
       // время перенесли — отметки остаются те, что выбраны, если новых в тексте не назвали
       final before = await _items.remindState(_id);
       final kept = before?.at == null ? null : unpackLeads(before!.before);
-      await _items.setReminder(_id, found.at, before: found.ahead ?? kept ?? found.leads(_remindLeads()));
+      final repeat = found.repeat ?? (wroteRepeat ? null : Recurrence.parse(before?.repeat)?.movedTo(found.at));
+      await _items.setReminder(_id, found.at, before: found.ahead ?? kept ?? found.leads(_remindLeads()), repeat: Value(repeat));
     }
   }
 
@@ -617,14 +625,12 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
 
   Future<void> _pickReminder(DateTime? current) async {
     final now = _clock();
-    final start = current ?? DateTime(now.year, now.month, now.day + 1, 9);
-    final day = await showDatePicker(context: context, initialDate: start.isBefore(now) ? now : start, firstDate: now, lastDate: DateTime(now.year + 5));
-    if (day == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
-    if (time == null) return;
+    final at = await pickMoment(context, start: current ?? DateTime(now.year, now.month, now.day + 1, 9), now: now);
+    if (at == null) return;
     // новое напоминание звенит в выбранную минуту; у перенесённого отметки прежние
     final before = current == null ? null : await _items.remindState(_id);
-    await _items.setReminder(_id, DateTime(day.year, day.month, day.day, time.hour, time.minute), before: unpackLeads(before?.before));
+    // здесь меняется вся серия; один раз переносят «Планы»
+    await _items.setReminder(_id, at, before: unpackLeads(before?.before), repeat: Value(Recurrence.parse(before?.repeat)?.movedTo(at)));
     if (!mounted) return;
     await askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
@@ -760,6 +766,15 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         // событие уже началось — звонить заранее поздно
         if (current.isAfter(_clock()))
           SheetChoice(value: 'leads', title: l.leadTitle, subtitle: sentence(leadsLabel(l, unpackLeads(state?.before))), icon: 'notifications_active'),
+        SheetChoice(
+          value: 'repeat',
+          title: l.repeatTitle,
+          subtitle: switch (Recurrence.parse(state?.repeat)) {
+            final repeat? => sentence(repeatLabel(l, repeat)),
+            null => l.repeatNever,
+          },
+          icon: 'event_repeat',
+        ),
         SheetChoice(value: 'time', title: l.itemReminderChange, icon: 'edit_calendar'),
         SheetChoice(value: 'remove', title: l.itemReminderRemove, icon: 'notifications_off', danger: true),
       ],
@@ -768,6 +783,8 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
     switch (choice) {
       case 'leads':
         await _pickLeads(current);
+      case 'repeat':
+        await _pickRepeat(current);
       case 'time':
         await _pickReminder(current);
       case 'remove':
@@ -775,6 +792,30 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
         final before = await _items.clearReminder(_id);
         if (mounted) showUndo(ScaffoldMessenger.of(context), message: l.reminderCleared, label: l.undo, plain: true, onUndo: () => _items.restoreReminder(_id, before));
     }
+  }
+
+  /// Когда напомнит: у повтора — ближайший раз впереди, пропущенные показывают «Планы».
+  DateTime? _remindAt(Item item) {
+    final at = item.reminderAt;
+    return at == null ? null : Recurrence.parse(item.remindRepeat)?.turns(at, _clock()).next ?? at;
+  }
+
+  /// Как часто: каждый выбор ложится сразу. [at] — нынешнее время, от него серия берёт день и час.
+  Future<void> _pickRepeat(DateTime at) async {
+    final state = await _items.remindState(_id);
+    if (!mounted) return;
+    // прошедшее разовое с повтором начинается со следующего раза
+    final now = _clock();
+    await showRepeatSheet(
+      context,
+      at: at,
+      repeat: Recurrence.parse(state?.repeat),
+      onChanged: (rule) => _items
+          .setReminder(_id, rule == null ? at : rule.first(at.isAfter(now) ? at : now), before: unpackLeads(state?.before), repeat: Value(rule))
+          .ignore(),
+    );
+    if (!mounted) return;
+    await askTimeReminder(providersOf(context), ScaffoldMessenger.of(context), L.of(context), overDock: true);
   }
 
   /// За сколько напомнить: каждая отметка ложится сразу, лист закрывает человек.
@@ -1384,7 +1425,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                     tooltip: l.itemRemind,
                     active: item.reminderAt != null || item.remindPlace != null,
                     onTap: () => item.reminderAt != null
-                        ? _reminderMenu(item.reminderAt!)
+                        ? _reminderMenu(_remindAt(item)!)
                         : item.remindPlace != null
                         ? _placeMenu(_placeOf(item)!)
                         : _remindSheet(),
@@ -1440,7 +1481,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                           tooltip: l.itemRemind,
                           active: item.reminderAt != null || item.remindPlace != null,
                           onTap: () => item.reminderAt != null
-                              ? _reminderMenu(item.reminderAt!)
+                              ? _reminderMenu(_remindAt(item)!)
                               : item.remindPlace != null
                               ? _placeMenu(_placeOf(item)!)
                               : _remindSheet(),
@@ -1622,11 +1663,12 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                                 _PropRow(
                                   icon: 'notifications',
                                   label: l.itemPropRemind,
-                                  onTap: () => _reminderMenu(item.reminderAt!),
+                                  onTap: () => _reminderMenu(_remindAt(item)!),
                                   child: _PropChip(
-                                    icon: 'event',
+                                    icon: item.remindRepeat == null ? 'event' : 'event_repeat',
                                     label: [
-                                      _whenLabel(l, item.reminderAt!, now),
+                                      _whenLabel(l, _remindAt(item)!, now),
+                                      if (Recurrence.parse(item.remindRepeat) case final repeat?) repeatLabel(l, repeat),
                                       if (item.remindBefore != null) leadsLabel(l, unpackLeads(item.remindBefore)),
                                     ].join(' · '),
                                   ),
@@ -1722,12 +1764,14 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
                         if (item.reminderAt != null) ...[
                           const SizedBox(height: 18),
                           _ReminderBlock(
-                            at: item.reminderAt!,
+                            at: _remindAt(item)!,
                             now: now,
                             leads: unpackLeads(item.remindBefore),
-                            onTap: () => _reminderMenu(item.reminderAt!),
-                            onChange: () => _pickReminder(item.reminderAt),
-                            onLeads: () => _pickLeads(item.reminderAt!),
+                            repeat: Recurrence.parse(item.remindRepeat),
+                            onTap: () => _reminderMenu(_remindAt(item)!),
+                            onChange: () => _pickReminder(_remindAt(item)),
+                            onLeads: () => _pickLeads(_remindAt(item)!),
+                            onRepeat: () => _pickRepeat(_remindAt(item)!),
                           ),
                         ],
                         if (_placeOf(item) case final place?) ...[
@@ -1973,7 +2017,7 @@ class _ItemScreenState extends ConsumerState<ItemScreen> {
             tooltip: l.itemRemind,
             active: reminded,
             onTap: () => item.reminderAt != null
-                ? _reminderMenu(item.reminderAt!)
+                ? _reminderMenu(_remindAt(item)!)
                 : item.remindPlace != null
                 ? _placeMenu(_placeOf(item)!)
                 : _remindSheet(),
@@ -2721,10 +2765,60 @@ class _PlaceReminderBlock extends StatelessWidget {
   }
 }
 
+/// Пилюля на плашке напоминания: за сколько и как часто.
+class _ReminderPill extends StatelessWidget {
+  const _ReminderPill({super.key, required this.icon, required this.tooltip, required this.label, required this.onTap});
+
+  final String icon;
+  final String tooltip;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: Tokens.onAccent.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(symbolIcon(icon), size: 18, color: Tokens.onAccent),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.onAccent)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Напоминание светлой плашкой: заметно сразу и не путается с тегами.
 class _ReminderBlock extends StatelessWidget {
-  const _ReminderBlock({required this.at, required this.now, required this.leads, required this.onTap, required this.onChange, required this.onLeads});
+  const _ReminderBlock({
+    required this.at,
+    required this.now,
+    required this.leads,
+    required this.repeat,
+    required this.onTap,
+    required this.onChange,
+    required this.onLeads,
+    required this.onRepeat,
+  });
 
+  final Recurrence? repeat;
+  final VoidCallback onRepeat;
   final DateTime at;
   final DateTime now;
   final List<int> leads;
@@ -2758,37 +2852,26 @@ class _ReminderBlock extends StatelessWidget {
                     // за сколько напомнить; у прошедшего менять уже нечего
                     if (at.isAfter(now)) ...[
                       const SizedBox(height: 8),
-                      Tooltip(
-                        message: l.leadTitle,
-                        child: Material(
-                          key: const ValueKey('item-leads'),
-                          color: Tokens.onAccent.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(18),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          _ReminderPill(
+                            key: const ValueKey('item-leads'),
+                            icon: 'notifications_active',
+                            tooltip: l.leadTitle,
+                            // на узком экране переносится отметка целиком, а не «в» отдельно от «срок»
+                            label: sentence([for (final lead in leads) leadLabel(l, lead).replaceAll(' ', '\u00A0')].join(', ')),
                             onTap: onLeads,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 36),
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(symbolIcon('notifications_active'), size: 18, color: Tokens.onAccent),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        // на узком экране переносится отметка целиком, а не «в» отдельно от «срок»
-                                        sentence([for (final lead in leads) leadLabel(l, lead).replaceAll(' ', '\u00A0')].join(', ')),
-                                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Tokens.onAccent),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                           ),
-                        ),
+                          _ReminderPill(
+                            key: const ValueKey('item-repeat'),
+                            icon: 'repeat',
+                            tooltip: l.repeatTitle,
+                            label: repeat == null ? l.repeatTitle : sentence(repeatLabel(l, repeat!)),
+                            onTap: onRepeat,
+                          ),
+                        ],
                       ),
                     ],
                   ],

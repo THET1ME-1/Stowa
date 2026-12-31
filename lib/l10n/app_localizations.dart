@@ -11186,6 +11186,192 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} folder deleted} other{{count} folders deleted}}'**
   String selFoldersDeleted(num count);
+
+  /// Reminder repeat: row and sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeatTitle;
+
+  /// One-time reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t repeat'**
+  String get repeatNever;
+
+  /// Own repeat period: unit, then number
+  ///
+  /// In en, this message translates to:
+  /// **'Custom period'**
+  String get repeatCustom;
+
+  /// Repeat label
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every hour} other{every {count} hours}}'**
+  String repeatHours(int count);
+
+  /// Repeat label
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every day} other{every {count} days}}'**
+  String repeatDays(int count);
+
+  /// Repeat label
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every week} other{every {count} weeks}}'**
+  String repeatWeeks(int count);
+
+  /// Repeat label
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every month} other{every {count} months}}'**
+  String repeatMonths(int count);
+
+  /// Repeat label
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every year} other{every {count} years}}'**
+  String repeatYears(int count);
+
+  /// Weekly repeat on one weekday, d1 is Monday
+  ///
+  /// In en, this message translates to:
+  /// **'{day, select, d1{every Monday} d2{every Tuesday} d3{every Wednesday} d4{every Thursday} d5{every Friday} d6{every Saturday} other{every Sunday}}'**
+  String repeatOnDay(String day);
+
+  /// Monday to Friday
+  ///
+  /// In en, this message translates to:
+  /// **'on weekdays'**
+  String get repeatWorkdays;
+
+  /// Saturday and Sunday
+  ///
+  /// In en, this message translates to:
+  /// **'on weekends'**
+  String get repeatWeekends;
+
+  /// {days} is one or several day numbers: 5 or 5, 20
+  ///
+  /// In en, this message translates to:
+  /// **'every month on day {days}'**
+  String repeatMonthDay(Object days);
+
+  /// Last day of every month
+  ///
+  /// In en, this message translates to:
+  /// **'on the last day of the month'**
+  String get repeatMonthEnd;
+
+  /// Unit choice
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get repeatUnitMonths;
+
+  /// Unit choice
+  ///
+  /// In en, this message translates to:
+  /// **'Years'**
+  String get repeatUnitYears;
+
+  /// Screen with all reminders by day
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get plansTitle;
+
+  /// Section: reminder time has passed and it is not done
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get plansOverdue;
+
+  /// Section: overdue for more than a week, collapsed
+  ///
+  /// In en, this message translates to:
+  /// **'Over a week ago'**
+  String get plansEarlier;
+
+  /// Section
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get plansToday;
+
+  /// Section
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get plansTomorrow;
+
+  /// Section: reminders tied to a place
+  ///
+  /// In en, this message translates to:
+  /// **'By place'**
+  String get plansByPlace;
+
+  /// Empty screen
+  ///
+  /// In en, this message translates to:
+  /// **'Write “every Monday take out the trash” and the reminder will show up here.'**
+  String get plansEmpty;
+
+  /// Button: mark all old reminders done
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get plansClear;
+
+  /// Snackbar with Undo
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} reminder cleared} other{{count} reminders cleared}}'**
+  String plansCleared(int count);
+
+  /// Sheet: move a reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get plansMove;
+
+  /// Sheet: move only this occurrence of a repeating reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Move only this time'**
+  String get plansMoveOnce;
+
+  /// Move option
+  ///
+  /// In en, this message translates to:
+  /// **'In an hour'**
+  String get plansInHour;
+
+  /// Move option
+  ///
+  /// In en, this message translates to:
+  /// **'This evening'**
+  String get plansTonight;
+
+  /// Move option
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow morning'**
+  String get plansMorning;
+
+  /// Move option
+  ///
+  /// In en, this message translates to:
+  /// **'In a week'**
+  String get plansNextWeek;
+
+  /// Move option
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day and time'**
+  String get plansPick;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

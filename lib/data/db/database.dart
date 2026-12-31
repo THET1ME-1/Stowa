@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../domain/item_title.dart';
 import '../../domain/models.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/reminder_leads.dart' show packLeads;
 import '../../domain/vault_note.dart' show packVaultProperties, readRemindAgain, readRemindBefore, unpackVaultProperties;
 import 'raw_open.dart' if (dart.library.js_interop) 'raw_open_web.dart';
@@ -36,7 +37,7 @@ String normalizeSearchText(String text) => _ftsSwaps.fold(text, (value, swap) =>
 // поля вещи, которые идут в файл хранилища: их правка ставит вещь в очередь записи
 const _vaultItemColumns =
     'kind, title, body, url, folder_id, sorted_by, cover_path, preview_text, preview_site, preview_author, '
-    'duration_seconds, latitude, longitude, place_name, reminder_at, remind_before, remind_again, remind_place, remind_latitude, remind_longitude, remind_place_name, remind_place_ref, remind_place_day, properties, '
+    'duration_seconds, latitude, longitude, place_name, reminder_at, remind_before, remind_again, remind_repeat, remind_place, remind_latitude, remind_longitude, remind_place_name, remind_place_ref, remind_place_day, properties, '
     'pinned_at, document, deleted_at, created_at, updated_at';
 
 // всё, что пишется в .stowa/*.json: таблица → цель очереди
@@ -127,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Версия схемы. Её же сверяют вкладка и боковая панель браузера: разные сборки к одной
   /// базе не подключаются.
-  static const schema = 28;
+  static const schema = 29;
 
   @override
   int get schemaVersion => schema;
@@ -217,9 +218,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 26 && !await _hasColumn('items', 'title_short')) await migrator.addColumn(items, items.titleShort);
       // 27: отпечаток содержимого файла — время файла меняет не только правка
       if (from >= 7 && from < 27 && !await _hasColumn('vault_files', 'hash')) await migrator.addColumn(vaultFiles, vaultFiles.hash);
-      // 28: напоминание заранее. До очереди хранилища: её триггер смотрит на поля
-      if (from < 28) {
-        for (final column in <GeneratedColumn<Object>>[items.remindBefore, items.remindAgain]) {
+      // 28: напоминание заранее, 29: повтор. До очереди хранилища: её триггер смотрит на поля
+      if (from < 29) {
+        for (final column in <GeneratedColumn<Object>>[items.remindBefore, items.remindAgain, items.remindRepeat]) {
           if (!await _hasColumn('items', column.name)) await migrator.addColumn(items, column);
         }
       }
@@ -236,8 +237,8 @@ class AppDatabase extends _$AppDatabase {
         await _createVaultTriggers();
         await enqueueWholeVault();
       }
-      // 8, 15, 16, 18, 19 и 28 у базы с очередью: триггер правки заметки знает новые поля
-      if (from >= 7 && from < 28) {
+      // 8, 15, 16, 18, 19, 28 и 29 у базы с очередью: триггер правки заметки знает новые поля
+      if (from >= 7 && from < 29) {
         await customStatement('DROP TRIGGER IF EXISTS vault_items_update');
         await _liftRemindProperties();
         await customStatement("CREATE TRIGGER vault_items_update AFTER UPDATE OF $_vaultItemColumns ON items WHEN $_notImporting BEGIN ${_vaultEnqueue("'item:' || new.id")} END");
@@ -417,21 +418,26 @@ class AppDatabase extends _$AppDatabase {
   Future<bool> _hasColumn(String table, String column) async =>
       (await customSelect("SELECT 1 FROM pragma_table_info('$table') WHERE name = ?", variables: [Variable.withString(column)]).get()).isNotEmpty;
 
-  /// Заметка с напоминанием заранее могла прийти с устройства поновее, пока здесь стояла прежняя
-  /// версия: та записала `remind_before` чужим свойством. Поля забирают его себе, файл уже верный.
+  /// Заметка с напоминанием заранее или с повтором могла прийти с устройства поновее, пока здесь
+  /// стояла прежняя версия: та записала `remind_before` чужим свойством. Поля забирают его себе,
+  /// файл уже верный. Повтор без времени — прежняя версия закрыла напоминание: его больше нет.
   Future<void> _liftRemindProperties() async {
-    final rows = await customSelect("SELECT id, properties FROM items WHERE properties LIKE '%\"remind_%'").get();
+    final rows = await customSelect("SELECT id, properties, reminder_at IS NOT NULL AS reminded FROM items WHERE properties LIKE '%\"remind_%'").get();
     for (final row in rows) {
       final properties = {...unpackVaultProperties(row.read<String>('properties'))};
       final before = readRemindBefore(properties['remind_before']);
       final again = readRemindAgain(properties['remind_again']);
-      if (before == null && again == null) continue;
+      final repeat = Recurrence.parse(properties['remind_repeat']?.toString());
+      if (before == null && again == null && repeat == null) continue;
+      if (repeat != null) properties.remove('remind_repeat');
       if (before != null) properties.remove('remind_before');
       if (again != null) properties.remove('remind_again');
       await (update(items)..where((t) => t.id.equals(row.read<String>('id')))).write(
         ItemsCompanion(
-          remindBefore: Value(before == null ? null : packLeads(before)),
-          remindAgain: Value(again),
+          // поле уже своё (база с 28) — чужим свойством его не стираем
+          remindBefore: before == null ? const Value.absent() : Value(packLeads(before)),
+          remindAgain: again == null ? const Value.absent() : Value(again),
+          remindRepeat: repeat == null || !row.read<bool>('reminded') ? const Value.absent() : Value('$repeat'),
           properties: Value(packVaultProperties(properties)),
         ),
       );

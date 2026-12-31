@@ -6759,4 +6759,171 @@ class LUk extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get repeatTitle => 'Повтор';
+
+  @override
+  String get repeatNever => 'Не повторювати';
+
+  @override
+  String get repeatCustom => 'Свій період';
+
+  @override
+  String repeatHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кожні $count години',
+      many: 'кожні $count годин',
+      few: 'кожні $count години',
+      one: 'щогодини',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кожні $count дня',
+      many: 'кожні $count днів',
+      few: 'кожні $count дні',
+      one: 'щодня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кожні $count тижня',
+      many: 'кожні $count тижнів',
+      few: 'кожні $count тижні',
+      one: 'щотижня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кожні $count місяця',
+      many: 'кожні $count місяців',
+      few: 'кожні $count місяці',
+      one: 'щомісяця',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'кожні $count року',
+      many: 'кожні $count років',
+      few: 'кожні $count роки',
+      one: 'щороку',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatOnDay(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'щопонеділка',
+      'd2': 'щовівторка',
+      'd3': 'щосереди',
+      'd4': 'щочетверга',
+      'd5': 'щопʼятниці',
+      'd6': 'щосуботи',
+      'other': 'щонеділі',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWorkdays => 'по буднях';
+
+  @override
+  String get repeatWeekends => 'по вихідних';
+
+  @override
+  String repeatMonthDay(Object days) {
+    return '$days числа щомісяця';
+  }
+
+  @override
+  String get repeatMonthEnd => 'в останній день місяця';
+
+  @override
+  String get repeatUnitMonths => 'Місяці';
+
+  @override
+  String get repeatUnitYears => 'Роки';
+
+  @override
+  String get plansTitle => 'Плани';
+
+  @override
+  String get plansOverdue => 'Прострочено';
+
+  @override
+  String get plansEarlier => 'Понад тиждень тому';
+
+  @override
+  String get plansToday => 'Сьогодні';
+
+  @override
+  String get plansTomorrow => 'Завтра';
+
+  @override
+  String get plansByPlace => 'За місцем';
+
+  @override
+  String get plansEmpty =>
+      'Напишіть «кожного понеділка винести сміття», і нагадування зʼявиться тут.';
+
+  @override
+  String get plansClear => 'Зняти всі';
+
+  @override
+  String plansCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Знято $count нагадування',
+      many: 'Знято $count нагадувань',
+      few: 'Знято $count нагадування',
+      one: 'Знято $count нагадування',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansMove => 'Перенести';
+
+  @override
+  String get plansMoveOnce => 'Перенести лише цей раз';
+
+  @override
+  String get plansInHour => 'Через годину';
+
+  @override
+  String get plansTonight => 'Сьогодні ввечері';
+
+  @override
+  String get plansMorning => 'Завтра вранці';
+
+  @override
+  String get plansNextWeek => 'Через тиждень';
+
+  @override
+  String get plansPick => 'Вибрати день і час';
 }

@@ -102,7 +102,7 @@ int _leadOf(RegExpMatch item) {
 
 /// Просьба напомнить где угодно в тексте.
 final _askAnywhere = RegExp(
-  '$_before(?:напомни(?:те|ть)?|напоминание|нагадай(?:те)?|нагадати|нагадування|remind|reminder|erinnere|erinnerung|recuerdame|recordatorio|przypomnij|przypomnienie|aminteste|memento)'
+  '$_before(?:напомни(?:те|ть)?|напоминай(?:те)?|напоминание|нагадай(?:те)?|нагадуй(?:те)?|нагадати|нагадування|remind|reminder|erinnere|erinnerung|recuerdame|recordatorio|przypomnij|przypominaj|przypomnienie|aminteste|memento)'
   '(?:[\\s-]+(?:мне|мені|me|mich|mi))?$_after',
   unicode: true,
 );

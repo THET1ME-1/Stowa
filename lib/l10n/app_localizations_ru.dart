@@ -6770,4 +6770,171 @@ class LRu extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get repeatTitle => 'Повтор';
+
+  @override
+  String get repeatNever => 'Не повторять';
+
+  @override
+  String get repeatCustom => 'Свой период';
+
+  @override
+  String repeatHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'каждые $count часа',
+      many: 'каждые $count часов',
+      few: 'каждые $count часа',
+      one: 'каждый час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'каждые $count дня',
+      many: 'каждые $count дней',
+      few: 'каждые $count дня',
+      one: 'каждый день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'каждые $count недели',
+      many: 'каждые $count недель',
+      few: 'каждые $count недели',
+      one: 'каждую неделю',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'каждые $count месяца',
+      many: 'каждые $count месяцев',
+      few: 'каждые $count месяца',
+      one: 'каждый месяц',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'каждые $count года',
+      many: 'каждые $count лет',
+      few: 'каждые $count года',
+      one: 'каждый год',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatOnDay(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'каждый понедельник',
+      'd2': 'каждый вторник',
+      'd3': 'каждую среду',
+      'd4': 'каждый четверг',
+      'd5': 'каждую пятницу',
+      'd6': 'каждую субботу',
+      'other': 'каждое воскресенье',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWorkdays => 'по будням';
+
+  @override
+  String get repeatWeekends => 'по выходным';
+
+  @override
+  String repeatMonthDay(Object days) {
+    return '$days числа каждого месяца';
+  }
+
+  @override
+  String get repeatMonthEnd => 'в последний день месяца';
+
+  @override
+  String get repeatUnitMonths => 'Месяцы';
+
+  @override
+  String get repeatUnitYears => 'Годы';
+
+  @override
+  String get plansTitle => 'Планы';
+
+  @override
+  String get plansOverdue => 'Просрочено';
+
+  @override
+  String get plansEarlier => 'Больше недели назад';
+
+  @override
+  String get plansToday => 'Сегодня';
+
+  @override
+  String get plansTomorrow => 'Завтра';
+
+  @override
+  String get plansByPlace => 'По месту';
+
+  @override
+  String get plansEmpty =>
+      'Напишите «каждый понедельник вынести мусор», и напоминание появится здесь.';
+
+  @override
+  String get plansClear => 'Снять все';
+
+  @override
+  String plansCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Снято $count напоминания',
+      many: 'Снято $count напоминаний',
+      few: 'Снято $count напоминания',
+      one: 'Снято $count напоминание',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansMove => 'Перенести';
+
+  @override
+  String get plansMoveOnce => 'Перенести только этот раз';
+
+  @override
+  String get plansInHour => 'Через час';
+
+  @override
+  String get plansTonight => 'Сегодня вечером';
+
+  @override
+  String get plansMorning => 'Завтра утром';
+
+  @override
+  String get plansNextWeek => 'Через неделю';
+
+  @override
+  String get plansPick => 'Выбрать день и время';
 }

@@ -7,7 +7,8 @@ import 'package:timezone/timezone.dart' as tz;
 import '../domain/chart.dart' show withoutCharts;
 import '../domain/item_title.dart' show isTitleLine;
 import '../domain/note_blocks.dart' show plainMarks;
-import '../domain/reminder_leads.dart' show ringsOf;
+import '../domain/recurrence.dart';
+import '../domain/reminder_leads.dart' show ringsOf, snoozeSlot;
 
 /// Какие кнопки у звонка. «Готово» снимает напоминание целиком, поэтому на раннем звонке его
 /// нет: человек закрыл бы им «за день» и остался без «за час».
@@ -24,7 +25,7 @@ enum ReminderButtons {
 
 /// Звонок напоминания: что показать и когда. У заметки их столько, сколько отметок.
 class Reminder {
-  const Reminder({required this.id, required this.title, required this.body, required this.at, this.slot = 0, this.buttons = ReminderButtons.due, this.until});
+  const Reminder({required this.id, required this.title, required this.body, required this.at, this.slot = 0, this.buttons = ReminderButtons.due, this.until, this.turn});
 
   /// Адрес: id заметки, у скрытой — `hidden:…`. Один на все её звонки.
   final String id;
@@ -39,8 +40,17 @@ class Reminder {
   /// Когда придёт следующий звонок той же заметки: к этому времени прежний из шторки уходит.
   final DateTime? until;
 
-  /// Номер уведомления: один и тот же при каждом пересчёте.
-  int get notification => slot == 0 ? notificationId(id) : notificationId('$id#$slot');
+  /// Какой это раз у повтора: время события. null — напоминание разовое.
+  final DateTime? turn;
+
+  /// Номер уведомления: один и тот же при каждом пересчёте, у каждого раза серии свой.
+  int get notification => switch (turn) {
+    null => slot == 0 ? notificationId(id) : notificationId('$id#$slot'),
+    final turn => notificationId('$id#$slot@${turn.millisecondsSinceEpoch ~/ 60000}'),
+  };
+
+  /// Тот же звонок сейчас: срок пришёл, пока Stowa была закрыта.
+  Reminder ringing(DateTime now) => Reminder(id: id, title: title, body: body, at: now, slot: slot, buttons: buttons, until: until, turn: turn);
 
   @override
   String toString() => 'Reminder($id#$slot, $at, $title, $body)';
@@ -70,6 +80,75 @@ List<Reminder> remindersOf({
         until: index + 1 < rings.length ? rings[index + 1].at : null,
       ),
   ];
+}
+
+/// На сколько раз вперёд ставятся звонки серии: она звенит, даже если Stowa не открывать месяц.
+const seriesAhead = 30;
+
+/// Звонки повтора: последний пропущенный раз и [seriesAhead] следующих. [at] — незакрытый раз
+/// из базы, остальное считает правило: пока человек не нажал «Готово», в базе ничего не меняется.
+List<Reminder> seriesRemindersOf({
+  required String id,
+  required String title,
+  required String body,
+  required DateTime at,
+  required Recurrence repeat,
+  required List<int> leads,
+  required DateTime now,
+  DateTime? again,
+  String Function(DateTime event, DateTime from)? when,
+}) {
+  final turns = repeat.turns(at, now);
+  final rings = <DateTime, ({int slot, DateTime turn})>{};
+  for (final turn in [?turns.missed, ...repeat.coming(at, now, seriesAhead)]) {
+    for (final ring in ringsOf(turn, leads)) {
+      // «за день» о завтрашнем приходится на сегодняшний срок: звонок один, и он — в срок
+      if (ring.slot == 0 || !rings.containsKey(ring.at)) rings[ring.at] = (slot: ring.slot, turn: turn);
+    }
+  }
+  if (again != null) rings.putIfAbsent(again, () => (slot: snoozeSlot, turn: turns.missed ?? turns.next));
+  final sorted = rings.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+  return [
+    for (final (index, MapEntry(key: ring, value: one)) in sorted.indexed)
+      Reminder(
+        id: id,
+        title: title,
+        body: ring.isBefore(one.turn) && when != null ? [when(one.turn, ring), body].where((line) => line.isNotEmpty).join('\n') : body,
+        at: ring,
+        slot: one.slot,
+        turn: one.turn,
+        buttons: buttonsAt(ring, event: one.turn),
+        until: index + 1 < sorted.length ? sorted[index + 1].key : null,
+      ),
+  ];
+}
+
+/// Все звонки заметки, разовой или с повтором.
+List<Reminder> noteReminders({
+  required String id,
+  required String title,
+  required String body,
+  required DateTime at,
+  required List<int> leads,
+  required DateTime now,
+  Recurrence? repeat,
+  DateTime? again,
+  String Function(DateTime event, DateTime from)? when,
+}) => repeat == null
+    ? remindersOf(id: id, title: title, body: body, at: at, leads: leads, again: again, when: when)
+    : seriesRemindersOf(id: id, title: title, body: body, at: at, repeat: repeat, leads: leads, now: now, again: again, when: when);
+
+/// Какие звонки держать в системе: сперва разовые и ближайший раз каждой серии, остаток места —
+/// следующим разам. Иначе две ежедневные серии заняли бы всё, и билет на июнь не прозвенел бы.
+List<Reminder> plannedReminders(List<Reminder> reminders, DateTime now) {
+  final coming = reminders.where((one) => one.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at));
+  final nearest = <String, DateTime>{};
+  bool first(Reminder one) => one.turn == null || nearest.putIfAbsent(one.id, () => one.turn!) == one.turn;
+  final main = <Reminder>[], later = <Reminder>[];
+  for (final one in coming) {
+    (first(one) ? main : later).add(one);
+  }
+  return [...main, ...later].take(_limit).toList()..sort((a, b) => a.at.compareTo(b.at));
 }
 
 /// Кнопки звонка в [ring] о событии в [event].
@@ -295,14 +374,13 @@ class ReminderService {
         missed[one.id] = one;
       }
       for (final one in missed.values) {
-        await _port.schedule(Reminder(id: one.id, title: one.title, body: one.body, at: now, slot: one.slot, buttons: one.buttons, until: one.until));
+        await _port.schedule(one.ringing(now));
       }
     }
     final own = await extra?.call(now).catchError((Object _) => null);
-    final coming = [...reminders, ?own].where((one) => one.at.isAfter(now)).toList()..sort((a, b) => a.at.compareTo(b.at));
-    final planned = coming.take(_limit).toList();
+    final planned = plannedReminders([...reminders, ?own], now);
     // тот же список — системе ничего не говорим
-    final key = planned.map((one) => '${one.id}#${one.slot}|${one.at.toIso8601String()}|${one.buttons.name}|${one.until?.toIso8601String()}|${one.title}|${one.body}').join('\n');
+    final key = planned.map((one) => '${one.id}#${one.notification}|${one.at.toIso8601String()}|${one.buttons.name}|${one.until?.toIso8601String()}|${one.title}|${one.body}').join('\n');
     if (key == _last) return;
     _last = key;
     // разрешение здесь не спрашиваем: пересчёт идёт при открытии, а окно должно появляться

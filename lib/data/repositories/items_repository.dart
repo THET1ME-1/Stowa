@@ -18,6 +18,7 @@ import '../../domain/note_links.dart';
 import '../../domain/place_groups.dart';
 import '../../domain/qr.dart' show QrKind, parseQr;
 import '../../domain/related.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/reminder_leads.dart';
 import '../../domain/search_query.dart';
 import '../../domain/search_rank.dart';
@@ -25,12 +26,25 @@ import '../../domain/url_key.dart';
 import '../../domain/vault_note.dart' show packVaultProperties;
 import '../../domain/word_forms.dart';
 import '../../services/notice_service.dart' show Notice, noticeText;
-import '../../services/reminder_service.dart' show Reminder, hiddenReminderPayload, reminderText, remindersOf;
+import '../../services/reminder_service.dart' show Reminder, hiddenReminderPayload, noteReminders, reminderText;
 import '../db/database.dart';
 import '../recompute.dart';
 
-/// Напоминание заметки, как оно лежит в базе: время, отметки, отложенный звонок.
-typedef RemindState = ({DateTime? at, String? before, DateTime? again});
+/// Напоминание заметки, как оно лежит в базе: время, отметки, отложенный звонок, повтор.
+typedef RemindState = ({DateTime? at, String? before, DateTime? again, String? repeat});
+
+/// Напоминание для экрана «Планы». [at] — незакрытый раз из базы, у напоминания по месту — null.
+class Plan {
+  const Plan({required this.card, this.at, this.again, this.repeat, this.place});
+
+  final ItemCard card;
+  final DateTime? at;
+
+  /// «Через час» с уведомления повтора.
+  final DateTime? again;
+  final Recurrence? repeat;
+  final PlaceReminder? place;
+}
 
 /// Вещь целиком: запись, теги с источником и вложения по порядку.
 class ItemFull {
@@ -93,7 +107,11 @@ class ItemCard {
     this.mainColor,
     this.pinned = false,
     this.sortedBy = SortedBy.none,
+    this.repeat,
   });
+
+  /// Повтор напоминания; [reminderAt] у него — ближайший раз впереди.
+  final Recurrence? repeat;
 
   /// Закреплена наверху главной.
   final bool pinned;
@@ -149,6 +167,7 @@ class ItemCard {
     mainColor: mainColor,
     pinned: pinned,
     sortedBy: sortedBy,
+    repeat: repeat,
   );
 
   /// Где вещь сохранена. Пусто — место не снималось.
@@ -473,6 +492,24 @@ class ItemsRepository {
       return cards.take(limit).toList();
     });
   }
+
+  /// Всё, о чём Stowa напомнит или уже напомнила: по времени и по месту.
+  Stream<List<Plan>> watchPlans() => _db
+      .customSelect('$_cardSelect AND (items.reminder_at IS NOT NULL OR items.remind_place IS NOT NULL)', readsFrom: _cardTables)
+      .watch()
+      .map(
+        (rows) => [
+          for (final row in rows)
+            if (_db.items.map(row.data) case final item)
+              Plan(
+                card: _card(row),
+                at: item.reminderAt,
+                again: item.remindAgain,
+                repeat: item.reminderAt == null ? null : Recurrence.parse(item.remindRepeat),
+                place: placeReminderOf(item),
+              ),
+        ],
+      );
 
   static const _itemTags = '''
 coalesce((SELECT group_concat(tags.name, ' ') FROM item_tags JOIN tags ON tags.id = item_tags.tag_id
@@ -869,13 +906,15 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
   }
 
   // у скрытой ([hiddenTitle] задан) — ни текста, ни времени события
-  List<Reminder> _rings(Item row, {String? hiddenTitle, String Function(DateTime event, DateTime from)? when}) => remindersOf(
+  List<Reminder> _rings(Item row, {String? hiddenTitle, String Function(DateTime event, DateTime from)? when, DateTime? now}) => noteReminders(
     id: hiddenTitle == null ? row.id : hiddenReminderPayload(row.id),
     title: hiddenTitle ?? row.title,
     body: hiddenTitle == null ? reminderText(row.title, row.body) : '',
     at: row.reminderAt!,
     leads: unpackLeads(row.remindBefore),
     again: row.remindAgain,
+    repeat: Recurrence.parse(row.remindRepeat),
+    now: now ?? _clock(),
     when: hiddenTitle == null ? when : null,
   );
 
@@ -888,6 +927,13 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
     if (row == null) return null;
     // база хранит миллисекунды: лишние микросекунды не дали бы узнать свой звонок ниже
     final later = DateTime.fromMillisecondsSinceEpoch(now.add(const Duration(hours: 1)).millisecondsSinceEpoch);
+    // серия стоит на месте: звонок добавляется, но не позже следующего раза
+    if ((row.reminderAt, Recurrence.parse(row.remindRepeat)) case (final open?, final repeat?)) {
+      final next = repeat.turns(open, now).next;
+      final at = later.isAfter(next) ? next : later;
+      await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(remindAgain: Value(at)));
+      return _rings((await alive())!, when: when, now: now).where((one) => one.at == at).firstOrNull;
+    }
     final event = row.reminderAt;
     // без отметок раннего звонка не бывает: переносится само напоминание
     final early = event != null && event.isAfter(now) && row.remindBefore != null;
@@ -1046,21 +1092,41 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
       (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(readPosition: Value(position.clamp(0, 1).toDouble())));
 
   /// Напомнить о [at]; [before] — за сколько минут ([leadsFor]: прошедшие отметки отпадают),
-  /// без него — ровно в срок. null снимает напоминание вместе с отметками.
-  Future<void> setReminder(String id, DateTime? at, {List<int> before = const [0]}) {
-    return (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-      ItemsCompanion(reminderAt: Value(at), remindBefore: Value(at == null ? null : packLeads(leadsFor(at, before, _clock()))), remindAgain: const Value(null)),
+  /// без него — ровно в срок. null снимает напоминание вместе с отметками и повтором.
+  /// [repeat] не назван — повтор прежний: у серии так переносится один раз.
+  Future<void> setReminder(String id, DateTime? at, {List<int> before = const [0], Value<Recurrence?> repeat = const Value.absent()}) async {
+    final series = repeat.present ? repeat.value : Recurrence.parse((await remindState(id))?.repeat);
+    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
+      ItemsCompanion(
+        reminderAt: Value(at),
+        remindBefore: Value(at == null ? null : packLeads(leadsOf(at, before, _clock(), repeats: series != null))),
+        remindAgain: const Value(null),
+        remindRepeat: Value(at == null || series == null ? null : '$series'),
+      ),
     );
+  }
+
+  /// «Готово»: разовое напоминание снимается, у повтора закрывается один раз. [shown] — раз,
+  /// который человек видел на карточке: закрытый заранее, он больше не звенит. Вернёт прежнее
+  /// для «Отменить» ([restoreReminder]).
+  Future<RemindState?> completeReminder(String id, DateTime now, {DateTime? shown}) async {
+    final state = await remindState(id);
+    final repeat = Recurrence.parse(state?.repeat);
+    final open = state?.at;
+    if (repeat == null || open == null) return clearReminder(id);
+    final done = [open, now, ?shown].reduce((a, b) => a.isAfter(b) ? a : b);
+    await (_db.update(_db.items)..where((t) => t.id.equals(id))).write(ItemsCompanion(reminderAt: Value(repeat.next(open, done)), remindAgain: const Value(null)));
+    return state;
   }
 
   /// Напоминание целиком: снять и по «Отменить» вернуть таким же.
   Future<RemindState?> remindState(String id) async {
     final row = await (_db.select(_db.items)..where((t) => t.id.equals(id))).getSingleOrNull();
-    return row == null ? null : (at: row.reminderAt, before: row.remindBefore, again: row.remindAgain);
+    return row == null ? null : (at: row.reminderAt, before: row.remindBefore, again: row.remindAgain, repeat: row.remindRepeat);
   }
 
   Future<void> restoreReminder(String id, RemindState? state) => (_db.update(_db.items)..where((t) => t.id.equals(id))).write(
-    ItemsCompanion(reminderAt: Value(state?.at), remindBefore: Value(state?.before), remindAgain: Value(state?.again)),
+    ItemsCompanion(reminderAt: Value(state?.at), remindBefore: Value(state?.before), remindAgain: Value(state?.again), remindRepeat: Value(state?.repeat)),
   );
 
   /// Когда заметка записана: человек переносит её на другой день или на «сейчас».
@@ -1529,7 +1595,9 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
     // у холста своих вложений нет — обложка из первой картинки на нём, иначе его карточка —
     // одно название, и среди картинок ленты холст не узнать
     final cover = item.kind == ItemKind.canvas && row.readNullable<String>('thumb_path') == null ? canvasCover(item.document) : null;
+    final repeat = item.reminderAt == null ? null : Recurrence.parse(item.remindRepeat);
     return ItemCard(
+      repeat: repeat,
       tags: tagNames == null || tagNames.isEmpty ? const [] : tagNames.split('\x1f'),
       filePath: file?[0],
       fileMime: file != null && file.length > 1 ? file[1] : null,
@@ -1546,7 +1614,8 @@ WHERE corrections.from_folder_id IS NOT NULL AND items.deleted_at IS NULL
       folderName: row.readNullable<String>('folder_name'),
       folderIcon: row.readNullable<String>('folder_icon'),
       folderColor: item.folderId == null ? null : FolderPalette.of(row.readNullable<String>('folder_color'), row.readNullable<int>('folder_order') ?? 0),
-      reminderAt: item.reminderAt,
+      // пропущенный раз на карточке ни к чему: она говорит, когда напомнит
+      reminderAt: repeat == null ? item.reminderAt : repeat.turns(item.reminderAt!, _clock()).next,
       thumbPath: cover?.path ?? row.readNullable<String>('thumb_path'),
       thumbRatio: cover?.ratio ?? row.readNullable<double>('thumb_ratio'),
       durationSeconds: item.durationSeconds,

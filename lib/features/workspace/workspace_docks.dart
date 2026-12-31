@@ -16,6 +16,7 @@ import '../../domain/known_vaults.dart' show deviceRelative;
 import '../../domain/return_plan.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/return_service.dart' show returnText;
+import '../plans/plans_entry.dart' show overdueCount;
 import '../settings/apps_sheet.dart';
 import '../vault/vault_actions.dart' show addVault, switchVault, vaultLabel;
 import 'workspace_keys.dart' show keyHint;
@@ -259,6 +260,8 @@ class _PanelBody extends ConsumerWidget {
         rows = [
           nav('home', l.wsHome, const WsTab.home()),
           nav('inbox', l.folderNone, const WsTab.inbox(), count: inbox),
+          // число — просроченные: они ждут «Готово»
+          nav('event_upcoming', l.plansTitle, const WsTab.plans(), count: overdueCount(ref)),
           nav('schedule', l.returnWatchTitle, const WsTab.later(), count: later),
           // календарь встаёт своим окном рядом с лентой, а не вкладкой вместо неё
           _NavRow(

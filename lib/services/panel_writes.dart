@@ -7,6 +7,7 @@ import '../data/repositories/items_repository.dart';
 import '../data/repositories/smart_folders_repository.dart';
 import '../data/repositories/tags_repository.dart';
 import '../domain/models.dart';
+import '../domain/recurrence.dart';
 import 'capture_service.dart';
 import 'panel_bridge.dart';
 
@@ -33,6 +34,8 @@ Future<Map<String, Object?>> captureInputJson(CaptureInput input, DateTime now) 
   'tags': input.forcedTagNames,
   'reminder': input.forcedReminder?.toIso8601String(),
   'remindBefore': input.remindBefore,
+  // пустая строка — повтор сняли руками
+  if (input.repeat case final repeat?) 'repeat': repeat.rule?.toString() ?? '',
   'detectReminder': input.detectReminder,
   'asIs': input.asIs,
   'title': input.title,
@@ -77,6 +80,10 @@ Future<CaptureInput> captureInputFrom(Map<Object?, Object?> json, Future<String>
     forcedReminder: time(json['reminder']),
     remindBefore: switch (json['remindBefore']) {
       final List<Object?> leads => [for (final lead in leads) (lead! as num).toInt()],
+      _ => null,
+    },
+    repeat: switch (json['repeat']) {
+      final String rule => (rule: Recurrence.parse(rule)),
       _ => null,
     },
     detectReminder: json['detectReminder'] != false,

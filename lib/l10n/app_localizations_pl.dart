@@ -6774,4 +6774,171 @@ class LPl extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get repeatTitle => 'Powtarzanie';
+
+  @override
+  String get repeatNever => 'Nie powtarzaj';
+
+  @override
+  String get repeatCustom => 'Własny okres';
+
+  @override
+  String repeatHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'co $count godziny',
+      many: 'co $count godzin',
+      few: 'co $count godziny',
+      one: 'co godzinę',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'co $count dnia',
+      many: 'co $count dni',
+      few: 'co $count dni',
+      one: 'każdego dnia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'co $count tygodnia',
+      many: 'co $count tygodni',
+      few: 'co $count tygodnie',
+      one: 'co tydzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'co $count miesiąca',
+      many: 'co $count miesięcy',
+      few: 'co $count miesiące',
+      one: 'co miesiąc',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'co $count roku',
+      many: 'co $count lat',
+      few: 'co $count lata',
+      one: 'co rok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatOnDay(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'w każdy poniedziałek',
+      'd2': 'w każdy wtorek',
+      'd3': 'w każdą środę',
+      'd4': 'w każdy czwartek',
+      'd5': 'w każdy piątek',
+      'd6': 'w każdą sobotę',
+      'other': 'w każdą niedzielę',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWorkdays => 'w dni robocze';
+
+  @override
+  String get repeatWeekends => 'w weekendy';
+
+  @override
+  String repeatMonthDay(Object days) {
+    return 'co miesiąc, dzień $days';
+  }
+
+  @override
+  String get repeatMonthEnd => 'w ostatni dzień miesiąca';
+
+  @override
+  String get repeatUnitMonths => 'Miesiące';
+
+  @override
+  String get repeatUnitYears => 'Lata';
+
+  @override
+  String get plansTitle => 'Plany';
+
+  @override
+  String get plansOverdue => 'Zaległe';
+
+  @override
+  String get plansEarlier => 'Ponad tydzień temu';
+
+  @override
+  String get plansToday => 'Dzisiaj';
+
+  @override
+  String get plansTomorrow => 'Jutro';
+
+  @override
+  String get plansByPlace => 'Według miejsca';
+
+  @override
+  String get plansEmpty =>
+      'Napisz „w każdy poniedziałek wynieść śmieci”, a przypomnienie pojawi się tutaj.';
+
+  @override
+  String get plansClear => 'Usuń wszystkie';
+
+  @override
+  String plansCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunięto $count przypomnienia',
+      many: 'Usunięto $count przypomnień',
+      few: 'Usunięto $count przypomnienia',
+      one: 'Usunięto $count przypomnienie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansMove => 'Przenieś';
+
+  @override
+  String get plansMoveOnce => 'Przenieś tylko ten raz';
+
+  @override
+  String get plansInHour => 'Za godzinę';
+
+  @override
+  String get plansTonight => 'Dziś wieczorem';
+
+  @override
+  String get plansMorning => 'Jutro rano';
+
+  @override
+  String get plansNextWeek => 'Za tydzień';
+
+  @override
+  String get plansPick => 'Wybierz dzień i godzinę';
 }

@@ -18,6 +18,7 @@ import '../domain/models.dart';
 import '../domain/photo_facts.dart' show photoFactsOf;
 import '../data/repositories/places_repository.dart';
 import '../domain/place_cue.dart';
+import '../domain/recurrence.dart';
 import '../domain/reminder_leads.dart';
 import '../domain/reminder_parser.dart';
 import '../domain/shot_date.dart';
@@ -94,6 +95,7 @@ class CaptureInput {
     this.forcedTagNames = const [],
     this.forcedReminder,
     this.remindBefore,
+    this.repeat,
     this.detectReminder = true,
     this.asIs = false,
     this.title,
@@ -149,6 +151,10 @@ class CaptureInput {
   /// За сколько минут напомнить, выбранное чипом строки или названное моделью. null — решает
   /// текст: событие с часом звенит, как задано в настройках, остальное — ровно в срок.
   final List<int>? remindBefore;
+
+  /// Повтор, выбранный чипом строки; правило null — человек его снял. Сам выбор null — решает
+  /// текст: «каждый понедельник».
+  final RepeatChoice? repeat;
 
   /// Искать дату в тексте. Человек снял чип напоминания — не ищем.
   final bool detectReminder;
@@ -275,7 +281,10 @@ class CaptureService {
     final cue = input.forcedPlace == null && input.detectPlace ? parsePlaceCue(titleSource, places: places) : null;
     // «завтра буду проходить мимо магазина»: день без часа рядом с местом — день места, а не звонок в 9 утра
     final placeDay = cue != null && found != null && !found.hasTime ? DateTime(found.at.year, found.at.month, found.at.day) : null;
-    final remindAt = input.forcedReminder ?? (placeDay != null ? null : found?.at);
+    final repeat = input.repeat == null ? found?.repeat : input.repeat!.rule;
+    final named = input.forcedReminder ?? (placeDay != null ? null : found?.at);
+    // повтор поменяли чипом — первый раз по нему, а не по тексту
+    final remindAt = named == null || repeat == null ? named : repeat.first(named);
     // модель называет время события, выбранное руками — сам момент напоминания
     final leads = input.remindBefore ?? found?.leads(_remindLeads()) ?? (input.byAi ? _remindLeads() : const [0]);
     final place = input.forcedPlace ?? (cue == null ? null : PlaceReminder(cue.kind, ref: cue.placeId, name: cue.placeName, day: placeDay));
@@ -328,7 +337,8 @@ class CaptureService {
             // заметку модели второй раз модели не отдаём: без папки она так и лежит разобранной
             sortState: Value(sorted || input.byAi ? SortState.sorted : SortState.pending),
             reminderAt: Value(remindAt),
-            remindBefore: Value(remindAt == null ? null : packLeads(leadsFor(remindAt, leads, now))),
+            remindBefore: Value(remindAt == null ? null : packLeads(leadsOf(remindAt, leads, now, repeats: repeat != null))),
+            remindRepeat: Value(remindAt == null ? null : repeat?.toString()),
             remindPlace: Value(place?.kind),
             remindLatitude: Value(place?.latitude),
             remindLongitude: Value(place?.longitude),

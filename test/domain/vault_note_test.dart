@@ -165,6 +165,21 @@ void main() {
     expect(writeVaultNote(haircut([0]), fileName: 'Стрижка.md'), isNot(contains('remind_')));
   });
 
+  test('повтор проходит круг файл → заметка; чужое правило и правило без времени не читаются', () {
+    VaultNote read(String head) => readVaultNote('---\n$head\n---\nМусор\n', fileName: 'Мусор.md', fileModified: updated);
+    const rule = 'FREQ=WEEKLY;BYDAY=MO;BYHOUR=9;BYMINUTE=0';
+    final note = read('id: a\nreminder: 2027-01-04T09:00:00\nremind_repeat: $rule');
+    expect((note.remindRepeat.toString(), note.extra.length), (rule, 0));
+    final text = writeVaultNote(note, fileName: 'Мусор.md');
+    expect(text, contains('remind_repeat: $rule'));
+    expect(readVaultNote(text, fileName: 'Мусор.md', fileModified: updated).remindRepeat.toString(), rule);
+    // прежняя версия нажала «Готово» и убрала только время: серии больше нет
+    final closed = read('id: a\nremind_repeat: $rule');
+    expect((closed.remindRepeat, closed.extra.length), (null, 0));
+    final foreign = read('id: a\nreminder: 2027-01-04T09:00:00\nremind_repeat: по лунным дням');
+    expect((foreign.remindRepeat, foreign.extra['remind_repeat']), (null, 'по лунным дням'));
+  });
+
   test('отметка, написанная в Obsidian одним числом, читается; чужое слово остаётся свойством человека', () {
     VaultNote read(String value) => readVaultNote('---\nreminder: 2026-12-23T12:00:00\nremind_before: $value\n---\nСтрижка\n', fileName: 'Стрижка.md', fileModified: updated);
     expect(read('90').remindBefore, [90]);

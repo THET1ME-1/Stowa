@@ -1379,6 +1379,9 @@ final notesCountProvider = StreamProvider((ref) {
 /// когда приложение возвращается на экран.
 final upcomingProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchUpcoming(ref.watch(clockProvider)()));
 
+/// Все напоминания для «Планов»: и прошедшие, и по месту. Что из них просрочено, решает экран.
+final plansProvider = StreamProvider((ref) => ref.watch(itemsRepositoryProvider).watchPlans());
+
 final foldersProvider = StreamProvider((ref) => ref.watch(foldersRepositoryProvider).watchAll());
 final pinnedTagsProvider = StreamProvider((ref) => ref.watch(tagsRepositoryProvider).watchPinned());
 final allTagsProvider = StreamProvider((ref) => ref.watch(tagsRepositoryProvider).watchAll());
@@ -1468,7 +1471,7 @@ final remindersProvider = StreamProvider((ref) {
         (list) async => [
           ...list,
           for (final one in await privacy.sealedReminders(now()))
-            Reminder(id: hiddenReminderPayload(one.itemId), title: title, body: '', at: one.at, slot: one.slot, buttons: one.buttons, until: one.until),
+            Reminder(id: hiddenReminderPayload(one.itemId), title: title, body: '', at: one.at, slot: one.slot, buttons: one.buttons, until: one.until, turn: one.turn),
         ],
       );
 });

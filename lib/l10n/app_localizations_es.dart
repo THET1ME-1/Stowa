@@ -6680,4 +6680,159 @@ class LEs extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get repeatTitle => 'Repetir';
+
+  @override
+  String get repeatNever => 'No repetir';
+
+  @override
+  String get repeatCustom => 'Otro intervalo';
+
+  @override
+  String repeatHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cada $count horas',
+      one: 'cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cada $count días',
+      one: 'cada día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cada $count semanas',
+      one: 'cada semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cada $count meses',
+      one: 'cada mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'cada $count años',
+      one: 'cada año',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatOnDay(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'cada lunes',
+      'd2': 'cada martes',
+      'd3': 'cada miércoles',
+      'd4': 'cada jueves',
+      'd5': 'cada viernes',
+      'd6': 'cada sábado',
+      'other': 'cada domingo',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWorkdays => 'entre semana';
+
+  @override
+  String get repeatWeekends => 'los fines de semana';
+
+  @override
+  String repeatMonthDay(Object days) {
+    return 'cada mes, el día $days';
+  }
+
+  @override
+  String get repeatMonthEnd => 'el último día del mes';
+
+  @override
+  String get repeatUnitMonths => 'Meses';
+
+  @override
+  String get repeatUnitYears => 'Años';
+
+  @override
+  String get plansTitle => 'Planes';
+
+  @override
+  String get plansOverdue => 'Atrasados';
+
+  @override
+  String get plansEarlier => 'Hace más de una semana';
+
+  @override
+  String get plansToday => 'Hoy';
+
+  @override
+  String get plansTomorrow => 'Mañana';
+
+  @override
+  String get plansByPlace => 'Por lugar';
+
+  @override
+  String get plansEmpty =>
+      'Escribe «cada lunes sacar la basura» y el recordatorio aparecerá aquí.';
+
+  @override
+  String get plansClear => 'Quitar todos';
+
+  @override
+  String plansCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recordatorios quitados',
+      one: '$count recordatorio quitado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansMove => 'Mover';
+
+  @override
+  String get plansMoveOnce => 'Mover solo esta vez';
+
+  @override
+  String get plansInHour => 'En una hora';
+
+  @override
+  String get plansTonight => 'Esta tarde';
+
+  @override
+  String get plansMorning => 'Mañana por la mañana';
+
+  @override
+  String get plansNextWeek => 'En una semana';
+
+  @override
+  String get plansPick => 'Elegir día y hora';
 }

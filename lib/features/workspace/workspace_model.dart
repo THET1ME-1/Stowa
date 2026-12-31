@@ -23,6 +23,9 @@ class WsTab {
   /// «Посмотреть потом».
   const WsTab.later() : this._('later');
 
+  /// «Планы»: все напоминания по дням.
+  const WsTab.plans() : this._('plans');
+
   /// Карусель дней, связанная с лентой «Главной»: в узком высоком окне — столбиком, в
   /// широком низком — полосой.
   const WsTab.calendar() : this._('calendar');

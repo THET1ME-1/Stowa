@@ -71,6 +71,7 @@ import '../share/share_receiver.dart';
 import '../../domain/note_blocks.dart';
 import 'duo_layout.dart';
 import 'folder_shelf.dart';
+import '../plans/plans_entry.dart';
 import 'reminder_carousel.dart';
 import 'note_timeline.dart';
 import 'pinned_tags_row.dart';
@@ -425,6 +426,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     // на телефоне мёртвые ссылки проверяются только по Wi-Fi: мобильный трафик на это не тратится
     if (await onWifi()) ref.read(linkCheckerProvider).run().catchError((_) {}).ignore();
     if (!mounted) return;
+    // открыто сутками: следующие разы повторов ставятся и без правок в базе
+    ref.invalidate(remindersProvider);
     await _returns().tick().catchError((_) => null);
     await _syncNotices(force: true);
   }
@@ -580,6 +583,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     ref.read(vaultSyncProvider).run().ignore();
     _watchVault();
     ref.invalidate(upcomingProvider);
+    // повторы стоят на месяц вперёд от прошлого пересчёта: дни прошли — ставятся следующие
+    ref.invalidate(remindersProvider);
     // вернулся в приложение: то, что фон не успел, разбирается сейчас
     ref.read(aiDrainProvider)().ignore();
     // корешки «Под рукой» включены — служба на месте; вернулся с правом — включаются
@@ -919,7 +924,8 @@ class _Feed extends ConsumerWidget {
     Future<void> doneReminder(ItemCard next) async {
       final messenger = ScaffoldMessenger.of(context);
       Haptics.send().ignore();
-      final before = await items.clearReminder(next.id);
+      // у повтора закрывается тот раз, что на карточке, серия идёт дальше
+      final before = await items.completeReminder(next.id, ref.read(clockProvider)(), shown: next.reminderAt);
       // случайный тап не стирает напоминание насовсем
       showUndo(messenger, message: l.reminderCleared, label: l.undo, onUndo: () => items.restoreReminder(next.id, before), overDock: true, plain: true);
     }
@@ -938,7 +944,22 @@ class _Feed extends ConsumerWidget {
           );
     final above = <Widget>[
       ?tagsRow,
-      if (upcoming.isNotEmpty) ReminderCarousel(items: upcoming, now: now, onDone: doneReminder, onOpen: (next) => onOpen(next.id)),
+      // «Планы» — плиткой справа от карточки, в её высоту: у свёрнутого верха она остаётся на месте
+      if (upcoming.isNotEmpty && MediaQuery.sizeOf(context).width < plansBesideFrom) ...[
+        ReminderCarousel(items: upcoming, now: now, onDone: doneReminder, onOpen: (next) => onOpen(next.id)),
+        const PlansBar(always: true),
+      ] else if (upcoming.isNotEmpty)
+        Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 64),
+              child: ReminderCarousel(items: upcoming, now: now, onDone: doneReminder, onOpen: (next) => onOpen(next.id)),
+            ),
+            const Positioned(top: 0, right: Space.screen, bottom: 16, width: 56, child: PlansButton()),
+          ],
+        )
+      else
+        const PlansBar(),
     ];
     // просьбы и подсказки: в чате они стоят у строки ввода, чтобы их было видно сразу
     final notices = <Widget>[
@@ -1046,6 +1067,7 @@ class _Feed extends ConsumerWidget {
               ),
             ),
           if (tagsRow != null) Folding(shown: topShown, child: tagsRow),
+          if (!barred) const PlansBar(),
           if (barred)
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 8),
@@ -1054,6 +1076,9 @@ class _Feed extends ConsumerWidget {
                   Expanded(
                     child: _ChatPinBar(reminders: upcoming, notes: pinnedNotes, now: now, onOpen: onOpen, onDone: doneReminder),
                   ),
+                  // «Планы» рядом со строкой: есть, пока есть о чём напоминать
+                  if (upcoming.isNotEmpty || overdueCount(ref) > 0)
+                    const Padding(padding: EdgeInsets.only(left: 8), child: SizedBox.square(dimension: 48, child: PlansButton(radius: 24))),
                   // верх свёрнут — вернуть его кнопкой рядом со строкой, без своей полосы
                   Folding(
                     shown: folded, unknown: false,
@@ -1424,7 +1449,8 @@ class _ChatPinBarState extends State<_ChatPinBar> {
                                 Flexible(
                                   child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelSmall!.copyWith(fontWeight: FontWeight.w600, color: soft)),
                                 ),
-                                if (many) ...[
+                                // на узком экране место нужнее времени, счёт показывает полоска делений
+                                if (many && MediaQuery.sizeOf(context).width >= plansBesideFrom) ...[
                                   const SizedBox(width: 6),
                                   Text(l.chatPinnedCount(index + 1, entries.length), style: text.labelSmall!.copyWith(color: soft.withValues(alpha: 0.75))),
                                 ],

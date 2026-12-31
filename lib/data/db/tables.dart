@@ -44,6 +44,10 @@ class Items extends Table {
   /// «Через час» на раннем уведомлении (v28): ещё один звонок, время события прежнее.
   DateTimeColumn get remindAgain => dateTime().nullable()();
 
+  /// Повтор (v29) правилом RRULE, см. `domain/recurrence.dart`; [reminderAt] у него — ближайший
+  /// незакрытый раз. Пусто — напоминание разовое.
+  TextColumn get remindRepeat => text().nullable()();
+
   /// Напоминание по месту (схема v8): вид и, у точки, координаты с названием.
   /// Срабатывает один раз при входе в круг и снимается, как «Готово».
   TextColumn get remindPlace => textEnum<PlaceReminderKind>().nullable()();

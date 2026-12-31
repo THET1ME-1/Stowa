@@ -9,8 +9,9 @@ import '../../core/platform.dart' show currentProcessId;
 import '../../data/db/database.dart';
 import '../../data/settings_repository.dart' show KeyStore;
 import '../../domain/folder_tree.dart';
+import '../../domain/recurrence.dart';
 import '../../domain/reminder_leads.dart' show unpackLeads;
-import '../reminder_service.dart' show ReminderButtons, remindersOf;
+import '../reminder_service.dart' show ReminderButtons, noteReminders;
 import '../vault/vault_layout.dart' show serviceFolder;
 import 'hidden_rows.dart';
 import 'seal_crypto.dart';
@@ -46,7 +47,7 @@ class PrivacyLock {
 /// Звонок скрытой заметки, который прозвенит и при закрытом скрытом: только время, без текста.
 /// Сколько у напоминания отметок «за сколько», столько и звонков.
 class SealedReminder {
-  const SealedReminder(this.itemId, this.at, {this.slot = 0, this.buttons = ReminderButtons.due, this.until});
+  const SealedReminder(this.itemId, this.at, {this.slot = 0, this.buttons = ReminderButtons.due, this.until, this.turn});
 
   /// Записанный при закрытии; у списка прежних версий есть только id и время.
   factory SealedReminder.fromJson(Map<String, Object?> json) => SealedReminder(
@@ -55,6 +56,7 @@ class SealedReminder {
     slot: json['slot'] as int? ?? 0,
     buttons: ReminderButtons.values.asNameMap()[json['buttons']] ?? ReminderButtons.due,
     until: json['until'] == null ? null : DateTime.fromMillisecondsSinceEpoch(json['until']! as int),
+    turn: json['turn'] == null ? null : DateTime.fromMillisecondsSinceEpoch(json['turn']! as int),
   );
 
   final String itemId;
@@ -63,12 +65,16 @@ class SealedReminder {
   final ReminderButtons buttons;
   final DateTime? until;
 
+  /// Какой это раз у повтора.
+  final DateTime? turn;
+
   Map<String, Object?> toJson() => {
     'id': itemId,
     'at': at.millisecondsSinceEpoch,
     'slot': slot,
     'buttons': buttons.name,
     'until': ?until?.millisecondsSinceEpoch,
+    'turn': ?turn?.millisecondsSinceEpoch,
   };
 }
 
@@ -355,21 +361,23 @@ class PrivacyService {
   Future<List<SealedReminder>> _remindersNow() async {
     final rows = await _db
         .customSelect(
-          'SELECT id, reminder_at, remind_before, remind_again FROM items WHERE deleted_at IS NULL AND reminder_at IS NOT NULL AND folder_id IN (SELECT id FROM folders WHERE hidden = 1)',
+          'SELECT id, reminder_at, remind_before, remind_again, remind_repeat FROM items WHERE deleted_at IS NULL AND reminder_at IS NOT NULL AND folder_id IN (SELECT id FROM folders WHERE hidden = 1)',
           readsFrom: {_db.items, _db.folders},
         )
         .get();
     return [
       for (final row in rows)
-        for (final one in remindersOf(
+        for (final one in noteReminders(
           id: row.read<String>('id'),
           title: '',
           body: '',
           at: row.read<DateTime>('reminder_at'),
           leads: unpackLeads(row.readNullable<String>('remind_before')),
           again: row.readNullable<DateTime>('remind_again'),
+          repeat: Recurrence.parse(row.readNullable<String>('remind_repeat')),
+          now: DateTime.now(),
         ))
-          SealedReminder(one.id, one.at, slot: one.slot, buttons: one.buttons, until: one.until),
+          SealedReminder(one.id, one.at, slot: one.slot, buttons: one.buttons, until: one.until, turn: one.turn),
     ];
   }
 

@@ -781,6 +781,7 @@ class VaultReader {
         reminderAt: Value(note.reminder),
         remindBefore: Value(note.reminder == null ? null : packLeads(note.remindBefore)),
         remindAgain: Value(note.reminder == null ? null : note.remindAgain),
+        remindRepeat: Value(note.remindRepeat?.toString()),
         remindPlace: Value(note.remindPlace?.kind),
         remindLatitude: Value(note.remindPlace?.latitude),
         remindLongitude: Value(note.remindPlace?.longitude),

@@ -15,7 +15,7 @@ import 'reminder_service.dart';
 
 export 'reminder_service.dart' show noticeRemoveAction, reminderDone, reminderSeen, reminderSnooze;
 
-/// Кнопка на уведомлении. «Готово» снимает напоминание, «Через час» откладывает звонок
+/// Кнопка на уведомлении. «Готово» снимает напоминание, у повтора — только этот раз, «Через час» откладывает звонок
 /// и возвращает его, чтобы поставить будильник сразу, даже если приложение закрыто.
 /// «Понятно» на раннем звонке только закрывает уведомление — это сделала система.
 Future<Reminder?> handleReminderAction(
@@ -27,7 +27,8 @@ Future<Reminder?> handleReminderAction(
 }) async {
   switch (actionId) {
     case reminderDone:
-      await items.clearReminder(itemId);
+      // у повтора закрывается этот раз; звонки следующих уже стоят в системе
+      await items.completeReminder(itemId, now);
       return null;
     case reminderSnooze:
       return items.snoozeReminder(itemId, now, when: when);
@@ -83,7 +84,7 @@ Future<void> reminderActionInBackground(NotificationResponse response) async {
     );
     if (again != null) {
       await reminderPort().schedule(
-        hidden ? Reminder(id: itemId, title: l.hiddenReminder, body: '', at: again.at, slot: again.slot, buttons: again.buttons, until: again.until) : again,
+        hidden ? Reminder(id: itemId, title: l.hiddenReminder, body: '', at: again.at, slot: again.slot, buttons: again.buttons, until: again.until, turn: again.turn) : again,
       );
     }
   } finally {

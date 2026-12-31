@@ -14,6 +14,7 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../../core/format/chart_words.dart' show chartName, chartNumber;
 import '../../core/format/reminder_format.dart';
+import '../../core/format/repeat_format.dart';
 import '../../core/format/tally_words.dart';
 import '../../core/haptics.dart';
 import '../../core/icons/icon_registry.dart';
@@ -1066,11 +1067,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
       dismissed: _line.reminderDismissed,
       placeDismissed: _line.placeDismissed,
       leads: _line.chosenLeads,
+      repeat: _line.chosenRepeat,
       files: List.of(_files),
     );
     final leads = _line.reminder == null ? null : _line.leads;
     // плашка обещает ближайший звонок: «напомню сегодня в 11:00» о стрижке в 12
-    final reminderAt = leads == null ? null : nextRing(_line.reminder!.at, leads, _now);
+    final reminderAt = leads == null ? null : nextRing(_line.remindAt!, leads, _now);
     setState(() => _sending = true);
     Haptics.send().ignore();
     try {
@@ -1087,6 +1089,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         forcedTagNames: _line.tags,
         detectReminder: !_line.reminderDismissed,
         remindBefore: leads,
+        repeat: snapshot.repeat,
         detectPlace: !_line.placeDismissed,
         asIs: command == LineCommand.inbox,
         untitled: some.isEmpty ? null : (at) => untitledFor(l, mime: some.first.mime, fileName: p.basename(some.first.path), at: at),
@@ -1134,6 +1137,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             reminderDismissed: snapshot.dismissed,
             placeDismissed: snapshot.placeDismissed,
             leads: snapshot.leads,
+            repeat: snapshot.repeat,
           );
           _activate();
           _focus.requestFocus();
@@ -1160,6 +1164,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         reminderDismissed: snapshot.dismissed,
         placeDismissed: snapshot.placeDismissed,
         leads: snapshot.leads,
+        repeat: snapshot.repeat,
       );
       Haptics.error().ignore();
       if (mounted) showNote(ScaffoldMessenger.of(context), l.saveFailed);
@@ -1738,8 +1743,8 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             : const [],
         filter: _filter,
         // кнопка обещает ближайший звонок, а не время события
-        remindAt: switch (_line.reminder) {
-          final found? => nextRing(found.at, _line.leads, now),
+        remindAt: switch (_line.remindAt) {
+          final at? => nextRing(at, _line.leads, now),
           null => null,
         },
         folderIndex: shows ? ref.watch(folderIndexProvider).value : null,
@@ -2327,8 +2332,11 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
         chips.add(_AutoChip(key: ValueKey('a$tag'), label: tag, tooltip: l.pinTag, onTap: () => _line.addTag(tag)));
       }
     }
-    final reminder = _line.reminder;
-    if (reminder != null) {
+    final remindAt = _line.remindAt;
+    if (remindAt != null) {
+      final repeat = _line.repeat;
+      final leads = _line.leads;
+      final ownLeads = leads.length != 1 || leads.single != 0;
       chips.add(
         _LineChip(
           key: const ValueKey('reminder'),
@@ -2339,13 +2347,12 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
             child: Icon(symbolIcon('alarm', filled: true), size: 17, color: Tokens.onAccent),
           ),
           // событие: его время и отметки, касание меняет отметки до отправки
-          label: switch (_line.leads) {
-            [0] => l.composerRemind(formatReminder(l, reminder.at, now)),
-            final leads => '${sentence(formatReminder(l, reminder.at, now))} · ${leadsLabel(l, leads)}',
-          },
+          label: repeat == null && !ownLeads
+              ? l.composerRemind(formatReminder(l, remindAt, now))
+              : [sentence(formatReminder(l, remindAt, now)), if (repeat != null) repeatLabel(l, repeat), if (ownLeads) leadsLabel(l, leads)].join(' · '),
           removeTooltip: l.composerRemoveReminder,
           onRemove: _line.dismissReminder,
-          onTap: () => _pickLeads(reminder.at),
+          onTap: () => _pickLeads(remindAt),
           tapTooltip: l.leadTitle,
         ),
       );
@@ -2414,7 +2421,7 @@ class LineDockState extends ConsumerState<LineDock> with SingleTickerProviderSta
   Future<void> _pickLeads(DateTime at) async {
     // лист снимает фокус со строки; набирали — набор продолжается
     final typing = _focus.hasFocus;
-    await showLeadSheet(context, at: at, leads: _line.leads, now: _now, onChanged: _line.chooseLeads);
+    await showLeadSheet(context, at: at, leads: _line.leads, now: _now, onChanged: _line.chooseLeads, repeat: _line.repeat, onRepeat: _line.chooseRepeat);
     if (typing && mounted) _focus.requestFocus();
   }
 

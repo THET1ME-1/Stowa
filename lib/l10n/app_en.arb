@@ -8213,5 +8213,159 @@
   "selFoldersDeleted": "{count, plural, one{{count} folder deleted} other{{count} folders deleted}}",
   "@selFoldersDeleted": {
     "description": "Toast after several folders are deleted"
+  },
+  "repeatTitle": "Repeat",
+  "@repeatTitle": {
+    "description": "Reminder repeat: row and sheet title"
+  },
+  "repeatNever": "Don’t repeat",
+  "@repeatNever": {
+    "description": "One-time reminder"
+  },
+  "repeatCustom": "Custom period",
+  "@repeatCustom": {
+    "description": "Own repeat period: unit, then number"
+  },
+  "repeatHours": "{count, plural, =1{every hour} other{every {count} hours}}",
+  "@repeatHours": {
+    "description": "Repeat label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatDays": "{count, plural, =1{every day} other{every {count} days}}",
+  "@repeatDays": {
+    "description": "Repeat label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatWeeks": "{count, plural, =1{every week} other{every {count} weeks}}",
+  "@repeatWeeks": {
+    "description": "Repeat label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatMonths": "{count, plural, =1{every month} other{every {count} months}}",
+  "@repeatMonths": {
+    "description": "Repeat label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatYears": "{count, plural, =1{every year} other{every {count} years}}",
+  "@repeatYears": {
+    "description": "Repeat label",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatOnDay": "{day, select, d1{every Monday} d2{every Tuesday} d3{every Wednesday} d4{every Thursday} d5{every Friday} d6{every Saturday} other{every Sunday}}",
+  "@repeatOnDay": {
+    "description": "Weekly repeat on one weekday, d1 is Monday"
+  },
+  "repeatWorkdays": "on weekdays",
+  "@repeatWorkdays": {
+    "description": "Monday to Friday"
+  },
+  "repeatWeekends": "on weekends",
+  "@repeatWeekends": {
+    "description": "Saturday and Sunday"
+  },
+  "repeatMonthDay": "every month on day {days}",
+  "@repeatMonthDay": {
+    "description": "{days} is one or several day numbers: 5 or 5, 20"
+  },
+  "repeatMonthEnd": "on the last day of the month",
+  "@repeatMonthEnd": {
+    "description": "Last day of every month"
+  },
+  "repeatUnitMonths": "Months",
+  "@repeatUnitMonths": {
+    "description": "Unit choice"
+  },
+  "repeatUnitYears": "Years",
+  "@repeatUnitYears": {
+    "description": "Unit choice"
+  },
+  "plansTitle": "Plans",
+  "@plansTitle": {
+    "description": "Screen with all reminders by day"
+  },
+  "plansOverdue": "Overdue",
+  "@plansOverdue": {
+    "description": "Section: reminder time has passed and it is not done"
+  },
+  "plansEarlier": "Over a week ago",
+  "@plansEarlier": {
+    "description": "Section: overdue for more than a week, collapsed"
+  },
+  "plansToday": "Today",
+  "@plansToday": {
+    "description": "Section"
+  },
+  "plansTomorrow": "Tomorrow",
+  "@plansTomorrow": {
+    "description": "Section"
+  },
+  "plansByPlace": "By place",
+  "@plansByPlace": {
+    "description": "Section: reminders tied to a place"
+  },
+  "plansEmpty": "Write “every Monday take out the trash” and the reminder will show up here.",
+  "@plansEmpty": {
+    "description": "Empty screen"
+  },
+  "plansClear": "Clear all",
+  "@plansClear": {
+    "description": "Button: mark all old reminders done"
+  },
+  "plansCleared": "{count, plural, one{{count} reminder cleared} other{{count} reminders cleared}}",
+  "@plansCleared": {
+    "description": "Snackbar with Undo",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plansMove": "Move",
+  "@plansMove": {
+    "description": "Sheet: move a reminder"
+  },
+  "plansMoveOnce": "Move only this time",
+  "@plansMoveOnce": {
+    "description": "Sheet: move only this occurrence of a repeating reminder"
+  },
+  "plansInHour": "In an hour",
+  "@plansInHour": {
+    "description": "Move option"
+  },
+  "plansTonight": "This evening",
+  "@plansTonight": {
+    "description": "Move option"
+  },
+  "plansMorning": "Tomorrow morning",
+  "@plansMorning": {
+    "description": "Move option"
+  },
+  "plansNextWeek": "In a week",
+  "@plansNextWeek": {
+    "description": "Move option"
+  },
+  "plansPick": "Pick a day and time",
+  "@plansPick": {
+    "description": "Move option"
   }
 }

@@ -5,7 +5,8 @@ import '../../data/repositories/folders_repository.dart';
 import '../../domain/item_kind.dart';
 import '../../domain/line_query.dart';
 import '../../domain/place_cue.dart';
-import '../../domain/reminder_leads.dart' show defaultLeads, leadsFor;
+import '../../domain/recurrence.dart';
+import '../../domain/reminder_leads.dart' show defaultLeads, leadsOf;
 import '../../domain/reminder_parser.dart';
 import '../../domain/tag_name.dart';
 import '../item/markdown_controller.dart';
@@ -79,6 +80,7 @@ class LineController extends MarkdownController {
   /// За сколько напоминать о событии с часом, если в тексте не сказано.
   final List<int> Function() _remindLeads;
   List<int>? _chosenLeads;
+  RepeatChoice? _chosenRepeat;
 
   /// Папка по точному имени в нижнем регистре: `@машина ` становится чипом «Машина».
   FolderCard? Function(String query)? resolveFolder;
@@ -161,7 +163,26 @@ class LineController extends MarkdownController {
   /// За сколько минут напомнить: выбранное чипом главнее сказанного в тексте и настройки.
   List<int> get leads {
     final found = reminder;
-    return found == null ? const [0] : leadsFor(found.at, _chosenLeads ?? found.leads(_remindLeads()), _clock());
+    return found == null ? const [0] : leadsOf(remindAt!, _chosenLeads ?? found.leads(_remindLeads()), _clock(), repeats: repeat != null);
+  }
+
+  /// Повтор: выбранное чипом главнее сказанного в тексте.
+  Recurrence? get repeat => switch (reminder) {
+    null => null,
+    final found => _chosenRepeat == null ? found.repeat : _chosenRepeat!.rule,
+  };
+
+  /// Когда напомнить: у повтора, выбранного чипом, первый раз считает он сам.
+  DateTime? get remindAt => switch (reminder) {
+    null => null,
+    final found => repeat?.first(found.at) ?? found.at,
+  };
+
+  RepeatChoice? get chosenRepeat => _chosenRepeat;
+
+  void chooseRepeat(Recurrence? rule) {
+    _chosenRepeat = (rule: rule);
+    notifyListeners();
   }
 
   /// Выбранное руками, пока строка не ушла: «Отменить» возвращает и его.
@@ -265,7 +286,7 @@ class LineController extends MarkdownController {
   }
 
   /// Вернуть строку как была: «Отменить» после «Закинуть».
-  void restore({required String text, required List<String> tags, FolderCard? folder, bool reminderDismissed = false, bool placeDismissed = false, bool asking = false, List<int>? leads}) {
+  void restore({required String text, required List<String> tags, FolderCard? folder, bool reminderDismissed = false, bool placeDismissed = false, bool asking = false, List<int>? leads, RepeatChoice? repeat}) {
     _tags
       ..clear()
       ..addAll(tags);
@@ -274,6 +295,7 @@ class LineController extends MarkdownController {
     _reminderDismissed = reminderDismissed;
     _placeDismissed = placeDismissed;
     _chosenLeads = leads;
+    _chosenRepeat = repeat;
     _settledText = null;
     value = TextEditingValue(
       text: text,
@@ -331,6 +353,7 @@ class LineController extends MarkdownController {
     _reminderDismissed = false;
     _placeDismissed = false;
     _chosenLeads = null;
+    _chosenRepeat = null;
     clear();
   }
 

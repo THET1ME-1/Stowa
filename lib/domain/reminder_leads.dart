@@ -27,6 +27,14 @@ List<int> leadsFor(DateTime at, Iterable<int> wanted, DateTime now) {
   return coming.isEmpty ? const [0] : coming;
 }
 
+/// Отметки напоминания. У повтора они нужны каждому разу: первый к «за час» уже не успевает,
+/// а следующий успеет, поэтому прошедшие не отпадают.
+List<int> leadsOf(DateTime at, Iterable<int> wanted, DateTime now, {required bool repeats}) {
+  if (!repeats) return leadsFor(at, wanted, now);
+  final all = sortedLeads(wanted);
+  return all.isEmpty ? const [0] : all;
+}
+
 /// В базу: «60,0». Ровно в срок — пусто, так живут и все напоминания до этой версии.
 String? packLeads(Iterable<int> leads) {
   final sorted = sortedLeads(leads);

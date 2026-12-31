@@ -13,6 +13,7 @@ import 'inline_tags.dart';
 import 'json_canvas.dart';
 import 'models.dart';
 import 'obsidian_base.dart';
+import 'recurrence.dart';
 import 'reminder_leads.dart' show packLeads, sortedLeads;
 import 'tag_name.dart';
 
@@ -45,6 +46,7 @@ class VaultNote {
     this.reminder,
     this.remindBefore = const [0],
     this.remindAgain,
+    this.remindRepeat,
     this.latitude,
     this.longitude,
     this.placeName,
@@ -79,6 +81,9 @@ class VaultNote {
 
   /// «Через час» на раннем уведомлении.
   final DateTime? remindAgain;
+
+  /// Повтор; без [reminder] его не бывает.
+  final Recurrence? remindRepeat;
   final double? latitude;
   final double? longitude;
   final String? placeName;
@@ -102,7 +107,7 @@ class VaultNote {
   final Map<String, Object?> extra;
 }
 
-const _known = {'id', 'kind', 'title', 'created', 'updated', 'tags', 'url', 'preview', 'cover', 'duration', 'reminder', 'remind_before', 'remind_again', 'place', 'remind_place', 'sorted_by', 'pinned', 'highlights'};
+const _known = {'id', 'kind', 'title', 'created', 'updated', 'tags', 'url', 'preview', 'cover', 'duration', 'reminder', 'remind_before', 'remind_again', 'remind_repeat', 'place', 'remind_place', 'sorted_by', 'pinned', 'highlights'};
 
 /// Свойство, которое Stowa ведёт сама: второго с таким именем в файле быть не должно.
 bool isOwnVaultProperty(String name) => _known.contains(name);
@@ -172,6 +177,7 @@ String writeVaultNote(VaultNote note, {required String fileName, String? previou
   if (note.reminder != null) {
     put('remind_before', packLeads(note.remindBefore) == null ? null : sortedLeads(note.remindBefore));
     put('remind_again', note.remindAgain == null ? null : _time(note.remindAgain!));
+    put('remind_repeat', note.remindRepeat?.toString());
   }
   put('place', place);
   if (note.remindPlace case final remind?) {
@@ -433,6 +439,7 @@ bool _fitsOwn(String key, Object? value) {
     'created' || 'updated' || 'reminder' => _parseTime(value) != null,
     'remind_before' => readRemindBefore(value) != null,
     'remind_again' => readRemindAgain(value) != null,
+    'remind_repeat' => value is String && Recurrence.parse(value) != null,
     'pinned' => value == true || _parseTime(value) != null,
     'duration' => value is num,
     'preview' => fields({'site': String, 'author': String, 'text': String}),
@@ -518,6 +525,8 @@ VaultNote readVaultNote(String text, {required String fileName, required DateTim
     reminder: _parseTime(properties['reminder']),
     remindBefore: readRemindBefore(properties['remind_before']) ?? const [0],
     remindAgain: _parseTime(properties['remind_again']),
+    // повтор без времени — прежняя версия Stowa нажала «Готово»: серия закрыта
+    remindRepeat: properties['reminder'] == null ? null : Recurrence.parse(stringOf('remind_repeat')),
     latitude: (place['lat'] as num?)?.toDouble(),
     longitude: (place['lon'] as num?)?.toDouble(),
     placeName: place['name'] as String?,

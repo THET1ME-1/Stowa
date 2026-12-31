@@ -23,6 +23,7 @@ import '../graph/graph_screen.dart';
 import '../item/delete_notes.dart';
 import '../item/item_screen.dart';
 import '../map/map_screen.dart';
+import '../plans/plans_screen.dart';
 import '../returns/return_screen.dart';
 import '../../core/widgets/backdrop.dart';
 import '../../core/widgets/desk_mode.dart';
@@ -1282,6 +1283,7 @@ class _TabBody extends ConsumerWidget {
     'map' => const MapScreen(),
     'graph' => GraphScreen(title: L.of(context).graphTitle),
     'later' => const ReturnScreen(kind: ReturnKind.watchLater),
+    'plans' => const PlansScreen(),
     'calendar' => const DeskCalendar(),
     _ => const SizedBox.shrink(),
   };
@@ -1722,6 +1724,8 @@ class _TabChipState extends ConsumerState<_TabChip> {
         return ('hub', l.graphTitle, null);
       case 'later':
         return ('schedule', l.returnWatchTitle, null);
+      case 'plans':
+        return ('event_upcoming', l.plansTitle, null);
       case 'calendar':
         return ('calendar_month', l.wsCalendar, null);
     }

@@ -4,6 +4,8 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/date_symbol_data_local.dart';
+import '../core/format/reminder_format.dart';
 import '../core/fs/paths.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,6 +35,7 @@ import 'place_channel.dart';
 import 'privacy/privacy_service.dart';
 import 'notice_service.dart';
 import 'reminder_actions.dart';
+import 'reminder_service.dart';
 import 'return_service.dart';
 import 'telegram_service.dart';
 import 'vault/vault_layout.dart' show attachmentsDefaultFor;
@@ -137,6 +140,24 @@ Future<void> returnInBackground(AppDatabase db, SharedPreferences prefs, Setting
   // закреплённые в уведомлениях: смахнутые встают обратно раз в 15 минут, после перезагрузки — тоже
   final notices = await ItemsRepository(db).watchNotices(hiddenTitle: l.noticeHiddenTitle).first;
   await NoticeService(port).sync(notices, private: prefs.getBool(noticePrivatePref) ?? false, force: true).catchError((_) {});
+  await _topUpSeries(db, prefs, port, l);
+}
+
+/// Когда фон в прошлый раз доставлял звонки повторов.
+const _seriesPref = 'series_topped_at';
+
+/// Повторы стоят в системе на [seriesAhead] раз вперёд. Приложение не открывают дольше — фон
+/// раз в полсуток ставит следующие; номера у них свои, уже стоящие встают на то же место.
+Future<void> _topUpSeries(AppDatabase db, SharedPreferences prefs, NotificationPort port, L l) async {
+  final now = DateTime.now();
+  final last = DateTime.fromMillisecondsSinceEpoch(prefs.getInt(_seriesPref) ?? 0);
+  if (now.difference(last).abs() < const Duration(hours: 12)) return;
+  await initializeDateFormatting(l.localeName);
+  final reminders = await ItemsRepository(db).watchReminders(hiddenTitle: l.hiddenReminder, when: (event, from) => eventWhen(l, event, from)).first;
+  for (final one in plannedReminders(reminders, now)) {
+    if (one.turn != null) await port.schedule(one);
+  }
+  await prefs.setInt(_seriesPref, now.millisecondsSinceEpoch);
 }
 
 @pragma('vm:entry-point')

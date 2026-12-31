@@ -6728,4 +6728,165 @@ class LRo extends L {
     );
     return '$_temp0';
   }
+
+  @override
+  String get repeatTitle => 'Repetare';
+
+  @override
+  String get repeatNever => 'Nu se repetă';
+
+  @override
+  String get repeatCustom => 'Altă perioadă';
+
+  @override
+  String repeatHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'la fiecare $count de ore',
+      few: 'la fiecare $count ore',
+      one: 'în fiecare oră',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'la fiecare $count de zile',
+      few: 'la fiecare $count zile',
+      one: 'în fiecare zi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'la fiecare $count de săptămâni',
+      few: 'la fiecare $count săptămâni',
+      one: 'în fiecare săptămână',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'la fiecare $count de luni',
+      few: 'la fiecare $count luni',
+      one: 'în fiecare lună',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'la fiecare $count de ani',
+      few: 'la fiecare $count ani',
+      one: 'în fiecare an',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeatOnDay(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'în fiecare luni',
+      'd2': 'în fiecare marți',
+      'd3': 'în fiecare miercuri',
+      'd4': 'în fiecare joi',
+      'd5': 'în fiecare vineri',
+      'd6': 'în fiecare sâmbătă',
+      'other': 'în fiecare duminică',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get repeatWorkdays => 'în zilele lucrătoare';
+
+  @override
+  String get repeatWeekends => 'în weekend';
+
+  @override
+  String repeatMonthDay(Object days) {
+    return 'lunar, pe $days';
+  }
+
+  @override
+  String get repeatMonthEnd => 'în ultima zi a lunii';
+
+  @override
+  String get repeatUnitMonths => 'Luni';
+
+  @override
+  String get repeatUnitYears => 'Ani';
+
+  @override
+  String get plansTitle => 'Planuri';
+
+  @override
+  String get plansOverdue => 'Întârziate';
+
+  @override
+  String get plansEarlier => 'Acum peste o săptămână';
+
+  @override
+  String get plansToday => 'Astăzi';
+
+  @override
+  String get plansTomorrow => 'Mâine';
+
+  @override
+  String get plansByPlace => 'După loc';
+
+  @override
+  String get plansEmpty =>
+      'Scrieți „în fiecare luni duc gunoiul” și mementoul va apărea aici.';
+
+  @override
+  String get plansClear => 'Elimină tot';
+
+  @override
+  String plansCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de mementouri eliminate',
+      few: '$count mementouri eliminate',
+      one: '$count memento eliminat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get plansMove => 'Mută';
+
+  @override
+  String get plansMoveOnce => 'Mută doar de data aceasta';
+
+  @override
+  String get plansInHour => 'Peste o oră';
+
+  @override
+  String get plansTonight => 'Diseară';
+
+  @override
+  String get plansMorning => 'Mâine dimineață';
+
+  @override
+  String get plansNextWeek => 'Peste o săptămână';
+
+  @override
+  String get plansPick => 'Alege ziua și ora';
 }

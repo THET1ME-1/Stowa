@@ -238,7 +238,7 @@ class NoteChanges {
       addedTags: added,
       removedTags: removed,
       reminded: reminded,
-      reminderFrom: (at: item.reminderAt, before: item.remindBefore, again: item.remindAgain),
+      reminderFrom: (at: item.reminderAt, before: item.remindBefore, again: item.remindAgain, repeat: item.remindRepeat),
       reminderTo: reminder,
       leadsTo: leads,
     );
