@@ -1569,11 +1569,11 @@
   "repeatTitle": "Powtarzanie",
   "repeatNever": "Nie powtarzaj",
   "repeatCustom": "Własny okres",
-  "repeatHours": "{count, plural, =1{co godzinę} few{co {count} godziny} many{co {count} godzin} other{co {count} godziny}}",
-  "repeatDays": "{count, plural, =1{każdego dnia} few{co {count} dni} many{co {count} dni} other{co {count} dnia}}",
-  "repeatWeeks": "{count, plural, =1{co tydzień} few{co {count} tygodnie} many{co {count} tygodni} other{co {count} tygodnia}}",
-  "repeatMonths": "{count, plural, =1{co miesiąc} few{co {count} miesiące} many{co {count} miesięcy} other{co {count} miesiąca}}",
-  "repeatYears": "{count, plural, =1{co rok} few{co {count} lata} many{co {count} lat} other{co {count} roku}}",
+  "repeatHours": "{count, plural, few{co {count} godziny} many{co {count} godzin} other{co {count} godziny}}",
+  "repeatDays": "{count, plural, few{co {count} dni} many{co {count} dni} other{co {count} dnia}}",
+  "repeatWeeks": "{count, plural, few{co {count} tygodnie} many{co {count} tygodni} other{co {count} tygodnia}}",
+  "repeatMonths": "{count, plural, few{co {count} miesiące} many{co {count} miesięcy} other{co {count} miesiąca}}",
+  "repeatYears": "{count, plural, few{co {count} lata} many{co {count} lat} other{co {count} roku}}",
   "repeatOnDay": "{day, select, d1{w każdy poniedziałek} d2{w każdy wtorek} d3{w każdą środę} d4{w każdy czwartek} d5{w każdy piątek} d6{w każdą sobotę} other{w każdą niedzielę}}",
   "repeatWorkdays": "w dni robocze",
   "repeatWeekends": "w weekendy",
@@ -1596,5 +1596,9 @@
   "plansTonight": "Dziś wieczorem",
   "plansMorning": "Jutro rano",
   "plansNextWeek": "Za tydzień",
-  "plansPick": "Wybierz dzień i godzinę"
+  "plansPick": "Wybierz dzień i godzinę",
+  "repeatEachHour": "co godzinę",
+  "repeatEachDay": "codziennie",
+  "repeatEachWeek": "co tydzień",
+  "repeatEachYear": "co rok"
 }

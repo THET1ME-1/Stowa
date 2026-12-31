@@ -6668,7 +6668,6 @@ class LEn extends L {
       count,
       locale: localeName,
       other: 'every $count hours',
-      one: 'every hour',
     );
     return '$_temp0';
   }
@@ -6679,7 +6678,6 @@ class LEn extends L {
       count,
       locale: localeName,
       other: 'every $count days',
-      one: 'every day',
     );
     return '$_temp0';
   }
@@ -6690,7 +6688,6 @@ class LEn extends L {
       count,
       locale: localeName,
       other: 'every $count weeks',
-      one: 'every week',
     );
     return '$_temp0';
   }
@@ -6701,7 +6698,6 @@ class LEn extends L {
       count,
       locale: localeName,
       other: 'every $count months',
-      one: 'every month',
     );
     return '$_temp0';
   }
@@ -6712,7 +6708,6 @@ class LEn extends L {
       count,
       locale: localeName,
       other: 'every $count years',
-      one: 'every year',
     );
     return '$_temp0';
   }
@@ -6807,4 +6802,16 @@ class LEn extends L {
 
   @override
   String get plansPick => 'Pick a day and time';
+
+  @override
+  String get repeatEachHour => 'every hour';
+
+  @override
+  String get repeatEachDay => 'every day';
+
+  @override
+  String get repeatEachWeek => 'every week';
+
+  @override
+  String get repeatEachYear => 'every year';
 }

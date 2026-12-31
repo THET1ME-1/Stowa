@@ -6696,7 +6696,6 @@ class LEs extends L {
       count,
       locale: localeName,
       other: 'cada $count horas',
-      one: 'cada hora',
     );
     return '$_temp0';
   }
@@ -6707,7 +6706,6 @@ class LEs extends L {
       count,
       locale: localeName,
       other: 'cada $count días',
-      one: 'cada día',
     );
     return '$_temp0';
   }
@@ -6718,7 +6716,6 @@ class LEs extends L {
       count,
       locale: localeName,
       other: 'cada $count semanas',
-      one: 'cada semana',
     );
     return '$_temp0';
   }
@@ -6729,7 +6726,6 @@ class LEs extends L {
       count,
       locale: localeName,
       other: 'cada $count meses',
-      one: 'cada mes',
     );
     return '$_temp0';
   }
@@ -6740,7 +6736,6 @@ class LEs extends L {
       count,
       locale: localeName,
       other: 'cada $count años',
-      one: 'cada año',
     );
     return '$_temp0';
   }
@@ -6835,4 +6830,16 @@ class LEs extends L {
 
   @override
   String get plansPick => 'Elegir día y hora';
+
+  @override
+  String get repeatEachHour => 'cada hora';
+
+  @override
+  String get repeatEachDay => 'cada día';
+
+  @override
+  String get repeatEachWeek => 'cada semana';
+
+  @override
+  String get repeatEachYear => 'cada año';
 }

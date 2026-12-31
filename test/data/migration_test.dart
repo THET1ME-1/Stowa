@@ -444,7 +444,9 @@ void main() {
     final a = await item('a');
     expect((a.remindRepeat, a.remindBefore, a.reminderAt), (rule, '60,0', at));
     expect(a.properties, isNot(contains('remind_repeat')));
-    expect((await item('closed')).remindRepeat, null);
+    // прежняя версия нажала «Готово»: закрыт один раз, дальше — ближайший понедельник
+    final closed = await item('closed');
+    expect((closed.remindRepeat, closed.reminderAt!.weekday, closed.reminderAt!.isAfter(DateTime.now())), (rule, 1, true));
     expect(await upgraded.select(upgraded.vaultQueue).get(), isEmpty);
     await (upgraded.update(upgraded.items)..where((t) => t.id.equals('a'))).write(const ItemsCompanion(remindRepeat: Value(null)));
     expect((await upgraded.select(upgraded.vaultQueue).getSingle()).target, 'item:a');

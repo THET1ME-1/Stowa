@@ -140,6 +140,8 @@ void main() {
       'shareLinkRemoved',
       // завела папку и разложила в неё пачку: руками не разобрать
       'suggestDone',
+      // сняла разом десятки давних напоминаний: по одному не вернуть
+      'plansCleared',
       // следующий шаг, а не сообщение
       'placesMissingKind', 'shoppingReady', 'linkMissing', 'remindPlaceNeedsAlways', 'reminderNeedsExact',
       // итог работы ИИ и его отказ

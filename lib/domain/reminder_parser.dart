@@ -30,6 +30,10 @@ class ReminderMatch {
   /// Повтор: «каждый понедельник». [at] — первый раз.
   final Recurrence? repeat;
 
+  /// Первый раз серии [rule], выбранной руками. В тексте уже был повтор — его день больше не
+  /// важен, серия идёт с ближайшего; назван свой день — с него.
+  DateTime firstOf(Recurrence rule, DateTime now) => rule == repeat ? at : rule.first(repeat == null ? at : now);
+
   /// За сколько до [at] звенеть: сказанное в тексте, у события — [byDefault], иначе ровно в срок.
   List<int> leads(List<int> byDefault) => ahead ?? (event ? byDefault : const [0]);
 
@@ -342,15 +346,17 @@ class _Time {
 /// Первое напоминание в тексте или null. Понимает «23 декабря 13:00», «завтра в 10»,
 /// «в пятницу», «через 2 часа», «сегодня вечером», «12.11 в 9», «на выходных», «после работы»
 /// и то же на шести других языках. [workEnd] — конец рабочего дня в минутах от полуночи.
-ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWorkEnd}) {
+/// [unseen] — человек не видит чип до сохранения (бот, «Поделиться»): вечную серию заводит
+/// только прямая просьба «напоминай», а не чужое «каждый понедельник у нас планёрка».
+ReminderMatch? parseReminder(String text, DateTime now, {int workEnd = defaultWorkEnd, bool unseen = false}) {
   // знаки над буквами и регистр сняты, цифры других письменностей обычные, длина та же:
   // места кусков совпадают с текстом
   final lower = _plain(foldText(text));
   final ahead = _findAhead(lower);
-  if (ahead == null) return _parseRepeat(text, lower, now, workEnd) ?? _parse(text, lower, now, workEnd);
+  if (ahead == null) return _parseRepeat(text, lower, now, workEnd, unseen: unseen) ?? _parse(text, lower, now, workEnd);
   // «за 2 часа до» — не «в 2 часа»: время события ищется в тексте без этих слов, места прежние
   final rest = lower.replaceRange(ahead.start, ahead.end, ' ' * (ahead.end - ahead.start));
-  return (_parseRepeat(text, rest, now, workEnd) ?? _parse(text, rest, now, workEnd))?._with(ahead.leads, ahead.cut ? (ahead.start, ahead.end) : null);
+  return (_parseRepeat(text, rest, now, workEnd, unseen: unseen) ?? _parse(text, rest, now, workEnd))?._with(ahead.leads, ahead.cut ? (ahead.start, ahead.end) : null);
 }
 
 ReminderMatch? _parse(String text, String lower, DateTime now, int workEnd) {

@@ -8226,7 +8226,7 @@
   "@repeatCustom": {
     "description": "Own repeat period: unit, then number"
   },
-  "repeatHours": "{count, plural, =1{every hour} other{every {count} hours}}",
+  "repeatHours": "{count, plural, other{every {count} hours}}",
   "@repeatHours": {
     "description": "Repeat label",
     "placeholders": {
@@ -8235,7 +8235,7 @@
       }
     }
   },
-  "repeatDays": "{count, plural, =1{every day} other{every {count} days}}",
+  "repeatDays": "{count, plural, other{every {count} days}}",
   "@repeatDays": {
     "description": "Repeat label",
     "placeholders": {
@@ -8244,7 +8244,7 @@
       }
     }
   },
-  "repeatWeeks": "{count, plural, =1{every week} other{every {count} weeks}}",
+  "repeatWeeks": "{count, plural, other{every {count} weeks}}",
   "@repeatWeeks": {
     "description": "Repeat label",
     "placeholders": {
@@ -8253,7 +8253,7 @@
       }
     }
   },
-  "repeatMonths": "{count, plural, =1{every month} other{every {count} months}}",
+  "repeatMonths": "{count, plural, other{every {count} months}}",
   "@repeatMonths": {
     "description": "Repeat label",
     "placeholders": {
@@ -8262,7 +8262,7 @@
       }
     }
   },
-  "repeatYears": "{count, plural, =1{every year} other{every {count} years}}",
+  "repeatYears": "{count, plural, other{every {count} years}}",
   "@repeatYears": {
     "description": "Repeat label",
     "placeholders": {
@@ -8367,5 +8367,21 @@
   "plansPick": "Pick a day and time",
   "@plansPick": {
     "description": "Move option"
+  },
+  "repeatEachHour": "every hour",
+  "@repeatEachHour": {
+    "description": "Repeat every single unit"
+  },
+  "repeatEachDay": "every day",
+  "@repeatEachDay": {
+    "description": "Repeat every single unit"
+  },
+  "repeatEachWeek": "every week",
+  "@repeatEachWeek": {
+    "description": "Repeat every single unit"
+  },
+  "repeatEachYear": "every year",
+  "@repeatEachYear": {
+    "description": "Repeat every single unit"
   }
 }

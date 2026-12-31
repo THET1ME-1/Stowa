@@ -116,8 +116,12 @@ void main() {
       await tester.pumpAndSettle();
       await (world.db.update(world.db.items)).write(ItemsCompanion(reminderAt: Value(day(-1, 9))));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-plans')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('home-overdue')));
+      expect(find.text('Планы, просрочено · 1'), findsOneWidget);
+      // только давнее: главная о нём молчит, но в «Планы» попасть можно
+      await (world.db.update(world.db.items)).write(ItemsCompanion(reminderAt: Value(day(-40, 9))));
+      await tester.pumpAndSettle();
+      expect(find.text('Планы'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('home-plans')));
       await tester.pumpAndSettle();
       expect(find.byType(PlansScreen), findsOneWidget);
     });

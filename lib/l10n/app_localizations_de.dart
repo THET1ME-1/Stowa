@@ -6720,7 +6720,6 @@ class LDe extends L {
       count,
       locale: localeName,
       other: 'alle $count Stunden',
-      one: 'jede Stunde',
     );
     return '$_temp0';
   }
@@ -6731,7 +6730,6 @@ class LDe extends L {
       count,
       locale: localeName,
       other: 'alle $count Tage',
-      one: 'jeden Tag',
     );
     return '$_temp0';
   }
@@ -6742,7 +6740,6 @@ class LDe extends L {
       count,
       locale: localeName,
       other: 'alle $count Wochen',
-      one: 'jede Woche',
     );
     return '$_temp0';
   }
@@ -6753,7 +6750,6 @@ class LDe extends L {
       count,
       locale: localeName,
       other: 'alle $count Monate',
-      one: 'jeden Monat',
     );
     return '$_temp0';
   }
@@ -6764,7 +6760,6 @@ class LDe extends L {
       count,
       locale: localeName,
       other: 'alle $count Jahre',
-      one: 'jedes Jahr',
     );
     return '$_temp0';
   }
@@ -6859,4 +6854,16 @@ class LDe extends L {
 
   @override
   String get plansPick => 'Tag und Uhrzeit wählen';
+
+  @override
+  String get repeatEachHour => 'jede Stunde';
+
+  @override
+  String get repeatEachDay => 'jeden Tag';
+
+  @override
+  String get repeatEachWeek => 'jede Woche';
+
+  @override
+  String get repeatEachYear => 'jedes Jahr';
 }

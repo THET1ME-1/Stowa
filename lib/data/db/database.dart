@@ -420,7 +420,8 @@ class AppDatabase extends _$AppDatabase {
 
   /// Заметка с напоминанием заранее или с повтором могла прийти с устройства поновее, пока здесь
   /// стояла прежняя версия: та записала `remind_before` чужим свойством. Поля забирают его себе,
-  /// файл уже верный. Повтор без времени — прежняя версия закрыла напоминание: его больше нет.
+  /// файл уже верный. Повтор без времени — прежняя версия нажала «Готово»: закрыт один раз,
+  /// серия идёт дальше.
   Future<void> _liftRemindProperties() async {
     final rows = await customSelect("SELECT id, properties, reminder_at IS NOT NULL AS reminded FROM items WHERE properties LIKE '%\"remind_%'").get();
     for (final row in rows) {
@@ -437,7 +438,8 @@ class AppDatabase extends _$AppDatabase {
           // поле уже своё (база с 28) — чужим свойством его не стираем
           remindBefore: before == null ? const Value.absent() : Value(packLeads(before)),
           remindAgain: again == null ? const Value.absent() : Value(again),
-          remindRepeat: repeat == null || !row.read<bool>('reminded') ? const Value.absent() : Value('$repeat'),
+          remindRepeat: repeat == null ? const Value.absent() : Value('$repeat'),
+          reminderAt: repeat == null || row.read<bool>('reminded') ? const Value.absent() : Value(repeat.first(DateTime.now())),
           properties: Value(packVaultProperties(properties)),
         ),
       );

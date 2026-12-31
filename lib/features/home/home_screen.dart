@@ -947,7 +947,7 @@ class _Feed extends ConsumerWidget {
       // «Планы» — плиткой справа от карточки, в её высоту: у свёрнутого верха она остаётся на месте
       if (upcoming.isNotEmpty && MediaQuery.sizeOf(context).width < plansBesideFrom) ...[
         ReminderCarousel(items: upcoming, now: now, onDone: doneReminder, onOpen: (next) => onOpen(next.id)),
-        const PlansBar(always: true),
+        const PlansBar(),
       ] else if (upcoming.isNotEmpty)
         Stack(
           children: [
@@ -1077,7 +1077,7 @@ class _Feed extends ConsumerWidget {
                     child: _ChatPinBar(reminders: upcoming, notes: pinnedNotes, now: now, onOpen: onOpen, onDone: doneReminder),
                   ),
                   // «Планы» рядом со строкой: есть, пока есть о чём напоминать
-                  if (upcoming.isNotEmpty || overdueCount(ref) > 0)
+                  if (hasPlans(ref))
                     const Padding(padding: EdgeInsets.only(left: 8), child: SizedBox.square(dimension: 48, child: PlansButton(radius: 24))),
                   // верх свёрнут — вернуть его кнопкой рядом со строкой, без своей полосы
                   Folding(

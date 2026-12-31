@@ -140,7 +140,7 @@ Future<void> returnInBackground(AppDatabase db, SharedPreferences prefs, Setting
   // закреплённые в уведомлениях: смахнутые встают обратно раз в 15 минут, после перезагрузки — тоже
   final notices = await ItemsRepository(db).watchNotices(hiddenTitle: l.noticeHiddenTitle).first;
   await NoticeService(port).sync(notices, private: prefs.getBool(noticePrivatePref) ?? false, force: true).catchError((_) {});
-  await _topUpSeries(db, prefs, port, l);
+  await _topUpSeries(db, prefs, port, l).catchError((_) {});
 }
 
 /// Когда фон в прошлый раз доставлял звонки повторов.

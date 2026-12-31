@@ -6788,7 +6788,7 @@ class LRu extends L {
       other: 'каждые $count часа',
       many: 'каждые $count часов',
       few: 'каждые $count часа',
-      one: 'каждый час',
+      one: 'каждые $count час',
     );
     return '$_temp0';
   }
@@ -6801,7 +6801,7 @@ class LRu extends L {
       other: 'каждые $count дня',
       many: 'каждые $count дней',
       few: 'каждые $count дня',
-      one: 'каждый день',
+      one: 'каждые $count день',
     );
     return '$_temp0';
   }
@@ -6814,7 +6814,7 @@ class LRu extends L {
       other: 'каждые $count недели',
       many: 'каждые $count недель',
       few: 'каждые $count недели',
-      one: 'каждую неделю',
+      one: 'каждые $count неделю',
     );
     return '$_temp0';
   }
@@ -6827,7 +6827,7 @@ class LRu extends L {
       other: 'каждые $count месяца',
       many: 'каждые $count месяцев',
       few: 'каждые $count месяца',
-      one: 'каждый месяц',
+      one: 'каждые $count месяц',
     );
     return '$_temp0';
   }
@@ -6840,7 +6840,7 @@ class LRu extends L {
       other: 'каждые $count года',
       many: 'каждые $count лет',
       few: 'каждые $count года',
-      one: 'каждый год',
+      one: 'каждые $count год',
     );
     return '$_temp0';
   }
@@ -6937,4 +6937,16 @@ class LRu extends L {
 
   @override
   String get plansPick => 'Выбрать день и время';
+
+  @override
+  String get repeatEachHour => 'каждый час';
+
+  @override
+  String get repeatEachDay => 'каждый день';
+
+  @override
+  String get repeatEachWeek => 'каждую неделю';
+
+  @override
+  String get repeatEachYear => 'каждый год';
 }

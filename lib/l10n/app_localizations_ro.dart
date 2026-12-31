@@ -6745,7 +6745,6 @@ class LRo extends L {
       locale: localeName,
       other: 'la fiecare $count de ore',
       few: 'la fiecare $count ore',
-      one: 'în fiecare oră',
     );
     return '$_temp0';
   }
@@ -6757,7 +6756,6 @@ class LRo extends L {
       locale: localeName,
       other: 'la fiecare $count de zile',
       few: 'la fiecare $count zile',
-      one: 'în fiecare zi',
     );
     return '$_temp0';
   }
@@ -6769,7 +6767,6 @@ class LRo extends L {
       locale: localeName,
       other: 'la fiecare $count de săptămâni',
       few: 'la fiecare $count săptămâni',
-      one: 'în fiecare săptămână',
     );
     return '$_temp0';
   }
@@ -6781,7 +6778,6 @@ class LRo extends L {
       locale: localeName,
       other: 'la fiecare $count de luni',
       few: 'la fiecare $count luni',
-      one: 'în fiecare lună',
     );
     return '$_temp0';
   }
@@ -6793,7 +6789,6 @@ class LRo extends L {
       locale: localeName,
       other: 'la fiecare $count de ani',
       few: 'la fiecare $count ani',
-      one: 'în fiecare an',
     );
     return '$_temp0';
   }
@@ -6889,4 +6884,16 @@ class LRo extends L {
 
   @override
   String get plansPick => 'Alege ziua și ora';
+
+  @override
+  String get repeatEachHour => 'în fiecare oră';
+
+  @override
+  String get repeatEachDay => 'în fiecare zi';
+
+  @override
+  String get repeatEachWeek => 'în fiecare săptămână';
+
+  @override
+  String get repeatEachYear => 'în fiecare an';
 }

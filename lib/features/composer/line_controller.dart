@@ -175,7 +175,7 @@ class LineController extends MarkdownController {
   /// Когда напомнить: у повтора, выбранного чипом, первый раз считает он сам.
   DateTime? get remindAt => switch (reminder) {
     null => null,
-    final found => repeat?.first(found.at) ?? found.at,
+    final found => repeat == null ? found.at : found.firstOf(repeat!, _clock()),
   };
 
   RepeatChoice? get chosenRepeat => _chosenRepeat;

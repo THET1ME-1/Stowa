@@ -273,7 +273,7 @@ class CaptureService {
     final firstFile = input.files.isEmpty ? null : input.files.first;
     final byHand = input.forcedFolderId != null || input.asIs;
     final byModel = !byHand && input.aiFolderId != null;
-    final found = input.forcedReminder == null && input.detectReminder ? parseReminder(text, now, workEnd: _workEnd()) : null;
+    final found = input.forcedReminder == null && input.detectReminder ? parseReminder(text, now, workEnd: _workEnd(), unseen: input.remindBefore == null) : null;
     // дата уходит из заголовка, если без неё что-то осталось: «23 декабря 13:00 зубной» → «Зубной»
     final rest = found?.restOf(text) ?? '';
     var titleSource = rest.isNotEmpty ? rest : text;
@@ -284,7 +284,7 @@ class CaptureService {
     final repeat = input.repeat == null ? found?.repeat : input.repeat!.rule;
     final named = input.forcedReminder ?? (placeDay != null ? null : found?.at);
     // повтор поменяли чипом — первый раз по нему, а не по тексту
-    final remindAt = named == null || repeat == null ? named : repeat.first(named);
+    final remindAt = named == null || repeat == null ? named : found?.firstOf(repeat, now) ?? repeat.first(named);
     // модель называет время события, выбранное руками — сам момент напоминания
     final leads = input.remindBefore ?? found?.leads(_remindLeads()) ?? (input.byAi ? _remindLeads() : const [0]);
     final place = input.forcedPlace ?? (cue == null ? null : PlaceReminder(cue.kind, ref: cue.placeId, name: cue.placeName, day: placeDay));

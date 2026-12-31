@@ -1569,11 +1569,11 @@
   "repeatTitle": "Repetare",
   "repeatNever": "Nu se repetă",
   "repeatCustom": "Altă perioadă",
-  "repeatHours": "{count, plural, =1{în fiecare oră} few{la fiecare {count} ore} other{la fiecare {count} de ore}}",
-  "repeatDays": "{count, plural, =1{în fiecare zi} few{la fiecare {count} zile} other{la fiecare {count} de zile}}",
-  "repeatWeeks": "{count, plural, =1{în fiecare săptămână} few{la fiecare {count} săptămâni} other{la fiecare {count} de săptămâni}}",
-  "repeatMonths": "{count, plural, =1{în fiecare lună} few{la fiecare {count} luni} other{la fiecare {count} de luni}}",
-  "repeatYears": "{count, plural, =1{în fiecare an} few{la fiecare {count} ani} other{la fiecare {count} de ani}}",
+  "repeatHours": "{count, plural, few{la fiecare {count} ore} other{la fiecare {count} de ore}}",
+  "repeatDays": "{count, plural, few{la fiecare {count} zile} other{la fiecare {count} de zile}}",
+  "repeatWeeks": "{count, plural, few{la fiecare {count} săptămâni} other{la fiecare {count} de săptămâni}}",
+  "repeatMonths": "{count, plural, few{la fiecare {count} luni} other{la fiecare {count} de luni}}",
+  "repeatYears": "{count, plural, few{la fiecare {count} ani} other{la fiecare {count} de ani}}",
   "repeatOnDay": "{day, select, d1{în fiecare luni} d2{în fiecare marți} d3{în fiecare miercuri} d4{în fiecare joi} d5{în fiecare vineri} d6{în fiecare sâmbătă} other{în fiecare duminică}}",
   "repeatWorkdays": "în zilele lucrătoare",
   "repeatWeekends": "în weekend",
@@ -1596,5 +1596,9 @@
   "plansTonight": "Diseară",
   "plansMorning": "Mâine dimineață",
   "plansNextWeek": "Peste o săptămână",
-  "plansPick": "Alege ziua și ora"
+  "plansPick": "Alege ziua și ora",
+  "repeatEachHour": "în fiecare oră",
+  "repeatEachDay": "în fiecare zi",
+  "repeatEachWeek": "în fiecare săptămână",
+  "repeatEachYear": "în fiecare an"
 }

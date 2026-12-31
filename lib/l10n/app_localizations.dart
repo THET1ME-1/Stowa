@@ -11208,31 +11208,31 @@ abstract class L {
   /// Repeat label
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{every hour} other{every {count} hours}}'**
+  /// **'{count, plural, other{every {count} hours}}'**
   String repeatHours(int count);
 
   /// Repeat label
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{every day} other{every {count} days}}'**
+  /// **'{count, plural, other{every {count} days}}'**
   String repeatDays(int count);
 
   /// Repeat label
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{every week} other{every {count} weeks}}'**
+  /// **'{count, plural, other{every {count} weeks}}'**
   String repeatWeeks(int count);
 
   /// Repeat label
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{every month} other{every {count} months}}'**
+  /// **'{count, plural, other{every {count} months}}'**
   String repeatMonths(int count);
 
   /// Repeat label
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{every year} other{every {count} years}}'**
+  /// **'{count, plural, other{every {count} years}}'**
   String repeatYears(int count);
 
   /// Weekly repeat on one weekday, d1 is Monday
@@ -11372,6 +11372,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Pick a day and time'**
   String get plansPick;
+
+  /// Repeat every single unit
+  ///
+  /// In en, this message translates to:
+  /// **'every hour'**
+  String get repeatEachHour;
+
+  /// Repeat every single unit
+  ///
+  /// In en, this message translates to:
+  /// **'every day'**
+  String get repeatEachDay;
+
+  /// Repeat every single unit
+  ///
+  /// In en, this message translates to:
+  /// **'every week'**
+  String get repeatEachWeek;
+
+  /// Repeat every single unit
+  ///
+  /// In en, this message translates to:
+  /// **'every year'**
+  String get repeatEachYear;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

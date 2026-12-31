@@ -6777,7 +6777,7 @@ class LUk extends L {
       other: 'кожні $count години',
       many: 'кожні $count годин',
       few: 'кожні $count години',
-      one: 'щогодини',
+      one: 'кожні $count годину',
     );
     return '$_temp0';
   }
@@ -6790,7 +6790,7 @@ class LUk extends L {
       other: 'кожні $count дня',
       many: 'кожні $count днів',
       few: 'кожні $count дні',
-      one: 'щодня',
+      one: 'кожні $count день',
     );
     return '$_temp0';
   }
@@ -6803,7 +6803,7 @@ class LUk extends L {
       other: 'кожні $count тижня',
       many: 'кожні $count тижнів',
       few: 'кожні $count тижні',
-      one: 'щотижня',
+      one: 'кожні $count тиждень',
     );
     return '$_temp0';
   }
@@ -6816,7 +6816,7 @@ class LUk extends L {
       other: 'кожні $count місяця',
       many: 'кожні $count місяців',
       few: 'кожні $count місяці',
-      one: 'щомісяця',
+      one: 'кожні $count місяць',
     );
     return '$_temp0';
   }
@@ -6829,7 +6829,7 @@ class LUk extends L {
       other: 'кожні $count року',
       many: 'кожні $count років',
       few: 'кожні $count роки',
-      one: 'щороку',
+      one: 'кожні $count рік',
     );
     return '$_temp0';
   }
@@ -6926,4 +6926,16 @@ class LUk extends L {
 
   @override
   String get plansPick => 'Вибрати день і час';
+
+  @override
+  String get repeatEachHour => 'щогодини';
+
+  @override
+  String get repeatEachDay => 'щодня';
+
+  @override
+  String get repeatEachWeek => 'щотижня';
+
+  @override
+  String get repeatEachYear => 'щороку';
 }

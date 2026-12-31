@@ -497,6 +497,7 @@ VaultNote readVaultNote(String text, {required String fileName, required DateTim
   };
   final preview = map('preview');
   final place = map('place');
+  final repeat = Recurrence.parse(stringOf('remind_repeat'));
   final remind = map('remind_place');
   final remindKind = PlaceReminderKind.values.asNameMap()[remind['kind']];
   final tags = <String>[];
@@ -522,11 +523,12 @@ VaultNote readVaultNote(String text, {required String fileName, required DateTim
     previewText: preview['text'] as String?,
     cover: stringOf('cover'),
     durationSeconds: (properties['duration'] as num?)?.round(),
-    reminder: _parseTime(properties['reminder']),
+    // повтор без времени — прежняя версия Stowa нажала «Готово» и сняла только его: закрыт один
+    // раз, следующий считается от правки файла — у всех устройств он выйдет один
+    reminder: _parseTime(properties['reminder']) ?? repeat?.first(fileModified),
     remindBefore: readRemindBefore(properties['remind_before']) ?? const [0],
     remindAgain: _parseTime(properties['remind_again']),
-    // повтор без времени — прежняя версия Stowa нажала «Готово»: серия закрыта
-    remindRepeat: properties['reminder'] == null ? null : Recurrence.parse(stringOf('remind_repeat')),
+    remindRepeat: repeat,
     latitude: (place['lat'] as num?)?.toDouble(),
     longitude: (place['lon'] as num?)?.toDouble(),
     placeName: place['name'] as String?,

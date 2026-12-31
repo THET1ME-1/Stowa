@@ -1569,11 +1569,11 @@
   "repeatTitle": "Повтор",
   "repeatNever": "Не повторювати",
   "repeatCustom": "Свій період",
-  "repeatHours": "{count, plural, =1{щогодини} few{кожні {count} години} many{кожні {count} годин} other{кожні {count} години}}",
-  "repeatDays": "{count, plural, =1{щодня} few{кожні {count} дні} many{кожні {count} днів} other{кожні {count} дня}}",
-  "repeatWeeks": "{count, plural, =1{щотижня} few{кожні {count} тижні} many{кожні {count} тижнів} other{кожні {count} тижня}}",
-  "repeatMonths": "{count, plural, =1{щомісяця} few{кожні {count} місяці} many{кожні {count} місяців} other{кожні {count} місяця}}",
-  "repeatYears": "{count, plural, =1{щороку} few{кожні {count} роки} many{кожні {count} років} other{кожні {count} року}}",
+  "repeatHours": "{count, plural, one{кожні {count} годину} few{кожні {count} години} many{кожні {count} годин} other{кожні {count} години}}",
+  "repeatDays": "{count, plural, one{кожні {count} день} few{кожні {count} дні} many{кожні {count} днів} other{кожні {count} дня}}",
+  "repeatWeeks": "{count, plural, one{кожні {count} тиждень} few{кожні {count} тижні} many{кожні {count} тижнів} other{кожні {count} тижня}}",
+  "repeatMonths": "{count, plural, one{кожні {count} місяць} few{кожні {count} місяці} many{кожні {count} місяців} other{кожні {count} місяця}}",
+  "repeatYears": "{count, plural, one{кожні {count} рік} few{кожні {count} роки} many{кожні {count} років} other{кожні {count} року}}",
   "repeatOnDay": "{day, select, d1{щопонеділка} d2{щовівторка} d3{щосереди} d4{щочетверга} d5{щопʼятниці} d6{щосуботи} other{щонеділі}}",
   "repeatWorkdays": "по буднях",
   "repeatWeekends": "по вихідних",
@@ -1596,5 +1596,9 @@
   "plansTonight": "Сьогодні ввечері",
   "plansMorning": "Завтра вранці",
   "plansNextWeek": "Через тиждень",
-  "plansPick": "Вибрати день і час"
+  "plansPick": "Вибрати день і час",
+  "repeatEachHour": "щогодини",
+  "repeatEachDay": "щодня",
+  "repeatEachWeek": "щотижня",
+  "repeatEachYear": "щороку"
 }

@@ -6792,7 +6792,6 @@ class LPl extends L {
       other: 'co $count godziny',
       many: 'co $count godzin',
       few: 'co $count godziny',
-      one: 'co godzinę',
     );
     return '$_temp0';
   }
@@ -6805,7 +6804,6 @@ class LPl extends L {
       other: 'co $count dnia',
       many: 'co $count dni',
       few: 'co $count dni',
-      one: 'każdego dnia',
     );
     return '$_temp0';
   }
@@ -6818,7 +6816,6 @@ class LPl extends L {
       other: 'co $count tygodnia',
       many: 'co $count tygodni',
       few: 'co $count tygodnie',
-      one: 'co tydzień',
     );
     return '$_temp0';
   }
@@ -6831,7 +6828,6 @@ class LPl extends L {
       other: 'co $count miesiąca',
       many: 'co $count miesięcy',
       few: 'co $count miesiące',
-      one: 'co miesiąc',
     );
     return '$_temp0';
   }
@@ -6844,7 +6840,6 @@ class LPl extends L {
       other: 'co $count roku',
       many: 'co $count lat',
       few: 'co $count lata',
-      one: 'co rok',
     );
     return '$_temp0';
   }
@@ -6941,4 +6936,16 @@ class LPl extends L {
 
   @override
   String get plansPick => 'Wybierz dzień i godzinę';
+
+  @override
+  String get repeatEachHour => 'co godzinę';
+
+  @override
+  String get repeatEachDay => 'codziennie';
+
+  @override
+  String get repeatEachWeek => 'co tydzień';
+
+  @override
+  String get repeatEachYear => 'co rok';
 }

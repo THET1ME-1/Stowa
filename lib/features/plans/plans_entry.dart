@@ -11,6 +11,9 @@ import 'plans_screen.dart';
 /// Сколько просрочено за последнюю неделю: о давнем главная не напоминает.
 int overdueCount(WidgetRef ref) => planBoard(ref.watch(plansProvider).value ?? const [], ref.watch(clockProvider)()).overdue.length;
 
+/// В «Планах» что-то есть: хоть по месту, хоть давнее. Тогда вход в них с главной не пропадает.
+bool hasPlans(WidgetRef ref) => !planBoard(ref.watch(plansProvider).value ?? const [], ref.watch(clockProvider)()).isEmpty;
+
 void _open(BuildContext context) => Navigator.of(context).push(plansRoute());
 
 /// Вход в «Планы» рядом с напоминаниями главной: точка — есть просроченные. Растягивается на
@@ -49,22 +52,20 @@ class PlansButton extends ConsumerWidget {
 /// Уже этого карточке напоминания и кнопке рядом тесно: от «Завтра в 09:00» оставалось «Завтра в 0…».
 const plansBesideFrom = 360.0;
 
-/// «Планы» строкой. Впереди напоминаний нет, а просроченные есть — «Просрочено · 2» на их месте;
-/// [always] — и без просроченных: на узком экране строка стоит под карточкой вместо кнопки.
+/// «Планы» строкой: на месте карточки, когда впереди ничего нет, и под ней на узком экране.
+/// Просроченные называет сама: «Планы, просрочено · 2».
 class PlansBar extends ConsumerWidget {
-  const PlansBar({super.key, this.always = false});
-
-  final bool always;
+  const PlansBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final count = overdueCount(ref);
-    if (count == 0 && !always) return const SizedBox.shrink();
+    if (!hasPlans(ref)) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, 16),
       child: Material(
-        key: ValueKey(always ? 'home-plans' : 'home-overdue'),
+        key: const ValueKey('home-plans'),
         color: Tokens.containerHigh,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
@@ -79,7 +80,7 @@ class PlansBar extends ConsumerWidget {
                   Icon(symbolIcon('event_upcoming'), size: 22, color: count == 0 ? Tokens.onSurface : Tokens.error),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text([if (always) l.plansTitle, if (count > 0) '${always ? l.plansOverdue.toLowerCase() : l.plansOverdue} · $count'].join(', '), style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)),
+                    child: Text([l.plansTitle, if (count > 0) '${l.plansOverdue.toLowerCase()} · $count'].join(', '), style: Theme.of(context).textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)),
                   ),
                   Icon(symbolIcon('chevron_right'), size: 22, color: Tokens.onSurfaceVariant),
                 ],

@@ -8,24 +8,24 @@ String repeatLabel(L l, Recurrence rule) {
   final locale = l.localeName;
   switch (rule.unit) {
     case RepeatUnit.hour:
-      return l.repeatHours(rule.every);
+      return rule.every == 1 ? l.repeatEachHour : l.repeatHours(rule.every);
     case RepeatUnit.day:
-      return l.repeatDays(rule.every);
+      return rule.every == 1 ? l.repeatEachDay : l.repeatDays(rule.every);
     case RepeatUnit.week:
       final days = rule.weekdays;
       if (rule.every == 1) {
         if (days.length == 1) return l.repeatOnDay('d${days.single}');
         if (_same(days, workdays)) return l.repeatWorkdays;
         if (_same(days, weekendDays)) return l.repeatWeekends;
-        if (days.length == 7) return l.repeatDays(1);
+        if (days.length == 7) return l.repeatEachDay;
       }
-      return '${l.repeatWeeks(rule.every)}: ${[for (final day in days) weekdayShort(l, day)].join(', ')}';
+      return '${rule.every == 1 ? l.repeatEachWeek : l.repeatWeeks(rule.every)}: ${[for (final day in days) weekdayShort(l, day)].join(', ')}';
     case RepeatUnit.month:
       if (rule.every == 1) return _same(rule.monthDays, const {31}) ? l.repeatMonthEnd : l.repeatMonthDay(rule.monthDays.join(', '));
       return '${l.repeatMonths(rule.every)}: ${rule.monthDays.join(', ')}';
     case RepeatUnit.year:
       // високосный год: 29 февраля в нём есть
-      return '${l.repeatYears(rule.every)}: ${DateFormat.MMMMd(locale).format(DateTime(2024, rule.month!, rule.monthDays.single))}';
+      return '${rule.every == 1 ? l.repeatEachYear : l.repeatYears(rule.every)}: ${DateFormat.MMMMd(locale).format(DateTime(2024, rule.month!, rule.monthDays.single))}';
   }
 }
 

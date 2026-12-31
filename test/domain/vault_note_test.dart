@@ -173,9 +173,10 @@ void main() {
     final text = writeVaultNote(note, fileName: 'Мусор.md');
     expect(text, contains('remind_repeat: $rule'));
     expect(readVaultNote(text, fileName: 'Мусор.md', fileModified: updated).remindRepeat.toString(), rule);
-    // прежняя версия нажала «Готово» и убрала только время: серии больше нет
+    // прежняя версия нажала «Готово» и убрала только время: серия идёт дальше
     final closed = read('id: a\nremind_repeat: $rule');
-    expect((closed.remindRepeat, closed.extra.length), (null, 0));
+    expect((closed.remindRepeat.toString(), closed.extra.length), (rule, 0));
+    expect((closed.reminder!.weekday, closed.reminder!.hour, closed.reminder!.isBefore(updated)), (1, 9, false));
     final foreign = read('id: a\nreminder: 2027-01-04T09:00:00\nremind_repeat: по лунным дням');
     expect((foreign.remindRepeat, foreign.extra['remind_repeat']), (null, 'по лунным дням'));
   });

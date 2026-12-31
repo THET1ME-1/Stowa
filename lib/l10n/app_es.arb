@@ -1569,11 +1569,11 @@
   "repeatTitle": "Repetir",
   "repeatNever": "No repetir",
   "repeatCustom": "Otro intervalo",
-  "repeatHours": "{count, plural, =1{cada hora} other{cada {count} horas}}",
-  "repeatDays": "{count, plural, =1{cada día} other{cada {count} días}}",
-  "repeatWeeks": "{count, plural, =1{cada semana} other{cada {count} semanas}}",
-  "repeatMonths": "{count, plural, =1{cada mes} other{cada {count} meses}}",
-  "repeatYears": "{count, plural, =1{cada año} other{cada {count} años}}",
+  "repeatHours": "{count, plural, other{cada {count} horas}}",
+  "repeatDays": "{count, plural, other{cada {count} días}}",
+  "repeatWeeks": "{count, plural, other{cada {count} semanas}}",
+  "repeatMonths": "{count, plural, other{cada {count} meses}}",
+  "repeatYears": "{count, plural, other{cada {count} años}}",
   "repeatOnDay": "{day, select, d1{cada lunes} d2{cada martes} d3{cada miércoles} d4{cada jueves} d5{cada viernes} d6{cada sábado} other{cada domingo}}",
   "repeatWorkdays": "entre semana",
   "repeatWeekends": "los fines de semana",
@@ -1596,5 +1596,9 @@
   "plansTonight": "Esta tarde",
   "plansMorning": "Mañana por la mañana",
   "plansNextWeek": "En una semana",
-  "plansPick": "Elegir día y hora"
+  "plansPick": "Elegir día y hora",
+  "repeatEachHour": "cada hora",
+  "repeatEachDay": "cada día",
+  "repeatEachWeek": "cada semana",
+  "repeatEachYear": "cada año"
 }

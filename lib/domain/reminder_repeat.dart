@@ -245,7 +245,8 @@ RepeatUnit? _repeatUnitOf(String unit) {
 /// Длиннее — уже рассказ, а не просьба.
 const _repeatLine = 140;
 
-ReminderMatch? _parseRepeat(String text, String lower, DateTime now, int workEnd) {
+ReminderMatch? _parseRepeat(String text, String lower, DateTime now, int workEnd, {required bool unseen}) {
+  if (unseen && !_askAnywhere.hasMatch(lower)) return null;
   final found = _findRepeat(lower);
   if (found == null) return null;
   final (from, to) = _lineOf(lower, found.spans.first.$1);
@@ -316,16 +317,19 @@ final _spoken = _word(
 );
 
 // неопределённая форма: «пить воду», «полити кактус», «zmienić pościel», «sacar la basura», «Blumen gießen»
-final _infinitive = RegExp(r'\p{L}{2}(?:ть|ться|ти|тися)(?![\p{L}])|\p{L}[aeiy]c(?: sie)?(?![\p{L}])|\p{L}{2}(?:[aei]r|[aei]rse)(?![\p{L}])|\p{L}{2}e?n$', unicode: true);
+// «пять минут», «почти» — не дела
+final _infinitive = RegExp(r'(?<![\p{L}])(?!(?:пять|шесть|девять|десять|опять|есть|часть|почти|дети|гости|новости|сети|шість|дев|області)(?![\p{L}]))\p{L}*\p{L}{2}(?:ть|ться|ти|тися)(?![\p{L}])|\p{L}[aeiy]c(?: sie)?(?![\p{L}])|\p{L}{2}(?:[aei]r|[aei]rse)(?![\p{L}])|\p{L}{2}e?n$', unicode: true);
 
 /// Рядом с повтором — дело: «каждый день пить воду». Английский и румынский глагол по виду не
 /// узнать, там хватает того, что повтор стоит в начале или в конце.
 bool _isTask(String line, String phrase, _Repeat found) {
   final rest = line.trim();
-  if (rest.isEmpty) return false;
+  if (rest.isEmpty || _nameLike.hasMatch(phrase)) return false;
   if (_latinOnly.hasMatch(rest) && _plainLanguage.hasMatch(phrase)) return rest.contains(' ');
   return _infinitive.hasMatch(rest);
 }
 
 final _latinOnly = RegExp(r'^[^\u0400-\u04FF]+$');
-final _plainLanguage = _word('every|each|daily|monthly|yearly|annually|once|fiecare|zilnic|saptamanal|lunar|anual|o data');
+// «daily standup», «monthly budget», «Lunar New Year» — чаще название: ему нужен час или просьба
+final _nameLike = _word('daily|weekly|monthly|yearly|annually|quarterly|lunar|anual|saptamanal|trimestrial');
+final _plainLanguage = _word('every|each|once|fiecare|o data');

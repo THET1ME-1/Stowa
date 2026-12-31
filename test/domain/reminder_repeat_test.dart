@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stowa/domain/recurrence.dart';
 import 'package:stowa/domain/reminder_parser.dart';
 
 // понедельник, 2 ноября 2026, 10:00
@@ -95,10 +96,29 @@ void main() {
       'каждый из нас',
       'через день',
       'weekly report',
+      'daily standup notes',
+      'monthly budget review',
+      'Lunar New Year party',
+      'каждый день пять минут тишины',
+      'каждый день почти одинаковый',
       'co to jest',
     ]) {
       expect(repeat(text), isNull, reason: text);
     }
+  });
+
+  test('текст, который человек не видел с чипом, повторяется только по просьбе', () {
+    expect(parseReminder('каждый понедельник у нас планёрка в 10', now, unseen: true)?.repeat, isNull);
+    expect(parseReminder('напоминай каждый понедельник про планёрку', now, unseen: true)?.repeat, isNotNull);
+  });
+
+  test('повтор, выбранный вместо написанного, начинается с ближайшего дня', () {
+    // вторник: до понедельника из текста ещё неделя, а четверг послезавтра
+    final tuesday = DateTime(2026, 11, 3, 10);
+    final rule = Recurrence.parse('FREQ=WEEKLY;BYDAY=MO,TH;BYHOUR=9;BYMINUTE=0')!;
+    expect(parseReminder('каждый понедельник вынести мусор', tuesday)!.firstOf(rule, tuesday), DateTime(2026, 11, 5, 9));
+    // назван свой день — серия начинается с него
+    expect(parseReminder('10 ноября в 9 вынести мусор', tuesday)!.firstOf(rule, tuesday), DateTime(2026, 11, 12, 9));
   });
 
   test('одноразовое рядом осталось прежним', () {
